@@ -177,8 +177,7 @@ fn split_calls<T: Float>() -> Result<(), Error> {
         &mut p,
         &mut v,
         &mut a,
-        &mut pc,
-        &mut vc,
+        (&mut pc, &mut vc),
         T::ZERO,
         dt,
         123,
@@ -189,8 +188,7 @@ fn split_calls<T: Float>() -> Result<(), Error> {
             &mut q,
             &mut w,
             &mut b,
-            &mut qc,
-            &mut wc,
+            (&mut qc, &mut wc),
             T::ZERO,
             dt,
             steps,
@@ -222,7 +220,7 @@ fn validation_precedes_mutation_and_checks_compensation_in_order() {
         (0.0, 0.1, "pos_c"),
     ] {
         assert!(matches!(leapfrog_kdk_compensated(
-            &[1.0], &mut p, &mut v, &mut a, &mut pc, &mut vc, soft, dt, 0),
+            &[1.0], &mut p, &mut v, &mut a, (&mut pc, &mut vc), soft, dt, 0),
             Err(Error::InvalidInput { name, .. }) if name == expected));
         assert_eq!(p[0][0].to_bits(), 0.0_f64.to_bits());
         assert_eq!(v[0][0].to_bits(), 1.0_f64.to_bits());
@@ -235,8 +233,7 @@ fn validation_precedes_mutation_and_checks_compensation_in_order() {
             &mut p,
             &mut v,
             &mut a,
-            &mut pc,
-            &mut vc,
+            (&mut pc, &mut vc),
             0.0,
             0.1,
             0
@@ -254,8 +251,7 @@ fn zero_steps_preserves_corrections_and_evaluates_force() -> Result<(), Error> {
         &mut p,
         &mut v,
         &mut a,
-        &mut pc,
-        &mut vc,
+        (&mut pc, &mut vc),
         0.0,
         0.1,
         0,
