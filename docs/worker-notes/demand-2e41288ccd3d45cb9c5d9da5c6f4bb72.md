@@ -5,3 +5,4 @@ Only guide pages, example tests, and this required work record will change.
 Selected the first four README tasks; the new guide synchronization test fails because the pages do not exist yet. Checked domain errors, mutation behavior, and report interpretation before writing examples.
 - 2026-12-01T17:41:26Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-2e41288ccd3d45cb9c5d9da5c6f4bb72.md, tests/doc_examples.rs.
 Wrote four guides with units, domains, errors, report values, pitfalls, and related links. All seven focused example and synchronization tests pass; next check formatting, lint, links, and the full gate.
+The first gate caught example-body formatting drift after rustfmt. Matched the published blocks to the formatted tests and normalized indentation in the comparison; rerunning focused tests and the gate.

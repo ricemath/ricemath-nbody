@@ -10,6 +10,7 @@ This example uses metres and seconds, with gravitational parameters `mu = G m` i
 ```rust
 use ricemath_nbody::{from_jacobi, to_jacobi};
 use std::io::Write as _;
+let mut out = std::io::stdout();
 let mu = [1.0_f64, 1.0]; // m³/s²; first entry must be positive
 let pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]; // m
 let vel = [[0.0, 1.0, 0.0]; 2]; // m/s
@@ -19,8 +20,8 @@ let (mut recovered_pos, mut recovered_vel) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
 from_jacobi(&mu, &jp, &jv, &mut recovered_pos, &mut recovered_vel)?;
 assert_eq!(recovered_pos, pos); // These particular sums and differences are exact.
 assert_eq!(recovered_vel, vel);
-writeln!(std::io::stdout(), "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s")?;
-writeln!(std::io::stdout(), "body positions = {recovered_pos:?} m; velocities = {recovered_vel:?} m/s")?;
+writeln!(out, "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s")?;
+writeln!(out, "body = {recovered_pos:?} m, {recovered_vel:?} m/s")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
