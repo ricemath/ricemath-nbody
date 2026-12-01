@@ -5,6 +5,8 @@ use ricemath_nbody::{Error, Float};
 fn replay<T: Float>(text: &str) {
     for line in text.lines().filter(|line| !line.starts_with('#') && !line.starts_with("case\t")) {
         let mut fields = line.split('\t');
+        let function = fields.next().unwrap();
+        assert_eq!(function, "linear_collision_time");
         let _case = fields.next().unwrap();
         let args: Vec<T> = fields.next().unwrap().split(',').map(|s| T::from_f64(s.parse::<f64>().unwrap())).collect();
         let _error = fields.next().unwrap();

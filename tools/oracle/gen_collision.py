@@ -26,7 +26,7 @@ def main() -> None:
     header = f"# gen_collision.py v1; Python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {args.date}; precision 60; bound k=4\n"
     for typ in ("f64", "f32"):
         path = ROOT / "tests" / "data" / f"collision{'_f32' if typ == 'f32' else ''}.tsv"
-        lines = [header, "case\targs\terror\tt\n"]
+        lines = [header, "function\tcase\targs\terror\tt\n"]
         for name, raw in CASES:
             vals = np.asarray(raw, dtype=np.float32 if typ == "f32" else np.float64).tolist()
             x,y,z,vx,vy,vz,X,Y,Z,VX,VY,VZ,R,dt = map(mp.mpf, vals)
@@ -34,7 +34,7 @@ def main() -> None:
             d2 = sum(q*q for q in dr); a = sum(q*q for q in dv); b = sum(q*w for q,w in zip(dr,dv)); c=d2-R*R
             t = mp.mpf(0) if c <= 0 else (None if b >= 0 or a == 0 or b*b-a*c < 0 else c/(-b+mp.sqrt(b*b-a*c)))
             out = "none" if t is None or t > dt else mp.nstr(t, 30)
-            lines.append(name+"\t"+",".join(map(str, vals))+"\t-\t"+out+"\n")
+            lines.append("linear_collision_time\t"+name+"\t"+",".join(map(str, vals))+"\t-\t"+out+"\n")
         path.write_text("".join(lines), encoding="utf-8")
 
 if __name__ == "__main__":
