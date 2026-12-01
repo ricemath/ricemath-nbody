@@ -9,12 +9,17 @@ fn zero_step_preserves_input_bits() {
     let [q, w] = kepler_drift(1.0, p, v, 0.0).unwrap();
     assert_eq!(q.map(f64::to_bits), p.map(f64::to_bits));
     assert_eq!(w.map(f64::to_bits), v.map(f64::to_bits));
+    let p = [1.0_f32, -0.0, 0.0];
+    let v = [0.0_f32, 1.0, -0.0];
+    let [q, w] = kepler_drift(1.0, p, v, -0.0).unwrap();
+    assert_eq!(q.map(f32::to_bits), p.map(f32::to_bits));
+    assert_eq!(w.map(f32::to_bits), v.map(f32::to_bits));
 }
 
 use ricemath_nbody::vector::{cross, dot, norm};
 use ricemath_nbody::{Error, Float};
 
-fn replay<T: Float>(data: &str) {
+fn replay<T: Float>(data: &str, expected: (usize, usize, usize)) {
     let mut counts = (0, 0, 0);
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
@@ -54,16 +59,14 @@ fn replay<T: Float>(data: &str) {
         }
         counts.0 += 1;
     }
-    assert!(counts.0 >= 200);
-    assert!(counts.1 >= 9);
-    assert_eq!(counts.0, counts.2);
+    assert_eq!(counts, expected);
 }
 
 /// Given generated cases, when drift runs, then O bounds, X checks and error names hold.
 #[test]
 fn generated_f64_and_f32_rows() {
-    replay::<f64>(include_str!("data/kepler_drift.tsv"));
-    replay::<f32>(include_str!("data/kepler_drift_f32.tsv"));
+    replay::<f64>(include_str!("data/kepler_drift.tsv"), (228, 13, 228));
+    replay::<f32>(include_str!("data/kepler_drift_f32.tsv"), (234, 12, 234));
 }
 
 fn properties<T: Float>() {
