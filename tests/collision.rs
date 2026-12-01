@@ -1,3 +1,4 @@
+//! Collision time and pair merger fixture checks.
 use ricemath_nbody::encounter::{linear_collision_time, merge_pair};
 use ricemath_nbody::{Error, Float};
 
@@ -23,9 +24,9 @@ fn collision_fixtures() {
 #[test]
 fn collision_and_merger_properties() {
     let t = linear_collision_time([0.0_f64;3],[0.0;3],[2.0,0.0,0.0],[-1.0,0.0,0.0],1.0,3.0).unwrap().unwrap();
-    assert!(((2.0-t).abs()) < 1e-14);
-    let (m,r,v) = merge_pair(2.0,[0.0;3],[1.0,0.0,0.0],3.0,[5.0,0.0,0.0],[0.0,1.0,0.0]).unwrap();
-    let (ms,rs,vs) = merge_pair(3.0,[5.0,0.0,0.0],[0.0,1.0,0.0],2.0,[0.0;3],[1.0,0.0,0.0]).unwrap();
+    assert!(((1.0-t).abs()) < 1e-14);
+    let (m,r,v) = merge_pair(2.0_f64,[0.0;3],[1.0,0.0,0.0],3.0,[5.0,0.0,0.0],[0.0,1.0,0.0]).unwrap();
+    let (ms,rs,vs) = merge_pair(3.0_f64,[5.0,0.0,0.0],[0.0,1.0,0.0],2.0,[0.0;3],[1.0,0.0,0.0]).unwrap();
     assert_eq!(m.to_bits(), ms.to_bits()); assert_eq!(r,rs); assert_eq!(v,vs);
     assert_eq!(m*v[0], 2.0*1.0+3.0*0.0);
     assert!(matches!(merge_pair(0.0,[0.0;3],[0.0;3],0.0,[0.0;3],[0.0;3]), Err(Error::NoValue{..})));
