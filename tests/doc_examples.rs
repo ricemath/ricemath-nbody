@@ -37,7 +37,7 @@ fn readme_rust_blocks_match_test_bodies() {
     assert!(blocks > 0);
 }
 
-// Given the four guide pages, when their Rust blocks are checked, then each has a tested body.
+// Given the guide pages, when their Rust blocks are checked, then each has a tested body.
 #[test]
 fn guide_rust_blocks_match_test_bodies() {
     let source = include_str!("doc_examples.rs")
@@ -45,12 +45,8 @@ fn guide_rust_blocks_match_test_bodies() {
         .map(str::trim)
         .collect::<Vec<_>>()
         .join("\n");
-    for guide in [
-        include_str!("../docs/guide/gravitational-accelerations-and-energy.md"),
-        include_str!("../docs/guide/momentum-and-center-of-mass-frame.md"),
-        include_str!("../docs/guide/leapfrog-and-yoshida-orbits.md"),
-        include_str!("../docs/guide/body-and-jacobi-coordinates.md"),
-    ] {
+    for path in guide_paths() {
+        let guide = std::fs::read_to_string(&path).unwrap_or_default();
         let mut blocks = 0;
         for section in guide.split("```rust\n").skip(1) {
             let body = section
@@ -69,8 +65,68 @@ fn guide_rust_blocks_match_test_bodies() {
             );
             blocks += 1;
         }
-        assert_eq!(blocks, 1, "each guide has one complete example");
+        if path.file_name().is_some_and(|name| name == "index.md") {
+            assert_eq!(blocks, 0, "the index only links to examples");
+        } else {
+            assert_eq!(blocks, 1, "each guide has one complete example");
+        }
     }
+}
+
+fn guide_paths() -> Vec<std::path::PathBuf> {
+    std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/guide"))
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "md"))
+        .collect()
+}
+
+fn markdown_links(markdown: &str) -> impl Iterator<Item = &str> {
+    markdown.split("](").skip(1).filter_map(|rest| {
+        rest.split_once(')').map(|(target, _)| target)
+    })
+}
+
+// Given README task groups, when consulting the index, then every group has a linked guide.
+#[test]
+fn readme_task_groups_have_indexed_guides() -> Result<(), Box<dyn core::error::Error>> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md"))?;
+    assert!(index.contains("## Which function do I need?"));
+    let readme = include_str!("../README.md");
+    let groups = readme.split("## What you can compute").nth(1)
+        .and_then(|section| section.split("\n## ").next()).unwrap_or_default();
+    let mut count = 0;
+    for target in markdown_links(groups).filter(|link| link.starts_with("docs/guide/")) {
+        let page = target.trim_start_matches("docs/guide/");
+        assert!(root.join(target).is_file(), "missing task guide: {target}");
+        assert!(markdown_links(&index).any(|link| link == page), "missing index entry: {page}");
+        count += 1;
+    }
+    assert_eq!(count, 6, "all README task groups must remain covered");
+    Ok(())
+}
+
+// Given README and guide links, when resolving them locally, then every target exists in this repo.
+#[test]
+fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize()?;
+    let mut pages = guide_paths();
+    pages.push(root.join("README.md"));
+    for page in pages {
+        let text = std::fs::read_to_string(&page)?;
+        let parent = page.parent().ok_or("page has no parent")?;
+        for target in markdown_links(&text) {
+            let path = target.split('#').next().unwrap_or_default();
+            assert!(!path.contains(":"), "expected repository link: {target}");
+            let resolved = if path.is_empty() { page.clone() } else { parent.join(path) };
+            let resolved = resolved.canonicalize()?;
+            assert!(resolved.starts_with(&root), "link leaves repository: {target}");
+        }
+    }
+    Ok(())
 }
 
 // Given the guide inputs, when its public API example runs, then it returns and prints results.
