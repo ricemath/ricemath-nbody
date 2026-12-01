@@ -8,18 +8,7 @@ use ricemath_nbody::composition::{triple_jump6, triple_jump8, yoshida4};
 use ricemath_nbody::{Error, Float};
 
 /// One integrator case: `args` = `softening, dt, steps`; result per body `[x, y, z, vx, vy, vz]`.
-fn state<T: Float>(
-    c: &Case,
-    integrate: fn(
-        &[T],
-        &mut [[T; 3]],
-        &mut [[T; 3]],
-        &mut [[T; 3]],
-        T,
-        T,
-        u32,
-    ) -> Result<(), Error>,
-) -> Result<Vec<T>, Error> {
+fn state<T: Float>(c: &Case, integrate: Step<T>) -> Result<Vec<T>, Error> {
     let (mut p, mut v, mut a) = (c.pos(), c.vel(), c.work());
     integrate(
         &c.mu(),
@@ -33,18 +22,7 @@ fn state<T: Float>(
     Ok(common::flat(&p, &v))
 }
 
-fn replay_one<T: Float>(
-    name: &str,
-    integrate: fn(
-        &[T],
-        &mut [[T; 3]],
-        &mut [[T; 3]],
-        &mut [[T; 3]],
-        T,
-        T,
-        u32,
-    ) -> Result<(), Error>,
-) {
+fn replay_one<T: Float>(name: &str, integrate: Step<T>) {
     let report = common::replay::<T, _>(name, |c| state(c, integrate)).unwrap();
     assert_eq!((report.rows, report.error_rows), (186, 12), "{name}");
     assert!(report.x_rows > 0, "{name}");
@@ -60,15 +38,8 @@ fn replay_f64_and_f32() {
     replay_one::<f32>("triple_jump8", triple_jump8);
 }
 
-type Step = fn(
-    &[f64],
-    &mut [[f64; 3]],
-    &mut [[f64; 3]],
-    &mut [[f64; 3]],
-    f64,
-    f64,
-    u32,
-) -> Result<(), Error>;
+type Step<T = f64> =
+    fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>;
 
 fn each(check: impl Fn(Step)) {
     for step in [yoshida4::<f64>, triple_jump6::<f64>, triple_jump8::<f64>] {
