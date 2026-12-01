@@ -80,6 +80,46 @@ fn time_reversal() -> Result<(), Error> {
     Ok(())
 }
 
+fn eccentric_binary_max_energy_error(integrate: Integrator, steps: u32) -> Result<f64, Error> {
+    use ricemath_nbody::gravity::energy;
+
+    let mu = [1.0, 0.5];
+    let relative_speed = libm::sqrt(0.75);
+    let mut p = POS;
+    let mut v = [
+        [0.0, -relative_speed / 3.0, 0.0],
+        [0.0, 2.0 * relative_speed / 3.0, 0.0],
+    ];
+    let mut a = [[0.0; 3]; 2];
+    // The relative orbit starts at apoapsis, with eccentricity 1/2 and semimajor axis 2/3.
+    let semimajor_axis: f64 = 2.0 / 3.0;
+    let period =
+        core::f64::consts::TAU * libm::sqrt(semimajor_axis * semimajor_axis * semimajor_axis / 1.5);
+    let dt = period / f64::from(steps);
+    let initial_energy = energy(&mu, &p, &v, 0.0)?;
+    let mut largest_error = 0.0_f64;
+    for _ in 0..steps {
+        integrate(&mu, &mut p, &mut v, &mut a, 0.0, dt, 1)?;
+        let relative_error = ((energy(&mu, &p, &v, 0.0)? - initial_energy) / initial_energy).abs();
+        largest_error = largest_error.max(relative_error);
+    }
+    Ok(largest_error)
+}
+
+#[test]
+fn eccentric_binary_energy_error_converges_at_second_order() -> Result<(), Error> {
+    for (name, integrate) in ["kdk", "dkd"].into_iter().zip(INTEGRATORS) {
+        let coarse = eccentric_binary_max_energy_error(integrate, 200)?;
+        let fine = eccentric_binary_max_energy_error(integrate, 400)?;
+        let ratio = coarse / fine;
+        assert!(
+            (3.0..=5.0).contains(&ratio),
+            "{name}: coarse={coarse:e}, fine={fine:e}, ratio={ratio}"
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn zero_steps_and_zero_dt_preserve_state_bits() -> Result<(), Error> {
     for integrate in INTEGRATORS {
