@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: timescales
 module: timescales
-status: planned
+status: implemented
 row: TIMESCALES-AND-VIRIAL-RATIO
 functions: [min_free_fall_time, min_crossing_time, hill_radius, virial_ratio]
 signatures: |
