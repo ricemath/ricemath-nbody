@@ -25,7 +25,6 @@
 //! and `T::from`). `linear_closest_approach`: no system; `args` = the 13 numbers `r1, v1, r2,
 //! v2, dt` (`tests/common/mod.rs`, `vec3`); result vector `[t, d]`.
 
-
 use crate::error::{Error, check_finite, check_vectors, invalid, no_value};
 use crate::float::Float;
 use crate::vector::{add, cross, dot, scale, sub};
@@ -133,6 +132,8 @@ pub fn linear_closest_approach<T: Float>(
     if t.is_finite() && d.is_finite() {
         Ok([t, d])
     } else {
-        Err(no_value("the closest approach time or distance is not finite"))
+        Err(no_value(
+            "the closest approach time or distance is not finite",
+        ))
     }
 }
