@@ -55,7 +55,10 @@ fn guide_rust_blocks_match_test_bodies() {
         for section in guide.split("```rust\n").skip(1) {
             let body = section.split("```").next().unwrap_or_default().trim();
             assert_ne!(body, "");
-            assert!(source.contains(body), "guide Rust block needs a matching test");
+            assert!(
+                source.contains(body),
+                "guide Rust block needs a matching test"
+            );
             blocks += 1;
         }
         assert_eq!(blocks, 1, "each guide has one complete example");
@@ -92,9 +95,16 @@ fn momentum_and_center_of_mass_frame_block_1() -> Result<(), Box<dyn core::error
     let [r, v] = center_of_mass(&mu, &pos, &vel)?;
     to_center_of_mass_frame(&mu, &mut pos, &mut vel)?;
     let gp_after = momentum(&mu, &vel)?;
-    assert!(gp_after.into_iter().all(|x| x.to_bits() == 0.0_f64.to_bits()));
+    assert!(
+        gp_after
+            .into_iter()
+            .all(|x| x.to_bits() == 0.0_f64.to_bits())
+    );
     writeln!(std::io::stdout(), "G P = {gp:?} m⁴/s³; G L = {gl:?} m⁵/s³")?;
-    writeln!(std::io::stdout(), "center = {r:?} m, {v:?} m/s; shifted positions = {pos:?} m")?;
+    writeln!(
+        std::io::stdout(),
+        "center = {r:?} m, {v:?} m/s; shifted positions = {pos:?} m"
+    )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -114,9 +124,20 @@ fn leapfrog_and_yoshida_orbits_block_1() -> Result<(), Box<dyn core::error::Erro
     let after_leapfrog = energy(&mu, &pos, &vel, softening)?;
     yoshida4(&mu, &mut pos, &mut vel, &mut acc, softening, dt, 100)?;
     let after_yoshida = energy(&mu, &pos, &vel, softening)?;
-    assert!(pos.iter().flatten().chain(vel.iter().flatten()).all(|x| x.is_finite()));
-    writeln!(std::io::stdout(), "G E: {before}, {after_leapfrog}, {after_yoshida} m⁵/s⁴")?;
-    writeln!(std::io::stdout(), "positions = {pos:?} m; velocities = {vel:?} m/s")?;
+    assert!(
+        pos.iter()
+            .flatten()
+            .chain(vel.iter().flatten())
+            .all(|x| x.is_finite())
+    );
+    writeln!(
+        std::io::stdout(),
+        "G E: {before}, {after_leapfrog}, {after_yoshida} m⁵/s⁴"
+    )?;
+    writeln!(
+        std::io::stdout(),
+        "positions = {pos:?} m; velocities = {vel:?} m/s"
+    )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -134,7 +155,13 @@ fn body_and_jacobi_coordinates_block_1() -> Result<(), Box<dyn core::error::Erro
     from_jacobi(&mu, &jp, &jv, &mut recovered_pos, &mut recovered_vel)?;
     assert_eq!(recovered_pos, pos); // These particular sums and differences are exact.
     assert_eq!(recovered_vel, vel);
-    writeln!(std::io::stdout(), "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s")?;
-    writeln!(std::io::stdout(), "body positions = {recovered_pos:?} m; velocities = {recovered_vel:?} m/s")?;
+    writeln!(
+        std::io::stdout(),
+        "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s"
+    )?;
+    writeln!(
+        std::io::stdout(),
+        "body positions = {recovered_pos:?} m; velocities = {recovered_vel:?} m/s"
+    )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
