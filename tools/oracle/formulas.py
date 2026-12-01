@@ -52,7 +52,7 @@ F64 = Ar(np.float64, np.sqrt, np.cbrt, np.isfinite)
 F32 = Ar(np.float32, np.sqrt, np.cbrt, np.isfinite)
 
 
-# ---------------------------------------------------------------- input checks (crate rules) # noqa
+# ---------------------------------------------------------------- input checks (crate rules)
 
 
 def finite_all(xs: Sequence) -> bool:
