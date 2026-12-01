@@ -33,20 +33,32 @@ use crate::vector::{add, cross, scale, sub};
 
 /// `G` times the momentum: `sum_i mu_i vel_i`, summed in body order.
 ///
-/// `mu` must be nonempty, finite and nonnegative. `vel` must contain one finite
-/// vector per body. Zero-mass test particles contribute zero.
+/// # Usage
+///
+/// Use to monitor linear momentum; use [`crate::angular_momentum`] for rotation
+/// or [`crate::center_of_mass`] for the bulk velocity.
+/// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`; `vel` has one
+/// finite vector per body in `L/t`. Zero-mass test particles contribute zero.
+/// The result is `G` times momentum in `L^4/t^3`; divide by `G` for momentum.
+/// Keep products and sums within the type's range: overflow is not reported.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for invalid `mu`, then invalid `vel`, in that order.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `vel`
+/// with a wrong length or nonfinite component.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::invariants::momentum;
+/// use ricemath_nbody::momentum;
 /// let p = momentum(&[2.0_f64], &[[1.0, -2.0, 0.5]]).unwrap();
 /// assert_eq!(p, [2.0, -4.0, 1.0]); // Exact products.
 /// ```
+///
+/// # See also
+///
+/// [`crate::angular_momentum`]: angular rather than linear momentum.
+/// [`crate::center_of_mass`]: mass-weighted position and velocity.
 pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
     check_mu(mu)?;
     check_vectors("vel", vel, mu.len())?;
@@ -59,22 +71,34 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 
 /// `G` times the angular momentum: `sum_i mu_i (pos_i x vel_i)`.
 ///
-/// Each cross product is formed before multiplication by `mu_i`; sums follow
-/// body order. `mu` must be nonempty, finite and nonnegative. `pos` and `vel`
-/// must each contain one finite vector per body.
+/// # Usage
+///
+/// Use to monitor angular momentum about the coordinate origin; use
+/// [`crate::momentum`] for linear momentum. `mu = G m` is nonempty, finite and
+/// nonnegative in `L^3/t^2`; `pos` and `vel` each contain one finite vector per
+/// body in `L` and `L/t`. Zero-mass test particles contribute zero.
+/// The result is `G` times angular momentum in `L^5/t^3`.
+/// Choose the origin consistently; use [`crate::to_center_of_mass_frame`] for the
+/// center-of-mass origin. Overflow of products or sums is not reported.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
+/// or `vel` with a wrong length or nonfinite component, in that order.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::invariants::angular_momentum;
+/// use ricemath_nbody::angular_momentum;
 /// let l = angular_momentum(&[2.0_f64], &[[1.0, 0.0, 0.0]], &[[0.0, 3.0, 0.0]])
 ///     .unwrap();
 /// assert_eq!(l, [0.0, 0.0, 6.0]); // Exact products and sums.
 /// ```
+///
+/// # See also
+///
+/// [`crate::momentum`]: linear momentum.
+/// [`crate::to_center_of_mass_frame`]: shifts the origin and bulk velocity.
 pub fn angular_momentum<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -92,23 +116,35 @@ pub fn angular_momentum<T: Float>(
 
 /// The center-of-mass position and velocity, `[sum mu_i pos_i / M, sum mu_i vel_i / M]`.
 ///
-/// `M = sum mu_i`. All sums follow body order and each component is divided
-/// once at the end. `mu` must be nonempty, finite and nonnegative. `pos` and
-/// `vel` must each contain one finite vector per body.
+/// # Usage
+///
+/// Use to obtain the bulk position and velocity without changing the system;
+/// use [`crate::to_center_of_mass_frame`] to subtract them in place.
+/// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`; its total must
+/// be positive. `pos` and `vel` have one finite vector per body in `L` and `L/t`.
+/// Returns `[position, velocity]` in those same units, without a factor of `G`.
+/// An all-test-particle system has no center of mass. Keep weighted sums within
+/// the type's range; arithmetic overflow is not reported.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
+/// or `vel` with a wrong length or nonfinite component, in that order.
 /// [`Error::NoValue`] if the total mass is zero (all bodies are test particles).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::invariants::center_of_mass;
+/// use ricemath_nbody::center_of_mass;
 /// let c = center_of_mass(&[1.0_f64, 1.0],
 ///     &[[0.0, 0.0, 0.0], [2.0, 4.0, 6.0]], &[[1.0, 0.0, 0.0]; 2]).unwrap();
 /// assert_eq!(c, [[1.0, 2.0, 3.0], [1.0, 0.0, 0.0]]); // Exact means.
 /// ```
+///
+/// # See also
+///
+/// [`crate::to_center_of_mass_frame`]: subtracts the bulk position and velocity.
+/// [`crate::momentum`]: returns the mass-weighted velocity sum without division.
 pub fn center_of_mass<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -134,25 +170,37 @@ pub fn center_of_mass<T: Float>(
 
 /// Moves the system to its center-of-mass frame: `pos_i -= R`, `vel_i -= V`.
 ///
-/// Computes `[R, V]` with [`center_of_mass`] before writing either slice.
-/// `mu` must be nonempty, finite and nonnegative. `pos` and `vel` must each
-/// contain one finite vector per body. No allocation is performed.
+/// # Usage
+///
+/// Use to remove bulk translation and velocity in place; use [`crate::center_of_mass`]
+/// to inspect them without changing the state. `mu = G m` is nonempty, finite and
+/// nonnegative in `L^3/t^2`, with positive total. `pos` and `vel` each contain one
+/// finite vector per body in `L` and `L/t`, and retain those units after the move.
+/// All-test-particle systems have no mass frame. The same offsets are subtracted
+/// from test particles too. Keep weighted sums within the type's range;
+/// arithmetic overflow is not reported.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
+/// or `vel` with a wrong length or nonfinite component, in that order.
 /// [`Error::NoValue`] if the total mass is zero. On any error both slices are unchanged.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::invariants::to_center_of_mass_frame;
+/// use ricemath_nbody::to_center_of_mass_frame;
 /// let mut pos = [[2.0_f64, 4.0, 6.0]];
 /// let mut vel = [[1.0_f64, 2.0, 3.0]];
 /// to_center_of_mass_frame(&[1.0], &mut pos, &mut vel).unwrap();
 /// assert_eq!(pos, [[0.0; 3]]); // Exact subtraction of the single body center.
 /// assert_eq!(vel, [[0.0; 3]]);
 /// ```
+///
+/// # See also
+///
+/// [`crate::center_of_mass`]: inspects the center without modifying slices.
+/// [`crate::to_jacobi`]: uses a different origin for each later body.
 pub fn to_center_of_mass_frame<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
