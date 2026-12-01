@@ -107,18 +107,18 @@ def generate(typ: str, date: str) -> None:
                 "coincident", "NoValue")
     header = [
         f"# generator: tools/oracle/gen_leapfrog_compensated.py 1.0; date {date}",
-        f"# python {platform.python_version()}, mpmath {mpmath.__version__}, "
-        f"numpy {np.__version__}, scipy {scipy.__version__}",
+        (f"# python {platform.python_version()}, mpmath {mpmath.__version__}, "
+         f"numpy {np.__version__}, scipy {scipy.__version__}"),
         f"# type: {typ}; route O: mpmath {mp.dps} digits; exact-sum KDK from rounded inputs",
-        "# systems: tests/fixtures/systems.tsv rounded to type; circular = unit-radius "
-        "test particle around unit mass (kepler with mu[1]=0, vy[1]=1, vz[1]=0)",
+        ("# systems: tests/fixtures/systems.tsv rounded to type; circular = unit-radius "
+         "test particle around unit mass (kepler with mu[1]=0, vy[1]=1, vz[1]=0)"),
         "# per body: x,y,z,vx,vy,vz; args: softening,dt,steps",
         "# bound: |y-o| <= k eps scale; eps=2^-52 (f64), 2^-23 (f32)",
         "# scale: largest absolute position or velocity part at start and end, respectively",
-        "# k: smallest power of two >= four times worst float-model error/(eps scale); "
-        "at least 16; model uses the stated compensated operations and formulas.py gravity",
-        "# X: scipy solve_ivp DOP853; |y-x| <= k eps scale + |x-o|; "
-        "x omitted if |x-o| > 0.05 scale",
+        ("# k: smallest power of two >= four times worst float-model error/(eps scale); "
+         "at least 16; model uses the stated compensated operations and formulas.py gravity"),
+        ("# X: scipy solve_ivp DOP853; |y-x| <= k eps scale + |x-o|; "
+         "x omitted if |x-o| > 0.05 scale"),
         f"# X values omitted: {g.x_dropped}; errors: InvalidInput:<name> or NoValue",
         "\t".join(gf.COLUMNS),
     ]
