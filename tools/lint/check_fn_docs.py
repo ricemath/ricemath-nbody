@@ -22,23 +22,6 @@ TOKEN = re.compile(
 Token = tuple[str, int]
 
 
-def block_end(source: str, start: int) -> int:
-    """Skip a possibly nested Rust block comment."""
-    depth = 1
-    offset = start + 2
-    while depth and offset < len(source):
-        pair = source[offset : offset + 2]
-        if pair == "/*":
-            depth += 1
-            offset += 2
-        elif pair == "*/":
-            depth -= 1
-            offset += 2
-        else:
-            offset += 1
-    return offset
-
-
 def tokenize(source: str) -> list[Token]:
     """Return code tokens and outer line docs, retaining their source offsets."""
     tokens: list[Token] = []
@@ -48,7 +31,17 @@ def tokenize(source: str) -> list[Token]:
         kind = match.lastgroup
         value = match.group()
         if kind == "block":
-            offset = block_end(source, match.start())
+            depth = 1
+            while depth and offset < len(source):
+                pair = source[offset : offset + 2]
+                if pair == "/*":
+                    depth += 1
+                    offset += 2
+                elif pair == "*/":
+                    depth -= 1
+                    offset += 2
+                else:
+                    offset += 1
         elif kind == "line":
             if value.startswith("///") and not value.startswith("////"):
                 tokens.append((value, match.start()))
