@@ -173,8 +173,8 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 ///
 /// ```
 /// use ricemath_nbody::hill_radius;
-/// let r = hill_radius(2.0_f64, 0.5, 3.0, 1.0)?;
-/// assert!((r - 1.0).abs() <= 8.0 * f64::EPSILON);
+/// let r = hill_radius(2.0_f64, 0.5, 3.0, 1e3)?;
+/// assert!((r - 0.1).abs() <= 8.0 * f64::EPSILON * 0.1);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
 ///
