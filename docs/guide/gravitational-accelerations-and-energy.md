@@ -10,6 +10,7 @@ This example uses metres and seconds, so `mu` is in `m³/s²`.
 ```rust
 use ricemath_nbody::{accelerations, energy};
 use std::io::Write as _;
+let mut out = std::io::stdout();
 let mu = [1.0_f64, 1e-3]; // m³/s²
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]; // m
 let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; // m/s
@@ -18,7 +19,7 @@ let mut acc = [[0.0; 3]; 2];
 accelerations(&mu, &pos, softening, &mut acc)?;
 let ge = energy(&mu, &pos, &vel, softening)?;
 assert!(ge < 0.0);
-writeln!(std::io::stdout(), "acc = {acc:?} m/s²; G E = {ge} m⁵/s⁴")?;
+writeln!(out, "acc = {acc:?} m/s²; G E = {ge} m⁵/s⁴")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

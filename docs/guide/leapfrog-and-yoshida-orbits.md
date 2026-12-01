@@ -10,6 +10,7 @@ This example uses metres and seconds. It prints energy before and after each run
 ```rust
 use ricemath_nbody::{energy, leapfrog_kdk, yoshida4};
 use std::io::Write as _;
+let mut out = std::io::stdout();
 let mu = [1.0_f64, 1e-3]; // m³/s²
 let mut pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]; // m
 let mut vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; // m/s
@@ -21,9 +22,13 @@ leapfrog_kdk(&mu, &mut pos, &mut vel, &mut acc, softening, dt, 100)?;
 let after_leapfrog = energy(&mu, &pos, &vel, softening)?;
 yoshida4(&mu, &mut pos, &mut vel, &mut acc, softening, dt, 100)?;
 let after_yoshida = energy(&mu, &pos, &vel, softening)?;
-assert!(pos.iter().flatten().chain(vel.iter().flatten()).all(|x| x.is_finite()));
-writeln!(std::io::stdout(), "G E: {before}, {after_leapfrog}, {after_yoshida} m⁵/s⁴")?;
-writeln!(std::io::stdout(), "positions = {pos:?} m; velocities = {vel:?} m/s")?;
+let values = pos.iter().flatten().chain(vel.iter().flatten());
+assert!(values.into_iter().all(|x| x.is_finite()));
+writeln!(
+    out,
+    "G E: {before}, {after_leapfrog}, {after_yoshida} m⁵/s⁴"
+)?;
+writeln!(out, "positions = {pos:?} m; velocities = {vel:?} m/s")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

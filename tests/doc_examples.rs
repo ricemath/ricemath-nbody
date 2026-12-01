@@ -1,4 +1,4 @@
-//! Executable README examples and checks that their published bodies stay in sync.
+//! Executable README and guide examples, with checks that published bodies stay in sync.
 
 // Given the README quick start, when run through the public API, then it computes a bound system.
 #[test]
@@ -70,6 +70,7 @@ fn guide_rust_blocks_match_test_bodies() {
 fn gravitational_accelerations_and_energy_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_nbody::{accelerations, energy};
     use std::io::Write as _;
+    let mut out = std::io::stdout();
     let mu = [1.0_f64, 1e-3]; // m³/s²
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]; // m
     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; // m/s
@@ -78,7 +79,7 @@ fn gravitational_accelerations_and_energy_block_1() -> Result<(), Box<dyn core::
     accelerations(&mu, &pos, softening, &mut acc)?;
     let ge = energy(&mu, &pos, &vel, softening)?;
     assert!(ge < 0.0);
-    writeln!(std::io::stdout(), "acc = {acc:?} m/s²; G E = {ge} m⁵/s⁴")?;
+    writeln!(out, "acc = {acc:?} m/s²; G E = {ge} m⁵/s⁴")?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -87,6 +88,7 @@ fn gravitational_accelerations_and_energy_block_1() -> Result<(), Box<dyn core::
 fn momentum_and_center_of_mass_frame_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_nbody::{angular_momentum, center_of_mass, momentum, to_center_of_mass_frame};
     use std::io::Write as _;
+    let mut out = std::io::stdout();
     let mu = [1.0_f64, 1.0]; // m³/s²
     let mut pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]; // m
     let mut vel = [[0.0, 1.0, 0.0]; 2]; // m/s
@@ -95,16 +97,9 @@ fn momentum_and_center_of_mass_frame_block_1() -> Result<(), Box<dyn core::error
     let [r, v] = center_of_mass(&mu, &pos, &vel)?;
     to_center_of_mass_frame(&mu, &mut pos, &mut vel)?;
     let gp_after = momentum(&mu, &vel)?;
-    assert!(
-        gp_after
-            .into_iter()
-            .all(|x| x.to_bits() == 0.0_f64.to_bits())
-    );
-    writeln!(std::io::stdout(), "G P = {gp:?} m⁴/s³; G L = {gl:?} m⁵/s³")?;
-    writeln!(
-        std::io::stdout(),
-        "center = {r:?} m, {v:?} m/s; shifted positions = {pos:?} m"
-    )?;
+    assert_eq!(gp_after.map(f64::to_bits), [0.0_f64.to_bits(); 3]);
+    writeln!(out, "G P = {gp:?} m⁴/s³; G L = {gl:?} m⁵/s³")?;
+    writeln!(out, "center = {r:?} m, {v:?} m/s; pos = {pos:?} m")?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -113,6 +108,7 @@ fn momentum_and_center_of_mass_frame_block_1() -> Result<(), Box<dyn core::error
 fn leapfrog_and_yoshida_orbits_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_nbody::{energy, leapfrog_kdk, yoshida4};
     use std::io::Write as _;
+    let mut out = std::io::stdout();
     let mu = [1.0_f64, 1e-3]; // m³/s²
     let mut pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]; // m
     let mut vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; // m/s
@@ -124,20 +120,13 @@ fn leapfrog_and_yoshida_orbits_block_1() -> Result<(), Box<dyn core::error::Erro
     let after_leapfrog = energy(&mu, &pos, &vel, softening)?;
     yoshida4(&mu, &mut pos, &mut vel, &mut acc, softening, dt, 100)?;
     let after_yoshida = energy(&mu, &pos, &vel, softening)?;
-    assert!(
-        pos.iter()
-            .flatten()
-            .chain(vel.iter().flatten())
-            .all(|x| x.is_finite())
-    );
+    let values = pos.iter().flatten().chain(vel.iter().flatten());
+    assert!(values.into_iter().all(|x| x.is_finite()));
     writeln!(
-        std::io::stdout(),
+        out,
         "G E: {before}, {after_leapfrog}, {after_yoshida} m⁵/s⁴"
     )?;
-    writeln!(
-        std::io::stdout(),
-        "positions = {pos:?} m; velocities = {vel:?} m/s"
-    )?;
+    writeln!(out, "positions = {pos:?} m; velocities = {vel:?} m/s")?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -146,6 +135,7 @@ fn leapfrog_and_yoshida_orbits_block_1() -> Result<(), Box<dyn core::error::Erro
 fn body_and_jacobi_coordinates_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_nbody::{from_jacobi, to_jacobi};
     use std::io::Write as _;
+    let mut out = std::io::stdout();
     let mu = [1.0_f64, 1.0]; // m³/s²; first entry must be positive
     let pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]; // m
     let vel = [[0.0, 1.0, 0.0]; 2]; // m/s
@@ -155,13 +145,7 @@ fn body_and_jacobi_coordinates_block_1() -> Result<(), Box<dyn core::error::Erro
     from_jacobi(&mu, &jp, &jv, &mut recovered_pos, &mut recovered_vel)?;
     assert_eq!(recovered_pos, pos); // These particular sums and differences are exact.
     assert_eq!(recovered_vel, vel);
-    writeln!(
-        std::io::stdout(),
-        "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s"
-    )?;
-    writeln!(
-        std::io::stdout(),
-        "body positions = {recovered_pos:?} m; velocities = {recovered_vel:?} m/s"
-    )?;
+    writeln!(out, "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s")?;
+    writeln!(out, "body = {recovered_pos:?} m, {recovered_vel:?} m/s")?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }

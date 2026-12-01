@@ -10,6 +10,7 @@ This example uses metres, seconds, and `mu = G m` in `m³/s²`.
 ```rust
 use ricemath_nbody::{angular_momentum, center_of_mass, momentum, to_center_of_mass_frame};
 use std::io::Write as _;
+let mut out = std::io::stdout();
 let mu = [1.0_f64, 1.0]; // m³/s²
 let mut pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]; // m
 let mut vel = [[0.0, 1.0, 0.0]; 2]; // m/s
@@ -18,9 +19,9 @@ let gl = angular_momentum(&mu, &pos, &vel)?;
 let [r, v] = center_of_mass(&mu, &pos, &vel)?;
 to_center_of_mass_frame(&mu, &mut pos, &mut vel)?;
 let gp_after = momentum(&mu, &vel)?;
-assert!(gp_after.into_iter().all(|x| x.to_bits() == 0.0_f64.to_bits()));
-writeln!(std::io::stdout(), "G P = {gp:?} m⁴/s³; G L = {gl:?} m⁵/s³")?;
-writeln!(std::io::stdout(), "center = {r:?} m, {v:?} m/s; shifted positions = {pos:?} m")?;
+assert_eq!(gp_after.map(f64::to_bits), [0.0_f64.to_bits(); 3]);
+writeln!(out, "G P = {gp:?} m⁴/s³; G L = {gl:?} m⁵/s³")?;
+writeln!(out, "center = {r:?} m, {v:?} m/s; pos = {pos:?} m")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
