@@ -103,7 +103,9 @@ fn readme_task_groups_have_indexed_guides() -> Result<(), Box<dyn core::error::E
         .and_then(|section| section.split("\n## ").next())
         .unwrap_or_default();
     let mut count = 0;
-    for target in markdown_links(groups).filter(|link| link.starts_with("docs/guide/")) {
+    for target in markdown_links(groups)
+        .filter(|link| link.starts_with("docs/guide/") && *link != "docs/guide/index.md")
+    {
         let page = target.trim_start_matches("docs/guide/");
         assert!(root.join(target).is_file(), "missing task guide: {target}");
         assert!(
@@ -127,7 +129,7 @@ fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
         let parent = page.parent().ok_or("page has no parent")?;
         for target in markdown_links(&text) {
             let path = target.split('#').next().unwrap_or_default();
-            assert!(!path.contains(":"), "expected repository link: {target}");
+            assert!(!path.contains(':'), "expected repository link: {target}");
             let resolved = if path.is_empty() {
                 page.clone()
             } else {
