@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import datetime as datetime_module
+import datetime as dt
 import pathlib
 import sys
 
@@ -25,7 +25,7 @@ CASES = [
 def main() -> None:
     """Write f32 and f64 collision reference rows."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", default=datetime_module.datetime.now(tz=datetime_module.UTC).date().isoformat())
+    parser.add_argument("--date", default=dt.datetime.now(tz=dt.UTC).date().isoformat())
     args = parser.parse_args()
     mp.dps = 60
     header = (
@@ -38,7 +38,7 @@ def main() -> None:
         lines = [header, "function\tcase\targs\terror\tt\n"]
         for name, raw in CASES:
             vals = np.asarray(raw, dtype=np.float32 if typ == "f32" else np.float64).tolist()
-            x, y, z, vx, vy, vz, X, Y, Z, VX, VY, VZ, R, dt = map(mp.mpf, vals)
+            x, y, z, vx, vy, vz, X, Y, Z, VX, VY, VZ, R, duration = map(mp.mpf, vals)
             dr = [X - x, Y - y, Z - z]
             dv = [VX - vx, VY - vy, VZ - vz]
             d2 = sum(q * q for q in dr)
@@ -54,7 +54,7 @@ def main() -> None:
                     else c / (-b + mp.sqrt(b * b - a * c))
                 )
             )
-            out = "none" if t is None or t > dt else mp.nstr(t, 30)
+            out = "none" if t is None or t > duration else mp.nstr(t, 30)
             lines.append(
                 "linear_collision_time\t"
                 + name
