@@ -45,7 +45,10 @@ const VEL: [[f64; 3]; 4] = [
 ];
 
 fn assert_close(actual: &[[f64; 3]], expected: &[[f64; 3]]) {
-    let scale = expected.iter().flatten().fold(0.0_f64, |a, b| a.max(b.abs()));
+    let scale = expected
+        .iter()
+        .flatten()
+        .fold(0.0_f64, |a, b| a.max(b.abs()));
     for (a, b) in actual.iter().flatten().zip(expected.iter().flatten()) {
         assert!((a - b).abs() <= 1e-13 * scale, "{a} {b}");
     }
@@ -82,7 +85,7 @@ fn two_body_difference_bits() {
     let mu = [2.0_f64, 0.5];
     let pos = [[1.0_f64, -2.0, 0.5], [3.0, 0.25, -4.0]];
     let vel = [[-1.0_f64, 0.5, 2.0], [0.25, -3.0, 4.0]];
-    let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+    let (mut p, mut v) = ([[0.0_f64; 3]; 2], [[0.0_f64; 3]; 2]);
     to_jacobi(&mu, &pos, &vel, &mut p, &mut v).unwrap();
     for (input, output) in [(&pos, p[1]), (&vel, v[1])] {
         for c in 0..3 {
@@ -113,12 +116,15 @@ fn reduced_mass_kinetic_energy() {
 /// A massless first body is rejected by both transforms before other inputs.
 #[test]
 fn zero_first_mass() {
-    let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+    let (mut p, mut v) = ([[0.0_f64; 3]; 2], [[0.0_f64; 3]; 2]);
     for result in [
         to_jacobi(&[0.0_f64, 1.0], &[], &[], &mut p, &mut v),
         from_jacobi(&[0.0_f64, 1.0], &[], &[], &mut p, &mut v),
     ] {
-        assert!(matches!(result, Err(Error::InvalidInput { name: "mu", .. })));
+        assert!(matches!(
+            result,
+            Err(Error::InvalidInput { name: "mu", .. })
+        ));
     }
 }
 
