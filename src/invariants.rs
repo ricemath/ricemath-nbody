@@ -44,10 +44,8 @@ use crate::vector::{add, cross, scale, sub};
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `vel`
 /// with a wrong length or nonfinite component.
-///
 ///
 /// # Examples
 ///
@@ -85,10 +83,8 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
 /// or `vel` with a wrong length or nonfinite component, in that order.
-///
 ///
 /// # Examples
 ///
@@ -132,11 +128,9 @@ pub fn angular_momentum<T: Float>(
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
 /// or `vel` with a wrong length or nonfinite component, in that order.
 /// [`Error::NoValue`] if the total mass is zero (all bodies are test particles).
-///
 ///
 /// # Examples
 ///
@@ -188,11 +182,9 @@ pub fn center_of_mass<T: Float>(
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, then for `pos`
 /// or `vel` with a wrong length or nonfinite component, in that order.
 /// [`Error::NoValue`] if the total mass is zero. On any error both slices are unchanged.
-///
 ///
 /// # Examples
 ///

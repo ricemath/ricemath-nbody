@@ -130,13 +130,11 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
 /// nonnegative, with its first value positive; `pos` and `vel` must be finite
 /// with one entry per body; `out_pos` and `out_vel` must have one entry per body.
 /// [`Error::NoValue`] if arithmetic produces a nonfinite coordinate or total mass.
 /// After an arithmetic error the output slices hold unspecified values.
-///
 ///
 /// # Examples
 ///
@@ -179,13 +177,11 @@ pub fn to_jacobi<T: Float>(
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
 /// nonnegative, with its first value positive; Jacobi inputs `pos` and `vel`
 /// must be finite with one entry per body; `out_pos` and `out_vel` must have
 /// one entry per body. [`Error::NoValue`] if arithmetic produces a nonfinite
 /// coordinate or total mass. After an arithmetic error the outputs are unspecified.
-///
 ///
 /// # Examples
 ///
