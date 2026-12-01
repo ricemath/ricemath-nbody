@@ -34,26 +34,43 @@ use crate::{Error, Float};
 /// Advances with kick-drift-kick: `v += half * a; x += dt * v; a = a(x); v += half * a`,
 /// where `half = dt * T::HALF`. The initial acceleration is evaluated even for zero steps.
 ///
-/// `mu` must be nonempty, finite and nonnegative. Positions and velocities must be finite
-/// and have the same length as `mu`; `acc` must have that length (its contents are ignored).
-/// Softening must be finite and nonnegative. `dt` must be finite; zero and negative values
-/// are allowed, and `steps` may be any `u32`. Checks follow argument order.
+/// # Usage
+///
+/// Use for fixed-step second-order integration; use [`crate::leapfrog_dkd`] for the
+/// other splitting order, or [`crate::yoshida4`] for fourth order.
+/// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2` (0: test particle).
+/// `pos` and `vel` each contain one finite vector per body in `L` and `L/t`;
+/// `acc` has that length, in `L/t^2`, and its initial contents are ignored.
+/// Softening is finite and nonnegative in `L`; finite `dt` uses `t` and may be zero
+/// or negative. `steps` is any `u32`. Avoid coincident unsoftened positions.
+/// The initial force is evaluated even for zero `steps` or zero `dt`.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for an invalid input, or propagates [`Error::NoValue`]
-/// from a force evaluation, including coincident bodies with zero softening.
 ///
-/// # Example
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
+///
+/// # Examples
 /// ```
+/// use ricemath_nbody::leapfrog_kdk;
 /// let mut pos = [[0.0_f64; 3]];
 /// let mut vel = [[2.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]];
-/// ricemath_nbody::leapfrog::leapfrog_kdk(
+/// leapfrog_kdk(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2,
 /// )?;
 /// assert_eq!(pos, [[2.0, 0.0, 0.0]]); // Exact free motion.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`crate::leapfrog_dkd`]: drift-kick-drift with one force evaluation per step.
+/// [`crate::yoshida4`]: fourth-order composition.
 pub fn leapfrog_kdk<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -84,26 +101,43 @@ pub fn leapfrog_kdk<T: Float>(
 /// Advances with drift-kick-drift: `x += half * v; a = a(x); v += dt * a; x += half * v`,
 /// where `half = dt * T::HALF`. With zero steps only the input checks run.
 ///
-/// `mu` must be nonempty, finite and nonnegative. Positions and velocities must be finite
-/// and have the same length as `mu`; `acc` must have that length (its contents are ignored).
-/// Softening must be finite and nonnegative. `dt` must be finite; zero and negative values
-/// are allowed, and `steps` may be any `u32`. Checks follow argument order.
+/// # Usage
+///
+/// Use for fixed-step second-order integration; use [`crate::leapfrog_kdk`] for the
+/// other splitting order, or [`crate::yoshida4`] for fourth order.
+/// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2` (0: test particle).
+/// `pos` and `vel` each contain one finite vector per body in `L` and `L/t`;
+/// `acc` has that length, in `L/t^2`, and its initial contents are ignored.
+/// Softening is finite and nonnegative in `L`; finite `dt` uses `t` and may be zero
+/// or negative. `steps` is any `u32`. Avoid coincident unsoftened positions.
+/// Zero `steps` only validates inputs; zero `dt` still evaluates forces for each step.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for an invalid input, or propagates [`Error::NoValue`]
-/// from a force evaluation, including coincident bodies with zero softening.
 ///
-/// # Example
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
+///
+/// # Examples
 /// ```
+/// use ricemath_nbody::leapfrog_dkd;
 /// let mut pos = [[0.0_f64; 3]];
 /// let mut vel = [[2.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]];
-/// ricemath_nbody::leapfrog::leapfrog_dkd(
+/// leapfrog_dkd(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2,
 /// )?;
 /// assert_eq!(pos, [[2.0, 0.0, 0.0]]); // Exact free motion.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`crate::leapfrog_kdk`]: kick-drift-kick, with an initial force evaluation.
+/// [`crate::yoshida4`]: fourth-order composition of DKD steps.
 pub fn leapfrog_dkd<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
