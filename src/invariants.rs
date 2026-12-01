@@ -1,20 +1,6 @@
 //! The conserved quantities and the center of mass of the system: momentum, angular momentum,
 //! the center of mass (position and velocity) and the move to the center-of-mass frame.
 //!
-//! Status: planned. Row `INVARIANTS-AND-CENTER-OF-MASS` writes this module and its test file
-//! `tests/invariants.rs`, and sets `status: implemented` in `spec/invariants.yaml`. Nothing
-//! else is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error>
-//! pub fn angular_momentum<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<[T; 3], Error>
-//! pub fn center_of_mass<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<[[T; 3]; 2], Error>
-//! pub fn to_center_of_mass_frame<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error>
-//! ```
-//!
 //! With `mu_i = G m_i` the results are `G` times the momentum and the angular momentum; the
 //! center of mass has no factor `G`.
 //!
@@ -40,3 +26,142 @@
 //! no `args`; result vectors: `momentum` and `angular_momentum` the 3 parts,
 //! `center_of_mass` `[rx, ry, rz, vx, vy, vz]`, `to_center_of_mass_frame` per body
 //! `[x, y, z, vx, vy, vz]` (`tests/common/mod.rs`, `flat`).
+
+use crate::error::{Error, check_mu, check_vectors, no_value};
+use crate::float::Float;
+use crate::vector::{add, cross, scale, sub};
+
+/// `G` times the momentum: `sum_i mu_i vel_i`, summed in body order.
+///
+/// `mu` must be nonempty, finite and nonnegative. `vel` must contain one finite
+/// vector per body. Zero-mass test particles contribute zero.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for invalid `mu`, then invalid `vel`, in that order.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::invariants::momentum;
+/// let p = momentum(&[2.0_f64], &[[1.0, -2.0, 0.5]]).unwrap();
+/// assert_eq!(p, [2.0, -4.0, 1.0]); // Exact products.
+/// ```
+pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
+    check_mu(mu)?;
+    check_vectors("vel", vel, mu.len())?;
+    let mut p = [T::ZERO; 3];
+    for (&m, &v) in mu.iter().zip(vel) {
+        p = add(p, scale(m, v));
+    }
+    Ok(p)
+}
+
+/// `G` times the angular momentum: `sum_i mu_i (pos_i x vel_i)`.
+///
+/// Each cross product is formed before multiplication by `mu_i`; sums follow
+/// body order. `mu` must be nonempty, finite and nonnegative. `pos` and `vel`
+/// must each contain one finite vector per body.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::invariants::angular_momentum;
+/// let l = angular_momentum(&[2.0_f64], &[[1.0, 0.0, 0.0]], &[[0.0, 3.0, 0.0]])
+///     .unwrap();
+/// assert_eq!(l, [0.0, 0.0, 6.0]); // Exact products and sums.
+/// ```
+pub fn angular_momentum<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+) -> Result<[T; 3], Error> {
+    check_mu(mu)?;
+    check_vectors("pos", pos, mu.len())?;
+    check_vectors("vel", vel, mu.len())?;
+    let mut h = [T::ZERO; 3];
+    for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
+        h = add(h, scale(m, cross(r, v)));
+    }
+    Ok(h)
+}
+
+/// The center-of-mass position and velocity, `[sum mu_i pos_i / M, sum mu_i vel_i / M]`.
+///
+/// `M = sum mu_i`. All sums follow body order and each component is divided
+/// once at the end. `mu` must be nonempty, finite and nonnegative. `pos` and
+/// `vel` must each contain one finite vector per body.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+/// [`Error::NoValue`] if the total mass is zero (all bodies are test particles).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::invariants::center_of_mass;
+/// let c = center_of_mass(&[1.0_f64, 1.0],
+///     &[[0.0, 0.0, 0.0], [2.0, 4.0, 6.0]], &[[1.0, 0.0, 0.0]; 2]).unwrap();
+/// assert_eq!(c, [[1.0, 2.0, 3.0], [1.0, 0.0, 0.0]]); // Exact means.
+/// ```
+pub fn center_of_mass<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+) -> Result<[[T; 3]; 2], Error> {
+    check_mu(mu)?;
+    check_vectors("pos", pos, mu.len())?;
+    check_vectors("vel", vel, mu.len())?;
+    let mut total = T::ZERO;
+    for &m in mu {
+        total = total + m;
+    }
+    if total == T::ZERO {
+        return Err(no_value("the total mass is zero"));
+    }
+    let (mut s, mut p) = ([T::ZERO; 3], [T::ZERO; 3]);
+    for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
+        s = add(s, scale(m, r));
+        p = add(p, scale(m, v));
+    }
+    Ok([s.map(|x| x / total), p.map(|x| x / total)])
+}
+
+/// Moves the system to its center-of-mass frame: `pos_i -= R`, `vel_i -= V`.
+///
+/// Computes `[R, V]` with [`center_of_mass`] before writing either slice.
+/// `mu` must be nonempty, finite and nonnegative. `pos` and `vel` must each
+/// contain one finite vector per body. No allocation is performed.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`, in that order.
+/// [`Error::NoValue`] if the total mass is zero. On any error both slices are unchanged.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::invariants::to_center_of_mass_frame;
+/// let mut pos = [[2.0_f64, 4.0, 6.0]];
+/// let mut vel = [[1.0_f64, 2.0, 3.0]];
+/// to_center_of_mass_frame(&[1.0], &mut pos, &mut vel).unwrap();
+/// assert_eq!(pos, [[0.0; 3]]); // Exact subtraction of the single body center.
+/// assert_eq!(vel, [[0.0; 3]]);
+/// ```
+pub fn to_center_of_mass_frame<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+) -> Result<(), Error> {
+    let [r, v] = center_of_mass(mu, pos, vel)?;
+    for (pi, vi) in pos.iter_mut().zip(vel) {
+        *pi = sub(*pi, r);
+        *vi = sub(*vi, v);
+    }
+    Ok(())
+}
