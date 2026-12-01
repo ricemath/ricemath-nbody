@@ -6,8 +6,8 @@ import argparse
 import importlib.util
 import math
 import platform
+import sys
 from pathlib import Path
-from typing import Any
 
 import mpmath as mp
 import numpy as np
@@ -16,17 +16,16 @@ from scipy.integrate import solve_ivp
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("formulas", Path(__file__).with_name("formulas.py"))
-assert SPEC is not None and SPEC.loader is not None
+assert SPEC is not None
+assert SPEC.loader is not None
 fm = importlib.util.module_from_spec(SPEC)
 # Register before executing the dataclass declarations in the existing arithmetic module.
-import sys
-
 sys.modules[SPEC.name] = fm
 SPEC.loader.exec_module(fm)
 mp.mp.dps = 60
 
 
-def stumpff(z: Any, api: Any) -> tuple[Any, Any]:
+def stumpff(z: object, api: object) -> tuple[object, object]:
     """Evaluate C and S with the specified operation order."""
     c = api.mpf if api is mp else api
     if abs(z) < c(0.1):
@@ -44,7 +43,7 @@ def stumpff(z: Any, api: Any) -> tuple[Any, Any]:
         (c(1)-cosh(q))/z, (sinh(q)-q)/(q*(-z)))
 
 
-def universal(values: list, typ: Any) -> list:
+def universal(values: list, typ: object) -> list:
     """Route O uses findroot; the float model uses the prescribed Newton updates."""
     gm, px, py, pz, vx, vy, vz, dt = map(typ.mpf if typ is mp else typ, values)
     p, v = [px, py, pz], [vx, vy, vz]
@@ -56,7 +55,7 @@ def universal(values: list, typ: Any) -> list:
     radial = fm.dot(p, v)/r0
     start = root*alpha*dt if alpha > 0 else root*dt/r0
 
-    def equation(chi: Any) -> Any:
+    def equation(chi: object) -> object:
         cc, ss = stumpff(alpha*chi*chi, typ)
         return r0*radial/root*chi*chi*cc + (1-alpha*r0)*chi**3*ss + r0*chi-root*dt
 
@@ -110,7 +109,7 @@ def classical(values: list) -> list:
     return [r*(1-d*d), 2*r*d, mp.mpf(0), -2*r*d*rate, 2*r*rate, mp.mpf(0)]
 
 
-def generate(typ: Any, date: str) -> None:
+def generate(typ: object, date: str) -> None:
     """Write one precision's rows with bounds measured before any Rust evaluation."""
     rows = []
     for e in (0, 0.5, 0.9, 0.999, 1, 1.5, 5):
@@ -120,7 +119,8 @@ def generate(typ: Any, date: str) -> None:
                                              multiple*period)]
             oracle, independent = universal(values, mp), classical(values)
             scale = max(mp.mpf(1), *(abs(x) for x in oracle))
-            assert max(abs(a-b) for a, b in zip(oracle, independent, strict=True)) < scale*mp.mpf("1e-40")
+            assert max(abs(a-b) for a, b in zip(oracle, independent, strict=True)) < (
+                scale*mp.mpf("1e-40"))
             model = universal(values, typ)
             eps = mp.mpf(float(np.finfo(typ).eps))
             worst = max(abs(mp.mpf(float(y))-o)/(eps*scale)
@@ -140,7 +140,8 @@ def generate(typ: Any, date: str) -> None:
             for i, (o, x) in enumerate(zip(oracle, xv, strict=True)):
                 assert abs(mp.mpf(float(x))-o) <= mp.mpf("0.05")*scale
                 rows.append(["kepler_drift", f"e{e}_t{multiple}", ",".join(map(repr, values)),
-                             "-", str(i), "-", mp.nstr(o, 55), mp.nstr(scale, 55), str(k), repr(float(x))])
+                             "-", str(i), "-", mp.nstr(o, 55), mp.nstr(scale, 55), str(k),
+                             repr(float(x))])
     for case, values, error in (
         ("zero_gm", [0, 1, 0, 0, 0, 1, 0, 0], "InvalidInput:gm"),
         ("neg_gm", [-1, 1, 0, 0, 0, 1, 0, 0], "InvalidInput:gm"),
