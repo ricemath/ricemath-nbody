@@ -138,8 +138,8 @@ def generate(typ: object, date: str) -> None:
             if values[-1] == 0:
                 xv = values[1:7]
             else:
-                def rhs(_t: float, y: np.ndarray) -> np.ndarray:
-                    return np.concatenate((y[3:], -y[:3]/np.linalg.norm(y[:3])**3))
+                def rhs(_t: float, y: np.ndarray, mu: float = values[0]) -> np.ndarray:
+                    return np.concatenate((y[3:], -mu*y[:3]/np.linalg.norm(y[:3])**3))
                 solution = solve_ivp(rhs, (0, values[-1]), values[1:7], method="DOP853",
                                      rtol=1e-12, atol=1e-13)
                 assert solution.success
