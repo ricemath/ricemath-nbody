@@ -31,23 +31,34 @@ use crate::vector::{add, cross, dot, scale, sub};
 
 /// The first pair `(i, j)` with the smallest squared separation, and its distance.
 ///
-/// Checks every position component for finiteness, then requires at least two bodies.
-/// Pairs are visited in increasing `i`, then increasing `j > i`; ties keep the first.
-/// The distance is `sqrt(dot(pos[j] - pos[i], pos[j] - pos[i]))`.
+/// # Usage
+///
+/// Use to find the nearest pair now; use [`crate::linear_closest_approach`] to
+/// predict a pair's separation over a time interval under straight-line motion.
+/// `pos` contains at least two finite position vectors in one length unit `L`.
+/// Returns `(i, j, distance)` with `i < j` and distance in `L`; ties keep the first
+/// pair in body order. Coincident bodies are allowed and give zero distance.
+/// Do not confuse the returned distance with its square.
 ///
 /// # Errors
+///
 ///
 /// [`Error::InvalidInput`] for `"pos"` when a component is not finite or fewer than two
 /// bodies are supplied. [`Error::NoValue`] when the minimum distance is not finite.
 ///
-/// # Example
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::encounter::closest_pair;
+/// use ricemath_nbody::closest_pair;
 /// let (i, j, d) = closest_pair(&[[0.0_f64; 3], [3.0, 4.0, 0.0]]).unwrap();
 /// assert_eq!((i, j), (0, 1));
 /// assert_eq!(d.to_bits(), 5.0_f64.to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`crate::linear_closest_approach`]: predicts one pair under straight-line motion.
 pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error> {
     check_vectors("pos", pos, pos.len())?;
     if pos.len() < 2 {
@@ -74,27 +85,37 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 
 /// The time and distance of closest approach of two straight paths over `[0, dt]`.
 ///
-/// With `dr = r2 - r1` and `dv = v2 - v1`, the time is
-/// `clamp(-dot(dr, dv) / dot(dv, dv), 0, dt)`, or zero for zero squared relative speed.
-/// Inside the interval the distance is `|dr x dv| / |dv|`; at an endpoint it is
-/// `|dr + t dv|`. Inputs must be finite and `dt >= 0`.
+/// # Usage
+///
+/// Use to screen a pair for encounters assuming constant velocities; use
+/// [`crate::closest_pair`] for the nearest pair at the current instant.
+/// `r1`, `r2` are finite positions in `L`; `v1`, `v2` are finite velocities in `L/t`.
+/// `dt` is finite and nonnegative in `t`. Returns `[time, distance]` in `t` and `L`,
+/// with time clamped to `[0, dt]`; equal velocities choose time zero.
+/// Do not pass a negative interval or treat this as a gravitational trajectory.
 ///
 /// # Errors
+///
 ///
 /// [`Error::InvalidInput`] for a nonfinite component, checked in order `"r1"`, `"v1"`,
 /// `"r2"`, `"v2"`, then for `"dt"` when it is not finite or is negative.
 /// [`Error::NoValue`] when the resulting time or distance is not finite.
 ///
-/// # Example
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::encounter::linear_closest_approach;
+/// use ricemath_nbody::linear_closest_approach;
 /// let [t, d] = linear_closest_approach(
 ///     [0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0,
 /// ).unwrap();
 /// assert_eq!(t.to_bits(), 2.0_f64.to_bits());
 /// assert_eq!(d.to_bits(), 1.0_f64.to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`crate::closest_pair`]: searches all pairs at the current instant.
 pub fn linear_closest_approach<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
