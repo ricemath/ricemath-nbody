@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: jacobi
+module: jacobi
+status: planned
+row: JACOBI-COORDINATES
+functions: [to_jacobi, from_jacobi]
+signatures: |
+  pub fn to_jacobi<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], out_pos: &mut [[T; 3]], out_vel: &mut [[T; 3]]) -> Result<(), Error>
+  pub fn from_jacobi<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], out_pos: &mut [[T; 3]], out_vel: &mut [[T; 3]]) -> Result<(), Error>
+summary: "Jacobi coordinates of positions and velocities, and the map back to body coordinates"
+fixture: cases.tsv to_jacobi
+formula: "rho_k = r_k - R_{k-1} (k >= 1), rho_0 = R_{n-1}, R_k the center of mass of bodies 0..k; back: r_0 = rho_0 - sum_j (mu_j / M_j) rho_j, r_k = rho_k + R_{k-1}"
+range_note: "mu not empty, finite, >= 0 with mu[0] > 0; pos, vel, out_pos, out_vel one entry per body"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: the Jacobi matrix product and its LU solve); bound k * eps * scale, scale = largest |r| or |v| of the input bodies; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/jacobi.rs
+  - route: X
+    what: "numpy float64 of the Jacobi matrix (product and numpy.linalg.solve); the x column"
+    test: tests/jacobi.rs
+  - route: P
+    what: "from_jacobi(to_jacobi(x)) = x within the bound; rho_0 is the center of mass; for two bodies rho_1 = r_1 - r_0; the kinetic energy is the same in both sets with the reduced masses"
+    test: tests/jacobi.rs
+types: [f32, f64]

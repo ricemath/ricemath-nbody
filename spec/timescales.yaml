@@ -1,0 +1,33 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: timescales
+module: timescales
+status: planned
+row: TIMESCALES-AND-VIRIAL-RATIO
+functions: [min_free_fall_time, min_crossing_time, hill_radius, virial_ratio]
+signatures: |
+  pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
+  pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error>
+  pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T, Error>
+  pub fn virial_ratio<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], softening: T) -> Result<T, Error>
+summary: "the shortest pair free-fall time and crossing time, the Hill radius at periapsis, and the virial ratio 2K/|W|"
+fixture: cases.tsv min_free_fall_time
+formula: "min sqrt(r^3 / (mu_i + mu_j)); min |dr| / |dv|; a (1 - e) cbrt(mu_body / (3 mu_central)); sum mu v^2 / sum_{i<j} mu_i mu_j / sqrt(r^2 + eps^2)"
+range_note: "as stated in the stub doc; NoValue when no pair qualifies or the potential is 0"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: power forms, norms, exp and log for the cube root, the route S energy parts); bound k * eps |o|; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/timescales.rs
+  - route: X
+    what: "numpy float64 of the textbook forms; the x column"
+    test: tests/timescales.rs
+  - route: P
+    what: "scaling all positions by 4 scales the free-fall time by 8; a circular two-body orbit has virial ratio 1; the Hill radius scales with a and with the cube root of the mass ratio"
+    test: tests/timescales.rs
+types: [f32, f64]

@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: gravity
+module: gravity
+status: implemented
+row: seed
+functions: [accelerations, energy]
+signatures: |
+  pub fn accelerations<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, acc: &mut [[T; 3]]) -> Result<(), Error>
+  pub fn energy<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], softening: T) -> Result<T, Error>
+summary: "the accelerations of all bodies by the direct pair sum with Plummer softening, and G times the total energy"
+fixture: cases.tsv accelerations
+formula: "a_i = sum_j mu_j (r_j - r_i) / (|r_j - r_i|^2 + eps^2)^(3/2); G E = sum mu_i v_i^2 / 2 - sum_{i<j} mu_i mu_j / sqrt(r_ij^2 + eps^2) (operation order in the module doc)"
+range_note: "mu not empty, finite, >= 0; pos, vel, acc one entry per body, finite; softening finite >= 0; NoValue for two bodies at one position with softening 0 (also by underflow) and for overflow"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: the full double sum over j != i with (d2)^(3/2), the potential as half of the full double sum; agreement 1e-30 of scale); bound k * eps * scale, k from the float model of the stated operations; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/gravity.rs
+  - route: X
+    what: "numpy float64 vector forms (broadcast of all pairs); the x column, check as in the fixture header"
+    test: tests/gravity.rs
+  - route: P
+    what: "Newton third law: sum mu_i a_i = 0; a system moved by a power of two keeps its accelerations; scaling mu by 4 scales a by 4 (bits); softening lowers |a| of a close pair; the energy of a circular two-body orbit; f32 agrees with f64"
+    test: tests/gravity.rs
+types: [f32, f64]
