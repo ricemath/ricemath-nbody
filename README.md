@@ -25,7 +25,7 @@ ricemath-nbody = "0.1.0"
 ```
 
 Before publication, use a local checkout with `ricemath-nbody = { path = "../ricemath-nbody-rust" }`.
-This quick start computes the acceleration and energy of a star and a test orbiting body:
+This quick start computes the acceleration and energy of a star and a small orbiting body:
 
 ```rust
 use ricemath_nbody::{accelerations, energy};

@@ -28,7 +28,10 @@ fn readme_rust_blocks_match_test_bodies() {
     for section in readme.split("```rust\n").skip(1) {
         let body = section.split("```").next().unwrap_or_default().trim();
         assert!(!body.is_empty());
-        assert!(source.contains(body), "README Rust block needs a matching test");
+        assert!(
+            source.contains(body),
+            "README Rust block needs a matching test"
+        );
         blocks += 1;
     }
     assert!(blocks > 0);
