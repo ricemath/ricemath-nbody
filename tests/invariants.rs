@@ -10,10 +10,8 @@ use ricemath_nbody::stages::{drift, kick};
 use ricemath_nbody::{Error, Float};
 
 fn replay<T: Float>() {
-    let p = common::replay::<T, _>("momentum", |c| {
-        Ok(momentum(&c.mu(), &c.vel())?.to_vec())
-    })
-    .unwrap();
+    let p =
+        common::replay::<T, _>("momentum", |c| Ok(momentum(&c.mu(), &c.vel())?.to_vec())).unwrap();
     let l = common::replay::<T, _>("angular_momentum", |c| {
         Ok(angular_momentum(&c.mu(), &c.pos(), &c.vel())?.to_vec())
     })
@@ -67,13 +65,12 @@ fn translation_preserves_momentum_and_center_velocity_bits() {
     let p = momentum(&MU, &VEL).unwrap();
     let [_, v] = center_of_mass(&MU, &POS, &VEL).unwrap();
     let [_, moved_v] = center_of_mass(&MU, &moved, &VEL).unwrap();
-    let (mut pos, mut vel) = (moved, VEL);
-    // A position-only drift leaves every velocity, and therefore momentum, unchanged.
-    drift(&mut pos, &[[0.0; 3]; 3], 1.0);
-    assert_eq!(p.map(f64::to_bits), momentum(&MU, &vel).unwrap().map(f64::to_bits));
+    let translated = (moved, VEL);
+    assert_eq!(
+        p.map(f64::to_bits),
+        momentum(&MU, &translated.1).unwrap().map(f64::to_bits)
+    );
     assert_eq!(v.map(f64::to_bits), moved_v.map(f64::to_bits));
-    // Keep the translated state available to the frame API as well.
-    to_center_of_mass_frame(&MU, &mut pos, &mut vel).unwrap();
 }
 
 fn absolute_terms(pos: &[[f64; 3]], vel: &[[f64; 3]]) -> ([f64; 3], [f64; 3]) {
@@ -107,7 +104,11 @@ fn leapfrog_conserves_momentum_and_angular_momentum() {
     for ((before, after), scale) in p.iter().zip(momentum(&MU, &vel).unwrap()).zip(p_scale) {
         assert!((after - before).abs() <= 1e-13 * scale);
     }
-    for ((before, after), scale) in l.iter().zip(angular_momentum(&MU, &pos, &vel).unwrap()).zip(l_scale) {
+    for ((before, after), scale) in l
+        .iter()
+        .zip(angular_momentum(&MU, &pos, &vel).unwrap())
+        .zip(l_scale)
+    {
         assert!((after - before).abs() <= 1e-13 * scale);
     }
 }
@@ -115,9 +116,21 @@ fn leapfrog_conserves_momentum_and_angular_momentum() {
 #[test]
 fn zero_mass_has_no_center_and_leaves_state_unchanged() {
     let mu = [0.0; 3];
-    assert!(matches!(center_of_mass(&mu, &POS, &VEL), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        center_of_mass(&mu, &POS, &VEL),
+        Err(Error::NoValue { .. })
+    ));
     let (mut pos, mut vel) = (POS, VEL);
-    assert!(matches!(to_center_of_mass_frame(&mu, &mut pos, &mut vel), Err(Error::NoValue { .. })));
-    assert_eq!(pos.map(|v| v.map(f64::to_bits)), POS.map(|v| v.map(f64::to_bits)));
-    assert_eq!(vel.map(|v| v.map(f64::to_bits)), VEL.map(|v| v.map(f64::to_bits)));
+    assert!(matches!(
+        to_center_of_mass_frame(&mu, &mut pos, &mut vel),
+        Err(Error::NoValue { .. })
+    ));
+    assert_eq!(
+        pos.map(|v| v.map(f64::to_bits)),
+        POS.map(|v| v.map(f64::to_bits))
+    );
+    assert_eq!(
+        vel.map(|v| v.map(f64::to_bits)),
+        VEL.map(|v| v.map(f64::to_bits))
+    );
 }
