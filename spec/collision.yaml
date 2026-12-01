@@ -1,0 +1,27 @@
+name: collision
+module: encounter
+status: implemented
+row: NBODY-COLLISION-TIME-AND-MERGER
+functions: [linear_collision_time, merge_pair]
+signatures: |
+  pub fn linear_collision_time<T: Float>(r1: [T; 3], v1: [T; 3], r2: [T; 3], v2: [T; 3], radius_sum: T, dt: T) -> Result<Option<T>, Error>
+  pub fn merge_pair<T: Float>(mu1: T, r1: [T; 3], v1: [T; 3], mu2: T, r2: [T; 3], v2: [T; 3]) -> Result<(T, [T; 3], [T; 3]), Error>
+summary: "straight-line collision time and momentum-conserving pair merger"
+fixture: ../data/collision.tsv linear_collision_time
+formula: "quadratic first root of |dr + dv t| = radius_sum; mass-weighted center and velocity"
+range_note: "finite vectors; nonnegative radius, dt, and mass parameters"
+citations:
+  - source: "Newtonian point-mass relations; no source text read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits from type-rounded inputs"
+    test: tests/collision.rs
+  - route: X
+    what: "numpy float64 independent quadratic roots"
+    test: tests/collision.rs
+  - route: P
+    what: "contact distance, momentum conservation, and pair symmetry"
+    test: tests/collision.rs
+types: [f32, f64]
