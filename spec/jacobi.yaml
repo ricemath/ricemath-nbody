@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: jacobi
 module: jacobi
-status: planned
+status: implemented
 row: JACOBI-COORDINATES
 functions: [to_jacobi, from_jacobi]
 signatures: |

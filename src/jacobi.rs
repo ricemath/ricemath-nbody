@@ -2,18 +2,6 @@
 //! bodies before it, and the center of mass of all bodies (the coordinates of hierarchical
 //! systems and of Wisdom-Holman integrators).
 //!
-//! Status: planned. Row `JACOBI-COORDINATES` writes this module and its test file
-//! `tests/jacobi.rs`, and sets `status: implemented` in `spec/jacobi.yaml`. Nothing else is in
-//! this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn to_jacobi<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], out_pos: &mut [[T; 3]], out_vel: &mut [[T; 3]]) -> Result<(), Error>
-//! pub fn from_jacobi<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], out_pos: &mut [[T; 3]], out_vel: &mut [[T; 3]]) -> Result<(), Error>
-//! ```
-//!
 //! Definition, bodies in the order of the slices: `M_k = mu_0 + .. + mu_k`; `R_k` = the center
 //! of mass of the bodies `0 ..= k`; Jacobi coordinate `rho_k = r_k - R_{k-1}` for `k >= 1` and
 //! `rho_0 = R_{n-1}`. The velocities are mapped in the same way. `from_jacobi` gets the Jacobi
@@ -44,3 +32,158 @@
 //! Fixture rows: `tests/fixtures/cases.tsv` and `cases_f32.tsv`, functions `to_jacobi` and
 //! `from_jacobi`; no `args`; result vector per body `[x, y, z, vx, vy, vz]` of the output
 //! (`tests/common/mod.rs`, `flat`). The case `short_out` passes an `out_pos` one entry short.
+
+use crate::error::{Error, check_len, check_mu, check_vectors, invalid, no_value};
+use crate::float::Float;
+use crate::vector::{add, scale, sub};
+
+/// Checks all arguments before either output is written.
+fn check_inputs<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+    out_pos: &[[T; 3]],
+    out_vel: &[[T; 3]],
+) -> Result<(), Error> {
+    check_mu(mu)?;
+    if !mu.first().is_some_and(|&m| m > T::ZERO) {
+        return Err(invalid("mu", "the first value must be above 0"));
+    }
+    let n = mu.len();
+    check_vectors("pos", pos, n)?;
+    check_vectors("vel", vel, n)?;
+    check_len("out_pos", out_pos.len(), n)?;
+    check_len("out_vel", out_vel.len(), n)
+}
+
+/// Checks that arithmetic produced finite coordinates and a finite total mass.
+fn check_result<T: Float>(mass: T, out: &[[T; 3]]) -> Result<(), Error> {
+    if mass.is_finite() && out.iter().flatten().all(|x| x.is_finite()) {
+        Ok(())
+    } else {
+        Err(no_value(
+            "the coordinate transform exceeds the range of the type",
+        ))
+    }
+}
+
+/// Maps one validated vector slice to Jacobi coordinates in body order.
+fn forward<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), Error> {
+    let mut rows = mu.iter().zip(x).zip(out.iter_mut());
+    let Some(((&m0, &x0), first)) = rows.next() else {
+        return Err(invalid("mu", "must hold at least one body"));
+    };
+    let mut mass = m0;
+    let mut sum = scale(m0, x0);
+    for ((&m, &value), target) in rows {
+        for ((part, &xc), &sc) in target.iter_mut().zip(&value).zip(&sum) {
+            *part = xc - sc / mass;
+        }
+        sum = add(sum, scale(m, value));
+        mass = mass + m;
+    }
+    for (part, &sc) in first.iter_mut().zip(&sum) {
+        *part = sc / mass;
+    }
+    check_result(mass, out)
+}
+
+/// Maps one validated Jacobi slice back using forward center-of-mass updates.
+fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), Error> {
+    let Some((&m0, &x0)) = mu.first().zip(x.first()) else {
+        return Err(invalid("mu", "must hold at least one body"));
+    };
+    let mut mass = m0;
+    let mut sum = [T::ZERO; 3];
+    for (&m, &value) in mu.iter().zip(x).skip(1) {
+        mass = mass + m;
+        let q = m / mass;
+        sum = add(sum, scale(q, value));
+    }
+    let total_mass = mass;
+    let mut big = sub(x0, sum);
+    let mut targets = out.iter_mut();
+    if let Some(first) = targets.next() {
+        *first = big;
+    }
+    mass = m0;
+    for ((&m, &value), target) in mu.iter().zip(x).skip(1).zip(targets) {
+        *target = add(value, big);
+        mass = mass + m;
+        let q = m / mass;
+        big = add(big, scale(q, value));
+    }
+    check_result(total_mass, out)
+}
+
+/// Converts body positions and velocities to Jacobi coordinates without allocation.
+///
+/// For `k >= 1`, `rho_k = r_k - R_{k-1}`, where `R_k` is the center of mass of
+/// bodies `0..=k`; `rho_0` is the center of mass of all bodies. Velocities follow
+/// the same formula. The module doc specifies the operation order.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
+/// nonnegative, with its first value positive; `pos` and `vel` must be finite
+/// with one entry per body; `out_pos` and `out_vel` must have one entry per body.
+/// [`Error::NoValue`] if arithmetic produces a nonfinite coordinate or total mass.
+/// After an arithmetic error the output slices hold unspecified values.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::jacobi::to_jacobi;
+/// let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+/// to_jacobi(&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]],
+///           &[[0.0; 3]; 2], &mut p, &mut v).unwrap();
+/// assert_eq!(p, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
+/// assert_eq!(v, [[0.0; 3]; 2]);
+/// ```
+pub fn to_jacobi<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+    out_pos: &mut [[T; 3]],
+    out_vel: &mut [[T; 3]],
+) -> Result<(), Error> {
+    check_inputs(mu, pos, vel, out_pos, out_vel)?;
+    forward(mu, pos, out_pos)?;
+    forward(mu, vel, out_vel)
+}
+
+/// Converts Jacobi positions and velocities back to body coordinates without allocation.
+///
+/// With `M_j = sum_{i=0}^j mu_i`, recover `r_0 = rho_0 - sum_{j=1}^{n-1}
+/// (mu_j / M_j) rho_j`. Then `r_k = rho_k + R_{k-1}` and
+/// `R_k = R_{k-1} + (mu_k / M_k) rho_k`. Velocities follow the same formula.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
+/// nonnegative, with its first value positive; Jacobi inputs `pos` and `vel`
+/// must be finite with one entry per body; `out_pos` and `out_vel` must have
+/// one entry per body. [`Error::NoValue`] if arithmetic produces a nonfinite
+/// coordinate or total mass. After an arithmetic error the outputs are unspecified.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::jacobi::from_jacobi;
+/// let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+/// from_jacobi(&[1.0_f64, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
+///             &[[0.0; 3]; 2], &mut p, &mut v).unwrap();
+/// assert_eq!(p, [[0.0; 3], [2.0, 0.0, 0.0]]);
+/// assert_eq!(v, [[0.0; 3]; 2]);
+/// ```
+pub fn from_jacobi<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+    out_pos: &mut [[T; 3]],
+    out_vel: &mut [[T; 3]],
+) -> Result<(), Error> {
+    check_inputs(mu, pos, vel, out_pos, out_vel)?;
+    inverse(mu, pos, out_pos)?;
+    inverse(mu, vel, out_vel)
+}
