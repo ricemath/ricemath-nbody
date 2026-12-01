@@ -36,3 +36,28 @@ fn readme_rust_blocks_match_test_bodies() {
     }
     assert!(blocks > 0);
 }
+
+// Given the four guide pages, when their Rust blocks are checked, then each has a tested body.
+#[test]
+fn guide_rust_blocks_match_test_bodies() {
+    let source = include_str!("doc_examples.rs")
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join("\n");
+    for guide in [
+        include_str!("../docs/guide/gravitational-accelerations-and-energy.md"),
+        include_str!("../docs/guide/momentum-and-center-of-mass-frame.md"),
+        include_str!("../docs/guide/leapfrog-and-yoshida-orbits.md"),
+        include_str!("../docs/guide/body-and-jacobi-coordinates.md"),
+    ] {
+        let mut blocks = 0;
+        for section in guide.split("```rust\n").skip(1) {
+            let body = section.split("```").next().unwrap_or_default().trim();
+            assert_ne!(body, "");
+            assert!(source.contains(body), "guide Rust block needs a matching test");
+            blocks += 1;
+        }
+        assert_eq!(blocks, 1, "each guide has one complete example");
+    }
+}
