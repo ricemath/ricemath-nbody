@@ -44,22 +44,34 @@ use crate::vector::{dot, sub};
 
 /// The smallest pair time `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
 ///
-/// `mu` must be nonempty, finite and nonnegative. `pos` must have the same length and
-/// finite components. Coincident bodies give a zero time. No allocation is needed.
+/// # Usage
+///
+/// Use this gravitational time scale to help choose a step; use [`min_crossing_time`]
+/// for a scale based on relative velocities instead. The result is in time units `t`.
+/// Supply `mu = G m` in `L^3 / t^2`, not masses alone, and `pos` in the same length unit `L`.
+/// `mu` must be nonempty, finite and nonnegative; `pos` must have the same length
+/// with finite components. Zero `mu` denotes a test particle.
+/// Coincident bodies give zero, which is not a usable positive step size.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `"mu"`, then `"pos"`, when their input rules fail.
-/// [`Error::NoValue`] when no pair has positive total mass or the time is not finite.
+/// [`Error::InvalidInput`] for empty `mu`, nonfinite or negative `mu` values, a
+/// `pos` length mismatch, or nonfinite position components, checked in that order.
+/// [`Error::NoValue`] when fewer than two bodies or only test particles leave no
+/// pair with positive total mass, a pair time is NaN, or the minimum is nonfinite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::timescales::min_free_fall_time;
+/// use ricemath_nbody::min_free_fall_time;
 /// let t = min_free_fall_time(&[1.0_f64; 2], &[[0.0; 3], [2.0, 0.0, 0.0]])?;
 /// assert!((t - 2.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`min_crossing_time`] uses relative velocities; [`hill_radius`] gives a periapsis length scale.
 pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
     check_mu(mu)?;
     check_vectors("pos", pos, mu.len())?;
@@ -84,23 +96,36 @@ pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error
 /// The smallest crossing time `sqrt(dot(dr, dr) / dot(dv, dv))` over pairs with
 /// positive squared relative speed.
 ///
-/// `pos` must be nonempty with finite components. `vel` must have the same length and
-/// finite components. Coincident bodies with nonzero relative speed give zero.
+/// # Usage
+///
+/// Use this kinematic time scale to help choose a step; use [`min_free_fall_time`]
+/// when gravitational parameters are available and a gravitational scale is needed.
+/// Supply nonempty `pos` in length units `L` and equally long `vel` in `L / t`;
+/// all components must be finite. The result is in time units `t`.
+/// Do not mix velocity time units. Equal velocities provide no crossing scale;
+/// coincident bodies with nonzero squared relative speed give zero.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `"pos"`, then `"vel"`, when their input rules fail.
-/// [`Error::NoValue`] when no pair has positive squared relative speed or the time is not finite.
+/// [`Error::InvalidInput`] for empty `pos` or nonfinite position components, then
+/// for a `vel` length mismatch or nonfinite velocity components.
+/// [`Error::NoValue`] when no pair has positive squared relative speed (including
+/// fewer than two bodies or underflow to zero), a pair time is NaN, or the minimum
+/// is nonfinite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::timescales::min_crossing_time;
+/// use ricemath_nbody::min_crossing_time;
 /// let t = min_crossing_time(&[[0.0_f64; 3], [2.0, 0.0, 0.0]],
 ///                           &[[0.0; 3], [1.0, 0.0, 0.0]])?;
 /// assert!((t - 2.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`min_free_fall_time`] uses gravity; [`crate::linear_closest_approach`] predicts a straight-line encounter.
 pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
     if pos.is_empty() {
         return Err(invalid("pos", "must hold at least one body"));
@@ -127,22 +152,35 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 
 /// The Hill radius at periapsis: `(a * (1 - e)) * cbrt(mu_body / (3 * mu_central))`.
 ///
-/// All inputs must be finite: `a > 0`, `0 <= e < 1`, `mu_body >= 0`, and `mu_central > 0`.
-/// A massless body has zero Hill radius.
+/// # Usage
+///
+/// Use this periapsis length scale for a body orbiting a central mass; use
+/// [`crate::closest_pair`] to measure actual separations in a supplied system.
+/// Supply the semimajor axis `a > 0` in length units `L`, dimensionless eccentricity
+/// `0 <= e < 1`, and gravitational parameters `mu_body >= 0`, `mu_central > 0`
+/// in the same `L^3 / t^2` units. All inputs must be finite; the result is in `L`.
+/// Do not supply periapsis distance as `a`: the formula already applies `1 - e`.
+/// A massless body has zero Hill radius; parabolic and hyperbolic orbits are invalid.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `"a"`, `"e"`, `"mu_body"`, then `"mu_central"`, in that
-/// order, when their input rules fail. [`Error::NoValue`] when the radius is not finite.
+/// [`Error::InvalidInput`] for nonfinite or nonpositive `a`, nonfinite `e` or
+/// `e` outside `[0, 1)`, nonfinite or negative `mu_body`, or nonfinite or nonpositive
+/// `mu_central`, checked in that order. [`Error::NoValue`] when arithmetic produces
+/// a nonfinite radius.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::timescales::hill_radius;
+/// use ricemath_nbody::hill_radius;
 /// let r = hill_radius(2.0_f64, 0.5, 3.0, 1.0)?;
 /// assert!((r - 1.0).abs() <= 8.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`crate::closest_pair`] measures separation; [`min_free_fall_time`] gives a gravitational time scale.
 pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T, Error> {
     if !(a.is_finite() && a > T::ZERO) {
         return Err(invalid("a", "must be finite and above 0"));
@@ -163,25 +201,39 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
 /// The virial ratio `2 K / |W|`: `sum mu_i |v_i|^2` divided by
 /// `sum_{i<j} mu_i mu_j / sqrt(|r_j - r_i|^2 + softening^2)`.
 ///
-/// `mu` must be nonempty, finite and nonnegative; `pos` and `vel` must have the same
-/// length with finite components. `softening` must be finite and nonnegative.
-/// The sums follow body and pair order, respectively, without allocation.
+/// # Usage
+///
+/// Use this dimensionless kinetic-to-potential diagnostic; use [`crate::energy`]
+/// for total energy instead. Supply `mu = G m` in `L^3 / t^2`, `pos` in `L`,
+/// `vel` in `L / t`, and the Plummer softening length `softening` in `L`.
+/// `mu` must be nonempty, finite and nonnegative; `pos` and `vel` must have the
+/// same length with finite components. `softening` must be finite and nonnegative.
+/// Velocities include bulk motion: use [`crate::to_center_of_mass_frame`] first
+/// for an internal-motion diagnostic. Coincident bodies need positive softening.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `"mu"`, `"pos"`, `"vel"`, then `"softening"`, in that
-/// order, when their input rules fail. [`Error::NoValue`] for a squared softened distance
-/// not above zero, a potential sum not above zero, or a ratio that is not finite.
+/// [`Error::InvalidInput`] for empty `mu` or nonfinite or negative `mu` values,
+/// mismatched `pos` or `vel` lengths or nonfinite components, then nonfinite or
+/// negative `softening`, checked in argument order.
+/// [`Error::NoValue`] for a squared softened distance not above zero (including
+/// coincidence with zero softening or underflow), a potential sum not above zero
+/// (including a single body or only test particles), or a nonfinite ratio.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::timescales::virial_ratio;
+/// use ricemath_nbody::virial_ratio;
 /// let q = virial_ratio(&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
 ///                     &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0)?;
 /// assert!((q - 1.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`crate::energy`] returns total energy times `G`;
+/// [`crate::to_center_of_mass_frame`] removes bulk position and velocity.
 pub fn virial_ratio<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
