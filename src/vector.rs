@@ -4,6 +4,26 @@
 use crate::float::Float;
 
 /// `a + b`, each part.
+///
+/// # Usage
+///
+/// Use this to combine displacements or other 3-vectors in the same units;
+/// use [`sub`] for a difference. Both inputs are `[T; 3]`, with no checked range.
+/// The result keeps the input units. Mixing positions and velocities is a unit error.
+/// Nonfinite inputs and overflow follow floating-point arithmetic without validation.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::add;
+///
+/// let position = add([1.0_f64, 2.0, 3.0], [-2.0, 0.5, 4.0]);
+/// assert_eq!(position, [-1.0, 2.5, 7.0]);
+/// ```
+///
+/// # See also
+///
+/// [`sub`] forms a difference; [`scale`] multiplies by a scalar.
 #[must_use]
 pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -11,6 +31,26 @@ pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 }
 
 /// `a - b`, each part.
+///
+/// # Usage
+///
+/// Use this to form a relative position or velocity; use [`add`] to combine vectors.
+/// Both inputs are `[T; 3]` in the same units, which the result retains; no range is checked.
+/// Argument order matters: `sub(a, b)` points from `b` to `a` for position vectors.
+/// Nonfinite inputs and overflow follow floating-point arithmetic without validation.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::sub;
+///
+/// let displacement = sub([1.0_f64, 2.0, 3.0], [-2.0, 0.5, 4.0]);
+/// assert_eq!(displacement, [3.0, 1.5, -1.0]);
+/// ```
+///
+/// # See also
+///
+/// [`add`] combines vectors; [`norm`] measures the resulting separation.
 #[must_use]
 pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -18,6 +58,26 @@ pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 }
 
 /// `s a`, each part.
+///
+/// # Usage
+///
+/// Use this to multiply a 3-vector by a scalar; use [`dot`] to contract two vectors.
+/// `s` and the components of `a` have no checked range. Result units are the product
+/// of the scalar and vector units: a time times a velocity gives a displacement.
+/// This does not normalize a vector. Nonfinite inputs and overflow are not rejected.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::scale;
+///
+/// let displacement = scale(2.0, [1.0_f64, 2.0, 3.0]);
+/// assert_eq!(displacement, [2.0, 4.0, 6.0]);
+/// ```
+///
+/// # See also
+///
+/// [`add`] combines vectors; [`norm`] measures vector length.
 #[must_use]
 pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
     let [a0, a1, a2] = a;
@@ -25,6 +85,27 @@ pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
 }
 
 /// The dot product `(a0 b0 + a1 b1) + a2 b2`.
+///
+/// # Usage
+///
+/// Use this for a scalar projection numerator or squared length; use [`cross`]
+/// for a perpendicular vector and [`norm`] for length. Inputs have no checked range.
+/// Result units are the product of the input units; `dot(a, a)` has squared units.
+/// A projection onto a nonunit vector still needs normalization. Products can overflow,
+/// and nonfinite inputs propagate through ordinary floating-point arithmetic.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::dot;
+///
+/// let squared_distance = dot([3.0_f64, 4.0, 0.0], [3.0, 4.0, 0.0]);
+/// assert_eq!(squared_distance.to_bits(), 25.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`norm`] takes the square root of a self dot product; [`cross`] returns a vector product.
 #[must_use]
 pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -33,6 +114,27 @@ pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
 
 /// The cross product `a x b`; each part is one difference of two products
 /// (`[a1 b2 - a2 b1, a2 b0 - a0 b2, a0 b1 - a1 b0]`).
+///
+/// # Usage
+///
+/// Use this for a right-handed perpendicular vector; use [`dot`] for a scalar product.
+/// Inputs have no checked range; result units are the product of the input units.
+/// Argument order sets the sign: swapping `a` and `b` reverses the result.
+/// Parallel inputs give zero in exact arithmetic, not a unit normal. Nonfinite inputs
+/// and overflow follow floating-point arithmetic without validation.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::cross;
+///
+/// let normal = cross([1.0_f64, 2.0, 3.0], [-2.0, 0.5, 4.0]);
+/// assert_eq!(normal, [6.5, -10.0, 4.5]);
+/// ```
+///
+/// # See also
+///
+/// [`dot`] returns a scalar product; [`norm`] measures the product vector's magnitude.
 #[must_use]
 pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -41,6 +143,27 @@ pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 
 /// The Euclidean length `sqrt(dot(a, a))` (it overflows when a part is above about the square
 /// root of the largest value of the type).
+///
+/// # Usage
+///
+/// Use this for a 3-vector length; use [`dot`] when you need its square instead.
+/// Input components have no checked range; the result has the same units as `a`.
+/// Squaring can overflow or underflow even when the true length is representable;
+/// rescale extreme vectors before calling. Nonfinite inputs are not rejected.
+/// This uses direct squares, not a scaled hypotenuse algorithm.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::vector::norm;
+///
+/// let distance = norm([3.0_f32, 4.0, 0.0]);
+/// assert_eq!(distance.to_bits(), 5.0_f32.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`dot`] gives squared length with equal arguments; [`scale`] rescales a vector.
 #[must_use]
 pub fn norm<T: Float>(a: [T; 3]) -> T {
     dot(a, a).sqrt()
