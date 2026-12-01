@@ -114,14 +114,16 @@ def generate(typ: object, date: str) -> None:
     for e in (0, 0.5, 0.9, 0.999, 1, 1.5, 5):
         period = 2*math.pi/(abs(1-e)**1.5 if e != 1 else 1)
         for multiple in (0, 0.1, -0.1, 1, -1, 10):
-            values = [float(typ(x)) for x in (1, 1, 0, 0, 0, math.sqrt(1+e), 0,
-                                             multiple*period)]
+            gm, speed = (2, 2) if e == 1 else (1, math.sqrt(1+e))
+            values = [float(typ(x)) for x in (gm, 1, 0, 0, 0, speed, 0,
+                                             multiple*period/math.sqrt(gm))]
             oracle, independent = universal(values, mp), classical(values)
             scale = max(mp.mpf(1), *(abs(x) for x in oracle))
             assert max(abs(a-b) for a, b in zip(oracle, independent, strict=True)) < (
                 scale*mp.mpf("1e-40"))
             try:
-                model = universal(values, typ)
+                with np.errstate(all="ignore"):
+                    model = universal(values, typ)
             except fm.NoValueError:
                 rows.append(["kepler_drift", f"e{e}_t{multiple}",
                              ",".join(map(repr, values)), "-", "0", "NoValue",
@@ -167,7 +169,9 @@ def generate(typ: object, date: str) -> None:
               "# bound: |y-o| <= k eps scale; scale=max(1,abs(output components)); "
               "k power of two >= max(16,4*model error/(eps scale)); X bound 0.05 scale\n"
               "# args: gm,px,py,pz,vx,vy,vz,dt; index 0..5; P=2pi/|1-e|^1.5, "
-              "parabolic P=2pi; initial periapsis=1\n")
+              "parabolic P=2pi; times divided by sqrt(gm); initial periapsis=1; "
+              "gm=2 and speed=2 for exact parabola, gm=1 otherwise; "
+              "float-model nonconvergence emits NoValue\n")
     (ROOT / "tests" / "data" / f"kepler_drift{suffix}.tsv").write_text(
         header + "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\tx\n"
         + "\n".join("\t".join(row) for row in rows) + "\n", encoding="utf-8")
