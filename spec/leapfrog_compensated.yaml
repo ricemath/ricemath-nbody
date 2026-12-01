@@ -1,0 +1,26 @@
+name: leapfrog_compensated
+module: leapfrog
+status: implemented
+row: NBODY-LEAPFROG-COMPENSATED-SUMMATION
+functions: [leapfrog_kdk_compensated]
+signatures: |
+  pub fn leapfrog_kdk_compensated<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], pos_c: &mut [[T; 3]], vel_c: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+summary: "KDK leapfrog with persistent Kahan corrections for positions and velocities"
+fixture: ../data/leapfrog_compensated.tsv leapfrog_kdk_compensated
+formula: "Initial acceleration; each step: compensated kick(dt/2), compensated drift(dt), acceleration, compensated kick(dt/2). Each component: y=h*rate-c; s=x+y; c=(s-x)-y; x=s."
+range_note: "leapfrog_kdk inputs checked first, then pos_c and vel_c lengths and finiteness; corrections start at zero and persist across calls"
+citations:
+  - source: "Newtonian pair force and compensated summation written from the stated mathematical operations; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Exact-sum KDK in mpmath at 60 digits from rounded inputs; k from numpy float model of compensated updates; both f64 and f32 files replayed"
+    test: tests/leapfrog_compensated.rs
+  - route: X
+    what: "scipy solve_ivp DOP853 coarse check; x column retained where |x-o| <= 0.05 scale"
+    test: tests/leapfrog_compensated.rs
+  - route: P
+    what: "f32 circular orbit over 10000 steps has at most one quarter the ordinary KDK position error against f64; split calls preserve all state and corrections; zero steps, zero dt and validation order"
+    test: tests/leapfrog_compensated.rs
+types: [f32, f64]
