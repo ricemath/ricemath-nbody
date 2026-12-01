@@ -13,10 +13,9 @@
 //! is unit-neutral: give lengths in one unit `L` and times in one unit `t`; `mu` is then in
 //! `L^3 / t^2`. An energy or momentum function gives `G` times the quantity.
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the modules [`gravity`], [`stages`] and [`vector`] are written. Each other module holds
-//! the description of the functions that a row writes; functions are called by their module
-//! path, for example `ricemath_nbody::gravity::accelerations`.
+//! Every public function is re-exported at the crate root, for example
+//! `ricemath_nbody::leapfrog_kdk`; it is also in its module, for example
+//! `ricemath_nbody::leapfrog::leapfrog_kdk`.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
@@ -29,6 +28,23 @@
 //! accelerations(&mu, &pos, 0.0, &mut acc).unwrap();
 //! assert_eq!(acc, [[0.25, 0.0, 0.0], [-0.25, 0.0, 0.0]]);
 //! assert_eq!(energy(&mu, &pos, &[[0.0; 3]; 2], 0.0), Ok(-0.5));
+//! ```
+//!
+//! ```
+//! use ricemath_nbody::{
+//!     angular_momentum, center_of_mass, closest_pair, from_jacobi, hill_radius, leapfrog_dkd,
+//!     leapfrog_kdk, linear_closest_approach, min_crossing_time, min_free_fall_time, momentum,
+//!     to_center_of_mass_frame, to_jacobi, triple_jump6, triple_jump8, virial_ratio, yoshida4,
+//! };
+//! let mu = [1.0_f64, 1.0];
+//! let pos = [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+//! assert_eq!(momentum(&mu, &[[0.0; 3]; 2]), Ok([0.0; 3]));
+//! assert_eq!(closest_pair(&pos).map(|(i, j, _)| (i, j)), Ok((0, 1)));
+//! let _ = (angular_momentum::<f64>, center_of_mass::<f64>, to_center_of_mass_frame::<f64>);
+//! let _ = (leapfrog_kdk::<f64>, leapfrog_dkd::<f64>, yoshida4::<f64>);
+//! let _ = (triple_jump6::<f64>, triple_jump8::<f64>, linear_closest_approach::<f64>);
+//! let _ = (to_jacobi::<f64>, from_jacobi::<f64>, min_free_fall_time::<f64>);
+//! let _ = (min_crossing_time::<f64>, hill_radius::<f64>, virial_ratio::<f64>);
 //! ```
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
@@ -49,9 +65,14 @@ pub mod vector;
 pub use error::Error;
 pub use float::Float;
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of the functions of every module.
+pub use composition::{triple_jump6, triple_jump8, yoshida4};
+pub use encounter::{closest_pair, linear_closest_approach};
 pub use gravity::{accelerations, energy};
+pub use invariants::{angular_momentum, center_of_mass, momentum, to_center_of_mass_frame};
+pub use jacobi::{from_jacobi, to_jacobi};
+pub use leapfrog::{leapfrog_dkd, leapfrog_kdk};
+pub use timescales::{hill_radius, min_crossing_time, min_free_fall_time, virial_ratio};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
