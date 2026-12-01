@@ -53,10 +53,18 @@ fn guide_rust_blocks_match_test_bodies() {
     ] {
         let mut blocks = 0;
         for section in guide.split("```rust\n").skip(1) {
-            let body = section.split("```").next().unwrap_or_default().trim();
+            let body = section
+                .split("```")
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .lines()
+                .map(str::trim)
+                .collect::<Vec<_>>()
+                .join("\n");
             assert_ne!(body, "");
             assert!(
-                source.contains(body),
+                source.contains(&body),
                 "guide Rust block needs a matching test"
             );
             blocks += 1;

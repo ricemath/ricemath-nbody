@@ -6,3 +6,4 @@ Selected the first four README tasks; the new guide synchronization test fails b
 - 2026-12-01T17:41:26Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-2e41288ccd3d45cb9c5d9da5c6f4bb72.md, tests/doc_examples.rs.
 Wrote four guides with units, domains, errors, report values, pitfalls, and related links. All seven focused example and synchronization tests pass; next check formatting, lint, links, and the full gate.
 The first gate caught example-body formatting drift after rustfmt. Matched the published blocks to the formatted tests and normalized indentation in the comparison; rerunning focused tests and the gate.
+All seven focused tests now pass with formatted blocks. Checked every guide link and corrected the README anchor; pages are 63–70 lines. The final full gate is in progress.

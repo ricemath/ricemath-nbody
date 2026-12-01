@@ -60,4 +60,4 @@ The [gravity spec](../../spec/gravity.yaml) defines the formulas and domains.
 
 [Integrate orbits](leapfrog-and-yoshida-orbits.md) with these forces.
 [Move to the center-of-mass frame](momentum-and-center-of-mass-frame.md) or [convert Jacobi coordinates](body-and-jacobi-coordinates.md).
-For `virial_ratio`, see the [function index](../../README.md#function-index).
+For `virial_ratio`, see the [function index](../../README.md).
