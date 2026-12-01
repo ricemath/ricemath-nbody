@@ -3,3 +3,4 @@ Read project rules, specs, and measured validation results before writing the fu
 Verify the README example, package contents, protected paths, and project gate.
 Keep this required worker record alongside the seven release files; leave Git writes to the launcher.
 Confirmed all seven specs are implemented; the empty CodeGraph index required direct reads. Updated six release files; README errors use eps * scale units. Next: verify README and record package contents.
+Offline locked build passed. Captured package list in the owner checklist, including fixtures and tools; no publish commands run. Checking README examples and full gate next.
