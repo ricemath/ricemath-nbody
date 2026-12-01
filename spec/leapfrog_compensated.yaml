@@ -4,11 +4,11 @@ status: implemented
 row: NBODY-LEAPFROG-COMPENSATED-SUMMATION
 functions: [leapfrog_kdk_compensated]
 signatures: |
-  pub fn leapfrog_kdk_compensated<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], pos_c: &mut [[T; 3]], vel_c: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+  pub fn leapfrog_kdk_compensated<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], corr: (&mut [[T; 3]], &mut [[T; 3]]), softening: T, dt: T, steps: u32) -> Result<(), Error>
 summary: "KDK leapfrog with persistent Kahan corrections for positions and velocities"
 fixture: ../data/leapfrog_compensated.tsv leapfrog_kdk_compensated
 formula: "Initial acceleration; each step: compensated kick(dt/2), compensated drift(dt), acceleration, compensated kick(dt/2). Each component: y=h*rate-c; s=x+y; c=(s-x)-y; x=s."
-range_note: "leapfrog_kdk inputs checked first, then pos_c and vel_c lengths and finiteness; corrections start at zero and persist across calls"
+range_note: "leapfrog_kdk inputs checked first, then pos_c (corr.0) and vel_c (corr.1) lengths and finiteness; corrections start at zero and persist across calls"
 citations:
   - source: "Newtonian pair force and compensated summation written from the stated mathematical operations; no source text read"
     locator: missing

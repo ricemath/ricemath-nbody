@@ -167,8 +167,8 @@ pub fn leapfrog_dkd<T: Float>(
 /// Advances with KDK using Kahan summation for every position and velocity update.
 ///
 /// Inputs and their validation order are those of [`leapfrog_kdk`], followed by
-/// length and finiteness checks of `pos_c` and `vel_c`, in that order. Each must
-/// have one vector per body. Initialize both to zero at the start of a run and
+/// length and finiteness checks of `pos_c` and `vel_c`, in that order. These are
+/// `corr.0` and `corr.1`. Each must have one vector per body. Initialize both to zero at the start of a run and
 /// retain their contents across calls to preserve the accumulated corrections.
 /// For each update, `y = h * rate - c; s = x + y; c = (s - x) - y; x = s`.
 /// The initial force evaluation runs even when `steps` is zero.
@@ -182,12 +182,12 @@ pub fn leapfrog_kdk_compensated<T: Float>(
     pos: &mut [[T; 3]],
     vel: &mut [[T; 3]],
     acc: &mut [[T; 3]],
-    pos_c: &mut [[T; 3]],
-    vel_c: &mut [[T; 3]],
+    corr: (&mut [[T; 3]], &mut [[T; 3]]),
     softening: T,
     dt: T,
     steps: u32,
 ) -> Result<(), Error> {
+    let (pos_c, vel_c) = corr;
     check_mu(mu)?;
     let n = mu.len();
     check_vectors("pos", pos, n)?;
