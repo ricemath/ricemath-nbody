@@ -2,19 +2,6 @@
 //! sub-steps: the fourth-order method of Yoshida (the triple jump of the leapfrog), and the
 //! sixth- and eighth-order triple jumps of it.
 //!
-//! Status: planned. Row `COMPOSITION-4-6-8` writes this module and its test file
-//! `tests/composition.rs`, and sets `status: implemented` in `spec/composition.yaml`. Nothing
-//! else is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn yoshida4<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
-//! pub fn triple_jump6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
-//! pub fn triple_jump8<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
-//! ```
-//!
 //! Each advances the system in place by `steps` steps of size `dt` (0 or negative allowed).
 //! `acc` is work memory with one entry for each body. Inputs, checked first in this order:
 //! `crate::error::check_mu(mu)`; `check_vectors("pos", pos, n)`; `check_vectors("vel", vel,
