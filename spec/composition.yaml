@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: composition
 module: composition
-status: planned
+status: implemented
 row: COMPOSITION-4-6-8
 functions: [yoshida4, triple_jump6, triple_jump8]
 signatures: |
