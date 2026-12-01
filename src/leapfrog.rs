@@ -163,3 +163,63 @@ pub fn leapfrog_dkd<T: Float>(
     }
     Ok(())
 }
+
+/// Advances with KDK using Kahan summation for every position and velocity update.
+///
+/// Inputs and their validation order are those of [`leapfrog_kdk`], followed by
+/// length and finiteness checks of `pos_c` and `vel_c`, in that order. These are
+/// `corr.0` and `corr.1`. Each must have one vector per body. Initialize both to zero at the start of a run and
+/// retain their contents across calls to preserve the accumulated corrections.
+/// For each update, `y = h * rate - c; s = x + y; c = (s - x) - y; x = s`.
+/// The initial force evaluation runs even when `steps` is zero.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid inputs, including compensation
+/// arrays with wrong lengths or nonfinite components. Force evaluation errors
+/// propagate as [`Error::NoValue`], as in [`leapfrog_kdk`].
+pub fn leapfrog_kdk_compensated<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    corr: (&mut [[T; 3]], &mut [[T; 3]]),
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    let (pos_c, vel_c) = corr;
+    check_mu(mu)?;
+    let n = mu.len();
+    check_vectors("pos", pos, n)?;
+    check_vectors("vel", vel, n)?;
+    check_len("acc", acc.len(), n)?;
+    check_softening(softening)?;
+    check_finite("dt", dt)?;
+    check_vectors("pos_c", pos_c, n)?;
+    check_vectors("vel_c", vel_c, n)?;
+    let half = dt * T::HALF;
+    accelerations(mu, pos, softening, acc)?;
+    for _ in 0..steps {
+        compensated_update(vel, acc, vel_c, half);
+        compensated_update(pos, vel, pos_c, dt);
+        accelerations(mu, pos, softening, acc)?;
+        compensated_update(vel, acc, vel_c, half);
+    }
+    Ok(())
+}
+
+fn compensated_update<T: Float>(
+    values: &mut [[T; 3]],
+    rates: &[[T; 3]],
+    corrections: &mut [[T; 3]],
+    h: T,
+) {
+    for ((value, rate), correction) in values.iter_mut().zip(rates).zip(corrections) {
+        for ((x, &v), c) in value.iter_mut().zip(rate).zip(correction) {
+            let y = h * v - *c;
+            let s = *x + y;
+            *c = (s - *x) - y;
+            *x = s;
+        }
+    }
+}
