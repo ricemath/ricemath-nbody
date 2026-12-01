@@ -1,0 +1,37 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: leapfrog
+module: leapfrog
+status: planned
+row: LEAPFROG-KDK-AND-DKD
+functions: [leapfrog_kdk, leapfrog_dkd]
+signatures: |
+  pub fn leapfrog_kdk<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+  pub fn leapfrog_dkd<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+summary: "the second-order symplectic leapfrog, kick-drift-kick and drift-kick-drift"
+fixture: cases.tsv leapfrog_kdk
+formula: "KDK: v += dt/2 a; x += dt v; a = a(x); v += dt/2 a. DKD: x += dt/2 v; a = a(x); v += dt a; x += dt/2 v (operation order in the stub doc)"
+range_note: "inputs as crate::gravity::accelerations plus vel, acc; dt finite (0 and negative allowed); steps any u32"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "Yoshida, H., Construction of higher order symplectic integrators (1990 paper; named here for the triple-jump construction; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "Rein, H. and Spiegel, D. S., IAS15 (2015 paper; named by the plan row ASTRO-4; not on this machine; its method is not in this release)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: velocity Verlet and the position form x1 = x0 + h v0 + h^2/2 a(x0 + h/2 v0); agreement 1e-30 of scale); bound k * eps * scale, scale = largest |r| or |v| of the bodies at the start and the end, k from the float model; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/leapfrog.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp (DOP853) of the equations of motion as a coarse check: the x column where |x - o| <= 0.05 scale"
+    test: tests/leapfrog.rs
+  - route: P
+    what: "time reversal: steps forward then the same steps with -dt give the start state within a bound; the energy error of a circular orbit stays bounded and falls as dt^2; steps = 0 and dt = 0 keep the state"
+    test: tests/leapfrog.rs
+types: [f32, f64]

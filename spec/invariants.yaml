@@ -1,0 +1,33 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: invariants
+module: invariants
+status: planned
+row: INVARIANTS-AND-CENTER-OF-MASS
+functions: [momentum, angular_momentum, center_of_mass, to_center_of_mass_frame]
+signatures: |
+  pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error>
+  pub fn angular_momentum<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<[T; 3], Error>
+  pub fn center_of_mass<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<[[T; 3]; 2], Error>
+  pub fn to_center_of_mass_frame<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error>
+summary: "G times the momentum and the angular momentum, the center of mass, and the move to the center-of-mass frame"
+fixture: cases.tsv momentum
+formula: "P = sum mu_i v_i; L = sum mu_i r_i x v_i; R = sum mu_i r_i / M, V = sum mu_i v_i / M (M = sum mu_i); body coordinates minus R and V"
+range_note: "mu not empty, finite, >= 0; pos and vel one entry per body, finite; NoValue when M = 0 (center_of_mass, to_center_of_mass_frame)"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: fsum in reverse order, the determinant form of each part of L, the weighted mean with mu_i / M); bound k * eps * scale, scale = sum of the absolute terms; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/invariants.rs
+  - route: X
+    what: "numpy float64 (sum, cross, matrix product); the x column"
+    test: tests/invariants.rs
+  - route: P
+    what: "after to_center_of_mass_frame the momentum and the center of mass are 0 within the bound; P and L are unchanged by a run of an integrator to within the rounding (with the seed function crate::gravity::accelerations and a hand-written leapfrog in the test); a shift of all positions does not change P"
+    test: tests/invariants.rs
+types: [f32, f64]

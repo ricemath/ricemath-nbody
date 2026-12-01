@@ -1,0 +1,6 @@
+extend = "ruff.toml"
+
+[lint.extend-per-file-ignores]
+"tools/lint/check_lints.py" = ["S603"]
+"tools/oracle/formulas.py" = ["ARG001", "D401", "EM101", "PLR0913", "PLR0917"]
+"tools/oracle/gen_fixtures.py" = ["ANN001", "C901", "D401", "PLR0913", "PLR0917"]

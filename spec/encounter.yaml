@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: encounter
+module: encounter
+status: planned
+row: CLOSE-ENCOUNTER-CHECKS
+functions: [closest_pair, linear_closest_approach]
+signatures: |
+  pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error>
+  pub fn linear_closest_approach<T: Float>(r1: [T; 3], v1: [T; 3], r2: [T; 3], v2: [T; 3], dt: T) -> Result<[T; 2], Error>
+summary: "the closest pair of bodies, and the closest approach of two bodies on straight lines over a step"
+fixture: cases.tsv closest_pair
+formula: "closest_pair: the first pair with the smallest squared distance; linear: t = clamp(-dr.dv / dv.dv, 0, dt), d = |dr x dv| / |dv| inside, |dr + t dv| at an end"
+range_note: "closest_pair: pos finite, at least 2 bodies; linear: vectors finite, dt finite >= 0"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations (route S: all pair distances sorted; the minimum of |dr + t dv| over the derivative root and both ends); bound k * eps * scale (0 for the indices); the error rows (NoValue, InvalidInput with its name)"
+    test: tests/encounter.rs
+  - route: X
+    what: "numpy float64 of the textbook forms (norm of all pairs; clipped t and |dr + t dv|); the x column"
+    test: tests/encounter.rs
+  - route: P
+    what: "the result does not change when the two bodies change places (linear) or when all positions move together; d <= |dr| and d <= |dr + dt dv|; a near miss of 1e-8 keeps its relative accuracy"
+    test: tests/encounter.rs
+types: [f32, f64]

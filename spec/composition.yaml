@@ -1,0 +1,38 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: composition
+module: composition
+status: planned
+row: COMPOSITION-4-6-8
+functions: [yoshida4, triple_jump6, triple_jump8]
+signatures: |
+  pub fn yoshida4<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+  pub fn triple_jump6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+  pub fn triple_jump8<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+summary: "symplectic compositions of DKD leapfrog sub-steps: Yoshida order 4 and the triple jumps of order 6 and 8"
+fixture: cases.tsv yoshida4
+formula: "S_{p+2}(h) = S_p(w1 h) S_p(w0 h) S_p(w1 h), w1 = 1/(2 - 2^(1/(p+1))), w0 = -2^(1/(p+1)) w1, S_2 = the DKD leapfrog; inner drifts merged (stub doc)"
+range_note: "inputs as the leapfrog; dt finite (0 and negative allowed)"
+citations:
+  - source: "The Newtonian point-mass relations (the pair force, its potential, the conserved quantities) as the textbooks of celestial mechanics give them; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "Yoshida, H., Construction of higher order symplectic integrators (1990 paper; named here for the triple-jump construction; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "Rein, H. and Spiegel, D. S., IAS15 (2015 paper; named by the plan row ASTRO-4; not on this machine; its method is not in this release)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
+    locator: "route O and S values (mpmath) and route X values (numpy, scipy.integrate.solve_ivp) only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations with the weights rounded to the type (route S: the same weights as separate DKD leapfrog sub-steps, drifts not merged; agreement 1e-30 of scale); the generator checks the order 4, 6, 8 by the error ratio of a circular orbit at h and h/2; the error rows (NoValue, InvalidInput with its name)"
+    test: tests/composition.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp (DOP853) as a coarse check: the x column where |x - o| <= 0.05 scale"
+    test: tests/composition.rs
+  - route: P
+    what: "the weights sum to 1 within 4 eps; the error of a circular orbit falls by 2^4, 2^6, 2^8 when dt halves (ratio in [8, 32], [32, 128], [128, 512] at a dt where rounding is small); time reversal; dt = 0 keeps the state"
+    test: tests/composition.rs
+types: [f32, f64]
