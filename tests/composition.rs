@@ -10,7 +10,15 @@ use ricemath_nbody::{Error, Float};
 /// One integrator case: `args` = `softening, dt, steps`; result per body `[x, y, z, vx, vy, vz]`.
 fn state<T: Float>(
     c: &Case,
-    integrate: fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>,
+    integrate: fn(
+        &[T],
+        &mut [[T; 3]],
+        &mut [[T; 3]],
+        &mut [[T; 3]],
+        T,
+        T,
+        u32,
+    ) -> Result<(), Error>,
 ) -> Result<Vec<T>, Error> {
     let (mut p, mut v, mut a) = (c.pos(), c.vel(), c.work());
     integrate(
@@ -27,7 +35,15 @@ fn state<T: Float>(
 
 fn replay_one<T: Float>(
     name: &str,
-    integrate: fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>,
+    integrate: fn(
+        &[T],
+        &mut [[T; 3]],
+        &mut [[T; 3]],
+        &mut [[T; 3]],
+        T,
+        T,
+        u32,
+    ) -> Result<(), Error>,
 ) {
     let report = common::replay::<T, _>(name, |c| state(c, integrate)).unwrap();
     assert_eq!((report.rows, report.error_rows), (186, 12), "{name}");
@@ -44,8 +60,15 @@ fn replay_f64_and_f32() {
     replay_one::<f32>("triple_jump8", triple_jump8);
 }
 
-type Step =
-    fn(&[f64], &mut [[f64; 3]], &mut [[f64; 3]], &mut [[f64; 3]], f64, f64, u32) -> Result<(), Error>;
+type Step = fn(
+    &[f64],
+    &mut [[f64; 3]],
+    &mut [[f64; 3]],
+    &mut [[f64; 3]],
+    f64,
+    f64,
+    u32,
+) -> Result<(), Error>;
 
 fn each(check: impl Fn(Step)) {
     for step in [yoshida4::<f64>, triple_jump6::<f64>, triple_jump8::<f64>] {
@@ -64,10 +87,7 @@ fn free_body_coasts() {
         step(&mu, &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10).unwrap();
         let expect = [10.0 * 0.125 * 1.0, 10.0 * 0.125 * -2.0, 10.0 * 0.125 * 0.5];
         for (&got, &exp) in pos[0].iter().zip(&expect) {
-            assert!(
-                (got - exp).abs() <= 1e-13 * exp.abs(),
-                "{got} vs {exp}"
-            );
+            assert!((got - exp).abs() <= 1e-13 * exp.abs(), "{got} vs {exp}");
         }
     });
 }
@@ -160,6 +180,12 @@ fn negative_softening() {
         let mut vel = [[0.0; 3]];
         let mut acc = [[0.0; 3]];
         let err = step(&mu, &mut pos, &mut vel, &mut acc, -1.0, 0.1, 1).unwrap_err();
-        assert!(matches!(err, Error::InvalidInput { name: "softening", .. }));
+        assert!(matches!(
+            err,
+            Error::InvalidInput {
+                name: "softening",
+                ..
+            }
+        ));
     });
 }
