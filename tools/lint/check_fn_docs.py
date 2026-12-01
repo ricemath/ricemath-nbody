@@ -152,7 +152,8 @@ def main() -> int:
     """Check every crate source and return a failing status for missing sections."""
     faults: list[str] = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
-        faults.extend(check_source(path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8")))
+        relative = path.relative_to(ROOT).as_posix()
+        faults.extend(check_source(relative, path.read_text(encoding="utf-8")))
     if faults:
         print("\n".join(faults))
         return 1

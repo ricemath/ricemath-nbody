@@ -160,10 +160,32 @@ pub fn linear_closest_approach<T: Float>(
 /// `radius_sum` and `dt` must be finite and nonnegative; vectors must be finite. The
 /// calculation solves `|r2-r1 + (v2-v1)t| = radius_sum` on `[0, dt]`.
 ///
+/// # Usage
+///
+/// Supply both positions and velocities, the sum of their radii, and the duration
+/// to search. The result is `Some(time)` for contact in that interval, including
+/// zero for initial overlap, or `None` when no contact occurs.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid vectors, `radius_sum`, or `dt`, in argument
 /// order, and [`Error::NoValue`] if an intermediate result is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::encounter::linear_collision_time;
+/// let time = linear_collision_time(
+///     [0.0_f64; 3], [0.0; 3], [3.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 4.0,
+/// )?.expect("contact occurs within the interval");
+/// assert!((time - 2.0).abs() < 1e-12);
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+///
+/// # See also
+///
+/// [`linear_closest_approach`] finds the minimum separation of point centers.
+/// [`merge_pair`] combines the states of two bodies after contact.
 pub fn linear_collision_time<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -210,10 +232,34 @@ pub fn linear_collision_time<T: Float>(
 ///
 /// The combined position and velocity are weighted by `mu2 / (mu1 + mu2)`.
 ///
+/// # Usage
+///
+/// Supply each body's mass parameter, position and velocity. The returned tuple
+/// contains the combined mass parameter and the center-of-mass position and
+/// velocity. At least one mass parameter must be positive.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for a nonfinite vector or a negative/nonfinite mass
 /// parameter, and [`Error::NoValue`] when the total mass parameter is zero or nonfinite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::encounter::merge_pair;
+/// let (mu, pos, vel) = merge_pair(
+///     1.0_f64, [0.0; 3], [0.0; 3], 1.0, [2.0, 0.0, 0.0], [0.0; 3],
+/// )?;
+/// assert!((mu - 2.0).abs() < 1e-12);
+/// assert!((pos[0] - 1.0).abs() < 1e-12);
+/// assert!(vel.iter().all(|v| v.abs() < 1e-12));
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+///
+/// # See also
+///
+/// [`linear_collision_time`] detects contact before a merge.
+/// [`crate::invariants::center_of_mass`] computes the center of mass of a system.
 pub fn merge_pair<T: Float>(
     mu1: T,
     r1: [T; 3],

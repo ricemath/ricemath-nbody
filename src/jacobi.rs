@@ -265,12 +265,33 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 /// Newton iteration starts at `sqrt(gm) alpha dt` for positive alpha, otherwise
 /// `sqrt(gm) dt / |pos|`; it stops at `|delta chi| <= 4 epsilon |chi|`.
 ///
+/// # Usage
+///
+/// Supply a positive gravitational parameter and the relative position and
+/// velocity of a two-body orbit. The signed step advances or reverses that
+/// relative state; the returned array contains the new position and velocity.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if `gm` is nonfinite or nonpositive, `pos` is
 /// nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that
 /// order. [`Error::NoValue`] if 50 Newton updates do not converge, or if
 /// intermediate arithmetic or the resulting state has no finite value.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::jacobi::kepler_drift;
+/// let [pos, vel] = kepler_drift(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.1)?;
+/// assert!((pos[0] - 0.1_f64.cos()).abs() < 1e-12);
+/// assert!((vel[0] + 0.1_f64.sin()).abs() < 1e-12);
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+///
+/// # See also
+///
+/// [`to_jacobi`] forms relative coordinates for a system.
+/// [`from_jacobi`] recovers Cartesian coordinates.
 pub fn kepler_drift<T: Float>(
     gm: T,
     pos: [T; 3],
