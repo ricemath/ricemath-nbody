@@ -33,9 +33,9 @@
 //! `from_jacobi`; no `args`; result vector per body `[x, y, z, vx, vy, vz]` of the output
 //! (`tests/common/mod.rs`, `flat`). The case `short_out` passes an `out_pos` one entry short.
 
-use crate::error::{Error, check_len, check_mu, check_vectors, invalid, no_value};
+use crate::error::{Error, check_finite, check_len, check_mu, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::vector::{add, scale, sub};
+use crate::vector::{add, dot, norm, scale, sub};
 
 /// Checks all arguments before either output is written.
 fn check_inputs<T: Float>(
@@ -186,4 +186,100 @@ pub fn from_jacobi<T: Float>(
     check_inputs(mu, pos, vel, out_pos, out_vel)?;
     inverse(mu, pos, out_pos)?;
     inverse(mu, vel, out_vel)
+}
+
+
+/// Stumpff functions, using a convergent series near the removable singularity.
+fn stumpff<T: Float>(z: T) -> (T, T) {
+    if z.abs() < T::from_f64(0.1) {
+        let (mut c, mut s) = (T::HALF, T::ONE / T::from(6));
+        let (mut dc, mut ds) = (c, s);
+        for k in 1_u16..=12 {
+            dc = -dc * z / T::from((2 * k + 1) * (2 * k + 2));
+            ds = -ds * z / T::from((2 * k + 2) * (2 * k + 3));
+            c = c + dc;
+            s = s + ds;
+        }
+        (c, s)
+    } else if z > T::ZERO {
+        let q = z.sqrt();
+        ((T::ONE - q.cos()) / z, (q - q.sin()) / (q * z))
+    } else {
+        let q = (-z).sqrt();
+        ((T::ONE - q.cosh()) / z, (q.sinh() - q) / (q * (-z)))
+    }
+}
+
+/// Solves the universal Kepler equation with at most 50 Newton updates.
+fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) -> Result<T, Error> {
+    let mut chi = if alpha > T::ZERO {
+        root_gm * alpha * dt
+    } else {
+        root_gm * dt / r0
+    };
+    for _ in 0..50 {
+        let z = alpha * chi * chi;
+        let (c, s) = stumpff(z);
+        let a = r0 * radial / root_gm;
+        let b = T::ONE - alpha * r0;
+        let residual = a * chi * chi * c + b * chi * chi * chi * s + r0 * chi - root_gm * dt;
+        let derivative = a * chi * (T::ONE - z * s) + b * chi * chi * c + r0;
+        let delta = residual / derivative;
+        chi = chi - delta;
+        if !chi.is_finite() || !delta.is_finite() {
+            break;
+        }
+        if delta.abs() <= T::from(4) * T::EPSILON * chi.abs() {
+            return Ok(chi);
+        }
+    }
+    Err(no_value("the universal Kepler iteration did not converge"))
+}
+
+/// Advances a two-body relative state by the universal-variable f and g functions.
+///
+/// Returns `[position, velocity]` after the signed time `dt`, with gravitational
+/// parameter `gm`. A zero step preserves the input bits. Stumpff functions use
+/// a series for `|alpha chi²| < 0.1`, and trigonometric or hyperbolic forms otherwise.
+/// Newton iteration starts at `sqrt(gm) alpha dt` for positive alpha, otherwise
+/// `sqrt(gm) dt / |pos|`; it stops at `|delta chi| <= 4 epsilon |chi|`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if `gm` is nonfinite or nonpositive, `pos` is
+/// nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that
+/// order. [`Error::NoValue`] if 50 Newton updates do not converge, or if
+/// intermediate arithmetic or the resulting state has no finite value.
+pub fn kepler_drift<T: Float>(gm: T, pos: [T; 3], vel: [T; 3], dt: T) -> Result<[[T; 3]; 2], Error> {
+    check_finite("gm", gm)?;
+    if gm <= T::ZERO {
+        return Err(invalid("gm", "must be above 0"));
+    }
+    check_vectors("pos", &[pos], 1)?;
+    if pos.iter().all(|&x| x == T::ZERO) {
+        return Err(invalid("pos", "must be nonzero"));
+    }
+    check_vectors("vel", &[vel], 1)?;
+    check_finite("dt", dt)?;
+    if dt == T::ZERO {
+        return Ok([pos, vel]);
+    }
+    let r0 = norm(pos);
+    let root_gm = gm.sqrt();
+    let radial = dot(pos, vel) / r0;
+    let alpha = T::TWO / r0 - dot(vel, vel) / gm;
+    let chi = universal_anomaly(r0, radial, root_gm, alpha, dt)?;
+    let (c, s) = stumpff(alpha * chi * chi);
+    let f = T::ONE - chi * chi * c / r0;
+    let g = dt - chi * chi * chi * s / root_gm;
+    let next_pos = add(scale(f, pos), scale(g, vel));
+    let r = norm(next_pos);
+    let fd = root_gm / (r * r0) * (alpha * chi * chi * chi * s - chi);
+    let gd = T::ONE - chi * chi * c / r;
+    let result = [next_pos, add(scale(fd, pos), scale(gd, vel))];
+    if r > T::ZERO && r.is_finite() && result.iter().flatten().all(|x| x.is_finite()) {
+        Ok(result)
+    } else {
+        Err(no_value("the Kepler drift exceeds the range of the type"))
+    }
 }
