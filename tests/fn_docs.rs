@@ -8,7 +8,7 @@ fn check(source: &str) -> Output {
         .args([
             "-I",
             "-c",
-            "import runpy, sys; checker = runpy.run_path(sys.argv[1]); faults = checker['check_source']('src/sample.rs', sys.stdin.read()); print('\n'.join(faults)); sys.exit(bool(faults))",
+            "import runpy, sys; checker = runpy.run_path(sys.argv[1]); faults = checker['check_source']('src/sample.rs', sys.stdin.read()); print(*faults, sep=chr(10)); sys.exit(bool(faults))",
         ])
         .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py"))
         .stdin(Stdio::piped())
@@ -16,8 +16,15 @@ fn check(source: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start documentation checker");
-    child.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
-    child.wait_with_output().unwrap()
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.stderr.is_empty(), "{:?}", output);
+    output
 }
 
 const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n/// # See also\n/// A related item.\n";
@@ -31,7 +38,10 @@ fn missing_sections_report_file_line_and_each_heading() {
     assert!(diagnostic.contains("src/sample.rs:1"));
     for heading in ["# Usage", "# Examples", "# See also"] {
         assert!(diagnostic.contains(heading), "{diagnostic}");
-        let output = check(&format!("{}pub fn partial() {{}}", DOCS.replace(heading, "Other")));
+        let output = check(&format!(
+            "{}pub fn partial() {{}}",
+            DOCS.replace(heading, "Other")
+        ));
         assert!(!output.status.success());
     }
 }
@@ -42,7 +52,11 @@ fn result_requires_errors_across_lines_and_attributes() {
     let signature = "#[must_use]\npub\nfn fallible<T>(\n value: T,\n) -> core::result::Result<T, ()> { Ok(value) }";
     let output = check(&format!("{DOCS}{signature}"));
     assert!(!output.status.success());
-    assert!(String::from_utf8(output.stdout).unwrap().contains("# Errors"));
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("# Errors")
+    );
     let output = check(&format!("{DOCS}/// # Errors\n/// On failure.\n{signature}"));
     assert!(output.status.success(), "{:?}", output);
 }
@@ -67,16 +81,22 @@ pub(super) fn parent() {}
 #[test]
 fn example_headings_and_neighbor_docs_do_not_satisfy_sections() {
     // Given headings inside a code fence or on a neighbor, then missing docs still fail.
-    let output = check("/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn fenced() {}\n");
+    let output = check(
+        "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn fenced() {}\n",
+    );
     assert!(!output.status.success());
-    let output = check(&format!("{DOCS}fn private() {{}}\npub fn undocumented() {{}}"));
+    let output = check(&format!(
+        "{DOCS}fn private() {{}}\npub fn undocumented() {{}}"
+    ));
     assert!(!output.status.success());
 }
 
 #[test]
 fn complete_non_result_docs_pass_without_errors_section() {
     // Given complete docs and Result only in the body, when checked, then the item passes.
-    let output = check(&format!("{DOCS}#[must_use]\npub const fn valid() {{ let _: Result<(), ()> = Ok(()); }}"));
+    let output = check(&format!(
+        "{DOCS}#[must_use]\npub const fn valid() {{ let _: Result<(), ()> = Ok(()); }}"
+    ));
     assert!(output.status.success(), "{:?}", output);
 }
 
@@ -84,7 +104,10 @@ fn complete_non_result_docs_pass_without_errors_section() {
 fn crate_passes_documentation_check() {
     // Given the crate sources, when the CLI runs, then all public functions pass.
     let output = Command::new("python3")
-        .args(["-I", concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py")])
+        .args([
+            "-I",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py"),
+        ])
         .output()
         .unwrap();
     assert!(output.status.success(), "{:?}", output);

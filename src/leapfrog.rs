@@ -173,10 +173,39 @@ pub fn leapfrog_dkd<T: Float>(
 /// For each update, `y = h * rate - c; s = x + y; c = (s - x) - y; x = s`.
 /// The initial force evaluation runs even when `steps` is zero.
 ///
+/// # Usage
+///
+/// Supply one acceleration workspace and two correction arrays with the same
+/// length as the body arrays. Start the correction arrays at zero and retain
+/// them across calls. The function updates positions, velocities and corrections
+/// in place for the requested number of fixed steps.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid inputs, including compensation
 /// arrays with wrong lengths or nonfinite components. Force evaluation errors
 /// propagate as [`Error::NoValue`], as in [`leapfrog_kdk`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::leapfrog::leapfrog_kdk_compensated;
+/// let mu = [1.0_f64, 1.0];
+/// let mut pos = [[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]];
+/// let mut vel = [[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]];
+/// let mut acc = [[0.0; 3]; 2];
+/// let mut pos_c = [[0.0; 3]; 2];
+/// let mut vel_c = [[0.0; 3]; 2];
+/// leapfrog_kdk_compensated(
+///     &mu, &mut pos, &mut vel, &mut acc, (&mut pos_c, &mut vel_c), 0.0, 0.01, 1,
+/// )?;
+/// assert!(pos[0][1] < 0.0);
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+///
+/// # See also
+///
+/// [`leapfrog_kdk`] uses the same stages without compensation arrays.
+/// [`leapfrog_dkd`] uses the drift-kick-drift order.
 pub fn leapfrog_kdk_compensated<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
