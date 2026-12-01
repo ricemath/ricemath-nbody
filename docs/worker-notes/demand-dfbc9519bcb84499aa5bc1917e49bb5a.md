@@ -11,3 +11,4 @@ All 11 documentation tests pass, including both new executable examples, README 
 The first rerun exposed example formatting drift and an index self-link counted as a task group; both checks now pass after corrections.
 I am running the declared full gate, including both feature modes, clippy, rustdoc, and fixture verification.
 The gate found one clippy single-character-pattern lint in the new link check; I changed the string pattern to a character and reran the gate.
+Completed: all six README task groups have indexed guides; no pages remain. All 11 documentation tests pass in both feature modes. The full declared gate finished with GATE GREEN, including clippy, rustdoc, fixture checks, and the microcontroller no_std build.
