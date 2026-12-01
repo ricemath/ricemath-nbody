@@ -80,8 +80,8 @@ fn center_of_mass() {
 #[test]
 fn two_body_difference_bits() {
     let mu = [2.0_f64, 0.5];
-    let pos = [[1.0, -2.0, 0.5], [3.0, 0.25, -4.0]];
-    let vel = [[-1.0, 0.5, 2.0], [0.25, -3.0, 4.0]];
+    let pos = [[1.0_f64, -2.0, 0.5], [3.0, 0.25, -4.0]];
+    let vel = [[-1.0_f64, 0.5, 2.0], [0.25, -3.0, 4.0]];
     let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
     to_jacobi(&mu, &pos, &vel, &mut p, &mut v).unwrap();
     for (input, output) in [(&pos, p[1]), (&vel, v[1])] {
@@ -129,9 +129,9 @@ fn single_body_and_test_particle() {
         let n = mu.len();
         let pos = &POS[..n];
         let vel = &VEL[..n];
-        let (mut p, mut v) = (vec![[0.0; 3]; n], vec![[0.0; 3]; n]);
+        let (mut p, mut v) = (vec![[0.0_f64; 3]; n], vec![[0.0_f64; 3]; n]);
         to_jacobi(mu, pos, vel, &mut p, &mut v).unwrap();
-        let (mut r, mut w) = (vec![[0.0; 3]; n], vec![[0.0; 3]; n]);
+        let (mut r, mut w) = (vec![[0.0_f64; 3]; n], vec![[0.0_f64; 3]; n]);
         from_jacobi(mu, &p, &v, &mut r, &mut w).unwrap();
         for (a, b) in common::flat(&r, &w).iter().zip(common::flat(pos, vel)) {
             assert_eq!(a.to_bits(), b.to_bits());
