@@ -4,3 +4,5 @@ Generate the new data only through the new oracle script; preserve protected sha
 Run focused tests and the project gate, addressing numerical and lint failures within the task file set.
 Established the required red test: cargo test --test kepler_drift fails with unresolved kepler_drift import. Existing checker accepts ../data fixtures; implementing without shared-file edits.
 Implemented universal-variable drift and drafted independent O/S/X generator and spec. The packet's absolute oracle Python path is absent; checking available Python packages before generating data.
+Found an existing offline oracle environment at /tmp/oracle-venv (mpmath 1.3.0, numpy 2.5.5, scipy 1.18.1); generator records actual versions. Added replay and both-precision property/edge-case tests.
+The prescribed 50-update float model does not converge for some long high-eccentricity cases; generator emits NoValue rows for those cases, retaining the fixed method. Running generated replay and lint checks next.

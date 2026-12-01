@@ -188,7 +188,6 @@ pub fn from_jacobi<T: Float>(
     inverse(mu, vel, out_vel)
 }
 
-
 /// Stumpff functions, using a convergent series near the removable singularity.
 fn stumpff<T: Float>(z: T) -> (T, T) {
     if z.abs() < T::from_f64(0.1) {
@@ -250,7 +249,12 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 /// nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that
 /// order. [`Error::NoValue`] if 50 Newton updates do not converge, or if
 /// intermediate arithmetic or the resulting state has no finite value.
-pub fn kepler_drift<T: Float>(gm: T, pos: [T; 3], vel: [T; 3], dt: T) -> Result<[[T; 3]; 2], Error> {
+pub fn kepler_drift<T: Float>(
+    gm: T,
+    pos: [T; 3],
+    vel: [T; 3],
+    dt: T,
+) -> Result<[[T; 3]; 2], Error> {
     check_finite("gm", gm)?;
     if gm <= T::ZERO {
         return Err(invalid("gm", "must be above 0"));

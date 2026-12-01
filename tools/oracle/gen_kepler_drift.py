@@ -73,8 +73,7 @@ def universal(values: list, typ: object) -> list:
             if abs(delta) <= ar.c(4)*np.finfo(typ).eps*abs(chi):
                 break
         else:
-            msg = f"float model did not converge: {values}"
-            raise ValueError(msg)
+            raise fm.NoValueError
     cc, ss = stumpff(alpha*chi*chi, typ)
     f, g = ar.c(1)-chi*chi*cc/r0, dt-chi*chi*chi*ss/root
     q = [f*x+g*y for x, y in zip(p, v, strict=True)]
@@ -121,7 +120,13 @@ def generate(typ: object, date: str) -> None:
             scale = max(mp.mpf(1), *(abs(x) for x in oracle))
             assert max(abs(a-b) for a, b in zip(oracle, independent, strict=True)) < (
                 scale*mp.mpf("1e-40"))
-            model = universal(values, typ)
+            try:
+                model = universal(values, typ)
+            except fm.NoValueError:
+                rows.append(["kepler_drift", f"e{e}_t{multiple}",
+                             ",".join(map(repr, values)), "-", "0", "NoValue",
+                             "-", "-", "-", "-"])
+                continue
             eps = mp.mpf(float(np.finfo(typ).eps))
             worst = max(abs(mp.mpf(float(y))-o)/(eps*scale)
                         for y, o in zip(model, oracle, strict=True))
