@@ -42,10 +42,8 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for `"pos"` when a component is not finite or fewer than two
 /// bodies are supplied. [`Error::NoValue`] when the minimum distance is not finite.
-///
 ///
 /// # Examples
 ///
@@ -96,11 +94,9 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`] for a nonfinite component, checked in order `"r1"`, `"v1"`,
 /// `"r2"`, `"v2"`, then for `"dt"` when it is not finite or is negative.
 /// [`Error::NoValue`] when the resulting time or distance is not finite.
-///
 ///
 /// # Examples
 ///

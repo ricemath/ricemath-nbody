@@ -44,14 +44,12 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 ///
 /// # Errors
 ///
-///
 /// [`Error::InvalidInput`], in this order: `"mu"` (empty, or a value that is not finite or
 /// is below 0); `"pos"` (a length other than `mu.len()`, or a part that is not finite);
 /// `"acc"` (a length other than `mu.len()`); `"softening"` (not finite or below 0).
 /// [`Error::NoValue`]: two bodies at the same position with softening 0 (also when the
 /// squared distance underflows to 0), or an acceleration above the largest value of the type.
 /// On an error after the input checks, `acc` holds an unspecified value.
-///
 ///
 /// # Examples
 ///
