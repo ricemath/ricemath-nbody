@@ -144,3 +144,51 @@ fn single_body_and_test_particle() {
         }
     }
 }
+
+/// Invalid inputs take precedence over output lengths and leave both outputs unchanged.
+#[test]
+fn validation_order_and_output_lengths() {
+    for transform in [to_jacobi::<f64>, from_jacobi::<f64>] {
+        let (mut p, mut v) = ([[9.0; 3]; 2], [[8.0; 3]; 2]);
+        let mu = [1.0, 0.0];
+        let valid = [[0.0; 3]; 2];
+        let bad = [[f64::NAN; 3]; 2];
+        for (result, expected) in [
+            (transform(&[], &bad, &bad, &mut p, &mut v), "mu"),
+            (transform(&mu, &bad, &bad, &mut p, &mut v), "pos"),
+            (transform(&mu, &valid, &bad, &mut p, &mut v), "vel"),
+            (transform(&mu, &valid, &valid, &mut [], &mut []), "out_pos"),
+            (transform(&mu, &valid, &valid, &mut p, &mut []), "out_vel"),
+        ] {
+            assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == expected));
+        }
+        assert_eq!(p, [[9.0; 3]; 2]);
+        assert_eq!(v, [[8.0; 3]; 2]);
+    }
+}
+
+/// Valid finite inputs that overflow a coordinate or total mass have no finite value.
+#[test]
+fn arithmetic_overflow() {
+    for transform in [to_jacobi::<f64>, from_jacobi::<f64>] {
+        let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+        for result in [
+            transform(
+                &[f64::MAX; 2],
+                &[[0.0; 3]; 2],
+                &[[0.0; 3]; 2],
+                &mut p,
+                &mut v,
+            ),
+            transform(
+                &[1.0; 2],
+                &[[f64::MAX, 0.0, 0.0], [-f64::MAX, 0.0, 0.0]],
+                &[[0.0; 3]; 2],
+                &mut p,
+                &mut v,
+            ),
+        ] {
+            assert!(matches!(result, Err(Error::NoValue { .. })));
+        }
+    }
+}
