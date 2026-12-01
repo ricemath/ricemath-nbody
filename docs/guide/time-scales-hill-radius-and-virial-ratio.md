@@ -21,8 +21,14 @@ let radius = hill_radius(2.0_f64, 0.5, 3.0, 1e3)?; // separate orbit: a in m, mu
 let ratio = virial_ratio(&mu, &pos, &vel, 0.0)?; // zero softening, m
 assert!(free_fall > 0.0 && crossing > 0.0 && radius > 0.0);
 assert_eq!(ratio.to_bits(), 1.0_f64.to_bits());
-writeln!(out, "free-fall scale = {free_fall} s; crossing scale = {crossing} s")?;
-writeln!(out, "Hill radius at periapsis = {radius} m; virial ratio = {ratio}")?;
+writeln!(
+    out,
+    "free-fall scale = {free_fall} s; crossing scale = {crossing} s"
+)?;
+writeln!(
+    out,
+    "Hill radius at periapsis = {radius} m; virial ratio = {ratio}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

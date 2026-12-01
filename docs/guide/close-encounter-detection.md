@@ -21,7 +21,10 @@ let [time, distance] = linear_closest_approach(r1, v1, r2, v2, dt)?;
 assert_eq!((i, j), (0, 1));
 assert_eq!(time.to_bits(), 2.0_f64.to_bits());
 assert_eq!(distance.to_bits(), 1.0_f64.to_bits());
-writeln!(out, "nearest pair = ({i}, {j}), separation = {separation} m")?;
+writeln!(
+    out,
+    "nearest pair = ({i}, {j}), separation = {separation} m"
+)?;
 writeln!(out, "closest approach = {time} s, distance = {distance} m")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
