@@ -149,7 +149,12 @@ fn main() -> Result<(), String> {
         |c| state(c, triple_jump8),
     )?;
     both(&mut out, "closest_pair", pair_case, pair_case)?;
-    both(&mut out, "linear_closest_approach", linear_case, linear_case)?;
+    both(
+        &mut out,
+        "linear_closest_approach",
+        linear_case,
+        linear_case,
+    )?;
     both(&mut out, "accelerations", acc_case, acc_case)?;
     both(&mut out, "energy", energy_case, energy_case)?;
     both(&mut out, "momentum", momentum_case, momentum_case)?;
@@ -170,7 +175,12 @@ fn main() -> Result<(), String> {
         |c| state(c, leapfrog_dkd),
         |c| state(c, leapfrog_dkd),
     )?;
-    both(&mut out, "min_free_fall_time", free_fall_case, free_fall_case)?;
+    both(
+        &mut out,
+        "min_free_fall_time",
+        free_fall_case,
+        free_fall_case,
+    )?;
     both(&mut out, "min_crossing_time", crossing_case, crossing_case)?;
     both(&mut out, "hill_radius", hill_case, hill_case)?;
     both(&mut out, "virial_ratio", virial_case, virial_case)?;
