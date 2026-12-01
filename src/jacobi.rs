@@ -118,11 +118,18 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 
 /// Converts body positions and velocities to Jacobi coordinates without allocation.
 ///
-/// For `k >= 1`, `rho_k = r_k - R_{k-1}`, where `R_k` is the center of mass of
-/// bodies `0..=k`; `rho_0` is the center of mass of all bodies. Velocities follow
-/// the same formula. The module doc specifies the operation order.
+/// # Usage
+///
+/// Use for hierarchical coordinates relative to the center of mass of earlier
+/// bodies; use [`crate::to_center_of_mass_frame`] for a single shared origin instead.
+/// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`, with `mu[0] > 0`.
+/// `pos` and `vel` have one finite vector per body in `L` and `L/t`; `out_pos` and
+/// `out_vel` have the same length and retain those units. Output contents are ignored.
+/// Entry 0 is the whole-system center of mass; later entries are relative to the
+/// preceding bodies' center of mass. Body order matters; do not put a test particle first.
 ///
 /// # Errors
+///
 ///
 /// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
 /// nonnegative, with its first value positive; `pos` and `vel` must be finite
@@ -130,16 +137,22 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 /// [`Error::NoValue`] if arithmetic produces a nonfinite coordinate or total mass.
 /// After an arithmetic error the output slices hold unspecified values.
 ///
-/// # Example
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::jacobi::to_jacobi;
+/// use ricemath_nbody::to_jacobi;
 /// let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
 /// to_jacobi(&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]],
 ///           &[[0.0; 3]; 2], &mut p, &mut v).unwrap();
 /// assert_eq!(p, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
 /// assert_eq!(v, [[0.0; 3]; 2]);
 /// ```
+///
+/// # See also
+///
+/// [`crate::from_jacobi`]: inverse transform.
+/// [`crate::center_of_mass`]: returns only the bulk position and velocity.
 pub fn to_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -154,11 +167,18 @@ pub fn to_jacobi<T: Float>(
 
 /// Converts Jacobi positions and velocities back to body coordinates without allocation.
 ///
-/// With `M_j = sum_{i=0}^j mu_i`, recover `r_0 = rho_0 - sum_{j=1}^{n-1}
-/// (mu_j / M_j) rho_j`. Then `r_k = rho_k + R_{k-1}` and
-/// `R_k = R_{k-1} + (mu_k / M_k) rho_k`. Velocities follow the same formula.
+/// # Usage
+///
+/// Use to recover body coordinates from [`crate::to_jacobi`] output, keeping the
+/// same body order and masses. `mu = G m` is nonempty, finite and nonnegative in
+/// `L^3/t^2`, with `mu[0] > 0`. Jacobi `pos` and `vel` have one finite vector per
+/// body in `L` and `L/t`; `out_pos` and `out_vel` have the same length and units.
+/// Output contents are ignored. Input entry 0 is the whole-system center of mass,
+/// not the first body's position; later entries are relative coordinates.
+/// Do not reorder bodies or put a test particle first.
 ///
 /// # Errors
+///
 ///
 /// [`Error::InvalidInput`], checked in order: `mu` must be nonempty, finite,
 /// nonnegative, with its first value positive; Jacobi inputs `pos` and `vel`
@@ -166,16 +186,22 @@ pub fn to_jacobi<T: Float>(
 /// one entry per body. [`Error::NoValue`] if arithmetic produces a nonfinite
 /// coordinate or total mass. After an arithmetic error the outputs are unspecified.
 ///
-/// # Example
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::jacobi::from_jacobi;
+/// use ricemath_nbody::from_jacobi;
 /// let (mut p, mut v) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
 /// from_jacobi(&[1.0_f64, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
 ///             &[[0.0; 3]; 2], &mut p, &mut v).unwrap();
 /// assert_eq!(p, [[0.0; 3], [2.0, 0.0, 0.0]]);
 /// assert_eq!(v, [[0.0; 3]; 2]);
 /// ```
+///
+/// # See also
+///
+/// [`crate::to_jacobi`]: forward transform.
+/// [`crate::to_center_of_mass_frame`]: removes the bulk motion in body coordinates.
 pub fn from_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

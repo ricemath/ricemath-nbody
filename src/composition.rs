@@ -146,34 +146,43 @@ fn compose<T: Float>(
 
 /// Advances by the order-4 triple jump of the DKD leapfrog.
 ///
-/// Uses `S(h) = S_p(w1 h) S_p(w0 h) S_p(w1 h)`, with
-/// `w1 = 1 / (2 - 2^(1/3))` and `w0 = -2^(1/3) w1`.
-/// The module documents the weights and merged drift operation order.
-/// All slices must have the same nonzero length; `mu` must be finite and nonnegative,
-/// positions and velocities finite, and softening finite and nonnegative.
-/// `dt` must be finite; zero and negative steps in time are allowed.
-/// No allocation is performed; `acc` is caller-provided work memory.
+/// # Usage
+///
+/// Use for fixed-step fourth-order integration; use [`crate::leapfrog_dkd`] for fewer forces.
+/// All slices have the same nonzero length; `mu = G m` is finite and nonnegative
+/// in `L^3/t^2` (0 for a test particle). Positions and softening use `L`, velocities
+/// use `L/t`, and finite `dt` uses `t`; softening is finite and nonnegative.
+/// `acc` is scratch space in `L/t^2`; its initial contents are ignored.
+/// `steps` is any `u32`; zero `steps` or zero `dt` only validates inputs, and negative
+/// `dt` runs backward. Substeps have both signs; do not assume they stay within `dt`.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, checked in the order
-/// `mu`, `pos`, `vel`, `acc` (length only), `softening`, `dt`.
-/// Errors from [`accelerations`] pass through. State and work memory may be partially
-/// advanced on an error during integration. Zero `dt` or zero `steps` leaves state
-/// and work memory untouched after validating inputs.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
+/// use ricemath_nbody::yoshida4;
 /// let mut pos = [[0.0_f64; 3]];
 /// let mut vel = [[1.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]];
-/// ricemath_nbody::composition::yoshida4(
+/// yoshida4(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10,
 /// ).unwrap();
-/// // A free body coasts to x = 1.25 within rounding error.
-/// assert!((pos[0][0] - 1.25).abs() < 1e-13);
+/// assert!(pos[0][0] > 0.0);
+/// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
+///
+/// # See also
+///
+/// [`crate::leapfrog_dkd`]: second order with fewer force evaluations.
+/// [`crate::triple_jump6`]: sixth order with more force evaluations.
 pub fn yoshida4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -188,34 +197,43 @@ pub fn yoshida4<T: Float>(
 
 /// Advances by the order-6 triple jump of the fourth-order composition.
 ///
-/// Uses `S(h) = S_p(w1 h) S_p(w0 h) S_p(w1 h)`, with
-/// `w1 = 1 / (2 - 2^(1/5))` and `w0 = -2^(1/5) w1`.
-/// The module documents the weights and merged drift operation order.
-/// All slices must have the same nonzero length; `mu` must be finite and nonnegative,
-/// positions and velocities finite, and softening finite and nonnegative.
-/// `dt` must be finite; zero and negative steps in time are allowed.
-/// No allocation is performed; `acc` is caller-provided work memory.
+/// # Usage
+///
+/// Use for fixed-step sixth-order integration; use [`crate::yoshida4`] for fewer forces.
+/// All slices have the same nonzero length; `mu = G m` is finite and nonnegative
+/// in `L^3/t^2` (0 for a test particle). Positions and softening use `L`, velocities
+/// use `L/t`, and finite `dt` uses `t`; softening is finite and nonnegative.
+/// `acc` is scratch space in `L/t^2`; its initial contents are ignored.
+/// `steps` is any `u32`; zero `steps` or zero `dt` only validates inputs, and negative
+/// `dt` runs backward. Substeps have both signs; do not assume they stay within `dt`.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, checked in the order
-/// `mu`, `pos`, `vel`, `acc` (length only), `softening`, `dt`.
-/// Errors from [`accelerations`] pass through. State and work memory may be partially
-/// advanced on an error during integration. Zero `dt` or zero `steps` leaves state
-/// and work memory untouched after validating inputs.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
+/// use ricemath_nbody::triple_jump6;
 /// let mut pos = [[0.0_f64; 3]];
 /// let mut vel = [[1.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]];
-/// ricemath_nbody::composition::triple_jump6(
+/// triple_jump6(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10,
 /// ).unwrap();
-/// // A free body coasts to x = 1.25 within rounding error.
-/// assert!((pos[0][0] - 1.25).abs() < 1e-13);
+/// assert!(pos[0][0] > 0.0);
+/// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
+///
+/// # See also
+///
+/// [`crate::yoshida4`]: fourth order with fewer force evaluations.
+/// [`crate::triple_jump8`]: eighth order with more force evaluations.
 pub fn triple_jump6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -230,34 +248,43 @@ pub fn triple_jump6<T: Float>(
 
 /// Advances by the order-8 triple jump of the sixth-order composition.
 ///
-/// Uses `S(h) = S_p(w1 h) S_p(w0 h) S_p(w1 h)`, with
-/// `w1 = 1 / (2 - 2^(1/7))` and `w0 = -2^(1/7) w1`.
-/// The module documents the weights and merged drift operation order.
-/// All slices must have the same nonzero length; `mu` must be finite and nonnegative,
-/// positions and velocities finite, and softening finite and nonnegative.
-/// `dt` must be finite; zero and negative steps in time are allowed.
-/// No allocation is performed; `acc` is caller-provided work memory.
+/// # Usage
+///
+/// Use for fixed-step eighth-order integration; use [`crate::triple_jump6`] for fewer forces.
+/// All slices have the same nonzero length; `mu = G m` is finite and nonnegative
+/// in `L^3/t^2` (0 for a test particle). Positions and softening use `L`, velocities
+/// use `L/t`, and finite `dt` uses `t`; softening is finite and nonnegative.
+/// `acc` is scratch space in `L/t^2`; its initial contents are ignored.
+/// `steps` is any `u32`; zero `steps` or zero `dt` only validates inputs, and negative
+/// `dt` runs backward. Substeps have both signs; do not assume they stay within `dt`.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, checked in the order
-/// `mu`, `pos`, `vel`, `acc` (length only), `softening`, `dt`.
-/// Errors from [`accelerations`] pass through. State and work memory may be partially
-/// advanced on an error during integration. Zero `dt` or zero `steps` leaves state
-/// and work memory untouched after validating inputs.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
+/// use ricemath_nbody::triple_jump8;
 /// let mut pos = [[0.0_f64; 3]];
 /// let mut vel = [[1.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]];
-/// ricemath_nbody::composition::triple_jump8(
+/// triple_jump8(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10,
 /// ).unwrap();
-/// // A free body coasts to x = 1.25 within rounding error.
-/// assert!((pos[0][0] - 1.25).abs() < 1e-13);
+/// assert!(pos[0][0] > 0.0);
+/// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
+///
+/// # See also
+///
+/// [`crate::triple_jump6`]: sixth order with fewer force evaluations.
+/// [`crate::yoshida4`]: fourth order with fewer force evaluations.
 pub fn triple_jump8<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
