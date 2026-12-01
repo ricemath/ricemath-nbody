@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: invariants
 module: invariants
-status: planned
+status: implemented
 row: INVARIANTS-AND-CENTER-OF-MASS
 functions: [momentum, angular_momentum, center_of_mass, to_center_of_mass_frame]
 signatures: |
