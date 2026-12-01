@@ -4,8 +4,7 @@ Compute gravitational N-body accelerations and orbits in Rust for engineers and 
 
 ## What you can compute
 
-The following guide pages are planned; their links reserve names for the guide rows.
-Until they exist, use the function index below and the linked specifications.
+Use the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a calculation.
 
 - [Compute gravitational accelerations and energy](docs/guide/gravitational-accelerations-and-energy.md): direct pair sums with Plummer softening.
 - [Compute momentum and the center-of-mass frame](docs/guide/momentum-and-center-of-mass-frame.md): linear and angular momentum, frame shifts.

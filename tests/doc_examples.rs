@@ -84,9 +84,10 @@ fn guide_paths() -> Vec<std::path::PathBuf> {
 }
 
 fn markdown_links(markdown: &str) -> impl Iterator<Item = &str> {
-    markdown.split("](").skip(1).filter_map(|rest| {
-        rest.split_once(')').map(|(target, _)| target)
-    })
+    markdown
+        .split("](")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(')').map(|(target, _)| target))
 }
 
 // Given README task groups, when consulting the index, then every group has a linked guide.
@@ -96,13 +97,19 @@ fn readme_task_groups_have_indexed_guides() -> Result<(), Box<dyn core::error::E
     let index = std::fs::read_to_string(root.join("docs/guide/index.md"))?;
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
-    let groups = readme.split("## What you can compute").nth(1)
-        .and_then(|section| section.split("\n## ").next()).unwrap_or_default();
+    let groups = readme
+        .split("## What you can compute")
+        .nth(1)
+        .and_then(|section| section.split("\n## ").next())
+        .unwrap_or_default();
     let mut count = 0;
     for target in markdown_links(groups).filter(|link| link.starts_with("docs/guide/")) {
         let page = target.trim_start_matches("docs/guide/");
         assert!(root.join(target).is_file(), "missing task guide: {target}");
-        assert!(markdown_links(&index).any(|link| link == page), "missing index entry: {page}");
+        assert!(
+            markdown_links(&index).any(|link| link == page),
+            "missing index entry: {page}"
+        );
         count += 1;
     }
     assert_eq!(count, 6, "all README task groups must remain covered");
@@ -121,9 +128,16 @@ fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
         for target in markdown_links(&text) {
             let path = target.split('#').next().unwrap_or_default();
             assert!(!path.contains(":"), "expected repository link: {target}");
-            let resolved = if path.is_empty() { page.clone() } else { parent.join(path) };
+            let resolved = if path.is_empty() {
+                page.clone()
+            } else {
+                parent.join(path)
+            };
             let resolved = resolved.canonicalize()?;
-            assert!(resolved.starts_with(&root), "link leaves repository: {target}");
+            assert!(
+                resolved.starts_with(&root),
+                "link leaves repository: {target}"
+            );
         }
     }
     Ok(())
@@ -211,5 +225,55 @@ fn body_and_jacobi_coordinates_block_1() -> Result<(), Box<dyn core::error::Erro
     assert_eq!(recovered_vel, vel);
     writeln!(out, "Jacobi positions = {jp:?} m; velocities = {jv:?} m/s")?;
     writeln!(out, "body = {recovered_pos:?} m, {recovered_vel:?} m/s")?;
+    Ok::<(), Box<dyn core::error::Error>>(())
+}
+
+// Given the guide inputs, when its public API example runs, then it returns and prints results.
+#[test]
+fn close_encounter_detection_block_1() -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_nbody::{closest_pair, linear_closest_approach};
+    use std::io::Write as _;
+    let mut out = std::io::stdout();
+    let pos = [[0.0_f64; 3], [2.0, 1.0, 0.0]]; // m
+    let vel = [[0.0; 3], [-1.0, 0.0, 0.0]]; // m/s
+    let (i, j, separation) = closest_pair(&pos)?;
+    let dt = 4.0; // s: prediction interval, not an integration step recommendation
+    let [r1, r2] = pos;
+    let [v1, v2] = vel;
+    let [time, distance] = linear_closest_approach(r1, v1, r2, v2, dt)?;
+    assert_eq!((i, j), (0, 1));
+    assert_eq!(time.to_bits(), 2.0_f64.to_bits());
+    assert_eq!(distance.to_bits(), 1.0_f64.to_bits());
+    writeln!(
+        out,
+        "nearest pair = ({i}, {j}), separation = {separation} m"
+    )?;
+    writeln!(out, "closest approach = {time} s, distance = {distance} m")?;
+    Ok::<(), Box<dyn core::error::Error>>(())
+}
+
+// Given the guide inputs, when its public API example runs, then it returns and prints results.
+#[test]
+fn time_scales_hill_radius_and_virial_ratio_block_1() -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_nbody::{hill_radius, min_crossing_time, min_free_fall_time, virial_ratio};
+    use std::io::Write as _;
+    let mut out = std::io::stdout();
+    let mu = [1.0_f64; 2]; // m³/s²
+    let pos = [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]; // m
+    let vel = [[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]]; // m/s
+    let free_fall = min_free_fall_time(&mu, &pos)?;
+    let crossing = min_crossing_time(&pos, &vel)?;
+    let radius = hill_radius(2.0_f64, 0.5, 3.0, 1e3)?; // separate orbit: a in m, mu in m³/s²
+    let ratio = virial_ratio(&mu, &pos, &vel, 0.0)?; // zero softening, m
+    assert!(free_fall > 0.0 && crossing > 0.0 && radius > 0.0);
+    assert_eq!(ratio.to_bits(), 1.0_f64.to_bits());
+    writeln!(
+        out,
+        "free-fall scale = {free_fall} s; crossing scale = {crossing} s"
+    )?;
+    writeln!(
+        out,
+        "Hill radius at periapsis = {radius} m; virial ratio = {ratio}"
+    )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
