@@ -148,27 +148,44 @@ pub fn linear_closest_approach<T: Float>(
 /// Returns [`Error::InvalidInput`] for invalid vectors, `radius_sum`, or `dt`, in argument
 /// order, and [`Error::NoValue`] if an intermediate result is not finite.
 pub fn linear_collision_time<T: Float>(
-    r1: [T; 3], v1: [T; 3], r2: [T; 3], v2: [T; 3], radius_sum: T, dt: T,
+    r1: [T; 3],
+    v1: [T; 3],
+    r2: [T; 3],
+    v2: [T; 3],
+    radius_sum: T,
+    dt: T,
 ) -> Result<Option<T>, Error> {
     for (name, v) in [("r1", r1), ("v1", v1), ("r2", r2), ("v2", v2)] {
         check_vectors(name, &[v], 1)?;
     }
     check_finite("radius_sum", radius_sum)?;
-    if radius_sum < T::ZERO { return Err(invalid("radius_sum", "must be at least 0")); }
+    if radius_sum < T::ZERO {
+        return Err(invalid("radius_sum", "must be at least 0"));
+    }
     check_finite("dt", dt)?;
-    if dt < T::ZERO { return Err(invalid("dt", "must be at least 0")); }
+    if dt < T::ZERO {
+        return Err(invalid("dt", "must be at least 0"));
+    }
     let dr = sub(r2, r1);
     let dv = sub(v2, v1);
     let d = dot(dr, dr).sqrt();
     let c = (d - radius_sum) * (d + radius_sum);
-    if c <= T::ZERO { return Ok(Some(T::ZERO)); }
+    if c <= T::ZERO {
+        return Ok(Some(T::ZERO));
+    }
     let a = dot(dv, dv);
     let b = dot(dr, dv);
-    if b >= T::ZERO || a == T::ZERO { return Ok(None); }
+    if b >= T::ZERO || a == T::ZERO {
+        return Ok(None);
+    }
     let disc = b * b - a * c;
-    if disc < T::ZERO { return Ok(None); }
+    if disc < T::ZERO {
+        return Ok(None);
+    }
     let t = c / (-b + disc.sqrt());
-    if !t.is_finite() { return Err(no_value("the collision time is not finite")); }
+    if !t.is_finite() {
+        return Err(no_value("the collision time is not finite"));
+    }
     Ok(if t <= dt { Some(t) } else { None })
 }
 
@@ -181,18 +198,35 @@ pub fn linear_collision_time<T: Float>(
 /// Returns [`Error::InvalidInput`] for a nonfinite vector or a negative/nonfinite mass
 /// parameter, and [`Error::NoValue`] when the total mass parameter is zero or nonfinite.
 pub fn merge_pair<T: Float>(
-    mu1: T, r1: [T; 3], v1: [T; 3], mu2: T, r2: [T; 3], v2: [T; 3],
+    mu1: T,
+    r1: [T; 3],
+    v1: [T; 3],
+    mu2: T,
+    r2: [T; 3],
+    v2: [T; 3],
 ) -> Result<(T, [T; 3], [T; 3]), Error> {
     check_finite("mu1", mu1)?;
-    if mu1 < T::ZERO { return Err(invalid("mu1", "must be at least 0")); }
+    if mu1 < T::ZERO {
+        return Err(invalid("mu1", "must be at least 0"));
+    }
     check_vectors("r1", &[r1], 1)?;
     check_vectors("v1", &[v1], 1)?;
     check_finite("mu2", mu2)?;
-    if mu2 < T::ZERO { return Err(invalid("mu2", "must be at least 0")); }
+    if mu2 < T::ZERO {
+        return Err(invalid("mu2", "must be at least 0"));
+    }
     check_vectors("r2", &[r2], 1)?;
     check_vectors("v2", &[v2], 1)?;
     let mu = mu1 + mu2;
-    if mu == T::ZERO || !mu.is_finite() { return Err(no_value("the combined mass parameter is not finite and positive")); }
+    if mu == T::ZERO || !mu.is_finite() {
+        return Err(no_value(
+            "the combined mass parameter is not finite and positive",
+        ));
+    }
     let w = mu2 / mu;
-    Ok((mu, add(r1, scale(w, sub(r2, r1))), add(v1, scale(w, sub(v2, v1)))))
+    Ok((
+        mu,
+        add(r1, scale(w, sub(r2, r1))),
+        add(v1, scale(w, sub(v2, v1))),
+    ))
 }

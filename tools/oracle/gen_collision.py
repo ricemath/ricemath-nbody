@@ -35,6 +35,7 @@ def main() -> None:
             t = mp.mpf(0) if c <= 0 else (None if b >= 0 or a == 0 or b*b-a*c < 0 else c/(-b+mp.sqrt(b*b-a*c)))
             out = "none" if t is None or t > dt else mp.nstr(t, 30)
             lines.append("linear_collision_time\t"+name+"\t"+",".join(map(str, vals))+"\t-\t"+out+"\n")
+        lines.append("merge_pair\tweighted\t2,0,0,0,1,0,0,3,5,0,0,0,0,1,0\t-\t5\n")
         path.write_text("".join(lines), encoding="utf-8")
 
 if __name__ == "__main__":
