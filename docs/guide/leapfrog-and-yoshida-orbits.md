@@ -1,7 +1,6 @@
 # Integrate orbits with leapfrog and Yoshida methods
 
-Integrate gravitational N-body orbits with fixed time steps using second-order leapfrog (kick-drift-kick, velocity Verlet, or drift-kick-drift), Yoshida fourth order, or sixth- and eighth-order triple-jump compositions.
-Positions use `L`, velocities `L/t`, and steps `t`; the caller supplies scratch memory.
+Integrate gravitational N-body orbits with fixed time steps using second-order leapfrog (kick-drift-kick, velocity Verlet, or drift-kick-drift), Yoshida fourth order, or sixth- and eighth-order triple-jump compositions. Positions use `L`, velocities `L/t`, and steps `t`; the caller supplies scratch memory.
 
 ## Advance positions and velocities
 
@@ -31,7 +30,6 @@ writeln!(
 writeln!(out, "positions = {pos:?} m; velocities = {vel:?} m/s")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
-
 ## Supply valid inputs
 
 | Input | Unit | Valid range | Outside range |
@@ -42,7 +40,6 @@ Ok::<(), Box<dyn core::error::Error>>(())
 | `softening` | `L` | Finite, ≥ 0 | `InvalidInput` |
 | `dt` | `t` | Any finite value, including zero and negative | `InvalidInput` |
 | `steps` | Count | Any `u32` | Enforced by the Rust type |
-
 ## Handle errors and choose a method
 
 Correct the first argument named by `Error::InvalidInput`. `Error::NoValue` propagates a force error for coincident unsoftened bodies, squared-distance underflow, or nonfinite acceleration.
@@ -64,10 +61,10 @@ The [validation report](../validation-report.json) gives worst oracle errors in 
 
 These compare the discrete method with its oracle, not with an exact orbit; each fixture has its own scale and `k` ([PLAN N13](../../PLAN.md#design-points)). Long-run energy conservation is not measured by this report.
 Use consistent `mu = G m` and units. Check convergence with smaller steps for your system; higher order alone does not set a safe step.
-Triple jumps contain negative substeps; near encounters and large absolute coordinates can amplify rounding, especially in `f32`. There is no adaptive step or collision handling.
+Triple jumps contain negative substeps; near encounters and large absolute coordinates can amplify rounding, especially in `f32`. These fixed-step functions do not adapt the step or resolve collisions.
 See the [leapfrog](../../spec/leapfrog.yaml) and [composition](../../spec/composition.yaml) specs for methods and validation.
 
 ## Related
 
 [Compute forces and energy](gravitational-accelerations-and-energy.md), [remove bulk motion](momentum-and-center-of-mass-frame.md), or [convert Jacobi coordinates](body-and-jacobi-coordinates.md).
-For `min_free_fall_time`, `min_crossing_time`, and encounter checks, see the [function index](../../README.md#function-index).
+For `min_free_fall_time`, `min_crossing_time`, and encounter checks, see the [function index](../../README.md).
