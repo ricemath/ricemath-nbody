@@ -32,10 +32,15 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 
 /// The accelerations of all bodies by the direct pair sum, written into `acc`.
 ///
-/// `mu[i] = G m_i` is the gravitational parameter of body `i` (0 for a test particle),
-/// `pos[i]` its position, `softening` the Plummer length `eps` (0: the exact Newtonian
-/// field). Body `i` gets `sum_j mu_j (r_j - r_i) / (|r_j - r_i|^2 + eps^2)^(3/2)`. The
-/// operation order is in the module doc. Cost: `n (n - 1) / 2` pairs; no allocation.
+/// # Usage
+///
+/// Use to evaluate the field without advancing time; use [`crate::leapfrog_kdk`]
+/// to evolve a system. `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`;
+/// 0 denotes a test particle. `pos` contains one finite position in `L` per body.
+/// `acc` has the same length and is overwritten with accelerations in `L/t^2`;
+/// its initial contents are ignored. Plummer `softening` is finite and nonnegative
+/// in `L`; 0 selects the exact field. Do not pass masses without multiplying by `G`,
+/// or coincident unsoftened positions, even for test particles.
 ///
 /// # Errors
 ///
@@ -46,10 +51,10 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 /// squared distance underflows to 0), or an acceleration above the largest value of the type.
 /// On an error after the input checks, `acc` holds an unspecified value.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::gravity::accelerations;
+/// use ricemath_nbody::accelerations;
 /// let mu = [1.0_f64, 0.0];
 /// let pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]];
 /// let mut acc = [[0.0; 3]; 2];
@@ -58,6 +63,11 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 /// assert_eq!(acc[1], [-0.25, 0.0, 0.0]);
 /// assert_eq!(acc[0], [0.0, 0.0, 0.0]);
 /// ```
+///
+/// # See also
+///
+/// [`crate::energy`]: total energy with the same softened potential.
+/// [`crate::leapfrog_kdk`]: advances positions and velocities using the field.
 pub fn accelerations<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -102,28 +112,37 @@ pub fn accelerations<T: Float>(
 /// `G` times the total energy: `sum_i mu_i |v_i|^2 / 2 - sum_{i<j} mu_i mu_j / sqrt(r_ij^2 +
 /// eps^2)`.
 ///
-/// With `mu_i = G m_i` this is `G (K + W)` (kinetic plus potential energy), so its relative
-/// change over a run is the relative energy error of the run. Operation order: `kin = kin +
-/// mu[i] * dot(v, v)` in body order, then `kin = kin * 1/2`; `pot = pot + (mu[i] * mu[j]) /
-/// sqrt(d2)` over the pairs in the order of [`accelerations`] (same `d2`); result `kin - pot`.
+/// # Usage
+///
+/// Use to monitor total energy during integration; use [`crate::accelerations`]
+/// for the field. `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`;
+/// `pos` and `vel` each contain one finite vector per body in `L` and `L/t`.
+/// Plummer `softening` is finite and nonnegative in `L`, and must match the run.
+/// The result is `G` times energy in `L^5/t^4`, not energy in mass units.
+/// Zero-mass test particles contribute zero; coincident unsoftened positions still
+/// fail. Do not mix unit systems or compare energies with different softening.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"vel"` (as for `pos`),
-/// `"softening"`. [`Error::NoValue`]: two bodies at the same position with softening 0, or a
-/// result above the largest value of the type.
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, `pos` or `vel`
+/// with a wrong length or nonfinite component, or negative or nonfinite `softening`,
+/// checked in argument order. [`Error::NoValue`] for coincident unsoftened bodies
+/// (including squared-distance underflow to zero), or a nonfinite energy.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_nbody::gravity::energy;
-/// // A test particle on a circular orbit of radius 1: G E = 0 (the particle has mu = 0).
-/// let e = energy(&[1.0_f64, 0.0], &[[0.0; 3], [1.0, 0.0, 0.0]], &[[0.0; 3], [0.0, 1.0, 0.0]], 0.0);
-/// assert_eq!(e, Ok(0.0));
-/// // Two bodies with mu = 1 at distance 2, at rest: -1 / 2.
-/// let e = energy(&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0.0);
-/// assert_eq!(e, Ok(-0.5));
+/// use ricemath_nbody::energy;
+/// // Two bodies with mu = 1 at distance 2, at rest: G E = -1 / 2.
+/// let e = energy(&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]],
+///                &[[0.0; 3]; 2], 0.0).unwrap();
+/// assert_eq!(e, -0.5); // Exact potential for this pair.
 /// ```
+///
+/// # See also
+///
+/// [`crate::accelerations`]: field of the same softened potential.
+/// [`crate::virial_ratio`]: dimensionless kinetic-to-potential diagnostic.
 pub fn energy<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

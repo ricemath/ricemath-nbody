@@ -1,0 +1,26 @@
+name: kepler_drift
+module: jacobi
+status: implemented
+row: NBODY-KEPLER-DRIFT-UNIVERSAL-VARIABLES
+functions: [kepler_drift]
+signatures: |
+  pub fn kepler_drift<T: Float>(gm: T, pos: [T; 3], vel: [T; 3], dt: T) -> Result<[[T; 3]; 2], Error>
+summary: "Two-body relative Kepler drift by universal variables"
+fixture: ../data/kepler_drift.tsv kepler_drift
+formula: "sqrt(gm) dt = r0 vr / sqrt(gm) chi^2 C + (1-alpha r0) chi^3 S + r0 chi; f = 1-chi^2 C/r0; g = dt-chi^3 S/sqrt(gm); fd = sqrt(gm)/(r r0) (alpha chi^3 S-chi); gd = 1-chi^2 C/r"
+range_note: "gm finite positive; pos finite nonzero; vel and dt finite. Zero dt returns input bits. At most 50 Newton updates; failure or nonfinite arithmetic gives NoValue."
+citations:
+  - source: "Newtonian two-body relations and universal-variable f and g functions; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Universal equation findroot at 60 digits; independent classical eccentric/hyperbolic anomaly route S, with Barker equation at exact parabolic energy. Rounded type inputs. Bound k eps scale from numpy float model using formulas.py arithmetic."
+    test: tests/kepler_drift.rs
+  - route: X
+    what: "scipy solve_ivp DOP853 rtol 1e-12; x column checked within 0.05 scale"
+    test: tests/kepler_drift.rs
+  - route: P
+    what: "Energy and angular momentum, signed time reversal, zero-step bits, and f gd - fd g within 64 eps"
+    test: tests/kepler_drift.rs
+types: [f32, f64]

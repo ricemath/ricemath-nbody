@@ -1,0 +1,25 @@
+description = "Gravitational N-body simulation in Rust for f32 and f64: Newtonian direct pair sums with Plummer softening, leapfrog and Yoshida symplectic integrators, Jacobi coordinates, close-encounter detection and orbital time scales. Supports no_std with caller-owned arrays and no allocation."
+topics = [
+    "n-body", "gravity", "gravitational-simulation", "celestial-mechanics",
+    "astrodynamics", "symplectic-integrator", "leapfrog", "yoshida",
+    "triple-jump", "plummer-softening", "jacobi-coordinates", "close-encounters",
+    "hill-radius", "virial-ratio", "center-of-mass", "rust", "no-std",
+    "no-allocation", "f32", "f64",
+]
+search_phrases = [
+    "Rust gravitational N-body simulation",
+    "Newtonian direct pair sum accelerations",
+    "Plummer softening gravitational potential energy",
+    "leapfrog kick drift kick Rust",
+    "leapfrog drift kick drift Rust",
+    "Yoshida fourth order symplectic integrator",
+    "sixth eighth order triple jump integration",
+    "Jacobi coordinates inverse transform",
+    "center of mass frame momentum angular momentum",
+    "closest pair gravitational bodies",
+    "straight line closest approach detection",
+    "gravitational free fall crossing time",
+    "Hill radius at periapsis",
+    "virial ratio 2K potential energy",
+    "no_std N-body f32 f64 no allocation",
+]
