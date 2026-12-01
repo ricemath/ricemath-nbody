@@ -1,18 +1,6 @@
 //! Checks for close encounters: the closest pair of bodies, and the closest approach of two
 //! bodies that move on straight lines over one step.
 //!
-//! Status: planned. Row `CLOSE-ENCOUNTER-CHECKS` writes this module and its test file
-//! `tests/encounter.rs`, and sets `status: implemented` in `spec/encounter.yaml`. Nothing else
-//! is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error>
-//! pub fn linear_closest_approach<T: Float>(r1: [T; 3], v1: [T; 3], r2: [T; 3], v2: [T; 3], dt: T) -> Result<[T; 2], Error>
-//! ```
-//!
 //! Inputs, checked first in this order: `closest_pair`: each part of `pos` finite, then at
 //! least 2 bodies (both `crate::error::invalid("pos", ..)`). `linear_closest_approach`: each
 //! part of `r1`, `v1`, `r2`, `v2` finite (names `"r1"`, `"v1"`, `"r2"`, `"v2"`), then `dt`
@@ -36,3 +24,116 @@
 //! positions, result vector `[i, j, d]` (the test converts `i` and `j` with `u16::try_from`
 //! and `T::from`). `linear_closest_approach`: no system; `args` = the 13 numbers `r1, v1, r2,
 //! v2, dt` (`tests/common/mod.rs`, `vec3`); result vector `[t, d]`.
+
+use crate::error::{Error, check_finite, check_vectors, invalid, no_value};
+use crate::float::Float;
+use crate::vector::{add, cross, dot, scale, sub};
+
+/// The first pair `(i, j)` with the smallest squared separation, and its distance.
+///
+/// Checks every position component for finiteness, then requires at least two bodies.
+/// Pairs are visited in increasing `i`, then increasing `j > i`; ties keep the first.
+/// The distance is `sqrt(dot(pos[j] - pos[i], pos[j] - pos[i]))`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `"pos"` when a component is not finite or fewer than two
+/// bodies are supplied. [`Error::NoValue`] when the minimum distance is not finite.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::encounter::closest_pair;
+/// let (i, j, d) = closest_pair(&[[0.0_f64; 3], [3.0, 4.0, 0.0]]).unwrap();
+/// assert_eq!((i, j), (0, 1));
+/// assert_eq!(d.to_bits(), 5.0_f64.to_bits());
+/// ```
+pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error> {
+    check_vectors("pos", pos, pos.len())?;
+    if pos.len() < 2 {
+        return Err(invalid("pos", "must hold at least two bodies"));
+    }
+    let mut best = None;
+    for (i, &pi) in pos.iter().enumerate() {
+        for (j, &pj) in pos.iter().enumerate().skip(i + 1) {
+            let d = sub(pj, pi);
+            let d2 = dot(d, d);
+            if best.is_none_or(|(_, _, smallest)| d2 < smallest) {
+                best = Some((i, j, d2));
+            }
+        }
+    }
+    if let Some((i, j, d2)) = best {
+        let d = d2.sqrt();
+        if d.is_finite() {
+            return Ok((i, j, d));
+        }
+    }
+    Err(no_value("the minimum pair distance is not finite"))
+}
+
+/// The time and distance of closest approach of two straight paths over `[0, dt]`.
+///
+/// With `dr = r2 - r1` and `dv = v2 - v1`, the time is
+/// `clamp(-dot(dr, dv) / dot(dv, dv), 0, dt)`, or zero for zero squared relative speed.
+/// Inside the interval the distance is `|dr x dv| / |dv|`; at an endpoint it is
+/// `|dr + t dv|`. Inputs must be finite and `dt >= 0`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for a nonfinite component, checked in order `"r1"`, `"v1"`,
+/// `"r2"`, `"v2"`, then for `"dt"` when it is not finite or is negative.
+/// [`Error::NoValue`] when the resulting time or distance is not finite.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_nbody::encounter::linear_closest_approach;
+/// let [t, d] = linear_closest_approach(
+///     [0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0,
+/// ).unwrap();
+/// assert_eq!(t.to_bits(), 2.0_f64.to_bits());
+/// assert_eq!(d.to_bits(), 1.0_f64.to_bits());
+/// ```
+pub fn linear_closest_approach<T: Float>(
+    r1: [T; 3],
+    v1: [T; 3],
+    r2: [T; 3],
+    v2: [T; 3],
+    dt: T,
+) -> Result<[T; 2], Error> {
+    for (name, v) in [("r1", r1), ("v1", v1), ("r2", r2), ("v2", v2)] {
+        check_vectors(name, &[v], 1)?;
+    }
+    check_finite("dt", dt)?;
+    if dt < T::ZERO {
+        return Err(invalid("dt", "must be at least 0"));
+    }
+    let dr = sub(r2, r1);
+    let dv = sub(v2, v1);
+    let w = dot(dv, dv);
+    let mut t = T::ZERO;
+    if w > T::ZERO {
+        t = -dot(dr, dv) / w;
+        if t < T::ZERO {
+            t = T::ZERO;
+        }
+        if t > dt {
+            t = dt;
+        }
+    }
+    let d = if t > T::ZERO && t < dt {
+        let x = cross(dr, dv);
+        dot(x, x).sqrt() / w.sqrt()
+    } else {
+        let p = add(dr, scale(t, dv));
+        dot(p, p).sqrt()
+    };
+    if t.is_finite() && d.is_finite() {
+        Ok([t, d])
+    } else {
+        Err(no_value(
+            "the closest approach time or distance is not finite",
+        ))
+    }
+}
