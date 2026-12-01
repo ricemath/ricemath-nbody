@@ -23,7 +23,7 @@ fn check(source: &str) -> Output {
         .write_all(source.as_bytes())
         .unwrap();
     let output = child.wait_with_output().unwrap();
-    assert!(output.stderr.is_empty(), "{:?}", output);
+    assert!(output.stderr.is_empty(), "{output:?}");
     output
 }
 
@@ -58,7 +58,7 @@ fn result_requires_errors_across_lines_and_attributes() {
             .contains("# Errors")
     );
     let output = check(&format!("{DOCS}/// # Errors\n/// On failure.\n{signature}"));
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
@@ -75,7 +75,7 @@ pub(crate) fn internal() {}
 pub(super) fn parent() {}
 "####,
     );
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn complete_non_result_docs_pass_without_errors_section() {
     let output = check(&format!(
         "{DOCS}#[must_use]\npub const fn valid() {{ let _: Result<(), ()> = Ok(()); }}"
     ));
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
@@ -110,5 +110,5 @@ fn crate_passes_documentation_check() {
         ])
         .output()
         .unwrap();
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
