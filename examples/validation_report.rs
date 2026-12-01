@@ -3,7 +3,7 @@
 #[path = "../tests/common/mod.rs"]
 mod common;
 
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 use common::Case;
 use ricemath_nbody::composition::{triple_jump6, triple_jump8, yoshida4};
