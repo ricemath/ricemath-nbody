@@ -18,8 +18,7 @@ fn evaluate<T: Float>(
             let tensor = inertia_tensor(mu, pos)?;
             let moment = moment_of_inertia(mu, pos)?.to_f64();
             let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = tensor;
-            assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs()
-                <= 16.0 * factor * moment.abs());
+            assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs());
             for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
                 assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
             }
@@ -91,7 +90,6 @@ fn replay<T: Float>(text: &str) {
                     "X {function} {case}: {y} vs {x}"
                 );
             }
-
         } else {
             let got = got.unwrap_err();
             if error == "NoValue" {
