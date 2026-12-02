@@ -8,16 +8,12 @@ import importlib
 import pathlib
 import platform
 import sys
-from typing import TYPE_CHECKING
 
 import mpmath
 import numpy as np
 import scipy
 from mpmath import mp, mpf
 from scipy.integrate import solve_ivp
-
-if TYPE_CHECKING:
-    from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -63,7 +59,7 @@ def cross_check(system: tuple, soft: float, time: float) -> list:
     return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
 
 
-def add_case(g: Any, order: int, name: str, args: tuple) -> None:
+def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     """Measure the float model against a 60-digit composition."""
     soft, dt, steps = args
     soft, dt = gf.rnd(soft, g.typ), gf.rnd(dt, g.typ)
@@ -71,7 +67,7 @@ def add_case(g: Any, order: int, name: str, args: tuple) -> None:
     exact = weights(order)
     rounded = [float(w) for w in exact]
 
-    def run(ar: Any, w: list) -> list:
+    def run(ar: fm.Ar, w: list) -> list:
         mmu, p, v = (gf.conv(ar, a) for a in (mu, pos, vel))
         if dt != 0 and steps != 0:
             fm.compose(ar, w, mmu, p, v, ar.c(soft), ar.c(dt), steps)
@@ -113,8 +109,8 @@ def generate(typ: str, date: str) -> None:
             g.error(fn, case, args, "kepler", error)
         g.error(fn, "coincident", "0.0,0.01,1", "coincident", "NoValue")
     header = [f"# generator: tools/oracle/gen_suzuki.py 1.0; date {date}",
-              f"# python {platform.python_version()}; mpmath {mpmath.__version__}; "
-              f"numpy {np.__version__}; scipy {scipy.__version__}",
+              (f"# python {platform.python_version()}; mpmath {mpmath.__version__}; "
+              f"numpy {np.__version__}; scipy {scipy.__version__}"),
               f"# type {typ}; O: mpmath {mp.dps} digits, exact fractal weights, rounded inputs",
               "# bound: |y-o| <= k eps scale; eps=2^-52 (f64), 2^-23 (f32)",
               "# scale: maximum absolute position/velocity component at start and end",
@@ -124,9 +120,8 @@ def generate(typ: str, date: str) -> None:
               "# X bound: |y-x| <= k eps scale + |x-o|; errors: InvalidInput:<name>, NoValue",
               "# args: softening,dt,steps; result per body: x,y,z,vx,vy,vz",
               "# dt: shortest softened pair period / 50 or / 200; free body period = 1"]
-    for order in (4, 6):
-        header.append(f"# suzuki{order} weights: " + ",".join(mp.nstr(w, 60)
-                                                              for w in weights(order)))
+    header.extend(f"# suzuki{order} weights: " + ",".join(mp.nstr(w, 60)
+                  for w in weights(order)) for order in (4, 6))
     for name, bodies in SYSTEMS.items():
         header.append(f"# system\t{name}\t" + ",".join(
             repr(x) for m, p, v in bodies for x in [m, *p, *v]))
