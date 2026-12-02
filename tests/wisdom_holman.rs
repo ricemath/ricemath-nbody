@@ -38,11 +38,10 @@ fn error_case<T: Float>(case: &str) -> Error {
         "inner_zero" => {
             mu.push(T::ZERO);
             p.push([T::ONE / T::TWO, T::ZERO, T::ZERO]);
-            v.push([T::ZERO; 3]);
             mu[1] = T::ONE;
-            a.push([T::ZERO; 3]);
-            jp.push([T::ZERO; 3]);
-            jv.push([T::ZERO; 3]);
+            for scratch in [&mut v, &mut a, &mut jp, &mut jv] {
+                scratch.push([T::ZERO; 3]);
+            }
         }
         "overflow" => {
             let huge = if size_of::<T>() == 4 { 3e38 } else { 1e308 };
@@ -80,12 +79,9 @@ fn replay<T: Float>(data: &str) {
             .then(|| kepler_drift(mu[0] + mu[1], relative(&p), relative(&v), dt).unwrap());
         wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
         if let Some(expected) = expected {
-            for (y, e) in [relative(&p), relative(&v)]
-                .into_iter()
-                .flatten()
-                .zip(expected.into_iter().flatten())
-            {
-                assert!((y - e).abs().to_f64() <= 64.0 * eps_scale);
+            let actual = [relative(&p), relative(&v)];
+            for (y, e) in actual.iter().flatten().zip(expected.iter().flatten()) {
+                assert!((*y - *e).abs().to_f64() <= 64.0 * eps_scale);
             }
         }
         let bound = row[9].parse::<f64>().unwrap() * eps_scale;
@@ -131,13 +127,10 @@ fn energy_error_below_leapfrog() {
     let (mut a, mut jp, mut jv) = ([[0.0; 3]; 3], [[0.0; 3]; 3], [[0.0; 3]; 3]);
     let dt = 2.0 * core::f64::consts::PI / 100.0;
     let e0 = energy(&mu, &p, &v, 0.0).unwrap();
-    let mut max_error = 0.0_f64;
+    let (mut max_error, mut lf_error) = (0.0_f64, 0.0_f64);
     for _ in 0..1000 {
         wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).unwrap();
         max_error = max_error.max((energy(&mu, &p, &v, 0.0).unwrap() - e0).abs());
-    }
-    let mut lf_error = 0.0_f64;
-    for _ in 0..1000 {
         leapfrog_kdk(&mu, &mut lp, &mut lv, &mut a, 0.0, dt, 1).unwrap();
         lf_error = lf_error.max((energy(&mu, &lp, &lv, 0.0).unwrap() - e0).abs());
     }
