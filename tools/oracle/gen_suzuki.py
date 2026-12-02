@@ -13,7 +13,6 @@ from functools import cache
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 gf = importlib.import_module("gen_fixtures")
 fm = importlib.import_module("formulas")
@@ -45,10 +44,8 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
 
     sol = fm.solve_ivp(rhs, (0, time), np.array(pos + vel).ravel(), method="DOP853",
                     rtol=1e-13, atol=1e-15)
-    if not sol.success:
-        return None
     y = sol.y[:, -1]
-    return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
+    return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3)) if sol.success else None
 
 
 def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
@@ -120,7 +117,7 @@ def generate(typ: str, date: str) -> None:
         header.append(f"# system\t{name}\t" + ",".join(
             repr(x) for m, p, v in bodies for x in (m, *p, *v)))
     suffix = "_f32" if typ == "f32" else ""
-    path = ROOT / "tests" / "data" / f"suzuki{suffix}.tsv"
+    path = HERE.parent.parent / "tests" / "data" / f"suzuki{suffix}.tsv"
     path.write_text("\n".join(header + ["\t".join(gf.COLUMNS)] +
                               ["\t".join(row) for row in g.rows]) + "\n", encoding="utf-8")
     print(f"{path.name}: {len(g.rows)} rows")
