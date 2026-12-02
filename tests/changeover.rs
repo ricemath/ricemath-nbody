@@ -1,3 +1,4 @@
+//! Replay and property tests for hybrid changeover functions.
 use ricemath_nbody::encounter::{
     changeover_weight, changeover_weight_derivative, mutual_hill_radius,
 };
