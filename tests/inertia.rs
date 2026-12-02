@@ -8,13 +8,22 @@ fn evaluate<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
     vel: &[[T; 3]],
+    factor: f64,
 ) -> Result<Vec<T>, Error> {
     match function {
         "moment_of_inertia" => moment_of_inertia(mu, pos).map(|x| vec![x]),
         "moment_of_inertia_rate" => moment_of_inertia_rate(mu, pos, vel).map(|x| vec![x]),
         _ => {
             assert_eq!(function, "inertia_tensor");
-            inertia_tensor(mu, pos).map(|t| t.into_iter().flatten().collect())
+            let tensor = inertia_tensor(mu, pos)?;
+            let moment = moment_of_inertia(mu, pos)?.to_f64();
+            let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = tensor;
+            assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs()
+                <= 16.0 * factor * moment.abs());
+            for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
+                assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
+            }
+            Ok(tensor.into_iter().flatten().collect())
         }
     }
 }
@@ -60,7 +69,8 @@ fn replay<T: Float>(text: &str) {
         if case == "short_vel" {
             vel.pop();
         }
-        let got = evaluate(function, &mu, &pos, &vel);
+        let factor = k.parse::<f64>().unwrap_or(16.0) * T::EPSILON.to_f64();
+        let got = evaluate(function, &mu, &pos, &vel, factor);
         if error == "-" {
             let got = got.unwrap();
             let oracle = numbers(oracle);
@@ -69,7 +79,6 @@ fn replay<T: Float>(text: &str) {
             assert_eq!(got.len(), oracle.len());
             assert_eq!(got.len(), scales.len());
             assert_eq!(got.len(), xs.len());
-            let factor = k.parse::<f64>().unwrap() * T::EPSILON.to_f64();
             for (((value, expected), scale), x) in got.iter().zip(oracle).zip(scales).zip(xs) {
                 let y = value.to_f64();
                 assert!(
@@ -82,16 +91,7 @@ fn replay<T: Float>(text: &str) {
                     "X {function} {case}: {y} vs {x}"
                 );
             }
-            if function == "moment_of_inertia" {
-                let moment = got.first().unwrap().to_f64();
-                let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(&mu, &pos).unwrap();
-                assert!(
-                    ((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs()
-                );
-                for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
-                    assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
-                }
-            }
+
         } else {
             let got = got.unwrap_err();
             if error == "NoValue" {
@@ -160,16 +160,16 @@ fn properties<T: Float>() {
             vec![T::from_f64(f64::INFINITY)],
         ] {
             assert!(matches!(
-                evaluate(function, &mass, &invalid, &invalid),
+                evaluate(function, &mass, &invalid, &invalid, 0.0),
                 Err(Error::InvalidInput { name: "mu", .. })
             ));
         }
         assert!(matches!(
-            evaluate(function, &zero, &invalid, &invalid),
+            evaluate(function, &zero, &invalid, &invalid, 0.0),
             Err(Error::InvalidInput { name: "pos", .. })
         ));
         assert!(matches!(
-            evaluate(function, &zero, &valid, &valid),
+            evaluate(function, &zero, &valid, &valid, 0.0),
             Err(Error::NoValue { .. })
         ));
     }
