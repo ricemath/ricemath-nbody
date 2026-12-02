@@ -19,15 +19,7 @@ fn replay<T: Float>(data: &str, expected: (usize, usize)) {
             "mutual_hill_radius" => mutual_hill_radius(args[0], args[1], args[2], args[3], args[4]),
             _ => panic!("unknown function {}", row[0]),
         };
-        if row[3] != "-" {
-            let error = match actual.unwrap_err() {
-                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
-                Error::NoValue { .. } => "NoValue".to_owned(),
-                other => other.to_string(),
-            };
-            assert_eq!(row[3], error, "{}", row[1]);
-            counts.1 += 1;
-        } else {
+        if row[3] == "-" {
             let y = actual.unwrap().to_f64();
             let oracle: f64 = row[4].parse().unwrap();
             let scale: f64 = row[5].parse().unwrap();
@@ -39,6 +31,14 @@ fn replay<T: Float>(data: &str, expected: (usize, usize)) {
                 k * T::EPSILON.to_f64() * scale
             );
             counts.0 += 1;
+        } else {
+            let error = match actual.unwrap_err() {
+                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
+                Error::NoValue { .. } => "NoValue".to_owned(),
+                other => other.to_string(),
+            };
+            assert_eq!(row[3], error, "{}", row[1]);
+            counts.1 += 1;
         }
     }
     assert_eq!(counts, expected);
