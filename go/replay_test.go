@@ -220,14 +220,15 @@ func replayRows[T Float](all []replayCase[T], function string, f func(replayCase
 			have = true
 		}
 		var bad []string
-		if c.want != "-" {
+		switch {
+		case c.want != "-":
 			r.errorRows++
 			if !errorMatches(c.want, err) {
 				bad = []string{fmt.Sprintf("expected %s got %v", c.want, err)}
 			}
-		} else if err != nil {
+		case err != nil:
 			bad = []string{err.Error()}
-		} else {
+		default:
 			bad = checkValue(c, values, &r)
 		}
 		for _, failure := range bad {
