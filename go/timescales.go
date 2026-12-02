@@ -13,10 +13,7 @@ func finiteScale[T Float](v T) (T, error) {
 // mu=G*m uses L^3/t^2 and pos L. InvalidInputError checks mu then pos.
 // NoValueError denotes no positive-mass pair, a NaN pair time, or a nonfinite minimum.
 func MinFreeFallTime[T Float](mu []T, pos [][3]T) (T, error) {
-	if err := checkMu(mu); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
+	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu))); err != nil {
 		return 0, err
 	}
 	best := T(math.Inf(1))
@@ -43,10 +40,7 @@ func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 	if len(pos) == 0 {
 		return 0, &InvalidInputError{"pos", "must hold at least one body"}
 	}
-	if err := checkVectors("pos", pos, len(pos)); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("vel", vel, len(pos)); err != nil {
+	if err := firstInputError(checkVectors("pos", pos, len(pos)), checkVectors("vel", vel, len(pos))); err != nil {
 		return 0, err
 	}
 	best := T(math.Inf(1))
@@ -93,16 +87,7 @@ func HillRadius[T Float](a, e, muBody, muCentral T) (T, error) {
 // mu, pos, vel, softening in order. NoValueError denotes zero squared distance,
 // nonpositive potential sum, or a nonfinite ratio. Bulk motion contributes to K.
 func VirialRatio[T Float](mu []T, pos, vel [][3]T, softening T) (T, error) {
-	if err := checkMu(mu); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("vel", vel, len(mu)); err != nil {
-		return 0, err
-	}
-	if err := checkSoftening(softening); err != nil {
+	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)), checkSoftening(softening)); err != nil {
 		return 0, err
 	}
 	k2, pot := T(0), T(0)
@@ -190,13 +175,7 @@ func PairEccentricity[T Float](muPair T, dr, dv [3]T) (T, error) {
 // InvalidInputError checks mu, pos, vel in order. NoValueError denotes no bound
 // pair, zero radius, nonfinite pair mass or reciprocal axis, or nonfinite minimum.
 func MinPairPeriod[T Float](mu []T, pos, vel [][3]T) (T, error) {
-	if err := checkMu(mu); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return 0, err
-	}
-	if err := checkVectors("vel", vel, len(mu)); err != nil {
+	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu))); err != nil {
 		return 0, err
 	}
 	best := T(math.Inf(1))
