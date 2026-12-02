@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import argparse
 import math
-import platform
 import runpy
 from itertools import chain
 from pathlib import Path
@@ -120,7 +118,7 @@ def generate(typ: type[np.float32 | np.float64], date: str) -> None:
         error = f"InvalidInput:{argument}" if argument else "NoValue"
         rows.extend([case, *["-"]*5, error, *["-"]*4] for case in cases.split())
     suffix = "_f32" if typ is np.float32 else ""
-    header = (f"# gen_wisdom_holman.py v1; date {date}; Python {platform.python_version()}; "
+    header = (f"# gen_wisdom_holman.py v1; date {date}; Python {kd.platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {kd.scipy.__version__}\n"
               "# O: 60 digits; X: Cartesian DOP853 rtol=1e-13 atol=1e-15.\n"
               "# Bound: |y-o| <= k eps scale, scale=max(1, input/output coordinates); "
@@ -132,7 +130,7 @@ def generate(typ: type[np.float32 | np.float64], date: str) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = kd.argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     for dtype in (np.float64, np.float32):
