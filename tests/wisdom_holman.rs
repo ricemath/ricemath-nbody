@@ -18,6 +18,74 @@ fn two_body_kepler_equivalence() {
     }
 }
 
+/// Given f32 states, when a Kepler step and its reverse run, then both bounds hold.
+#[test]
+fn f32_kepler_and_reversal() {
+    let mu = [1.0_f32, 0.001];
+    let initial_p = [[0.1, -0.2, 0.03], [1.1, 0.1, -0.07]];
+    let initial_v = [[0.02, 0.01, -0.03], [-0.08, 1.11, 0.07]];
+    let (mut p, mut v) = (initial_p, initial_v);
+    let relative_p = core::array::from_fn(|i| p[1][i] - p[0][i]);
+    let relative_v = core::array::from_fn(|i| v[1][i] - v[0][i]);
+    let expected = kepler_drift(mu[0] + mu[1], relative_p, relative_v, 0.1).unwrap();
+    let (mut a, mut jp, mut jv) = ([[0.0; 3]; 2], [[0.0; 3]; 2], [[0.0; 3]; 2]);
+    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, 0.1, 1).unwrap();
+    for ((x, y), e) in p[1].into_iter().zip(p[0]).zip(expected[0]) {
+        assert!((x - y - e).abs() < 64.0 * f32::EPSILON * 1.2);
+    }
+    for ((x, y), e) in v[1].into_iter().zip(v[0]).zip(expected[1]) {
+        assert!((x - y - e).abs() < 64.0 * f32::EPSILON * 1.2);
+    }
+    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -0.1, 1).unwrap();
+    for (x, y) in p
+        .into_iter()
+        .chain(v)
+        .flatten()
+        .zip(initial_p.into_iter().chain(initial_v).flatten())
+    {
+        assert!((x - y).abs() < 1000.0 * f32::EPSILON * 1.2);
+    }
+}
+
+/// Given zero work or an invalid scratch length, when called, then state bits stay intact.
+#[test]
+fn zero_steps_and_validation_preserve_state() {
+    let mu = [1.0_f64, 0.001];
+    let initial_p = [[-0.0, 0.0, 0.0], [1.0, -0.0, 0.0]];
+    let initial_v = [[-0.0; 3], [0.0, 1.0, -0.0]];
+    for (dt, steps) in [(0.1, 0), (0.0, 10), (-0.0, 1)] {
+        let (mut p, mut v) = (initial_p, initial_v);
+        let (mut a, mut jp, mut jv) = ([[f64::NAN; 3]; 2], [[f64::NAN; 3]; 2], [[f64::NAN; 3]; 2]);
+        wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
+        assert_eq!(
+            p.map(|r| r.map(f64::to_bits)),
+            initial_p.map(|r| r.map(f64::to_bits))
+        );
+        assert_eq!(
+            v.map(|r| r.map(f64::to_bits)),
+            initial_v.map(|r| r.map(f64::to_bits))
+        );
+    }
+    let (mut p, mut v) = (initial_p, initial_v);
+    let (mut a, mut jp, mut jv) = ([[2.0; 3]; 2], [[3.0; 3]; 1], [[4.0; 3]; 2]);
+    assert!(matches!(
+        wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, 0.1, 1),
+        Err(Error::InvalidInput { name: "jpos", .. })
+    ));
+    assert_eq!(
+        a.map(|r| r.map(f64::to_bits)),
+        [[2.0_f64; 3]; 2].map(|r| r.map(f64::to_bits))
+    );
+    assert_eq!(
+        p.map(|r| r.map(f64::to_bits)),
+        initial_p.map(|r| r.map(f64::to_bits))
+    );
+    assert_eq!(
+        v.map(|r| r.map(f64::to_bits)),
+        initial_v.map(|r| r.map(f64::to_bits))
+    );
+}
+
 use ricemath_nbody::{Error, Float, energy, leapfrog_kdk};
 
 fn numbers<T: Float>(text: &str) -> Vec<T> {
