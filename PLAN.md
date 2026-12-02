@@ -49,7 +49,7 @@ Adjustments to the plan row ASTRO-4 (2026-12-01, the seed's recommendation; the 
 
 Later, not in 0.1: Wisdom-Holman with the Kepler drift, the 7-stage Yoshida coefficients, IAS15-like
 adaptive steps, hybrid encounter switching, collisions and mergers, compensated summation, tree or
-GPU force methods for large `n`, units, the Python package (its own repository), a C ABI and other
+GPU force methods for large `n`, units, the Python package (its own repository), other
 languages, the platform matrix of the owner decision of 2026-11-28.
 
 ## Design points
@@ -117,6 +117,7 @@ fixture bound, and the operation order used. The owner then decides on a new gen
 | TIMESCALES-AND-VIRIAL-RATIO | `timescales`: 4 functions | - |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all six rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 19 functions in f64 and f32, error details, generated header, C test, no_std static library, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
 
 Each function row edits only its own module file and spec file and creates its own test file (disjoint
 files), so the six function rows run in parallel without conflicts. A row may call the seed modules
