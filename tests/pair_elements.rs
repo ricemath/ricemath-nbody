@@ -55,6 +55,8 @@ fn close<T: Float>(got: T, expected: T, scale: T) {
 
 fn properties<T: Float>() {
     let r = [T::ONE, T::ZERO, T::ZERO];
+    let mu = [T::ONE, T::ZERO];
+    let zero = [T::ZERO; 3];
     for speed in [1.0, 1.2, 1.4, 1.7] {
         let v = [T::ZERO, T::from_f64(speed), T::ZERO];
         let a = pair_semi_major_axis(T::ONE, r, v).unwrap();
@@ -63,25 +65,33 @@ fn properties<T: Float>() {
             close(a, T::ONE, T::ONE);
             close(e, T::ZERO, T::ONE);
         }
-        for dt in [-0.1, 0.1] {
-            let [q, w] = kepler_drift(T::ONE, r, v, T::from_f64(dt)).unwrap();
-            close(pair_semi_major_axis(T::ONE, q, w).unwrap(), a, a.abs());
+        let scaled = [scale(T::from(4), r), scale(T::HALF, v)];
+        for ([q, w], factor) in [
+            (
+                kepler_drift(T::ONE, r, v, T::from_f64(-0.1)).unwrap(),
+                T::ONE,
+            ),
+            (
+                kepler_drift(T::ONE, r, v, T::from_f64(0.1)).unwrap(),
+                T::ONE,
+            ),
+            (scaled, T::from(4)),
+        ] {
+            close(
+                pair_semi_major_axis(T::ONE, q, w).unwrap() / factor,
+                a,
+                a.abs() / factor,
+            );
             close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
         }
-        let q = scale(T::from(4), r);
-        let w = scale(T::HALF, v);
-        close(
-            pair_semi_major_axis(T::ONE, q, w).unwrap(),
-            T::from(4) * a,
-            a.abs(),
-        );
-        close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
         if a > T::ZERO {
-            let p = min_pair_period(&[T::ONE, T::ZERO], &[[T::ZERO; 3], r], &[[T::ZERO; 3], v])
-                .unwrap();
-            let big = min_pair_period(&[T::ONE, T::ZERO], &[[T::ZERO; 3], q], &[[T::ZERO; 3], w])
-                .unwrap();
-            close(big, T::from(8) * p, p);
+            let p = min_pair_period(&mu, &[zero, r], &[zero, v]).unwrap();
+            let [q, w] = scaled;
+            close(
+                min_pair_period(&mu, &[zero, q], &[zero, w]).unwrap(),
+                T::from(8) * p,
+                p,
+            );
         }
     }
 }
@@ -102,11 +112,9 @@ fn multiple_pairs_and_validation() {
     let period = min_pair_period(&mu, &p, &v).unwrap();
     assert!((period - core::f64::consts::TAU).abs() <= 4.0 * f64::EPSILON);
     for order in [[2, 0, 1], [1, 2, 0]] {
-        let (mu, p, v) = (
-            order.map(|i| mu[i]),
-            order.map(|i| p[i]),
-            order.map(|i| v[i]),
-        );
+        let mu = order.map(|i| mu[i]);
+        let p = order.map(|i| p[i]);
+        let v = order.map(|i| v[i]);
         assert_eq!(
             period.to_bits(),
             min_pair_period(&mu, &p, &v).unwrap().to_bits()
