@@ -44,13 +44,8 @@ func checkEncounterScalar[T Float](name string, value T, positive bool) error {
 	if err := checkFinite(name, value); err != nil {
 		return err
 	}
-	if positive && value <= 0 {
-		return &InvalidInputError{name, "must be above 0"}
-	}
-	if !positive && value < 0 {
-		return &InvalidInputError{name, "must be at least 0"}
-	}
-	return nil
+	return inputError(name, choose(positive, "must be above 0", "must be at least 0"),
+		(positive && value <= 0) || (!positive && value < 0))
 }
 
 // LinearClosestApproach returns [time,distance] minimizing |r2-r1+(v2-v1)t|

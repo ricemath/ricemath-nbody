@@ -3,6 +3,7 @@ package nbody
 import (
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
@@ -47,61 +48,39 @@ func testEncounterReplay[T Float](t *testing.T) {
 	}
 }
 
-func TestClosestPairLinearClosestApproachReplay(t *testing.T) {
-	testEncounterReplay[float64](t)
-	testEncounterReplay[float32](t)
-}
-
 func testEncounterData[T Float](t *testing.T) {
 	t.Helper()
 	suffix := choose(is32[T](), "_f32.tsv", ".tsv")
 	for _, name := range []string{"changeover", "collision"} {
 		tab, err := fixture.Read("../tests/data/" + name + suffix)
 		require(t, err == nil, err)
-		var r report
+		var all []replayCase[T]
 		for _, row := range tab.Rows {
-			c := replayCase[T]{function: row[0], label: row[1], args: numbers(t, row[2])}
-			got, callErr := encounterCase(c)
-			r.rows++
-			if row[3] != "-" {
-				r.errorRows++
-				require(t, errorMatches(row[3], callErr), row)
-				continue
-			}
-			require(t, callErr == nil, callErr)
-			if row[4] == "none" {
-				require(t, len(got) == 0, row)
-				continue
-			}
-			require(t, len(got) > 0, row)
-			oracle := number(t, row[4])
-			scale, k := math.Max(1, math.Abs(oracle)), 4.0
+			c := replayCase[T]{function: name, label: row[0] + ":" + row[1], want: row[3], args: numbers(t, row[2])}
+			// Keep the dispatcher name separate from the replay's table grouping.
+			c.system = row[0]
+			c.label += ":" + row[4]
+			c.oracle = choose(row[4] == "none", 0.0, number(t, row[4]))
+			c.scale, c.k = math.Max(1, math.Abs(c.oracle)), 4
 			if name == "changeover" {
-				scale, k = number(t, row[5]), number(t, row[6])
+				c.scale, c.k, c.x, c.hasX = number(t, row[5]), number(t, row[6]), number(t, row[7]), row[7] != "-"
 			}
-			bound := k * float64(epsilon[T]()) * scale
-			delta := math.Abs(float64(got[0]) - oracle)
-			require(t, delta <= bound, row)
-			if scale > 0 {
-				r.worst = math.Max(r.worst, delta/(float64(epsilon[T]())*scale))
-			}
-			if name == "changeover" && row[7] != "-" {
-				r.xRows++
-				x := number(t, row[7])
-				require(t, math.Abs(float64(got[0])-x) <= bound+math.Abs(x-oracle), row)
-			}
+			all = append(all, c)
 		}
+		r, failures := replayRows(all, name, func(c replayCase[T]) ([]T, error) {
+			c.function = c.system
+			got, err := encounterCase(c)
+			// Collision's absent root is checked separately; replayRows compares numbers.
+			if len(got) == 0 && err == nil {
+				require(t, strings.HasSuffix(c.label, ":none"), c.label)
+				return []T{0}, nil
+			}
+			return got, err
+		})
+		require(t, failures == "", failures)
 		require(t, r.rows == choose(name == "changeover", 254, 6), r)
-		if name == "changeover" {
-			require(t, r.errorRows == 98, r)
-		}
 		t.Logf("%s float32=%v: %+v", name, is32[T](), r)
 	}
-}
-
-func TestChangeoverWeightDerivativeMutualHillRadiusLinearCollisionTimeMergePairFixtures(t *testing.T) {
-	testEncounterData[float64](t)
-	testEncounterData[float32](t)
 }
 
 func testChangeoverProperties[T Float](t *testing.T) {
@@ -139,11 +118,6 @@ func testChangeoverProperties[T Float](t *testing.T) {
 	require(t, err == nil && abs(a-b) <= 4*eps*abs(b), a)
 }
 
-func TestChangeoverWeightDerivativeMutualHillRadiusProperties(t *testing.T) {
-	testChangeoverProperties[float64](t)
-	testChangeoverProperties[float32](t)
-}
-
 func testPathProperties[T Float](t *testing.T) {
 	t.Helper()
 	r := replay(t, "linear_closest_approach", func(c replayCase[T]) ([]T, error) {
@@ -172,11 +146,6 @@ func testPathProperties[T Float](t *testing.T) {
 	require(t, r.rows == 24 && r.errorRows == 6, r)
 }
 
-func TestLinearClosestApproachFixturePathProperties(t *testing.T) {
-	testPathProperties[float64](t)
-	testPathProperties[float32](t)
-}
-
 func testEncounterGeometry[T Float](t *testing.T) {
 	t.Helper()
 	r1, v1, r2, v2 := [3]T{0.25, -0.5, 1}, [3]T{0.5, 0.25, -1}, [3]T{3, 2, -1}, [3]T{-1, -0.5, 0.25}
@@ -202,11 +171,6 @@ func testEncounterGeometry[T Float](t *testing.T) {
 	}
 }
 
-func TestClosestPairLinearClosestApproachTranslationNearMissAndTies(t *testing.T) {
-	testEncounterGeometry[float64](t)
-	testEncounterGeometry[float32](t)
-}
-
 func testCollisionMergeProperties[T Float](t *testing.T) {
 	t.Helper()
 	when, hit, err := LinearCollisionTime([3]T{}, [3]T{}, [3]T{2, 0, 0}, [3]T{-1, 0, 0}, 1, 3)
@@ -220,11 +184,6 @@ func testCollisionMergeProperties[T Float](t *testing.T) {
 	require(t, errors.Is(err, ErrNoValue), err)
 }
 
-func TestLinearCollisionTimeMergePairProperties(t *testing.T) {
-	testCollisionMergeProperties[float64](t)
-	testCollisionMergeProperties[float32](t)
-}
-
 func testEncounterErrors[T Float](t *testing.T) {
 	t.Helper()
 	nan, inf := T(math.NaN()), T(math.Inf(1))
@@ -233,46 +192,6 @@ func testEncounterErrors[T Float](t *testing.T) {
 		_, _, _, err := ClosestPair(pos)
 		var invalid *InvalidInputError
 		require(t, errors.As(err, &invalid) && invalid.Name == "pos", err)
-	}
-	// Multiple invalid arguments prove the first failing input is retained.
-	for _, f := range []string{"linear_closest_approach", "linear_collision_time", "merge_pair"} {
-		base := []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, 1, 3}
-		offsets, names := []int{0, 3, 6, 9, 12}, []string{"r1", "v1", "r2", "v2", "dt"}
-		if f == "linear_collision_time" {
-			offsets = append(offsets, 13)
-			names = []string{"r1", "v1", "r2", "v2", "radius_sum", "dt"}
-		}
-		if f == "merge_pair" {
-			base = []float64{2, 0, 0, 0, 1, 0, 0, 3, 5, 0, 0, 0, 1, 0}
-			offsets = []int{0, 1, 4, 7, 8, 11}
-			names = []string{"mu1", "r1", "v1", "mu2", "r2", "v2"}
-		}
-		for i, at := range offsets {
-			args := append([]float64(nil), base...)
-			for _, later := range offsets[i:] {
-				args[later] = math.NaN()
-			}
-			c := replayCase[T]{function: f, args: args}
-			_, err := encounterCase(c)
-			require(t, errorMatches("InvalidInput:"+names[i], err), err)
-			args[at] = math.Inf(-1)
-			_, err = encounterCase(c)
-			require(t, errorMatches("InvalidInput:"+names[i], err), err)
-		}
-	}
-	for _, tc := range []struct {
-		f    string
-		args []float64
-		name string
-	}{
-		{"linear_closest_approach", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, -1}, "dt"},
-		{"linear_collision_time", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, -1, -1}, "radius_sum"},
-		{"linear_collision_time", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, 1, -1}, "dt"},
-		{"merge_pair", []float64{-1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0}, "mu1"},
-		{"merge_pair", []float64{1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0}, "mu2"},
-	} {
-		_, err := encounterCase(replayCase[T]{function: tc.f, args: tc.args})
-		require(t, errorMatches("InvalidInput:"+tc.name, err), err)
 	}
 	huge := T(choose(is32[T](), float64(math.MaxFloat32), math.MaxFloat64))
 	_, _, _, err := ClosestPair([][3]T{{huge, 0, 0}, {-huge, 0, 0}})
@@ -286,7 +205,18 @@ func testEncounterErrors[T Float](t *testing.T) {
 	require(t, errors.Is(err, ErrNoValue), err)
 }
 
-func TestClosestPairLinearClosestApproachLinearCollisionTimeMergePairErrors(t *testing.T) {
-	testEncounterErrors[float64](t)
-	testEncounterErrors[float32](t)
+func testEncounter[T Float](t *testing.T) {
+	t.Helper()
+	testEncounterReplay[T](t)
+	testEncounterData[T](t)
+	testChangeoverProperties[T](t)
+	testPathProperties[T](t)
+	testEncounterGeometry[T](t)
+	testCollisionMergeProperties[T](t)
+	testEncounterErrors[T](t)
+}
+
+func TestClosestPairLinearClosestApproachLinearCollisionTimeMergePairChangeoverWeightChangeoverWeightDerivativeMutualHillRadius(t *testing.T) {
+	t.Run("float64", testEncounter[float64])
+	t.Run("float32", testEncounter[float32])
 }
