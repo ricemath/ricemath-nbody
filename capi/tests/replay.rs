@@ -6,15 +6,18 @@ use std::io::Write;
 
 use ricemath_nbody::{
     Error, Float, accelerations, angular_momentum, center_of_mass, closest_pair, energy,
-    hill_radius, leapfrog_dkd, leapfrog_kdk, linear_closest_approach, min_crossing_time,
-    min_free_fall_time, momentum, to_center_of_mass_frame, to_jacobi, from_jacobi, triple_jump6,
-    triple_jump8, virial_ratio, yoshida4,
+    from_jacobi, hill_radius, leapfrog_dkd, leapfrog_kdk, linear_closest_approach,
+    min_crossing_time, min_free_fall_time, momentum, to_center_of_mass_frame, to_jacobi,
+    triple_jump6, triple_jump8, virial_ratio, yoshida4,
 };
 use ricemath_nbody_capi::{RmNbodyErrorDetail, error_code, fault_of, *};
 
 const FILES: [(&str, &str); 2] = [
     ("cases.tsv", include_str!("../../tests/fixtures/cases.tsv")),
-    ("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv")),
+    (
+        "cases_f32.tsv",
+        include_str!("../../tests/fixtures/cases_f32.tsv"),
+    ),
 ];
 const SYSTEMS: &str = include_str!("../../tests/fixtures/systems.tsv");
 const COLUMNS: &str = "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\tx";
@@ -29,10 +32,15 @@ struct Case {
 }
 
 fn num(field: &str) -> Result<f64, String> {
-    field.parse().map_err(|e| format!("bad number {field:?}: {e}"))
+    field
+        .parse()
+        .map_err(|e| format!("bad number {field:?}: {e}"))
 }
 
-fn systems() -> Result<Vec<(String, Vec<[f64; 7]>)>, String> {
+type System = (String, Vec<[f64; 7]>);
+type Run = fn(&Case) -> Option<Vec<String>>;
+
+fn systems() -> Result<Vec<System>, String> {
     let mut out = Vec::new();
     for line in SYSTEMS.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let f: Vec<&str> = line.split('\t').collect();
@@ -43,7 +51,10 @@ fn systems() -> Result<Vec<(String, Vec<[f64; 7]>)>, String> {
         for v in values.split(',').filter(|v| *v != "-") {
             nums.push(num(v)?);
         }
-        let bodies = nums.chunks_exact(7).map(|c| c.try_into().unwrap_or([0.0; 7])).collect();
+        let bodies = nums
+            .chunks_exact(7)
+            .map(|c| c.try_into().unwrap_or([0.0; 7]))
+            .collect();
         out.push(((*name).to_string(), bodies));
     }
     Ok(out)
@@ -63,7 +74,10 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
             return Err(format!("{name}: bad row {line:?}"));
         };
         rows += 1;
-        if cases.last().is_some_and(|c| c.function == *function && c.label == *label) {
+        if cases
+            .last()
+            .is_some_and(|c| c.function == *function && c.label == *label)
+        {
             continue;
         }
         let mut parsed = Vec::new();
@@ -74,7 +88,10 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
             Vec::new()
         } else {
             let found = systems.iter().find(|(n, _)| n == system);
-            found.ok_or_else(|| format!("{name}: no system {system}"))?.1.clone()
+            found
+                .ok_or_else(|| format!("{name}: no system {system}"))?
+                .1
+                .clone()
         };
         cases.push(Case {
             function: (*function).to_string(),
@@ -89,7 +106,10 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
 
 impl Case {
     fn mu<T: Float>(&self) -> Vec<T> {
-        self.bodies.iter().map(|b| T::from_f64(b.first().copied().unwrap_or(0.0))).collect()
+        self.bodies
+            .iter()
+            .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
+            .collect()
     }
     fn vectors<T: Float>(&self, at: usize, short: &str) -> Vec<[T; 3]> {
         let keep = self.bodies.len() - usize::from(self.label == short && !self.bodies.is_empty());
@@ -120,7 +140,9 @@ impl Case {
         [self.arg(i), self.arg(i + 1), self.arg(i + 2)]
     }
     fn steps(&self, i: usize) -> u32 {
-        format!("{}", self.args.get(i).copied().unwrap_or(0.0)).parse().unwrap_or(0)
+        format!("{}", self.args.get(i).copied().unwrap_or(0.0))
+            .parse()
+            .unwrap_or(0)
     }
 }
 
@@ -133,7 +155,11 @@ fn index<T: Float>(i: usize) -> T {
 }
 
 fn bits<T: Float>(parts: &[Vec<T>]) -> Vec<u64> {
-    parts.iter().flatten().map(|x| x.to_f64().to_bits()).collect()
+    parts
+        .iter()
+        .flatten()
+        .map(|x| x.to_f64().to_bits())
+        .collect()
 }
 
 fn flat<T: Float>(a: &[[T; 3]]) -> Vec<T> {
@@ -202,7 +228,7 @@ fn check(
             if !same_detail(&detail, &fault_of(e, names).detail()) {
                 bad.push(format!("detail differs for {e:?}"));
             }
-            if got(std::ptr::null_mut()).0 != code {
+            if got(core::ptr::null_mut()).0 != code {
                 bad.push("code differs with null detail".to_string());
             }
             code
@@ -222,7 +248,9 @@ fn check(
         _ => -1,
     };
     if from_column != code {
-        bad.push(format!("code {code}, column error {error_column} gives {from_column}"));
+        bad.push(format!(
+            "code {code}, column error {error_column} gives {from_column}"
+        ));
     }
     bad
 }
@@ -473,7 +501,6 @@ const COUNTS: [(&str, usize, usize); 19] = [
 fn replay_through_c() -> Result<(), String> {
     let mut diffs: Vec<String> = Vec::new();
     let mut err = std::io::stderr();
-    type Run = fn(&Case) -> Option<Vec<String>>;
     let runs: [Run; 2] = [run_f64, run_f32];
     for ((name, text), run) in FILES.into_iter().zip(runs) {
         let (cases, rows) = read(name, text)?;
@@ -488,10 +515,17 @@ fn replay_through_c() -> Result<(), String> {
                 n.2 += usize::from(c.error != "-");
             }
         }
-        writeln!(err, "{name}: {rows} rows, {} cases, {errors} error cases", cases.len())
-            .map_err(|e| e.to_string())?;
+        writeln!(
+            err,
+            "{name}: {rows} rows, {} cases, {errors} error cases",
+            cases.len()
+        )
+        .map_err(|e| e.to_string())?;
         if (rows, cases.len(), errors) != (1638, 345, 161) {
-            diffs.push(format!("{name}: counts {rows} rows, {} cases, {errors} errors", cases.len()));
+            diffs.push(format!(
+                "{name}: counts {rows} rows, {} cases, {errors} errors",
+                cases.len()
+            ));
         }
         if counts != COUNTS {
             diffs.push(format!("{name}: counts per function {counts:?}"));
@@ -501,5 +535,9 @@ fn replay_through_c() -> Result<(), String> {
         return Ok(());
     }
     let shown: Vec<&str> = diffs.iter().take(20).map(String::as_str).collect();
-    Err(format!("{} differences:\n{}", diffs.len(), shown.join("\n")))
+    Err(format!(
+        "{} differences:\n{}",
+        diffs.len(),
+        shown.join("\n")
+    ))
 }
