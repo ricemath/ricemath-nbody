@@ -84,8 +84,9 @@ fn replay<T: Float>(data: &str) {
             counts[2] += 1;
         }
     }
+    let [rows, errors, cross_checks] = counts;
     assert!(
-        counts[0] > 1000 && counts[1] == 24 && counts[2] > 500,
+        rows > 1000 && errors == 24 && cross_checks > 500,
         "{counts:?}"
     );
     // Free drift integrates the weight sum, including the merged end drifts.
@@ -99,12 +100,8 @@ fn replay<T: Float>(data: &str) {
 }
 
 #[test]
-fn replay_f64() {
+fn replay_both_precisions() {
     replay::<f64>(include_str!("data/suzuki.tsv"));
-}
-
-#[test]
-fn replay_f32() {
     replay::<f32>(include_str!("data/suzuki_f32.tsv"));
 }
 
@@ -112,14 +109,17 @@ fn energy_error(step: Step, dt: f64, steps: u32) -> f64 {
     let mu = [0.6, 0.4];
     let mut p = [[-0.4, 0.0, 0.0], [0.6, 0.0, 0.0]];
     let mut v = [[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]];
+    let initial_state = [p, v].concat();
     let initial = ricemath_nbody::gravity::energy(&mu, &p, &v, 0.0).unwrap();
     step(&mu, &mut p, &mut v, &mut [[0.0; 3]; 2], 0.0, dt, steps).unwrap();
     let error = (ricemath_nbody::gravity::energy(&mu, &p, &v, 0.0).unwrap() - initial).abs();
     step(&mu, &mut p, &mut v, &mut [[0.0; 3]; 2], 0.0, -dt, steps).unwrap();
-    let expected = [
-        -0.4, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, -0.5, 0.0, 0.0, 0.75, 0.0,
-    ];
-    for (y, o) in p.iter().chain(&v).flatten().zip(expected) {
+    for (y, o) in p
+        .iter()
+        .chain(&v)
+        .flatten()
+        .zip(initial_state.iter().flatten())
+    {
         assert!((y - o).abs() < 1e-12, "time reversal: {y} vs {o}");
     }
     error
@@ -130,10 +130,8 @@ fn energy_error_order_and_time_reversal() {
     let cases: [(Step, f64); 2] = [(suzuki4, 16.0), (suzuki6, 64.0)];
     for (step, expected) in cases {
         let ratio = energy_error(step, 0.2, 5) / energy_error(step, 0.1, 10);
-        assert!(
-            (expected / 2.0..=expected * 2.0).contains(&ratio),
-            "ratio {ratio}"
-        );
+        let range = expected / 2.0..=expected * 2.0;
+        assert!(range.contains(&ratio), "ratio {ratio}");
     }
 }
 
