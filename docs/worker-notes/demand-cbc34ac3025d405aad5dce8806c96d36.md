@@ -12,3 +12,5 @@ Go lint passes with zero issues using a writable temporary cache. Full project g
 Reviewed arithmetic and validation against Rust; tightened round-trip checks to the same per-slice scale. Only the two Go files and required notes differ from the dependency head.
 Gate passed Rust std/no_std tests, docs, microcontroller builds and C checks, but staticcheck could not write its default cache in the sandbox. Rerunning the unchanged gate with temporary cache paths.
 Final Go lint has zero issues, round-trip bounds match Rust, and total Go additions are 698 lines. Waiting for the gate Go checks and cross builds.
+Full Go race suite and benchmark invocation pass; gate cross-compiles are still running without errors.
+Finished: tools/gate.sh exited 0 with final line GATE GREEN using temporary lint caches. All 1045 replay rows, requested property ports, full race suite and cross builds pass; no requested tests omitted.
