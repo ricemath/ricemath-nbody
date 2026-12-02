@@ -40,12 +40,14 @@ def reference(m: list, p: list, v: list) -> tuple:
     h = [r[1]*dv[2]-r[2]*dv[1], r[2]*dv[0]-r[0]*dv[2], r[0]*dv[1]-r[1]*dv[0]]
     es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / total**2))
     if not mp.almosteq(e, es, abs_eps=mp.mpf("1e-28")):
-        raise ValueError("O/S eccentricity mismatch")
+        message = "O/S eccentricity mismatch"
+        raise ValueError(message)
     if w == 0:
         return (None, e, None)
     a = 1 / w
     if not mp.almosteq(a, -total / (2 * energy)):
-        raise ValueError("O/S axis mismatch")
+        message = "O/S axis mismatch"
+        raise ValueError(message)
     return a, e, 2 * mp.pi * a * mp.sqrt(a / total) if w > 0 else None
 
 
@@ -101,8 +103,10 @@ def write_rows(kind: object, date: str) -> None:
                 scale = max(1, abs(oracle))
                 ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps)*scale)
                 k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
-                error, output = "-", [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
-            fields = [function, name, encode(mu), ";".join(map(encode, p)), ";".join(map(encode, v)), error, *output]
+                error = "-"
+                output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
+            fields = [function, name, encode(mu), ";".join(map(encode, p)),
+                      ";".join(map(encode, v)), error, *output]
             lines.append("\t".join(fields)+"\n")
     for function in FUNCTIONS:
         system = function == "min_pair_period"
@@ -115,7 +119,8 @@ def write_rows(kind: object, date: str) -> None:
             lines.append(f"{function}\t{name}\t{mu}\t{p}\t{v}\tInvalidInput:{arg}\t-\t-\t-\t-\n")
     lines.append("min_pair_period\tsingle\t1\t0,0,0\t0,0,0\tNoValue\t-\t-\t-\t-\n")
     suffix = "_f32" if kind == np.float32 else ""
-    (ROOT / "tests" / "data" / f"pair_elements{suffix}.tsv").write_text("".join(lines), encoding="utf-8")
+    path = ROOT / "tests" / "data" / f"pair_elements{suffix}.tsv"
+    path.write_text("".join(lines), encoding="utf-8")
 
 
 def main() -> None:
