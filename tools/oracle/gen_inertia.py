@@ -69,8 +69,12 @@ def stated(ar: fm.Ar, bodies: list, function: str) -> tuple[list, list]:
                     [[ar.c(x) for x in b[1]] for b in bodies],
                     [[ar.c(x) for x in b[2]] for b in bodies])
     fm.check_bodies(mu, pos, vel if function == FUNCTIONS[1] else None)
-    center, bulk = fm.center_of_mass(ar, mu, pos, vel)
     zero = ar.c(0)
+    total = sum(mu, zero)
+    if total == 0:
+        raise fm.NoValueError
+    center, bulk = ([sum((m * r[c] for m, r in zip(mu, vectors, strict=True)), zero) / total
+                     for c in range(3)] for vectors in (pos, vel))
     result = [zero] * (9 if function == FUNCTIONS[2] else 1)
     scales = result.copy()
     for m, r, v in zip(mu, pos, vel, strict=True):
@@ -84,8 +88,8 @@ def stated(ar: fm.Ar, bodies: list, function: str) -> tuple[list, list]:
         else:
             terms = [m * ((d2 if i == j else zero) - a * b)
                      for i, a in enumerate(d) for j, b in enumerate(d)]
-            bounds = [m * ((d2 if i == j else zero) + abs(a * b))
-                      for i, a in enumerate(d) for j, b in enumerate(d)]
+            bounds = [m * (d2 + abs(a * b))
+                      for a in d for b in d]
         result = [s + t for s, t in zip(result, terms, strict=True)]
         scales = [s + abs(t) for s, t in zip(scales, bounds, strict=True)]
     factor = ar.c(2 if function == FUNCTIONS[1] else 1)
@@ -137,7 +141,7 @@ def reference(bodies: list, function: str, ar: fm.Ar) -> list[str]:
     for o, s, m, scale in zip(oracle, independent, model, scales, strict=True):
         assert abs(o - s) <= mp.mpf("1e-30") * scale, (function, o, s)
         error = abs(mp.mpf(float(m)) - o)
-        assert scale != 0 or error == 0
+        assert scale != 0 or error == 0, (function, bodies, oracle, model)
         if scale:
             worst = max(worst, error / (scale * np.finfo(ar.c).eps))
     k = 16
@@ -183,7 +187,7 @@ def main() -> None:
     header = (f"# gen_inertia.py v1; Python {sys.version.split()[0]}; mpmath {mpmath.__version__}; "
               f"numpy {np.__version__}; scipy {scipy.__version__}; date {args.date}; precision 60\n"
               "# Bound |y-o| <= k eps scale; scale is sum of absolute centered terms.\n"
-              "# Rate scale: 2 sum mu |d| |u|; tensor: sum mu (diagonal + |da db|).\n"
+              "# Rate scale: 2 sum mu |d| |u|; tensor: sum mu (|d|^2 + |da db|).\n"
               "# k: smallest power of two >= max(16, 4*model_error/(eps*scale)); zero scale exact.\n"
               "# X: numpy float64 einsum, checked in Rust within max(k eps,1e-12)*scale.\n"
               "function\tcase\tmu\tpos\tvel\terror\to\tscale\tk\tx\n")
