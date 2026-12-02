@@ -1,0 +1,27 @@
+name: wisdom_holman
+module: jacobi
+status: implemented
+row: NBODY-WISDOM-HOLMAN-JACOBI-STEP
+functions: [wisdom_holman]
+signatures: |
+  pub fn wisdom_holman<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], jpos: &mut [[T; 3]], jvel: &mut [[T; 3]], dt: T, steps: u32) -> Result<(), Error>
+summary: "Hierarchical Jacobi Wisdom-Holman kick-drift-kick with universal Kepler drift"
+fixture: ../data/wisdom_holman.tsv wisdom_holman
+formula: "M_i=sum(mu_0..mu_i); gm_i=mu_0 M_i/M_(i-1); kick adds h*(Jacobi(a)_i+gm_i*r_i/|r_i|^3); Kepler drift; kick; center of mass drifts linearly"
+range_note: "Finite nonnegative masses, positive central mass, matching finite states and scratch lengths; finite signed dt. Initial force checked even for zero time or zero steps, which preserve Cartesian inputs. Inner failures give NoValu <<cut 36 chars by kit>>
+citations:
+  - source: "Wisdom-Holman (1991) splitting and Newtonian point-mass relations; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Same Jacobi split map at 60 digits; k from formulas.py arithmetic and universal float model, never Rust"
+    test: tests/wisdom_holman.rs
+  - route: X
+    what: "Cartesian scipy solve_ivp DOP853 rtol 1e-13; checked within 0.05 scale"
+    test: tests/wisdom_holman.rs
+  - route: P
+    what: "Two-body Kepler equivalence within 64 eps; three-body 1000-step energy below 1e-6 and leapfrog; signed reversal within 1000 eps"
+    test: tests/wisdom_holman.rs
+types: [f32, f64]
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 12 bytes)

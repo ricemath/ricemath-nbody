@@ -330,3 +330,98 @@ pub fn kepler_drift<T: Float>(
         Err(no_value("the Kepler drift exceeds the range of the type"))
     }
 }
+
+/// Applies one perturbation kick, borrowing Cartesian velocity storage for Jacobi forces.
+fn perturbation<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    work: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    jpos: &[[T; 3]],
+    jvel: &mut [[T; 3]],
+    h: T,
+) -> Result<(), Error> {
+    inverse(mu, jpos, pos)?;
+    crate::gravity::accelerations(mu, pos, T::ZERO, acc)?;
+    forward(mu, acc, work)?;
+    let central = *mu.first().ok_or_else(|| no_value("missing central mass"))?;
+    let mut mass = central;
+    for (((&m, &r), a), v) in mu.iter().zip(jpos).zip(work.iter_mut()).zip(jvel).skip(1) {
+        let previous = mass;
+        mass = mass + m;
+        let gm = central * mass / previous;
+        let radius = norm(r);
+        *a = add(*a, scale(gm / (radius * radius * radius), r));
+        *v = add(*v, scale(h, *a));
+    }
+    check_result(mass, work)
+}
+
+/// Advances a hierarchical system with Jacobi Wisdom-Holman kick-drift-kick splitting.
+/// # Usage
+/// Body 0 has positive mass; all masses are finite and nonnegative. All slices have
+/// one vector per body. Signed `dt` has time units; no softening. Body i uses Kepler
+/// parameter `mu[0] * M_i / M_(i-1)` for cumulative mass `M_i`; entry 0 drifts linearly.
+/// Zero time or steps check forces and preserve state. Scratch contents are unspecified.
+/// # Errors
+/// [`Error::InvalidInput`] checks masses, positions, velocities, acceleration length,
+/// finite time, Jacobi scratch lengths, then positive central mass, in that order.
+/// [`Error::NoValue`] covers singularities, nonfinite arithmetic and inner failures;
+/// state may be partially advanced. Initial validation failures leave state unchanged.
+/// # Examples
+/// ```
+/// use ricemath_nbody::jacobi::wisdom_holman;
+/// let (mut p, mut v) = ([[0.0_f64; 3]], [[1.0, 0.0, 0.0]]);
+/// let (mut a, mut jp, mut jv) = ([[0.0; 3]], [[0.0; 3]], [[0.0; 3]]);
+/// wisdom_holman(&[1.0], &mut p, &mut v, &mut a, &mut jp, &mut jv, 0.5, 2)?;
+/// assert_eq!(p, [[1.0, 0.0, 0.0]]);
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+/// # See also
+/// [`to_jacobi`], [`from_jacobi`]; [`crate::leapfrog_kdk`] uses Cartesian drifts.
+pub fn wisdom_holman<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    jpos: &mut [[T; 3]],
+    jvel: &mut [[T; 3]],
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    check_mu(mu)?;
+    let n = mu.len();
+    check_vectors("pos", pos, n)?;
+    check_vectors("vel", vel, n)?;
+    check_len("acc", acc.len(), n)?;
+    check_finite("dt", dt)?;
+    check_len("jpos", jpos.len(), n)?;
+    check_len("jvel", jvel.len(), n)?;
+    let central = *mu
+        .first()
+        .filter(|&&m| m > T::ZERO)
+        .ok_or_else(|| invalid("mu", "the first value must be above 0"))?;
+    let inner_error = |_| no_value("Wisdom-Holman inner evaluation failed");
+    crate::gravity::accelerations(mu, pos, T::ZERO, acc).map_err(inner_error)?;
+    if steps == 0 || dt == T::ZERO {
+        return Ok(());
+    }
+    to_jacobi(mu, pos, vel, jpos, jvel).map_err(inner_error)?;
+    for _ in 0..steps {
+        perturbation(mu, pos, vel, acc, jpos, jvel, dt * T::HALF).map_err(inner_error)?;
+        let mut mass = central;
+        for (((&m, r), v), i) in mu.iter().zip(jpos.iter_mut()).zip(jvel.iter_mut()).zip(0..) {
+            if i == 0 {
+                *r = add(*r, scale(dt, *v));
+            } else {
+                let previous = mass;
+                mass = mass + m;
+                [*r, *v] =
+                    kepler_drift(central * mass / previous, *r, *v, dt).map_err(inner_error)?;
+            }
+        }
+        perturbation(mu, pos, vel, acc, jpos, jvel, dt * T::HALF).map_err(inner_error)?;
+        check_result(mass, jvel)?;
+    }
+    from_jacobi(mu, jpos, jvel, pos, vel).map_err(inner_error)
+}
