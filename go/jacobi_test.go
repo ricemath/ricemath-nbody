@@ -29,7 +29,7 @@ func TestToJacobiFromJacobiReplay(t *testing.T) {
 func testKeplerReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "kepler_drift_f32.tsv", "kepler_drift.tsv")
-	var all []replayCase[T]
+	all := make([]replayCase[T], 0, choose(is32[T](), 246, 241))
 	for _, row := range table(t, "../data/"+name, "function case args system index error o scale k x").Rows {
 		index, err := strconv.Atoi(row[4])
 		require(t, err == nil, err)
