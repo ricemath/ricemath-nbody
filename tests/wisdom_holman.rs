@@ -73,7 +73,11 @@ fn error_case<T: Float>(case: &str) -> Error {
             jv.push([T::ZERO; 3]);
         }
         "overflow" => {
-            mu[0] = T::from_f64(f64::MAX);
+            mu[0] = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
+                1e308
+            } else {
+                3e38
+            });
             mu[1] = mu[0];
         }
         _ => panic!("unknown case {case}"),

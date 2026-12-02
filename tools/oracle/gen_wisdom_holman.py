@@ -24,8 +24,9 @@ fm = kd.fm
 mp.mp.dps = 60
 
 
-def mapping(mu: list, p: list, v: list, dt: object, steps: int, *, typ: object) -> list:
+def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> list:
     """Evaluate the split map at 60 digits or in the formulas.py float arithmetic."""
+    p, v = states
     ar = fm.MP if typ is mp else (fm.F32 if typ is np.float32 else fm.F64)
     state = fm.to_jacobi(ar, mu, p, v)
     jp, jv = [s[:3] for s in state], [s[3:] for s in state]
@@ -108,10 +109,10 @@ def generate(typ: object, date: str) -> None:
         for denominator, steps in [(20, 1), (50, 10), (100, 1000), (20, 0), (-50, 10)]:
             dt = typ(2*math.pi/math.sqrt(1+masses[1])/denominator)
             o = mapping(list(map(mp.mpf, map(float, mu))),
-                        [[mp.mpf(float(x)) for x in s] for s in p],
-                        [[mp.mpf(float(x)) for x in s] for s in v],
-                        mp.mpf(float(dt)), steps, typ=mp)
-            model = mapping(mu, p, v, dt, steps, typ=typ)
+                        ([[mp.mpf(float(x)) for x in s] for s in p],
+                         [[mp.mpf(float(x)) for x in s] for s in v]),
+                        mp.mpf(float(dt)), steps, mp)
+            model = mapping(mu, (p, v), dt, steps, typ)
             scale = max(1., *map(abs, map(float, o)), *map(abs, np.ravel(p)),
                         *map(abs, np.ravel(v)))
             k = max(64., 8*max(float(abs(mp.mpf(float(y))-z))
