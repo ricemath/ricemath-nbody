@@ -101,6 +101,8 @@ fn properties<T: Float>() {
         assert_error(min_pair_period(&mu, &pos, &vel), "NoValue");
     }
     for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
+        assert_error(f(T::ZERO, zero, [T::NAN; 3]), "mu_pair");
+        assert_error(f(T::ONE, zero, [T::NAN; 3]), "dr");
         for mass in [T::ZERO, -T::ONE, T::NAN, T::MAX + T::MAX] {
             assert_error(f(mass, r, v), "mu_pair");
         }
