@@ -81,7 +81,7 @@ macro_rules! runner {
         fn $name(c: &Case) -> ResultBits {
             let mu: Vec<$t> = c.bodies.iter().map(|b| <$t>::from_f64(b[0])).collect();
             let vectors = |at, short| c.bodies.iter().take(c.bodies.len() - usize::from(c.label == short && !c.bodies.is_empty()))
-                .map(|b| [<$t>::from_f64(b[at]), <$t>::from_f64(b[at + 1]), <$t>::from_f64(b[at + 2])]).collect::<Vec<_>>();
+                .map(|b| [<$t>::from_f64(b.get(at).copied().unwrap_or(f64::NAN)), <$t>::from_f64(b.get(at + 1).copied().unwrap_or(f64::NAN)), <$t>::from_f64(b.get(at + 2).copied().unwrap_or(f64::NAN))]).collect::<Vec<_>>();
             let (mut p, mut v) = (vectors(1, "short_pos"), vectors(4, "short_vel"));
             let mut a = vec![[<$t>::from_f64(-123.0); 3]; mu.len() - usize::from(c.label == "short_acc" && !mu.is_empty())];
             let arg = |k| <$t>::from_f64(c.args.get(k).copied().unwrap_or(f64::NAN));
@@ -105,24 +105,10 @@ macro_rules! runner {
         }
     };
 }
-runner!(
-    run64,
-    f64,
-    rm_nbody_accelerations,
-    rm_nbody_energy,
-    rm_nbody_leapfrog_kdk,
-    rm_nbody_closest_pair,
-    rm_nbody_hill_radius
-);
-runner!(
-    run32,
-    f32,
-    rm_nbody_accelerations_f32,
-    rm_nbody_energy_f32,
-    rm_nbody_leapfrog_kdk_f32,
-    rm_nbody_closest_pair_f32,
-    rm_nbody_hill_radius_f32
-);
+#[rustfmt::skip]
+runner!(run64, f64, rm_nbody_accelerations, rm_nbody_energy, rm_nbody_leapfrog_kdk, rm_nbody_closest_pair, rm_nbody_hill_radius);
+#[rustfmt::skip]
+runner!(run32, f32, rm_nbody_accelerations_f32, rm_nbody_energy_f32, rm_nbody_leapfrog_kdk_f32, rm_nbody_closest_pair_f32, rm_nbody_hill_radius_f32);
 
 /// Given both precisions and error cases, when four threads replay three rounds from
 /// different offsets, then every code, result bit and error detail equals the serial call.
