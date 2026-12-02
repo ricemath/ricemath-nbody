@@ -8,11 +8,16 @@ type Step<T = f64> =
 
 #[test]
 fn weights_sum_to_one() -> Result<(), Error> {
-    for step in [suzuki4::<f64>, suzuki6::<f64>] {
-        let (mut p, mut v, mut a) = ([[0.0; 3]], [[1.0; 3]], [[0.0; 3]]);
-        step(&[1.0], &mut p, &mut v, &mut a, 0.0, 1.0, 1)?;
+    free_drift::<f32>()?;
+    free_drift::<f64>()
+}
+
+fn free_drift<T: Float>() -> Result<(), Error> {
+    for step in [suzuki4::<T>, suzuki6::<T>] {
+        let (mut p, mut v, mut a) = ([[T::ZERO; 3]], [[T::ONE; 3]], [[T::ZERO; 3]]);
+        step(&[T::ONE], &mut p, &mut v, &mut a, T::ZERO, T::ONE, 1)?;
         for x in p.iter().flatten() {
-            assert!((x - 1.0).abs() <= 4.0 * f64::EPSILON);
+            assert!((*x - T::ONE).abs() <= T::from(4) * T::EPSILON);
         }
     }
     Ok(())
@@ -104,6 +109,7 @@ fn replay<T: Float>(data: &str) {
         );
         if f[9] != "-" {
             let x: f64 = f[9].parse().unwrap();
+            assert!((o - x).abs() <= 0.05 * scale + 1e-300);
             assert!((y - x).abs() <= bound + (o - x).abs());
             counts[2] += 1;
         }
@@ -161,6 +167,40 @@ fn time_reversal() -> Result<(), Error> {
         {
             assert!((y - o).abs() < 1e-12);
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn validation_and_zero_steps_preserve_state() -> Result<(), Error> {
+    for step in [suzuki4::<f64>, suzuki6::<f64>] {
+        let (mut p, mut v, mut a) = ([[0.25; 3]], [[-0.5; 3]], [[7.0; 3]]);
+        for (dt, steps) in [(0.0, 10), (0.1, 0)] {
+            step(&[1.0], &mut p, &mut v, &mut a, 0.0, dt, steps)?;
+            for (array, expected) in [(&p, 0.25_f64), (&v, -0.5), (&a, 7.0)] {
+                assert!(
+                    array
+                        .iter()
+                        .flatten()
+                        .all(|x| x.to_bits() == expected.to_bits())
+                );
+            }
+        }
+        for (soft, dt, name) in [(-1.0, f64::NAN, "softening"), (0.0, f64::NAN, "dt")] {
+            assert!(matches!(step(&[1.0], &mut p, &mut v, &mut a, soft, dt, 0),
+                Err(Error::InvalidInput { name: got, .. }) if got == name));
+            assert_eq!(p[0][0].to_bits(), 0.25_f64.to_bits());
+        }
+        // A zero step checks inputs but skips even a coincident force evaluation.
+        step(
+            &[1.0, 1.0],
+            &mut [[0.0; 3]; 2],
+            &mut [[0.0; 3]; 2],
+            &mut [[f64::NAN; 3]; 2],
+            0.0,
+            0.0,
+            1,
+        )?;
     }
     Ok(())
 }
