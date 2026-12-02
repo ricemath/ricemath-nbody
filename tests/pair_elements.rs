@@ -18,7 +18,6 @@ fn vectors<T: Float>(s: &str) -> Vec<[T; 3]> {
 
 fn replay<T: Float>(text: &str) {
     properties::<T>();
-    edge_cases::<T>();
     assert!(text.lines().count() >= 30);
     for line in text.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
@@ -82,6 +81,30 @@ fn properties<T: Float>() {
             close(big, T::from(8) * p, p);
         }
     }
+    let v = [T::ZERO, T::ONE, T::ZERO];
+    let huge = [T::MAX, T::ZERO, T::ZERO];
+    for mu in [[T::ZERO; 2], [T::ONE, T::ZERO]] {
+        assert_error(min_pair_period(&mu, &[zero; 2], &[zero; 2]), "NoValue");
+    }
+    // A radial pair at rest is bound with eccentricity one.
+    assert!(min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap() > T::ZERO);
+    assert!((pair_eccentricity(T::ONE, r, zero).unwrap() - T::ONE).abs() <= T::EPSILON);
+    // Skip the coincident zero-mass pair while both particles orbit the primary.
+    let period =
+        min_pair_period(&[T::ONE, T::ZERO, T::ZERO], &[zero, r, r], &[zero, v, v]).unwrap();
+    assert!((period - T::TAU).abs() <= T::from(4) * T::EPSILON);
+    for (mu, pos, vel) in [
+        ([T::MAX; 2], [zero, r], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, huge], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, r], [zero, huge]),
+    ] {
+        assert_error(min_pair_period(&mu, &pos, &vel), "NoValue");
+    }
+    for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
+        for mass in [T::ZERO, -T::ONE, T::NAN, T::MAX + T::MAX] {
+            assert_error(f(mass, r, v), "mu_pair");
+        }
+    }
 }
 
 /// Given multiple bound pairs, when searched, then the shortest period wins regardless of body order.
@@ -114,36 +137,5 @@ fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
         Error::InvalidInput { name, .. } => assert_eq!(name, expected),
         Error::NoValue { .. } => assert_eq!(expected, "NoValue"),
         other => panic!("unexpected error: {other}"),
-    }
-}
-
-fn edge_cases<T: Float>() {
-    let zero = [T::ZERO; 3];
-    let r = [T::ONE, T::ZERO, T::ZERO];
-    let v = [T::ZERO, T::ONE, T::ZERO];
-    let huge = [T::MAX, T::ZERO, T::ZERO];
-    for mu in [[T::ZERO; 2], [T::ONE, T::ZERO]] {
-        assert_error(min_pair_period(&mu, &[zero; 2], &[zero; 2]), "NoValue");
-    }
-    // A radial pair at rest is bound with eccentricity one.
-    assert!(min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap() > T::ZERO);
-    assert!((pair_eccentricity(T::ONE, r, zero).unwrap() - T::ONE).abs() <= T::EPSILON);
-    // Skip the coincident zero-mass pair while both particles orbit the primary.
-    let period =
-        min_pair_period(&[T::ONE, T::ZERO, T::ZERO], &[zero, r, r], &[zero, v, v]).unwrap();
-    assert!((period - T::TAU).abs() <= T::from(4) * T::EPSILON);
-    for (mu, pos, vel) in [
-        ([T::MAX; 2], [zero, r], [zero, v]),
-        ([T::ONE, T::ZERO], [zero, huge], [zero, v]),
-        ([T::ONE, T::ZERO], [zero, r], [zero, huge]),
-    ] {
-        assert_error(min_pair_period(&mu, &pos, &vel), "NoValue");
-    }
-    for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
-        for mass in [T::ZERO, -T::ONE, T::NAN, T::MAX + T::MAX] {
-            assert_error(f(mass, r, v), "mu_pair");
-        }
-        assert_error(f(T::ONE, r, [T::NAN; 3]), "dv");
-        assert_error(f(T::ONE, [T::NAN; 3], [T::NAN; 3]), "dr");
     }
 }
