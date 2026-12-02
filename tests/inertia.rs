@@ -51,8 +51,10 @@ fn evaluate<T: Float>(
     match function {
         "moment_of_inertia" => moment_of_inertia(mu, pos).map(|x| vec![x]),
         "moment_of_inertia_rate" => moment_of_inertia_rate(mu, pos, vel).map(|x| vec![x]),
-        "inertia_tensor" => inertia_tensor(mu, pos).map(|t| t.into_iter().flatten().collect()),
-        _ => unreachable!("unknown fixture function"),
+        _ => {
+            assert_eq!(function, "inertia_tensor");
+            inertia_tensor(mu, pos).map(|t| t.into_iter().flatten().collect())
+        }
     }
 }
 
@@ -117,12 +119,12 @@ fn replay<T: Float>(text: &str) {
                 }
             }
         } else {
-            match got.unwrap_err() {
-                Error::NoValue { .. } => assert_eq!(error, "NoValue"),
-                Error::InvalidInput { name, .. } => {
-                    assert_eq!(error, format!("InvalidInput:{name}"))
-                }
-                other => unreachable!("unexpected error {other}"),
+            let got = got.unwrap_err();
+            if error == "NoValue" {
+                assert!(matches!(got, Error::NoValue { .. }));
+            } else {
+                let expected = error.strip_prefix("InvalidInput:").unwrap();
+                assert!(matches!(got, Error::InvalidInput { name, .. } if name == expected));
             }
         }
         count += 1;
@@ -163,7 +165,7 @@ fn properties<T: Float>() {
         let advanced = |sign: f64| {
             pos.into_iter()
                 .zip(vel)
-                .map(|(r, v)| std::array::from_fn(|c| r[c] + T::from_f64(sign * tau) * v[c]))
+                .map(|(r, v)| core::array::from_fn(|c| r[c] + T::from_f64(sign * tau) * v[c]))
                 .collect::<Vec<_>>()
         };
         let plus = moment_of_inertia(&mu, &advanced(1.0)).unwrap().to_f64();
@@ -180,4 +182,44 @@ fn properties<T: Float>() {
 fn inertia_properties_both_types() {
     properties::<f64>();
     properties::<f32>();
+}
+
+fn validation_order<T: Float>() {
+    let invalid = [[T::from_f64(f64::NAN); 3]];
+    let valid = [[T::ZERO; 3]];
+    let zero = [T::ZERO];
+    for function in [
+        "moment_of_inertia",
+        "moment_of_inertia_rate",
+        "inertia_tensor",
+    ] {
+        for mass in [
+            vec![],
+            vec![T::from_f64(-1.0)],
+            vec![T::from_f64(f64::INFINITY)],
+        ] {
+            assert!(matches!(
+                evaluate(function, &mass, &invalid, &invalid),
+                Err(Error::InvalidInput { name: "mu", .. })
+            ));
+        }
+        assert!(matches!(
+            evaluate(function, &zero, &invalid, &invalid),
+            Err(Error::InvalidInput { name: "pos", .. })
+        ));
+        assert!(matches!(
+            evaluate(function, &zero, &valid, &valid),
+            Err(Error::NoValue { .. })
+        ));
+    }
+    assert!(matches!(
+        moment_of_inertia_rate(&zero, &valid, &invalid),
+        Err(Error::InvalidInput { name: "vel", .. })
+    ));
+}
+
+#[test]
+fn inertia_validates_before_zero_mass_check() {
+    validation_order::<f64>();
+    validation_order::<f32>();
 }
