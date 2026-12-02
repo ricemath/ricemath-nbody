@@ -4,3 +4,4 @@ I will limit implementation changes to capi/src/lib.rs and the AGENTS.md appendi
 Added tests first; the base fails because the new detail type is absent. Implemented fault conversion and final writes; checking focused tests next.
 Focused tests passed in 0.01s. The host no-default-features check lacks a panic runtime on the base; adding hosted runtime linkage while preserving the freestanding handler. Fixing two clippy test findings.
 The host no-default-features check now passes. Added f32 thread coverage and reason-buffer UTF-8 boundaries; resolving the final test lint before rerunning the gate.
+The gate passed lint and reached workspace tests. Audited all 20 exports and confirmed the final detail write is outside panic handling; tightened the success test to check numeric zero bits too.

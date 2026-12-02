@@ -632,7 +632,7 @@ mod tests {
                         if detailed {
                             // SAFETY: out and detail are separate aligned writable objects.
                             assert_eq!(unsafe { $hill(1.0, 0.1, 0.001, 1.0, &raw mut out, &raw mut d) }, 0);
-                            assert_eq!(d, ZERO_DETAIL);
+                            check_detail(&d, 0, "", "");
                             out = M;
                         }
                     }
@@ -1062,14 +1062,11 @@ mod tests {
             "vel",
             "each part must be finite",
         );
+        let no_value = Error::NoValue {
+            reason: "the total mass is zero",
+        };
         check_detail(
-            &fault_of(
-                &Error::NoValue {
-                    reason: "the total mass is zero",
-                },
-                &inputs,
-            )
-            .detail(),
+            &fault_of(&no_value, &inputs).detail(),
             2,
             "",
             "the total mass is zero",
