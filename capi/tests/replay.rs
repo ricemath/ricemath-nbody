@@ -320,13 +320,13 @@ macro_rules! shape {
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let pos = $c.pos::<$t>();
         go!($c, &["pos", "pos_len", "out_i", "out_j", "out_distance"], [i, j, o] = (123_usize, 123_usize, mark::<$t>()), $core::<$t>(&pos), |x| (i, j, o) = x,
-            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o), [vec![index::<$t>(i), index::<$t>(j), o]])
+            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o), [flat(&pos), vec![index::<$t>(i), index::<$t>(j), o]])
     }};
     (linear, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (r1, v1, r2, v2) = ($c.vec3::<$t>(0), $c.vec3::<$t>(3), $c.vec3::<$t>(6), $c.vec3::<$t>(9));
         let dt = $c.arg::<$t>(12);
         go!($c, &["r1", "v1", "r2", "v2", "dt", "out"], [o] = ([mark::<$t>(); 2],), $core::<$t>(r1, v1, r2, v2, dt), |x| o = x,
-            $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o), [o.to_vec()])
+            $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o), [r1.to_vec(), v1.to_vec(), r2.to_vec(), v2.to_vec(), o.to_vec()])
     }};
 }
 
@@ -504,7 +504,7 @@ fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
             "the array overlaps another array argument",
         ),
         Probe::Length(..) => (0, "", ""),
-        _ => unreachable!(),
+        _ => return vec!["unexpected probe".to_string()],
     };
     let expected = if kind == 0 {
         e.as_ref()
