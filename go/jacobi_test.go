@@ -213,8 +213,18 @@ func TestToJacobiFromJacobiProperties(t *testing.T) {
 	p, v, r, w := make([][3]float64, 4), make([][3]float64, 4), make([][3]float64, 4), make([][3]float64, 4)
 	require(t, ToJacobi(mu, pos, vel, p, v) == nil, "forward")
 	require(t, FromJacobi(mu, p, v, r, w) == nil, "inverse")
-	for i, y := range flat(r, w) {
-		require(t, math.Abs(y-flat(pos, vel)[i]) <= 7e-13, "round_trip")
+	for j, input := range [][][3]float64{pos, vel} {
+		scale := 0.0
+		for _, row := range input {
+			for _, y := range row {
+				scale = math.Max(scale, math.Abs(y))
+			}
+		}
+		for i, row := range [][][3]float64{r, w}[j] {
+			for c, y := range row {
+				require(t, math.Abs(y-input[i][c]) <= 1e-13*scale, "round_trip")
+			}
+		}
 	}
 	mass, body := 0.0, 0.0
 	for i, m := range mu {

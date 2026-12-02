@@ -9,3 +9,5 @@ Added all Jacobi property ports and Wisdom-Holman energy comparison using existi
 All generated replays pass for both types, including typed error rows; running expanded property tests and Go lint.
 Expanded race tests pass. Go lint found two test helpers over the statement limit; split bounds checking and reduced setup statements without exceptions.
 Go lint passes with zero issues using a writable temporary cache. Full project gate has passed fixtures, specs, Rust lint and begun integration tests.
+Reviewed arithmetic and validation against Rust; tightened round-trip checks to the same per-slice scale. Only the two Go files and required notes differ from the dependency head.
+Gate passed Rust std/no_std tests, docs, microcontroller builds and C checks, but staticcheck could not write its default cache in the sandbox. Rerunning the unchanged gate with temporary cache paths.
