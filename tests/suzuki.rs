@@ -15,8 +15,8 @@ fn system<T: Float>(data: &str, name: &str) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>
     let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
     let b: Vec<T> = values
         .split(',')
-        .filter_map(|s| s.parse::<f64>().ok())
-        .map(T::from_f64)
+        .filter(|s| !s.is_empty())
+        .map(number)
         .collect();
     for body in b.chunks_exact(7) {
         mu.push(body[0]);
@@ -114,11 +114,19 @@ fn energy_error(step: Step, dt: f64, steps: u32) -> f64 {
     let mut v = [[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]];
     let initial = ricemath_nbody::gravity::energy(&mu, &p, &v, 0.0).unwrap();
     step(&mu, &mut p, &mut v, &mut [[0.0; 3]; 2], 0.0, dt, steps).unwrap();
-    (ricemath_nbody::gravity::energy(&mu, &p, &v, 0.0).unwrap() - initial).abs()
+    let error = (ricemath_nbody::gravity::energy(&mu, &p, &v, 0.0).unwrap() - initial).abs();
+    step(&mu, &mut p, &mut v, &mut [[0.0; 3]; 2], 0.0, -dt, steps).unwrap();
+    let expected = [
+        -0.4, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, -0.5, 0.0, 0.0, 0.75, 0.0,
+    ];
+    for (y, o) in p.iter().chain(&v).flatten().zip(expected) {
+        assert!((y - o).abs() < 1e-12, "time reversal: {y} vs {o}");
+    }
+    error
 }
 
 #[test]
-fn energy_error_order() {
+fn energy_error_order_and_time_reversal() {
     let cases: [(Step, f64); 2] = [(suzuki4, 16.0), (suzuki6, 64.0)];
     for (step, expected) in cases {
         let ratio = energy_error(step, 0.2, 5) / energy_error(step, 0.1, 10);
@@ -127,26 +135,6 @@ fn energy_error_order() {
             "ratio {ratio}"
         );
     }
-}
-
-#[test]
-fn time_reversal() -> Result<(), Error> {
-    for step in [suzuki4::<f64>, suzuki6::<f64>] {
-        let initial_p = [[0.0; 3], [1.0, 0.0, 0.0]];
-        let initial_v = [[0.0; 3], [0.0, 0.8, 0.1]];
-        let (mut p, mut v, mut a) = (initial_p, initial_v, [[0.0; 3]; 2]);
-        step(&[1.0, 0.001], &mut p, &mut v, &mut a, 0.0, 0.05, 20)?;
-        step(&[1.0, 0.001], &mut p, &mut v, &mut a, 0.0, -0.05, 20)?;
-        let initial = initial_p.iter().chain(&initial_v).flatten();
-        assert!(
-            p.iter()
-                .chain(&v)
-                .flatten()
-                .zip(initial)
-                .all(|(y, o)| (y - o).abs() < 1e-12)
-        );
-    }
-    Ok(())
 }
 
 #[test]
