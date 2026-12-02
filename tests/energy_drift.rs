@@ -1,11 +1,11 @@
 //! Long-run energy error of the fixed-step integrators: bounded error over 1000 orbits,
 //! no secular drift, order on halving dt, and the compensated leapfrog against the plain one.
 //! Units: G = 1, `mu` holds the masses, energy is `ricemath_nbody::energy` with softening 0.
+use core::f64::consts::PI;
 use ricemath_nbody::composition::{suzuki4, triple_jump6, yoshida4};
 use ricemath_nbody::jacobi::wisdom_holman;
 use ricemath_nbody::leapfrog::{leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated};
 use ricemath_nbody::{Error, energy};
-use core::f64::consts::PI;
 
 type Vecs = Vec<[f64; 3]>;
 
