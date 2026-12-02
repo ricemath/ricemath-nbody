@@ -67,7 +67,8 @@ def stated(ar: fm.Ar, bodies: list, function: str) -> tuple[list, list]:
     """Evaluate the N9 centers followed by the documented second body pass."""
     mu, pos, vel = ([ar.c(b[0]) for b in bodies],
                     [[ar.c(x) for x in b[1]] for b in bodies],
-                    [[ar.c(x) for x in b[2]] for b in bodies])
+                    [[ar.c(x) for x in b[2]] if function == FUNCTIONS[1] else [ar.c(0)] * 3
+                     for b in bodies])
     fm.check_bodies(mu, pos, vel if function == FUNCTIONS[1] else None)
     zero = ar.c(0)
     total = sum(mu, zero)
@@ -188,7 +189,7 @@ def main() -> None:
               f"numpy {np.__version__}; scipy {scipy.__version__}; date {args.date}; precision 60\n"
               "# Bound |y-o| <= k eps scale; scale is sum of absolute centered terms.\n"
               "# Rate scale: 2 sum mu |d| |u|; tensor: sum mu (|d|^2 + |da db|).\n"
-              "# k: smallest power of two >= max(16, 4*model_error/(eps*scale)); zero scale exact.\n"
+              "# k: least power of two >= max(16, 4*model_error/(eps*scale)); zero scale exact.\n"
               "# X: numpy float64 einsum, checked in Rust within max(k eps,1e-12)*scale.\n"
               "function\tcase\tmu\tpos\tvel\terror\to\tscale\tk\tx\n")
     for ar, suffix in ((fm.F64, ""), (fm.F32, "_f32")):
