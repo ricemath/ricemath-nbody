@@ -35,7 +35,6 @@ def weights(order: int) -> list:
     return result
 
 
-
 @cache
 def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
     """Integrate the continuous equations with DOP853 at rtol 1e-13."""
@@ -143,4 +142,3 @@ if __name__ == "__main__":
     mp.dps = 60
     for typ in ("f64", "f32"):
         generate(typ, args.date)
-
