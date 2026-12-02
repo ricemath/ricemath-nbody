@@ -8,3 +8,4 @@ Property checks now reuse generated states: both precisions test Kepler equivale
 Total task source reduced from 553 to below 400 lines, including Rust tests and spec. Generator rerun is in progress; both Rust property tests pass.
 Generator rerun completed successfully for both precisions. All four reported Python tools pass; generated data remains reproducible. Running the full project gate.
 Gate rejected compact YAML mappings because the project spec checker requires block entries. Restored the original spec layout; source remains within 400 lines.
+Finished: all reported Python tools pass, regenerated data is unchanged, task source totals 400 lines excluding data and required worker notes, and the full gate ended GATE GREEN.

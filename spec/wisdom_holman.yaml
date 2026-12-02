@@ -24,5 +24,4 @@ validation:
     what: "Two-body Kepler equivalence within 64 eps; three-body 1000-step energy below 1e-6 and leapfrog; signed reversal within 1000 eps"
     test: tests/wisdom_holman.rs
 types: [f32, f64]
-
 KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 12 bytes)
