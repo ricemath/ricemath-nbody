@@ -109,14 +109,7 @@ fn replay<T: Float>(text: &str) {
                 );
             }
             if function == "moment_of_inertia" {
-                let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(&mu, &pos).unwrap();
-                let moment = got.first().unwrap().to_f64();
-                assert!(
-                    ((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs()
-                );
-                for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
-                    assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
-                }
+                check_tensor(&mu, &pos, got.first().unwrap().to_f64(), factor);
             }
         } else {
             let got = got.unwrap_err();
@@ -222,4 +215,12 @@ fn validation_order<T: Float>() {
 fn inertia_validates_before_zero_mass_check() {
     validation_order::<f64>();
     validation_order::<f32>();
+}
+
+fn check_tensor<T: Float>(mu: &[T], pos: &[[T; 3]], moment: f64, factor: f64) {
+    let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(mu, pos).unwrap();
+    assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs());
+    for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
+        assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
+    }
 }
