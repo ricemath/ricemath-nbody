@@ -278,18 +278,15 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 }
 
 /// The signed two-body semi-major axis, `1 / (2/r - v²/mu_pair)`.
-///
 /// # Usage
 /// Supply positive finite `mu_pair = G(m_i + m_j)` in `L³/t²`, relative position
 /// `dr` in `L`, and relative velocity `dv` in `L/t`. Both vectors must be finite,
 /// and `dr` must be nonzero. Bound orbits have positive axes; unbound orbits have
 /// negative axes. Direct dot products can overflow or underflow at extreme scales.
-///
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu_pair`, then nonfinite or zero `dr`,
 /// then nonfinite `dv`. [`Error::NoValue`] for an unrepresentable radius,
 /// nonfinite intermediate arithmetic, zero reciprocal axis, or nonfinite axis.
-///
 /// # Examples
 /// ```
 /// use ricemath_nbody::timescales::pair_semi_major_axis;
@@ -297,7 +294,6 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 /// assert!((a - 1.0).abs() <= f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
-///
 /// # See also
 /// [`pair_eccentricity`] measures orbit shape; [`min_pair_period`] finds an orbit time scale.
 pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
@@ -307,19 +303,16 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 }
 
 /// The norm of the two-body eccentricity vector.
-///
 /// # Usage
 /// Supply positive finite `mu_pair = G(m_i + m_j)` in `L³/t²`, nonzero relative
 /// position `dr` in `L`, and relative velocity `dv` in `L/t`. Vectors must be finite.
 /// The dimensionless result is near zero for circular orbits, below one for bound
 /// ellipses, and above one for hyperbolas. Radial orbits have eccentricity one.
 /// The vector formula avoids cancellation in the energy-based circular limit.
-///
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu_pair`, then nonfinite or zero `dr`,
 /// then nonfinite `dv`. [`Error::NoValue`] for an unrepresentable radius or
 /// nonfinite intermediate arithmetic or result. Direct squared norms can underflow.
-///
 /// # Examples
 /// ```
 /// use ricemath_nbody::timescales::pair_eccentricity;
@@ -327,7 +320,6 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 /// assert!(e <= f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
-///
 /// # See also
 /// [`pair_semi_major_axis`] measures orbit size; [`min_pair_period`] finds a bound orbit scale.
 pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
@@ -341,20 +333,17 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 }
 
 /// The shortest Kepler period among bound pairs with positive total mass.
-///
 /// # Usage
 /// Supply nonempty finite nonnegative `mu = G m` in `L³/t²`, positions in `L`,
 /// and velocities in `L/t`, with matching lengths. Zero masses denote test particles.
 /// Pairs are visited in `(i, j > i)` order. For positive mass and reciprocal axis
 /// `w > 0`, the period is `TAU * a * sqrt(a / m)`, where `a = 1/w`.
 /// The result is in time units. This is an isolated two-body diagnostic of each pair.
-///
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu`, `pos`, then `vel`, in that order.
 /// [`Error::NoValue`] when no bound positive-mass pair exists, a positive-mass pair
 /// has zero or unrepresentable separation, intermediate arithmetic is nonfinite,
 /// or the minimum period is nonfinite. Zero-mass pairs are skipped.
-///
 /// # Examples
 /// ```
 /// use ricemath_nbody::timescales::min_pair_period;
@@ -363,7 +352,6 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 /// assert!((p - core::f64::consts::TAU).abs() <= f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
-///
 /// # See also
 /// [`pair_semi_major_axis`] and [`pair_eccentricity`] describe one pair.
 pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {

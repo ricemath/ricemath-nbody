@@ -50,12 +50,7 @@ fn replay<T: Float>(text: &str) {
             );
             assert!((y - x).abs() <= bound + 0.05 * s);
         } else {
-            let error = match got.unwrap_err() {
-                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
-                Error::NoValue { .. } => "NoValue".to_owned(),
-                other => other.to_string(),
-            };
-            assert_eq!(error, row[5], "{} {}", row[0], row[1]);
+            assert_error(got, row[5].strip_prefix("InvalidInput:").unwrap_or(row[5]));
             errors += 1;
         }
     }
@@ -129,103 +124,59 @@ fn multiple_pairs_and_validation() {
             .to_bits()
         );
     }
-    assert!(matches!(
-        min_pair_period::<f64>(&[], &[], &[]),
-        Err(Error::InvalidInput { name: "mu", .. })
-    ));
-    assert!(matches!(
-        min_pair_period(&mu, &p[..2], &v),
-        Err(Error::InvalidInput { name: "pos", .. })
-    ));
-    assert!(matches!(
-        min_pair_period(&mu, &p, &v[..2]),
-        Err(Error::InvalidInput { name: "vel", .. })
-    ));
+    assert_error(min_pair_period::<f64>(&[], &[], &[]), "mu");
+    assert_error(min_pair_period(&mu, &p[..2], &v), "pos");
+    assert_error(min_pair_period(&mu, &p, &v[..2]), "vel");
     for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
-        assert!(matches!(
-            f(0.0, [0.0; 3], [f64::NAN; 3]),
-            Err(Error::InvalidInput {
-                name: "mu_pair",
-                ..
-            })
-        ));
-        assert!(matches!(
-            f(1.0, [0.0; 3], [f64::NAN; 3]),
-            Err(Error::InvalidInput { name: "dr", .. })
-        ));
-        assert!(matches!(
-            f(1.0, [1e-200, 0.0, 0.0], [0.0; 3]),
-            Err(Error::NoValue { .. })
-        ));
-        assert!(matches!(
-            f(1.0, [1e200, 0.0, 0.0], [1e200; 3]),
-            Err(Error::NoValue { .. })
-        ));
+        assert_error(f(0.0, [0.0; 3], [f64::NAN; 3]), "mu_pair");
+        assert_error(f(1.0, [0.0; 3], [f64::NAN; 3]), "dr");
+        assert_error(f(1.0, [1e-200, 0.0, 0.0], [0.0; 3]), "NoValue");
+        assert_error(f(1.0, [1e200, 0.0, 0.0], [1e200; 3]), "NoValue");
     }
 }
 
-/// Given degenerate or extreme systems, when evaluated, then invalid inputs and absent values remain distinct.
+fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
+    match result.unwrap_err() {
+        Error::InvalidInput { name, .. } => assert_eq!(name, expected),
+        Error::NoValue { .. } => assert_eq!(expected, "NoValue"),
+        other => panic!("unexpected error: {other}"),
+    }
+}
+
+/// Given degenerate or extreme systems, when evaluated, then named errors remain distinct.
 #[test]
 fn degenerate_systems() {
     edge_cases::<f64>();
     edge_cases::<f32>();
-    input_errors::<f64>();
-    input_errors::<f32>();
 }
 
 fn edge_cases<T: Float>() {
     let zero = [T::ZERO; 3];
     let r = [T::ONE, T::ZERO, T::ZERO];
     let v = [T::ZERO, T::ONE, T::ZERO];
+    let huge = [T::MAX, T::ZERO, T::ZERO];
     for mu in [[T::ZERO; 2], [T::ONE, T::ZERO]] {
-        assert!(matches!(
-            min_pair_period(&mu, &[zero; 2], &[zero; 2]),
-            Err(Error::NoValue { .. })
-        ));
+        assert_error(min_pair_period(&mu, &[zero; 2], &[zero; 2]), "NoValue");
     }
-    // A positive-mass radial pair at rest is bound even though its eccentricity is one.
-    let radial = min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap();
-    assert!(radial > T::ZERO);
+    // A radial pair at rest is bound with eccentricity one.
+    assert!(min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap() > T::ZERO);
     assert!((pair_eccentricity(T::ONE, r, zero).unwrap() - T::ONE).abs() <= T::EPSILON);
-    // A zero-mass coincident pair is skipped while either test particle orbits the primary.
+    // Skip the coincident zero-mass pair while both particles orbit the primary.
     let period =
         min_pair_period(&[T::ONE, T::ZERO, T::ZERO], &[zero, r, r], &[zero, v, v]).unwrap();
     assert!((period - T::TAU).abs() <= T::from(4) * T::EPSILON);
-    assert!(matches!(
-        min_pair_period(&[T::MAX; 2], &[zero, r], &[zero, v]),
-        Err(Error::NoValue { .. })
-    ));
-    let huge = [T::MAX, T::ZERO, T::ZERO];
-    assert!(matches!(
-        min_pair_period(&[T::ONE, T::ZERO], &[zero, huge], &[zero, v]),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero, huge]),
-        Err(Error::NoValue { .. })
-    ));
-}
-
-fn input_errors<T: Float>() {
-    let r = [T::ONE, T::ZERO, T::ZERO];
-    let v = [T::ZERO, T::ONE, T::ZERO];
+    for (mu, pos, vel) in [
+        ([T::MAX; 2], [zero, r], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, huge], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, r], [zero, huge]),
+    ] {
+        assert_error(min_pair_period(&mu, &pos, &vel), "NoValue");
+    }
     for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
-        for mass in [-T::ONE, T::NAN, T::MAX + T::MAX] {
-            assert!(matches!(
-                f(mass, r, v),
-                Err(Error::InvalidInput {
-                    name: "mu_pair",
-                    ..
-                })
-            ));
+        for mass in [T::ZERO, -T::ONE, T::NAN, T::MAX + T::MAX] {
+            assert_error(f(mass, r, v), "mu_pair");
         }
-        assert!(matches!(
-            f(T::ONE, r, [T::NAN; 3]),
-            Err(Error::InvalidInput { name: "dv", .. })
-        ));
-        assert!(matches!(
-            f(T::ONE, [T::NAN; 3], [T::NAN; 3]),
-            Err(Error::InvalidInput { name: "dr", .. })
-        ));
+        assert_error(f(T::ONE, r, [T::NAN; 3]), "dv");
+        assert_error(f(T::ONE, [T::NAN; 3], [T::NAN; 3]), "dr");
     }
 }
