@@ -49,7 +49,11 @@ func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 		require(t, err == nil, err)
 		bodies, ok := sys[r[3]]
 		require(t, ok, r[3])
-		all = append(all, replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"})
+		c := replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"}
+		if c.hasX {
+			require(t, math.Abs(c.oracle-c.x) <= 0.05*c.scale+1e-300, c.label)
+		}
+		all = append(all, c)
 	}
 	return all
 }
@@ -111,8 +115,14 @@ func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6FreeBodyAndZeroState(t *tes
 				soft, dt float64
 				want     string
 			}{{-1, math.NaN(), "softening"}, {0, math.NaN(), "dt"}} {
-				err := step([]float64{1}, p, v, a, c.soft, c.dt, 0)
-				require(t, errorMatches("InvalidInput:"+c.want, err), err)
+				for _, n := range []uint32{0, 1} {
+					p0, v0, a0 := append([][3]float64{}, p...), append([][3]float64{}, v...), append([][3]float64{}, a...)
+					err := step([]float64{1}, p, v, a, c.soft, c.dt, n)
+					require(t, errorMatches("InvalidInput:"+c.want, err), err)
+					checkStateBits(t, p, p0)
+					checkStateBits(t, v, v0)
+					checkStateBits(t, a, a0)
+				}
 			}
 			p, v, a = make([][3]float64, 2), make([][3]float64, 2), [][3]float64{{math.NaN(), 0, 0}, {}}
 			require(t, step([]float64{1, 1}, p, v, a, 0, 0, 1) == nil, "zero step skips coincident force")
