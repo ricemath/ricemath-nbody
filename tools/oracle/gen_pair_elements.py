@@ -119,7 +119,7 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
             lines.append(f"{function}\tzero_position\t1\t0,0,0\t0,1,0\tInvalidInput:dr\t-\t-\t-\t-\n")
     lines.append("min_pair_period\tsingle\t1\t0,0,0\t0,0,0\tNoValue\t-\t-\t-\t-\n")
     suffix = "_f32" if kind == np.float32 else ""
-    path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / f"pair_elements{suffix}.tsv"
+    path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"pair_elements{suffix}.tsv"
     path.write_text("".join(lines), encoding="utf-8")
 
 
