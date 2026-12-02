@@ -84,7 +84,28 @@ SYSTEM(double, , 1e-12, 1e-14)
 SYSTEM(float, _f32, 1e-5, 1e-6)
 EXAMPLES(double, )
 EXAMPLES(float, _f32)
+static void error_detail_checks(void) {
+    rm_nbody_error_detail detail;
+    const unsigned char zero[sizeof detail] = {0};
+    double out = 7;
+    CHECK(sizeof detail == 208);
+    CHECK(offsetof(rm_nbody_error_detail, code) == 0);
+    CHECK(offsetof(rm_nbody_error_detail, set) == 4);
+    CHECK(offsetof(rm_nbody_error_detail, expected) == 8);
+    CHECK(offsetof(rm_nbody_error_detail, found) == 16);
+    CHECK(offsetof(rm_nbody_error_detail, index) == 24);
+    CHECK(offsetof(rm_nbody_error_detail, expected_value) == 32);
+    CHECK(offsetof(rm_nbody_error_detail, found_value) == 40);
+    CHECK(offsetof(rm_nbody_error_detail, field) == 48);
+    CHECK(offsetof(rm_nbody_error_detail, reason) == 80);
+    CHECK(rm_nbody_hill_radius(1,1,0.001,1,&out,&detail) == 513);
+    CHECK(detail.code == 513 && strcmp(detail.field, "e") == 0);
+    CHECK(detail.reason[0] != '\0' && detail.set == 0);
+    CHECK(rm_nbody_hill_radius(1,0,0.001,1,&out,&detail) == 0);
+    CHECK(memcmp(&detail, zero, sizeof detail) == 0);
+}
 int main(void) {
+    error_detail_checks();
     integrate(); integrate_f32(); system_checks(); system_checks_f32(); examples(); examples_f32();
     const char *const names[] = {"ok", "invalid_input", "no_value", "null_pointer", "panic", "unknown_error"};
     for (int32_t k = 0; k < 6; ++k) { CHECK(strcmp(rm_nbody_error_kind_name(k), names[k]) == 0); }
