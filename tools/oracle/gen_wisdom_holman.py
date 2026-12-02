@@ -117,7 +117,8 @@ def generate(typ: object, date: str) -> None:
                         *map(abs, np.ravel(v)))
             k = max(64., 8*max(float(abs(mp.mpf(float(y))-z))
                               for y, z in zip(model, o, strict=True))/(eps*scale))
-            x = independent(mu, p, v, float(dt)*steps) if steps else model
+            x = independent(mu, p, v, float(dt)*steps) if steps else [
+                float(z) for pp, vv in zip(p, v, strict=True) for z in [*pp, *vv]]
             discrepancy = max(abs(float(y)-z) for y, z in zip(o, x, strict=True))/scale
             assert discrepancy < 0.05, (name, discrepancy)
             rows.append([f"{name}_{denominator}_{steps}", encode(mu), encode(p), encode(v),
