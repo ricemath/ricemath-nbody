@@ -12,13 +12,8 @@ use ricemath_nbody::{
 };
 use ricemath_nbody_capi::{RmNbodyErrorDetail, error_code, fault_of, *};
 
-const FILES: [(&str, &str); 2] = [
-    ("cases.tsv", include_str!("../../tests/fixtures/cases.tsv")),
-    (
-        "cases_f32.tsv",
-        include_str!("../../tests/fixtures/cases_f32.tsv"),
-    ),
-];
+const F64: &str = include_str!("../../tests/fixtures/cases.tsv");
+const F32: &str = include_str!("../../tests/fixtures/cases_f32.tsv");
 const SYSTEMS: &str = include_str!("../../tests/fixtures/systems.tsv");
 const COLUMNS: &str = "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\tx";
 
@@ -32,37 +27,31 @@ struct Case {
 }
 
 fn num(field: &str) -> Result<f64, String> {
-    field
-        .parse()
-        .map_err(|e| format!("bad number {field:?}: {e}"))
+    field.parse().map_err(|_| format!("bad number {field:?}"))
 }
 
-type System = (String, Vec<[f64; 7]>);
 type Run = fn(&Case) -> Option<Vec<String>>;
 
-fn systems() -> Result<Vec<System>, String> {
-    let mut out = Vec::new();
-    for line in SYSTEMS.lines().filter(|l| !l.starts_with('#')).skip(1) {
-        let f: Vec<&str> = line.split('\t').collect();
-        let [name, _, values, ..] = f.as_slice() else {
-            return Err(format!("systems.tsv: bad line {line:?}"));
-        };
-        let mut nums = Vec::new();
-        for v in values.split(',').filter(|v| *v != "-") {
-            nums.push(num(v)?);
-        }
-        let bodies = nums
-            .chunks_exact(7)
-            .map(|c| c.try_into().unwrap_or([0.0; 7]))
-            .collect();
-        out.push(((*name).to_string(), bodies));
+/// The bodies of a named system of `systems.tsv`: `mu, x, y, z, vx, vy, vz` for each.
+fn bodies(name: &str) -> Result<Vec<[f64; 7]>, String> {
+    let find = |l: &&str| l.split('\t').next() == Some(name);
+    let line = SYSTEMS.lines().filter(|l| !l.starts_with('#')).find(find);
+    let values = line.and_then(|l| l.split('\t').nth(2));
+    let mut nums = Vec::new();
+    for v in values
+        .ok_or_else(|| format!("no system {name}"))?
+        .split(',')
+    {
+        nums.push(if v == "-" { continue } else { num(v)? });
     }
-    Ok(out)
+    Ok(nums
+        .chunks_exact(7)
+        .map(|c| c.try_into().unwrap_or([0.0; 7]))
+        .collect())
 }
 
 /// Reads the cases of a file and the number of its rows.
 fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
-    let systems = systems()?;
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     if lines.next() != Some(COLUMNS) {
         return Err(format!("{name}: bad column line"));
@@ -87,11 +76,7 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
         let bodies = if *system == "-" {
             Vec::new()
         } else {
-            let found = systems.iter().find(|(n, _)| n == system);
-            found
-                .ok_or_else(|| format!("{name}: no system {system}"))?
-                .1
-                .clone()
+            bodies(system)?
         };
         cases.push(Case {
             function: (*function).to_string(),
@@ -156,24 +141,14 @@ fn index<T: Float>(i: usize) -> T {
 
 fn bits<T: Float>(parts: &[Vec<T>]) -> Vec<u64> {
     parts
+        .concat()
         .iter()
-        .flatten()
         .map(|x| x.to_f64().to_bits())
         .collect()
 }
 
 fn flat<T: Float>(a: &[[T; 3]]) -> Vec<T> {
     a.concat()
-}
-
-fn take<X>(r: Result<X, Error>, put: impl FnOnce(X)) -> Option<Error> {
-    match r {
-        Ok(x) => {
-            put(x);
-            None
-        }
-        Err(e) => Some(e),
-    }
 }
 
 /// A detail struct filled with one value, so that a call that does not write it is seen.
@@ -192,36 +167,6 @@ fn filled(byte: u8, word: u32) -> RmNbodyErrorDetail {
     }
 }
 
-fn same_detail(a: &RmNbodyErrorDetail, b: &RmNbodyErrorDetail) -> bool {
-    format!(
-        "{:?}",
-        (
-            a.code,
-            a.set,
-            a.expected,
-            a.found,
-            a.index,
-            a.expected_value.to_bits(),
-            a.found_value.to_bits(),
-            a.field,
-            a.reason
-        )
-    ) == format!(
-        "{:?}",
-        (
-            b.code,
-            b.set,
-            b.expected,
-            b.found,
-            b.index,
-            b.expected_value.to_bits(),
-            b.found_value.to_bits(),
-            b.field,
-            b.reason
-        )
-    )
-}
-
 /// Runs the core (`None`) or the C function (`Some(detail)`, maybe null) on fresh copies of
 /// the inputs; gives the core error, the C code and the bits of the outputs and arrays.
 type Go<'a> = &'a dyn Fn(Option<*mut RmNbodyErrorDetail>) -> (Option<Error>, i32, Vec<u64>);
@@ -237,7 +182,7 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
         bad.push("outputs or arrays differ in bits".to_string());
     }
     let expected = if let Some(e) = &core_error {
-        if !same_detail(&detail, &fault_of(e, names).detail()) {
+        if detail != fault_of(e, names).detail() {
             bad.push(format!("detail differs for {e:?}"));
         }
         if go(Some(core::ptr::null_mut())).1 != code {
@@ -245,7 +190,7 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
         }
         error_code(e, names)
     } else {
-        if !same_detail(&detail, &filled(0, 0)) {
+        if detail != filled(0, 0) {
             bad.push("detail not zero after success".to_string());
         }
         0
@@ -276,7 +221,7 @@ macro_rules! go {
         let go = |d: Option<*mut RmNbodyErrorDetail>| {
             let ($(mut $v,)*) = $init;
             let (e, code) = match d {
-                None => (take($core, $put), 0),
+                None => ($core.map($put).err(), 0),
                 // SAFETY: valid arrays and outputs of the stated lengths; `d` is a valid struct or null.
                 Some(d) => (None, unsafe { $cf($($a,)* d) }),
             };
@@ -290,282 +235,74 @@ macro_rules! go {
 #[rustfmt::skip]
 macro_rules! shape {
     (acc, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        let (mu, pos, s) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.arg::<$t>(0));
-        go!(
-            $c,
-            &[
-                "mu",
-                "mu_len",
-                "pos",
-                "pos_len",
-                "softening",
-                "acc",
-                "acc_len"
-            ],
-            [a] = ($c.work::<$t>(mu.len()),),
-            $core::<$t>(&mu, &pos, s, &mut a),
-            |_| (),
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                pos.as_ptr(),
-                pos.len(),
-                s,
-                a.as_mut_ptr(),
-                a.len()
-            ),
-            [flat(&a)]
-        )
+        let s = $c.arg::<$t>(0);
+        let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"], [a] = ($c.work::<$t>(mu.len()),), $core::<$t>(&mu, &pos, s, &mut a), |_| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len()), [flat(&a)])
     }};
     (scalar, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let s = $c.arg::<$t>(0);
-        go!(
-            $c,
-            &[
-                "mu",
-                "mu_len",
-                "pos",
-                "pos_len",
-                "vel",
-                "vel_len",
-                "softening",
-                "out"
-            ],
-            [o] = (mark::<$t>(),),
-            $core::<$t>(&mu, &pos, &vel, s),
-            |x| o = x,
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                pos.as_ptr(),
-                pos.len(),
-                vel.as_ptr(),
-                vel.len(),
-                s,
-                &raw mut o
-            ),
-            [vec![o]]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos, &vel, s), |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o), [vec![o]])
     }};
     (momentum, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &["mu", "mu_len", "vel", "vel_len", "out"],
-            [o] = ([mark::<$t>(); 3],),
-            $core::<$t>(&mu, &vel),
-            |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o),
-            [o.to_vec()]
-        )
+        let (mu, vel) = ($c.mu::<$t>(), $c.vel::<$t>());
+        go!($c, &["mu", "mu_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &vel), |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
     }};
     (angular, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"],
-            [o] = ([mark::<$t>(); 3],),
-            $core::<$t>(&mu, &pos, &vel),
-            |x| o = x,
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                pos.as_ptr(),
-                pos.len(),
-                vel.as_ptr(),
-                vel.len(),
-                &raw mut o
-            ),
-            [o.to_vec()]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
     }};
     (com, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &[
-                "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"
-            ],
-            [o] = ([[mark::<$t>(); 3]; 2],),
-            $core::<$t>(&mu, &pos, &vel),
-            |x| o = x,
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                pos.as_ptr(),
-                pos.len(),
-                vel.as_ptr(),
-                vel.len(),
-                &raw mut o[0],
-                &raw mut o[1]
-            ),
-            [flat(&o)]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"], [o] = ([[mark::<$t>(); 3]; 2],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1]), [flat(&o)])
     }};
     (frame, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"],
-            [p, v] = (pos.clone(), vel.clone()),
-            $core::<$t>(&mu, &mut p, &mut v),
-            |()| (),
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                p.as_mut_ptr(),
-                p.len(),
-                v.as_mut_ptr(),
-                v.len()
-            ),
-            [flat(&p), flat(&v)]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"], [p, v] = (pos.clone(), vel.clone()), $core::<$t>(&mu, &mut p, &mut v), |()| (),
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
     }};
     (fall, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
-        go!(
-            $c,
-            &["mu", "mu_len", "pos", "pos_len", "out"],
-            [o] = (mark::<$t>(),),
-            $core::<$t>(&mu, &pos),
-            |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o),
-            [vec![o]]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos), |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o), [vec![o]])
     }};
     (crossing, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (pos, vel) = ($c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &["pos", "pos_len", "vel", "vel_len", "out"],
-            [o] = (mark::<$t>(),),
-            $core::<$t>(&pos, &vel),
-            |x| o = x,
-            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o),
-            [vec![o]]
-        )
+        go!($c, &["pos", "pos_len", "vel", "vel_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&pos, &vel), |x| o = x,
+            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [vec![o]])
     }};
     (hill, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (a, e) = ($c.arg::<$t>(0), $c.arg::<$t>(1));
         let (mb, mc) = ($c.arg::<$t>(2), $c.arg::<$t>(3));
-        go!(
-            $c,
-            &["a", "e", "mu_body", "mu_central", "out"],
-            [o] = (mark::<$t>(),),
-            $core::<$t>(a, e, mb, mc),
-            |x| o = x,
-            $cf(a, e, mb, mc, &raw mut o),
-            [vec![o]]
-        )
+        go!($c, &["a", "e", "mu_body", "mu_central", "out"], [o] = (mark::<$t>(),), $core::<$t>(a, e, mb, mc), |x| o = x,
+            $cf(a, e, mb, mc, &raw mut o), [vec![o]])
     }};
     (integrator, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let (s, dt, n) = ($c.arg::<$t>(0), $c.arg::<$t>(1), $c.steps(2));
-        go!(
-            $c,
-            &[
-                "mu",
-                "mu_len",
-                "pos",
-                "pos_len",
-                "vel",
-                "vel_len",
-                "acc",
-                "acc_len",
-                "softening",
-                "dt",
-                "steps"
-            ],
-            [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len())),
-            $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n),
-            |()| (),
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                p.as_mut_ptr(),
-                p.len(),
-                v.as_mut_ptr(),
-                v.len(),
-                a.as_mut_ptr(),
-                a.len(),
-                s,
-                dt,
-                n
-            ),
-            [flat(&p), flat(&v), flat(&a)]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"], [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len())), $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| (),
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n), [flat(&p), flat(&v), flat(&a)])
     }};
     (jacobi, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!(
-            $c,
-            &[
-                "mu",
-                "mu_len",
-                "pos",
-                "pos_len",
-                "vel",
-                "vel_len",
-                "out_pos",
-                "out_pos_len",
-                "out_vel",
-                "out_vel_len"
-            ],
-            [p, v] = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]),
-            $core::<$t>(&mu, &pos, &vel, &mut p, &mut v),
-            |()| (),
-            $cf(
-                mu.as_ptr(),
-                mu.len(),
-                pos.as_ptr(),
-                pos.len(),
-                vel.as_ptr(),
-                vel.len(),
-                p.as_mut_ptr(),
-                p.len(),
-                v.as_mut_ptr(),
-                v.len()
-            ),
-            [flat(&p), flat(&v)]
-        )
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
     }};
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let pos = $c.pos::<$t>();
-        go!(
-            $c,
-            &["pos", "pos_len", "out_i", "out_j", "out_distance"],
-            [i, j, o] = (123_usize, 123_usize, mark::<$t>()),
-            $core::<$t>(&pos),
-            |x| (i, j, o) = x,
-            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o),
-            [vec![index::<$t>(i), index::<$t>(j), o]]
-        )
+        go!($c, &["pos", "pos_len", "out_i", "out_j", "out_distance"], [i, j, o] = (123_usize, 123_usize, mark::<$t>()), $core::<$t>(&pos), |x| (i, j, o) = x,
+            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o), [vec![index::<$t>(i), index::<$t>(j), o]])
     }};
     (linear, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        let (r1, v1, r2, v2) = (
-            $c.vec3::<$t>(0),
-            $c.vec3::<$t>(3),
-            $c.vec3::<$t>(6),
-            $c.vec3::<$t>(9),
-        );
+        let (r1, v1, r2, v2) = ($c.vec3::<$t>(0), $c.vec3::<$t>(3), $c.vec3::<$t>(6), $c.vec3::<$t>(9));
         let dt = $c.arg::<$t>(12);
-        go!(
-            $c,
-            &["r1", "v1", "r2", "v2", "dt", "out"],
-            [o] = ([mark::<$t>(); 2],),
-            $core::<$t>(r1, v1, r2, v2, dt),
-            |x| o = x,
-            $cf(
-                &raw const r1,
-                &raw const v1,
-                &raw const r2,
-                &raw const v2,
-                dt,
-                &raw mut o
-            ),
-            [o.to_vec()]
-        )
+        go!($c, &["r1", "v1", "r2", "v2", "dt", "out"], [o] = ([mark::<$t>(); 2],), $core::<$t>(r1, v1, r2, v2, dt), |x| o = x,
+            $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o), [o.to_vec()])
     }};
 }
 
@@ -618,7 +355,10 @@ fn replay_through_c() -> Result<(), String> {
     let mut diffs: Vec<String> = Vec::new();
     let mut err = std::io::stderr();
     let runs: [Run; 2] = [run_f64, run_f32];
-    for ((name, text), run) in FILES.into_iter().zip(runs) {
+    for ((name, text), run) in [("cases.tsv", F64), ("cases_f32.tsv", F32)]
+        .into_iter()
+        .zip(runs)
+    {
         let (cases, rows) = read(name, text)?;
         let errors = cases.iter().filter(|c| c.error != "-").count();
         let mut counts: Vec<(&str, usize, usize)> = FUNCTIONS.iter().map(|f| (*f, 0, 0)).collect();
