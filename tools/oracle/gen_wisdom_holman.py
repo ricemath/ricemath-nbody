@@ -93,7 +93,7 @@ def encode(values: list) -> str:
 
 def generate(typ: type[np.float32] | type[np.float64], date: str) -> None:
     """Emit complete states, measured float bounds and named input failures."""
-    eps = float(np.finfo(typ(0)).eps)
+    eps = float(np.finfo(typ.__name__).eps)
     rows = []
     for name, masses, positions, velocities in systems():
         mu = list(map(typ, masses))
