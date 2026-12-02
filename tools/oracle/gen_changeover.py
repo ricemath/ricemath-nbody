@@ -1,13 +1,16 @@
 """Generate changeover and mutual Hill reference data using the approved oracle."""
 from __future__ import annotations
+
 import argparse
 import datetime as dt
 import pathlib
 import sys
+
 import mpmath
 import numpy as np
 import scipy
 from mpmath import mp
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -35,8 +38,8 @@ def main() -> None:
             vals = [dtype(v) for v in (a1,a2,m1,m2,mc)]
             exact = ((mp.mpf(float(vals[2]))+mp.mpf(float(vals[3])))/(3*mp.mpf(float(vals[4]))))**(mp.mpf(1)/3)*(mp.mpf(float(vals[0]))+mp.mpf(float(vals[1])))/2
             rows.append(f"mutual_hill_radius\thill{j}\t{','.join(str(float(v)) for v in vals)}\t-\t{mp.nstr(exact,35)}\t{float(abs(exact)):.17g}\t8\t-\n")
-        rows.append(f"changeover_weight\terror_r\t-1,1\tInvalidInput:r\t-\t-\t-\t-\n")
-        rows.append(f"mutual_hill_radius\terror_central\t1,1,1,0,0\tInvalidInput:mu_central\t-\t-\t-\t-\n")
+        rows.append("changeover_weight\terror_r\t-1,1\tInvalidInput:r\t-\t-\t-\t-\n")
+        rows.append("mutual_hill_radius\terror_central\t1,1,1,0,0\tInvalidInput:mu_central\t-\t-\t-\t-\n")
         (ROOT / "tests" / "data" / f"changeover{suffix}.tsv").write_text("".join(rows), encoding="utf-8")
 
 if __name__ == "__main__":
