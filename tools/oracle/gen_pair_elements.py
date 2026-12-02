@@ -7,9 +7,12 @@ import importlib
 import pathlib
 import sys
 from importlib.metadata import version
-from typing import Any
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from formulas import Ar
 
 # The oracle dependencies are optional and live in a separate environment.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -20,7 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
 
 
-def elements(ar: Any, m: Any, r: list, v: list) -> tuple:
+def elements(ar: Ar, m: float, r: list, v: list) -> tuple:
     """Evaluate O or the rounded model using the shared oracle arithmetic."""
     radius = ar.sqrt(fm.dot(r, r))
     w = ar.c(2) / radius - fm.dot(v, v) / m
@@ -51,7 +54,7 @@ def reference(m: list, p: list, v: list) -> tuple:
     return a, e, 2 * mp.pi * a * mp.sqrt(a / total) if w > 0 else None
 
 
-def write_rows(kind: type[np.float32] | type[np.float64], date: str) -> None:
+def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
     """Write one type's generated reference and error rows."""
     header = (f"# gen_pair_elements.py v1; Python {sys.version.split()[0]}; "
               f"mpmath {version('mpmath')}; numpy {np.__version__}; scipy {version('scipy')}; "
@@ -85,7 +88,7 @@ def write_rows(kind: type[np.float32] | type[np.float64], date: str) -> None:
                 dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
                 w, e = elements(ar, total, r, dv)
                 a = kind(1) / w if w != 0 else None
-                period = kind(2 * np.pi) * a * np.sqrt(a / total) if w > 0 else None
+                period = kind(2 * np.pi) * a * np.sqrt(a / total) if w > 0 and a is not None else None
                 y = (a, e, period)[index]
                 # X uses float64 energy and cross products, independent of O's order.
                 mass64 = np.sum(np.asarray(mu, dtype=np.float64))
@@ -96,10 +99,13 @@ def write_rows(kind: type[np.float32] | type[np.float64], date: str) -> None:
                 energy = np.dot(dv64, dv64) / 2 - mass64 / radius
                 ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
                 ax = -mass64 / (2 * energy) if energy != 0 else None
-                px = 2 * np.pi * ax * np.sqrt(ax / mass64) if energy < 0 else None
+                px = 2 * np.pi * ax * np.sqrt(ax / mass64) if energy < 0 and ax is not None else None
                 x = (ax, ex, px)[index]
+                if y is None or x is None:
+                    message = "finite O value has no model or X value"
+                    raise ValueError(message)
                 scale = max(1, abs(oracle))
-                ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps)*scale)
+                ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo("float32" if kind == np.float32 else "float64").eps)*scale)
                 k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
                 error = "-"
                 output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
