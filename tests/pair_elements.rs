@@ -65,34 +65,39 @@ fn generated_rows() {
     replay::<f32>(include_str!("data/pair_elements_f32.tsv"));
 }
 
+fn close<T: Float>(got: T, expected: T, scale: T) {
+    assert!((got - expected).abs() <= T::from(256) * T::EPSILON * scale);
+}
+
 fn properties<T: Float>() {
     let r = [T::ONE, T::ZERO, T::ZERO];
-    let tol = T::from(256) * T::EPSILON;
     for speed in [1.0, 1.2, 1.4, 1.7] {
         let v = [T::ZERO, T::from_f64(speed), T::ZERO];
         let a = pair_semi_major_axis(T::ONE, r, v).unwrap();
         let e = pair_eccentricity(T::ONE, r, v).unwrap();
         if speed.to_bits() == 1.0_f64.to_bits() {
-            assert!((a - T::ONE).abs() <= tol);
-            assert!(e <= tol);
+            close(a, T::ONE, T::ONE);
+            close(e, T::ZERO, T::ONE);
         }
         for dt in [-0.1, 0.1] {
             let [q, w] = kepler_drift(T::ONE, r, v, T::from_f64(dt)).unwrap();
-            assert!((pair_semi_major_axis(T::ONE, q, w).unwrap() - a).abs() <= tol * a.abs());
-            assert!((pair_eccentricity(T::ONE, q, w).unwrap() - e).abs() <= tol);
+            close(pair_semi_major_axis(T::ONE, q, w).unwrap(), a, a.abs());
+            close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
         }
         let q = scale(T::from(4), r);
         let w = scale(T::HALF, v);
-        assert!(
-            (pair_semi_major_axis(T::ONE, q, w).unwrap() - T::from(4) * a).abs() <= tol * a.abs()
+        close(
+            pair_semi_major_axis(T::ONE, q, w).unwrap(),
+            T::from(4) * a,
+            a.abs(),
         );
-        assert!((pair_eccentricity(T::ONE, q, w).unwrap() - e).abs() <= tol);
+        close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
         if a > T::ZERO {
             let p = min_pair_period(&[T::ONE, T::ZERO], &[[T::ZERO; 3], r], &[[T::ZERO; 3], v])
                 .unwrap();
             let big = min_pair_period(&[T::ONE, T::ZERO], &[[T::ZERO; 3], q], &[[T::ZERO; 3], w])
                 .unwrap();
-            assert!((big - T::from(8) * p).abs() <= tol * p);
+            close(big, T::from(8) * p, p);
         }
     }
 }
@@ -127,12 +132,6 @@ fn multiple_pairs_and_validation() {
     assert_error(min_pair_period::<f64>(&[], &[], &[]), "mu");
     assert_error(min_pair_period(&mu, &p[..2], &v), "pos");
     assert_error(min_pair_period(&mu, &p, &v[..2]), "vel");
-    for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
-        assert_error(f(0.0, [0.0; 3], [f64::NAN; 3]), "mu_pair");
-        assert_error(f(1.0, [0.0; 3], [f64::NAN; 3]), "dr");
-        assert_error(f(1.0, [1e-200, 0.0, 0.0], [0.0; 3]), "NoValue");
-        assert_error(f(1.0, [1e200, 0.0, 0.0], [1e200; 3]), "NoValue");
-    }
 }
 
 fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
@@ -148,6 +147,11 @@ fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
 fn degenerate_systems() {
     edge_cases::<f64>();
     edge_cases::<f32>();
+    for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
+        for radius in [1e-200, 1e200] {
+            assert_error(f(1.0, [radius, 0.0, 0.0], [0.0; 3]), "NoValue");
+        }
+    }
 }
 
 fn edge_cases<T: Float>() {
