@@ -3,10 +3,8 @@ module: timescales
 status: implemented
 row: NBODY-PAIR-ELEMENTS-AND-MIN-PAIR-PERIOD
 functions: [pair_semi_major_axis, pair_eccentricity, min_pair_period]
-summary: "Signed two-body semi-major axis, eccentricity and shortest bound pair period."
 fixture: ../data/pair_elements.tsv pair_semi_major_axis
 formula: "w = 2/r - v.v/m; a = 1/w; e = norm(((v.v-m/r)r-(r.v)v)/m); P = TAU a sqrt(a/m)"
-range_note: "Finite positive pair mass and finite vectors, nonzero dr; system masses nonnegative. NoValue for zero reciprocal axis, unrepresentable radius or nonfinite arithmetic; no bound system pair gives NoValue."
 citations:
   - source: "Newtonian two-body energy and eccentricity vector; no source text read"
     locator: "missing"
