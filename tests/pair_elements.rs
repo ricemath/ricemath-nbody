@@ -35,15 +35,7 @@ fn replay<T: Float>(text: &str) {
             other => panic!("unknown function {other}"),
         };
         counts[i] += 1;
-        if row[5] != "-" {
-            let error = match got.unwrap_err() {
-                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
-                Error::NoValue { .. } => "NoValue".to_owned(),
-                other => other.to_string(),
-            };
-            assert_eq!(error, row[5], "{} {}", row[0], row[1]);
-            errors += 1;
-        } else {
+        if row[5] == "-" {
             let y = got.unwrap().to_f64();
             let o: f64 = row[6].parse().unwrap();
             let s: f64 = row[7].parse().unwrap();
@@ -57,6 +49,14 @@ fn replay<T: Float>(text: &str) {
                 row[1]
             );
             assert!((y - x).abs() <= bound + 0.05 * s);
+        } else {
+            let error = match got.unwrap_err() {
+                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
+                Error::NoValue { .. } => "NoValue".to_owned(),
+                other => other.to_string(),
+            };
+            assert_eq!(error, row[5], "{} {}", row[0], row[1]);
+            errors += 1;
         }
     }
     assert!(counts.into_iter().all(|n| n >= 10));

@@ -68,6 +68,21 @@ def encode(v: list) -> str:
     return ",".join(str(float(x)) for x in v)
 
 
+def independent_x(m: list, p: list, v: list) -> tuple:
+    """Compute float64 references using energy and a velocity/angular-momentum cross product."""
+    total = np.sum(np.asarray(m, dtype=np.float64))
+    pos, vel = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
+    r = pos[-1] - pos[0] if len(m) > 1 else pos[0]
+    dv = vel[-1] - vel[0] if len(m) > 1 else vel[0]
+    radius = np.linalg.norm(r)
+    energy = np.dot(dv, dv) / 2 - total / radius
+    e = np.linalg.norm(np.cross(dv, np.cross(r, dv)) / total - r / radius)
+    if energy == 0:
+        return None, e, None
+    a = -total / (2 * energy)
+    return a, e, 2 * np.pi * a * np.sqrt(a / total) if energy < 0 else None
+
+
 def write_rows(kind: object, date: str) -> None:
     """Write one type's generated reference and error rows."""
     header = (f"# gen_pair_elements.py v1; Python {sys.version.split()[0]}; "
@@ -97,9 +112,7 @@ def write_rows(kind: object, date: str) -> None:
             error, output = "NoValue", ["-", "-", "-", "-"]
             if oracle is not None:
                 y = model(mu, p, v, kind)[index]
-                x = model([np.float64(a) for a in mu],
-                          [[np.float64(a) for a in row] for row in p],
-                          [[np.float64(a) for a in row] for row in v], np.float64)[index]
+                x = independent_x(mu, p, v)[index]
                 scale = max(1, abs(oracle))
                 ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps)*scale)
                 k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
