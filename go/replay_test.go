@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,12 +26,17 @@ type (
 	}
 )
 
+func require(t *testing.T, ok bool, detail any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail)
+	}
+}
+
 func number(t *testing.T, s string) float64 {
 	t.Helper()
 	v, ok, err := fixture.Float(s)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require(t, err == nil, err)
 	if !ok {
 		return math.NaN()
 	}
@@ -42,21 +46,15 @@ func number(t *testing.T, s string) float64 {
 func numbers(t *testing.T, s string) []float64 {
 	t.Helper()
 	v, err := fixture.Floats(s, ",")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require(t, err == nil, err)
 	return v
 }
 
 func table(t *testing.T, name, columns string) *fixture.Table {
 	t.Helper()
-	v, err := fixture.Read(filepath.Join("../tests/fixtures", name))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(v.Columns, " ") != columns {
-		t.Fatalf("%s: columns %v", name, v.Columns)
-	}
+	v, err := fixture.Read("../tests/fixtures/" + name)
+	require(t, err == nil, err)
+	require(t, strings.Join(v.Columns, " ") == columns, v.Columns)
 	return v
 }
 
@@ -66,9 +64,7 @@ func systems(t *testing.T) map[string][][7]float64 {
 	for _, row := range table(t, "systems.tsv", "system n values").Rows {
 		values := numbers(t, row[2])
 		n, err := strconv.Atoi(row[1])
-		if err != nil || len(values) != 7*n {
-			t.Fatalf("bad system %s", row[0])
-		}
+		require(t, err == nil && len(values) == 7*n, row)
 		bodies := make([][7]float64, n)
 		for i := range bodies {
 			copy(bodies[i][:], values[7*i:7*i+7])
@@ -89,13 +85,9 @@ func cases[T Float](t *testing.T) []replayCase[T] {
 	result := make([]replayCase[T], 0, len(all.Rows))
 	for _, r := range all.Rows {
 		index, err := strconv.Atoi(r[4])
-		if err != nil || index < 0 {
-			t.Fatalf("bad index %s", r[4])
-		}
+		require(t, err == nil && index >= 0, r)
 		bodies, ok := sys[r[3]]
-		if !ok && r[3] != "-" {
-			t.Fatalf("no system %s", r[3])
-		}
+		require(t, ok || r[3] == "-", r)
 		c := replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"}
 		_ = flat(c.pos(), c.vel())
 		_ = c.mu()
