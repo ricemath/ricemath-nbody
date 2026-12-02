@@ -474,7 +474,8 @@ fn replay_through_c() -> Result<(), String> {
     let mut diffs: Vec<String> = Vec::new();
     let mut err = std::io::stderr();
     type Run = fn(&Case) -> Option<Vec<String>>;
-    for ((name, text), run) in FILES.into_iter().zip([run_f64 as Run, run_f32 as Run]) {
+    let runs: [Run; 2] = [run_f64, run_f32];
+    for ((name, text), run) in FILES.into_iter().zip(runs) {
         let (cases, rows) = read(name, text)?;
         let errors = cases.iter().filter(|c| c.error != "-").count();
         let mut counts: Vec<(&str, usize, usize)> = FUNCTIONS.iter().map(|f| (*f, 0, 0)).collect();
