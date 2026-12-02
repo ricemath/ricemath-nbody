@@ -1,0 +1,191 @@
+package nbody
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+)
+
+type report struct {
+	rows, errorRows, xRows int
+	worst                  float64
+}
+type replayCase[T Float] struct {
+	function, label, system, want string
+	args                          []float64
+	bodies                        [][7]float64
+	index                         int
+	oracle, scale, k, x           float64
+	hasX                          bool
+}
+
+func require(t *testing.T, ok bool, detail any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail)
+	}
+}
+
+func number(t *testing.T, s string) float64 { return append(numbers(t, s), math.NaN())[0] }
+
+func numbers(t *testing.T, s string) []float64 {
+	t.Helper()
+	v, err := fixture.Floats(s, ",")
+	require(t, err == nil, err)
+	return v
+}
+
+func table(t *testing.T, name, columns string) *fixture.Table {
+	t.Helper()
+	v, err := fixture.Read("../tests/fixtures/" + name)
+	require(t, err == nil, err)
+	require(t, strings.Join(v.Columns, " ") == columns, v.Columns)
+	return v
+}
+
+func systems(t *testing.T) map[string][][7]float64 {
+	t.Helper()
+	result := make(map[string][][7]float64)
+	for _, row := range table(t, "systems.tsv", "system n values").Rows {
+		values := numbers(t, row[2])
+		n, err := strconv.Atoi(row[1])
+		require(t, err == nil && len(values) == 7*n, row)
+		bodies := make([][7]float64, n)
+		for i := range bodies {
+			copy(bodies[i][:], values[7*i:7*i+7])
+		}
+		result[row[0]] = bodies
+	}
+	return result
+}
+
+func cases[T Float](t *testing.T) []replayCase[T] {
+	t.Helper()
+	name := choose(is32[T](), "cases_f32.tsv", "cases.tsv")
+	all := table(t, name, "function case args system index error o scale k x")
+	sys := systems(t)
+	result := make([]replayCase[T], 0, len(all.Rows))
+	for _, r := range all.Rows {
+		index, err := strconv.Atoi(r[4])
+		require(t, err == nil && index >= 0, r)
+		bodies, ok := sys[r[3]]
+		require(t, ok || r[3] == "-", r)
+		c := replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"}
+		_, _, _, _, _ = flat(c.pos(), c.vel()), c.mu(), c.work(), c.vec3(0), c.steps(0)
+		result = append(result, c)
+	}
+	return result
+}
+
+func (c replayCase[T]) mu() []T {
+	out := make([]T, len(c.bodies))
+	for i, b := range c.bodies {
+		out[i] = fromF64[T](b[0])
+	}
+	return out
+}
+
+func (c replayCase[T]) vectors(at int, short string) [][3]T {
+	n := len(c.bodies) - choose(c.label == short && len(c.bodies) > 0, 1, 0)
+	out := make([][3]T, n)
+	for i := range out {
+		b := c.bodies[i]
+		out[i] = [3]T{T(b[at]), T(b[at+1]), T(b[at+2])}
+	}
+	return out
+}
+func (c replayCase[T]) pos() [][3]T { return c.vectors(1, "short_pos") }
+func (c replayCase[T]) vel() [][3]T { return c.vectors(4, "short_vel") }
+func (c replayCase[T]) work() [][3]T {
+	return make([][3]T, len(c.bodies)-choose((c.label == "short_acc" || c.label == "short_out") && len(c.bodies) > 0, 1, 0))
+}
+
+func (c replayCase[T]) arg(i int) T {
+	if i < 0 || i >= len(c.args) {
+		return fromF64[T](math.NaN())
+	}
+	return fromF64[T](c.args[i])
+}
+func (c replayCase[T]) vec3(i int) [3]T { return [3]T{c.arg(i), c.arg(i + 1), c.arg(i + 2)} }
+func (c replayCase[T]) steps(i int) uint32 {
+	if i >= 0 && i < len(c.args) && c.args[i] >= 0 && c.args[i] <= math.MaxUint32 && math.Trunc(c.args[i]) == c.args[i] {
+		return uint32(c.args[i])
+	}
+	return 0
+}
+
+func flat[T Float](pos, vel [][3]T) []T {
+	out := make([]T, 0, 6*len(pos))
+	for i := 0; i < len(pos) && i < len(vel); i++ {
+		out = append(append(out, pos[i][:]...), vel[i][:]...)
+	}
+	return out
+}
+
+func errorMatches(want string, got error) bool {
+	var e *InvalidInputError
+	return (strings.HasPrefix(want, "InvalidInput:") && errors.As(got, &e) && e.Name == strings.TrimPrefix(want, "InvalidInput:")) || (want == "NoValue" && errors.Is(got, ErrNoValue))
+}
+
+// replayRows computes each consecutive case once. O: |y-o| <= k*eps*scale;
+// X: |y-x| <= k*eps*scale+|x-o|. Zero scale is exact; worst uses eps*scale.
+func replayRows[T Float](all []replayCase[T], function string, f func(replayCase[T]) ([]T, error)) (report, string) {
+	var r report
+	failures := "failed rows:\n"
+	fail := func(ok bool, detail any) {
+		if !ok {
+			failures += fmt.Sprintln(detail)
+		}
+	}
+	var values []T
+	var err error
+	last := ""
+	for _, c := range all {
+		if c.function != function {
+			continue
+		}
+		if r.rows == 0 || c.label != last {
+			values, err = f(c)
+		}
+		last = c.label
+		r.rows++
+		at := fmt.Sprintf("%s %s system=%s index=%d", function, c.label, c.system, c.index)
+		if c.want != "-" {
+			r.errorRows++
+			fail(errorMatches(c.want, err), fmt.Sprintf("%s: expected %s got %v", at, c.want, err))
+			continue
+		}
+		fail(err == nil && c.index < len(values), at+": error or missing component")
+		if err != nil || c.index >= len(values) {
+			continue
+		}
+		y, unit := float64(values[c.index]), float64(epsilon[T]())*c.scale
+		delta, bound := math.Abs(y-c.oracle), c.k*unit
+		if unit > 0 {
+			r.worst = math.Max(r.worst, delta/unit)
+		}
+		fail(!math.IsNaN(delta) && delta <= bound, at+": route O")
+		if c.hasX {
+			r.xRows++
+			dx := math.Abs(y - c.x)
+			fail(!math.IsNaN(dx) && dx <= bound+math.Abs(c.x-c.oracle), at+": route X")
+		}
+	}
+	fail(r.rows > 0, "no rows of "+function)
+	return r, choose(failures == "failed rows:\n", "", failures)
+}
+
+func replay[T Float](t *testing.T, function string, f func(replayCase[T]) ([]T, error)) report {
+	t.Helper()
+	r, failures := replayRows(cases[T](t), function, f)
+	if failures != "" {
+		t.Errorf("%s", failures)
+	}
+	t.Logf("%s: %+v", function, r)
+	return r
+}
