@@ -11,3 +11,4 @@ Expanded race tests pass. Go lint found two test helpers over the statement limi
 Go lint passes with zero issues using a writable temporary cache. Full project gate has passed fixtures, specs, Rust lint and begun integration tests.
 Reviewed arithmetic and validation against Rust; tightened round-trip checks to the same per-slice scale. Only the two Go files and required notes differ from the dependency head.
 Gate passed Rust std/no_std tests, docs, microcontroller builds and C checks, but staticcheck could not write its default cache in the sandbox. Rerunning the unchanged gate with temporary cache paths.
+Final Go lint has zero issues, round-trip bounds match Rust, and total Go additions are 698 lines. Waiting for the gate Go checks and cross builds.
