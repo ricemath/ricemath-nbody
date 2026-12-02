@@ -4,10 +4,7 @@ package nbody
 // and h time units. Inputs are unchecked; no errors are returned. Only entries
 // up to the shorter slice length are updated; nonfinite arithmetic propagates.
 func Kick[T Float](vel, acc [][3]T, h T) {
-	for i := range vel {
-		if i >= len(acc) {
-			break
-		}
+	for i := 0; i < len(vel) && i < len(acc); i++ {
 		for j := range vel[i] {
 			vel[i][j] = T(h*acc[i][j]) + vel[i][j]
 		}

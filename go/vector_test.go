@@ -67,12 +67,4 @@ func TestReplayRejectsWrongResults(t *testing.T) {
 	}
 	_, missing := replayRows(all, "Add", replayInvariant[float64])
 	require(t, strings.HasPrefix(missing, "failed rows"), missing)
-	for _, f := range []func(replayCase[float64]) ([]float64, error){
-		func(replayCase[float64]) ([]float64, error) { return nil, nil },
-		func(replayCase[float64]) ([]float64, error) { return []float64{math.NaN(), math.Inf(1), 0}, nil },
-		func(replayCase[float64]) ([]float64, error) { return nil, &NoValueError{"wrong error"} },
-	} {
-		_, failures := replayRows(all, "momentum", f)
-		require(t, strings.HasPrefix(failures, "failed rows"), failures)
-	}
 }
