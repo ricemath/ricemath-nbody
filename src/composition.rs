@@ -114,8 +114,7 @@ const W8: [f64; 27] = [
 
 // Each unique flattened weight is rounded once from the 60-digit value.
 const S4_P: f64 = 0.414_490_771_794_375_7;
-const S4_Q: f64 = -0.657_963_087_177_503;
-const S4: [f64; 5] = [S4_P, S4_P, S4_Q, S4_P, S4_P];
+const S4: [f64; 5] = [S4_P, S4_P, -0.657_963_087_177_503, S4_P, S4_P];
 const A: f64 = 0.154_632_342_867_271_87;
 const B: f64 = -0.245_463_543_735_814_7;
 const C: f64 = -0.204_038_599_674_711_77;
@@ -319,7 +318,6 @@ pub fn triple_jump8<T: Float>(
 }
 
 /// Advances by the order-4 Suzuki fractal composition of the DKD leapfrog.
-///
 /// # Usage
 /// Uses 5 force evaluations per step with negative substeps and merged drifts.
 /// Units, scratch memory, input checks, zero steps and negative `dt` follow [`yoshida4`].
@@ -347,7 +345,6 @@ pub fn suzuki4<T: Float>(
 }
 
 /// Advances by the order-6 Suzuki fractal composition of the DKD leapfrog.
-///
 /// # Usage
 /// Uses 25 force evaluations per step. Arguments and units follow [`suzuki4`].
 /// # Errors
