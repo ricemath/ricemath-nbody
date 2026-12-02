@@ -95,6 +95,16 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
 }
 
 impl Case {
+    fn sized<T: Clone>(&self, name: &str, mut values: Vec<T>) -> Vec<T> {
+        if let Probe::Length(field, len) = &self.probe {
+            if *field == name {
+                if let Some(first) = values.first().cloned() {
+                    values.resize(*len, first);
+                }
+            }
+        }
+        values
+    }
     fn mu<T: Float>(&self) -> Vec<T> {
         self.sized(
             "mu",
@@ -433,18 +443,7 @@ enum Probe {
     Length(&'static str, usize),
     Overlap(&'static str, &'static str, usize),
 }
-impl Case {
-    fn sized<T: Clone>(&self, name: &str, mut values: Vec<T>) -> Vec<T> {
-        if let Probe::Length(field, len) = &self.probe {
-            if *field == name {
-                if let Some(first) = values.first().cloned() {
-                    values.resize(*len, first);
-                }
-            }
-        }
-        values
-    }
-}
+
 /// Alters C arguments only; the core receives independently resized safe slices.
 trait Argument: Sized {
     fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self;
@@ -573,14 +572,14 @@ fn input_checks(c: &Case, names: &[&'static str]) -> Vec<String> {
             }
         }
     }
-    let calls = probes.len() * 2;
+    let count = vec![(probes.len() * 2).to_string()];
     for probe in probes {
         let mut case = c.clone();
         case.probe = probe;
         let bad = (c.runner)(&case).unwrap_or_default();
         assert!(bad.is_empty(), "{}: {bad:?}", c.function);
     }
-    vec![calls.to_string()]
+    count
 }
 /// Given planets, when each C pointer, length and mutable overlap is checked, then
 /// codes, detail, arrays and output markers follow the C contract for both types.
