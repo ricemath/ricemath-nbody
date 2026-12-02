@@ -86,7 +86,7 @@ EXAMPLES(double, )
 EXAMPLES(float, _f32)
 static void error_detail_checks(void) {
     rm_nbody_error_detail detail;
-    const unsigned char zero[sizeof detail] = {0};
+    unsigned char bytes[sizeof detail];
     double out = 7;
     CHECK(sizeof detail == 208);
     CHECK(offsetof(rm_nbody_error_detail, code) == 0);
@@ -102,7 +102,8 @@ static void error_detail_checks(void) {
     CHECK(detail.code == 513 && strcmp(detail.field, "e") == 0);
     CHECK(detail.reason[0] != '\0' && detail.set == 0);
     CHECK(rm_nbody_hill_radius(1,0,0.001,1,&out,&detail) == 0);
-    CHECK(memcmp(&detail, zero, sizeof detail) == 0);
+    memcpy(bytes, &detail, sizeof detail);
+    for (size_t k = 0; k < sizeof detail; ++k) { CHECK(bytes[k] == 0); }
 }
 int main(void) {
     error_detail_checks();
