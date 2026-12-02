@@ -1,44 +1,23 @@
 //! Suzuki compositions: generated O/X replay and independent properties.
-
 use ricemath_nbody::composition::{suzuki4, suzuki6};
 use ricemath_nbody::{Error, Float};
 
 type Step<T = f64> =
     fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>;
 
-#[test]
-fn weights_sum_to_one() -> Result<(), Error> {
-    free_drift::<f32>()?;
-    free_drift::<f64>()
-}
-
-fn free_drift<T: Float>() -> Result<(), Error> {
-    for step in [suzuki4::<T>, suzuki6::<T>] {
-        let (mut p, mut v, mut a) = ([[T::ZERO; 3]], [[T::ONE; 3]], [[T::ZERO; 3]]);
-        step(&[T::ONE], &mut p, &mut v, &mut a, T::ZERO, T::ONE, 1)?;
-        for x in p.iter().flatten() {
-            assert!((*x - T::ONE).abs() <= T::from(4) * T::EPSILON);
-        }
-    }
-    Ok(())
-}
-
 fn number<T: Float>(s: &str) -> T {
     T::from_f64(s.parse().unwrap())
 }
 
 fn system<T: Float>(data: &str, name: &str) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>) {
-    let source = data
-        .lines()
-        .find(|s| s.starts_with(&format!("# system\t{name}\t")))
-        .unwrap();
-    let values = source.split('\t').nth(2).unwrap();
-    let b: Vec<T> = if values.is_empty() {
-        Vec::new()
-    } else {
-        values.split(',').map(number).collect()
-    };
+    let prefix = format!("# system\t{name}\t");
+    let values = data.lines().find_map(|s| s.strip_prefix(&prefix)).unwrap();
     let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
+    let b: Vec<T> = values
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(number)
+        .collect();
     for body in b.chunks_exact(7) {
         mu.push(body[0]);
         p.push([body[1], body[2], body[3]]);
@@ -48,37 +27,29 @@ fn system<T: Float>(data: &str, name: &str) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>
 }
 
 fn replay<T: Float>(data: &str) {
-    let mut counts = [0; 3];
-    let mut previous = String::new();
-    let mut output = Vec::new();
-    let mut result = Ok(());
+    let (mut counts, mut previous, mut output, mut result) =
+        ([0; 3], String::new(), Vec::new(), Ok(()));
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
-        let f: Vec<_> = line.split('\t').collect();
-        assert_eq!(f.len(), 10);
-        let key = format!("{}:{}", f[0], f[1]);
+        let fields: Vec<_> = line.split('\t').collect();
+        let [function, case, args, sys, index, error, o, scale, k, x]: [&str; 10] =
+            fields.try_into().unwrap();
+        let key = format!("{function}:{case}");
         if key != previous {
-            let (mu, mut p, mut v) = system::<T>(data, f[3]);
+            let (mu, mut p, mut v) = system::<T>(data, sys);
             let mut a = vec![[T::NAN; 3]; mu.len()];
             for (name, array) in [("pos", &mut p), ("vel", &mut v), ("acc", &mut a)] {
-                if f[1] == format!("short_{name}") {
+                if case == format!("short_{name}") {
                     array.pop();
                 }
             }
-            let step: Step<T> = match f[0] {
+            let step: Step<T> = match function {
                 "suzuki4" => suzuki4,
                 "suzuki6" => suzuki6,
                 _ => panic!("unknown function"),
             };
-            let args: Vec<_> = f[2].split(',').collect();
-            result = step(
-                &mu,
-                &mut p,
-                &mut v,
-                &mut a,
-                number(args[0]),
-                number(args[1]),
-                args[2].parse().unwrap(),
-            );
+            let args: Vec<_> = args.split(',').collect();
+            let (soft, dt, steps) = (number(args[0]), number(args[1]), args[2].parse().unwrap());
+            result = step(&mu, &mut p, &mut v, &mut a, soft, dt, steps);
             output = p
                 .iter()
                 .zip(&v)
@@ -88,32 +59,27 @@ fn replay<T: Float>(data: &str) {
             previous = key;
         }
         counts[0] += 1;
-        if f[5] != "-" {
+        if error != "-" {
             counts[1] += 1;
             match &result {
                 Err(Error::InvalidInput { name, .. }) => {
-                    assert_eq!(f[5], format!("InvalidInput:{name}"));
+                    assert_eq!(error, format!("InvalidInput:{name}"))
                 }
-                Err(Error::NoValue { .. }) => assert_eq!(f[5], "NoValue"),
-                other => panic!("{} expected {}, got {other:?}", f[1], f[5]),
+                Err(Error::NoValue { .. }) => assert_eq!(error, "NoValue"),
+                other => panic!("{case} expected {error}, got {other:?}"),
             }
             continue;
         }
-        assert!(result.is_ok(), "{}: {result:?}", f[1]);
-        let y = output[f[4].parse::<usize>().unwrap()].to_f64();
-        let o: f64 = f[6].parse().unwrap();
-        let scale: f64 = f[7].parse().unwrap();
-        let k: f64 = f[8].parse().unwrap();
+        assert!(result.is_ok(), "{case}: {result:?}");
+        let y = output[index.parse::<usize>().unwrap()].to_f64();
+        let (o, scale, k) = (number::<f64>(o), number::<f64>(scale), number::<f64>(k));
         let bound = k * T::EPSILON.to_f64() * scale;
         assert!(
             y.is_finite() && (y - o).abs() <= bound,
-            "{} {} index {}: {y} vs {o}, bound {bound}",
-            f[0],
-            f[1],
-            f[4]
+            "{function} {case} {index}: {y} vs {o}, bound {bound}"
         );
-        if f[9] != "-" {
-            let x: f64 = f[9].parse().unwrap();
+        if x != "-" {
+            let x = number::<f64>(x);
             assert!((o - x).abs() <= 0.05 * scale + 1e-300);
             assert!((y - x).abs() <= bound + (o - x).abs());
             counts[2] += 1;
@@ -123,6 +89,16 @@ fn replay<T: Float>(data: &str) {
         counts[0] > 1000 && counts[1] == 24 && counts[2] > 500,
         "{counts:?}"
     );
+    // Free drift integrates the weight sum, including the merged end drifts.
+    for step in [suzuki4::<T>, suzuki6::<T>] {
+        let (mut p, mut v, mut a) = ([[T::ZERO; 3]], [[T::ONE; 3]], [[T::ZERO; 3]]);
+        step(&[T::ONE], &mut p, &mut v, &mut a, T::ZERO, T::ONE, 1).unwrap();
+        assert!(
+            p.iter()
+                .flatten()
+                .all(|x| (*x - T::ONE).abs() <= T::from(4) * T::EPSILON)
+        );
+    }
 }
 
 #[test]
@@ -150,7 +126,7 @@ fn energy_error_order() {
     for (step, expected) in cases {
         let ratio = energy_error(step, 0.2, 5) / energy_error(step, 0.1, 10);
         assert!(
-            ratio >= expected / 2.0 && ratio <= expected * 2.0,
+            (expected / 2.0..=expected * 2.0).contains(&ratio),
             "ratio {ratio}"
         );
     }
@@ -164,14 +140,14 @@ fn time_reversal() -> Result<(), Error> {
         let (mut p, mut v, mut a) = (initial_p, initial_v, [[0.0; 3]; 2]);
         step(&[1.0, 0.001], &mut p, &mut v, &mut a, 0.0, 0.05, 20)?;
         step(&[1.0, 0.001], &mut p, &mut v, &mut a, 0.0, -0.05, 20)?;
-        for (y, o) in p
-            .iter()
-            .chain(&v)
-            .flatten()
-            .zip(initial_p.iter().chain(&initial_v).flatten())
-        {
-            assert!((y - o).abs() < 1e-12);
-        }
+        let initial = initial_p.iter().chain(&initial_v).flatten();
+        assert!(
+            p.iter()
+                .chain(&v)
+                .flatten()
+                .zip(initial)
+                .all(|(y, o)| (y - o).abs() < 1e-12)
+        );
     }
     Ok(())
 }
@@ -196,10 +172,11 @@ fn validation_and_zero_steps_preserve_state() -> Result<(), Error> {
                 Err(Error::InvalidInput { name: got, .. }) if got == name));
             assert_eq!(p[0][0].to_bits(), 0.25_f64.to_bits());
         }
-        // A zero step checks inputs but skips even a coincident force evaluation.
+        // A zero step validates inputs but skips even a coincident force evaluation.
+        let mut zero = [[0.0; 3]; 2];
         step(
             &[1.0, 1.0],
-            &mut [[0.0; 3]; 2],
+            &mut zero,
             &mut [[0.0; 3]; 2],
             &mut [[f64::NAN; 3]; 2],
             0.0,
