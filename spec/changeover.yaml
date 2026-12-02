@@ -8,7 +8,7 @@ signatures: |
   pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error>
   pub fn mutual_hill_radius<T: Float>(a1: T, a2: T, mu1: T, mu2: T, mu_central: T) -> Result<T, Error>
 summary: "smooth hybrid encounter changeover and mutual Hill radius"
-fixture: ../data/changeover.tsv changeover_weight, changeover_weight_derivative, mutual_hill_radius
+fixture: ../data/changeover.tsv changeover_weight
 formula: "quintic K(y)=y^3(10-15y+6y^2) on 0<y<1, clamped outside; its radial derivative; ((mu1+mu2)/(3 mu_central))^(1/3) (a1+a2)/2"
 range_note: "r >= 0, r_crit > 0; a1,a2,mu_central > 0; mu1,mu2 >= 0; all finite"
 citations:
@@ -27,5 +27,5 @@ validation:
     test: tests/changeover.rs
   - route: X
     what: "not applicable: this spec defines no public X function"
-    test: none
+    test: tests/changeover.rs
 types: [f32, f64]

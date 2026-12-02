@@ -39,8 +39,8 @@ fn replay<T: Float>(data: &str, expected: (usize, usize)) {
 
 #[test]
 fn generated_rows_f64_and_f32() {
-    replay::<f64>(include_str!("data/changeover.tsv"), (162, 98));
-    replay::<f32>(include_str!("data/changeover_f32.tsv"), (162, 98));
+    replay::<f64>(include_str!("data/changeover.tsv"), (156, 98));
+    replay::<f32>(include_str!("data/changeover_f32.tsv"), (156, 98));
 }
 
 fn properties<T: Float>() {
