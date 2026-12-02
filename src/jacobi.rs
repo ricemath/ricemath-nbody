@@ -358,22 +358,18 @@ fn perturbation<T: Float>(
 }
 
 /// Advances a hierarchical system with Jacobi Wisdom-Holman kick-drift-kick splitting.
-///
 /// # Usage
 /// Body 0 has positive `mu[0]`; masses are finite and nonnegative. All state and
 /// scratch slices have one vector per body. Signed `dt` has time units; no softening.
 /// For `M_i = sum(mu_0..mu_i)`, body i uses Kepler parameter `mu[0] * M_i / M_(i-1)`;
 /// entry 0 drifts linearly. Zero time or steps check forces and preserve state.
 /// Scratch contents are ignored on entry and unspecified on return.
-///
 /// # Errors
 /// [`Error::InvalidInput`] checks masses, positions, velocities, acceleration length,
 /// finite time, Jacobi scratch lengths, then positive central mass, in that order.
 /// [`Error::NoValue`] covers singularities, nonfinite arithmetic and inner failures;
 /// state may be partially advanced. Initial validation failures leave state unchanged.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_nbody::jacobi::wisdom_holman;
 /// let (mut p, mut v) = ([[0.0_f64; 3]], [[1.0, 0.0, 0.0]]);
@@ -382,7 +378,6 @@ fn perturbation<T: Float>(
 /// assert_eq!(p, [[1.0, 0.0, 0.0]]);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
-///
 /// # See also
 /// [`to_jacobi`], [`from_jacobi`]; [`crate::leapfrog_kdk`] uses Cartesian drifts.
 pub fn wisdom_holman<T: Float>(

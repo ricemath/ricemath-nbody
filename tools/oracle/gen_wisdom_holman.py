@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import runpy
 import math
 import platform
+import runpy
 from itertools import chain
 from pathlib import Path
 from types import SimpleNamespace
@@ -62,8 +62,9 @@ def independent(mu: list, p: list, v: list, duration: float) -> list:
                            final[3*n:].reshape(n, 3)), axis=1).ravel().tolist()
 
 
-def systems():
+def systems() -> list:
     """Construct deterministic hierarchical systems from orbital scales."""
+    out = []
     for name, masses, radii in (
         ("giants", [1, 0.001, 0.0003], [1, 1.84]),
         ("five_planets", [1, 1e-5, 2e-5, 3e-5, 4e-5, 5e-5], [1, 1.7, 2.8, 4.5, 7]),
@@ -76,7 +77,8 @@ def systems():
             p.append([radius*math.cos(angle), radius*math.sin(angle), 0.])
             speed = math.sqrt((masses[0]+masses[i+1])/radius)
             v.append([-speed*math.sin(angle), speed*math.cos(angle), 0.])
-        yield name, masses, p, v
+        out.append((name, masses, p, v))
+    return out
 
 
 def encode(values: list) -> str:
@@ -84,7 +86,7 @@ def encode(values: list) -> str:
     return ",".join(str(float(x)) for x in np.ravel(values))
 
 
-def generate(typ: type[np.float32] | type[np.float64], date: str) -> None:
+def generate(typ: type[np.float32 | np.float64], date: str) -> None:
     """Emit complete states, measured float bounds and named input failures."""
     eps = float(np.finfo(typ.__name__).eps)
     rows = []
@@ -109,16 +111,14 @@ def generate(typ: type[np.float32] | type[np.float64], date: str) -> None:
             rows.append([f"{name}_{denominator}_{steps}", encode(mu), encode(p), encode(v),
                          str(float(dt)), str(steps), "-", encode(o), str(scale), str(k), encode(x)])
         print(f"{typ.__name__}: {name} complete", flush=True)
-    for case, error in (
-        ("empty", "InvalidInput:mu"), ("negative_mu", "InvalidInput:mu"),
-        ("nan_mu", "InvalidInput:mu"), ("central_zero", "InvalidInput:mu"),
-        ("short_pos", "InvalidInput:pos"), ("nan_pos", "InvalidInput:pos"),
-        ("short_vel", "InvalidInput:vel"), ("nan_vel", "InvalidInput:vel"),
-        ("short_acc", "InvalidInput:acc"), ("nan_dt", "InvalidInput:dt"),
-        ("short_jpos", "InvalidInput:jpos"), ("short_jvel", "InvalidInput:jvel"),
-        ("collision", "NoValue"), ("inner_zero", "NoValue"), ("overflow", "NoValue"),
-    ):
-        rows.append([case, "-", "-", "-", "-", "-", error, "-", "-", "-", "-"])
+    errors = {
+        "mu": "empty negative_mu nan_mu central_zero", "pos": "short_pos nan_pos",
+        "vel": "short_vel nan_vel", "acc": "short_acc", "dt": "nan_dt",
+        "jpos": "short_jpos", "jvel": "short_jvel", "": "collision inner_zero overflow",
+    }
+    for argument, cases in errors.items():
+        error = f"InvalidInput:{argument}" if argument else "NoValue"
+        rows.extend([case, *["-"]*5, error, *["-"]*4] for case in cases.split())
     suffix = "_f32" if typ is np.float32 else ""
     header = (f"# gen_wisdom_holman.py v1; date {date}; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {kd.scipy.__version__}\n"
