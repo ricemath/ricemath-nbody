@@ -70,7 +70,11 @@ fn code(r: R) -> i32 {
 
 /// Null check of the pointer at position `k`.
 fn nn<T>(p: *const T, k: i32) -> R {
-    if p.is_null() { Err(at(RM_NBODY_NULL_POINTER, k)) } else { Ok(()) }
+    if p.is_null() {
+        Err(at(RM_NBODY_NULL_POINTER, k))
+    } else {
+        Ok(())
+    }
 }
 
 /// Overlap check of two address ranges; `k` is the position of the later argument.
@@ -78,7 +82,11 @@ fn ov<A, B>(a: *const A, an: usize, b: *const B, bn: usize, k: i32) -> R {
     let (a0, b0) = (a.addr(), b.addr());
     let a1 = a0.saturating_add(an.saturating_mul(size_of::<A>()));
     let b1 = b0.saturating_add(bn.saturating_mul(size_of::<B>()));
-    if an > 0 && bn > 0 && a0 < b1 && b0 < a1 { Err(at(RM_NBODY_INVALID_INPUT, k)) } else { Ok(()) }
+    if an > 0 && bn > 0 && a0 < b1 && b0 < a1 {
+        Err(at(RM_NBODY_INVALID_INPUT, k))
+    } else {
+        Ok(())
+    }
 }
 
 unsafe fn sl<'a, T>(p: *const T, n: usize) -> &'a [T] {
@@ -99,8 +107,8 @@ unsafe fn put<T>(p: *mut T, v: T) {
 /// Runs the core call; a panic gives the panic code (with feature `std`).
 fn run<X>(f: impl FnOnce() -> Result<X, Error>, inputs: &[&str]) -> Result<X, i32> {
     #[cfg(feature = "std")]
-    let r = std::panic::catch_unwind(core::panic::AssertUnwindSafe(f))
-        .map_err(|_| RM_NBODY_PANIC)?;
+    let r =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).map_err(|_| RM_NBODY_PANIC)?;
     #[cfg(not(feature = "std"))]
     let r = f();
     r.map_err(|e| error_code(&e, inputs))
@@ -110,7 +118,13 @@ type V<T> = *const [T; 3];
 type W<T> = *mut [T; 3];
 
 unsafe fn accelerations_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, softening: T, acc: W<T>, acc_len: usize,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    softening: T,
+    acc: W<T>,
+    acc_len: usize,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -123,15 +137,32 @@ unsafe fn accelerations_impl<T: Float>(
     let pos = unsafe { sl(pos, pos_len) };
     // SAFETY: see `slm`.
     let acc = unsafe { slm(acc, acc_len) };
-    let n = ["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"];
-    run(|| ricemath_nbody::accelerations(mu, pos, softening, acc), &n)
+    let n = [
+        "mu",
+        "mu_len",
+        "pos",
+        "pos_len",
+        "softening",
+        "acc",
+        "acc_len",
+    ];
+    run(
+        || ricemath_nbody::accelerations(mu, pos, softening, acc),
+        &n,
+    )
 }
 
 /// Shared shape of `energy` and `virial_ratio`: `(mu, pos, vel, softening) -> T`.
 unsafe fn scalar4_impl<T: Float>(
     f: fn(&[T], &[[T; 3]], &[[T; 3]], T) -> Result<T, Error>,
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
-    softening: T, out: *mut T,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    softening: T,
+    out: *mut T,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -143,7 +174,16 @@ unsafe fn scalar4_impl<T: Float>(
     let pos = unsafe { sl(pos, pos_len) };
     // SAFETY: see `sl`.
     let vel = unsafe { sl(vel, vel_len) };
-    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"];
+    let n = [
+        "mu",
+        "mu_len",
+        "pos",
+        "pos_len",
+        "vel",
+        "vel_len",
+        "softening",
+        "out",
+    ];
     let v = run(|| f(mu, pos, vel, softening), &n)?;
     // SAFETY: `out` is valid and non-null.
     unsafe { put(out, v) };
@@ -151,29 +191,63 @@ unsafe fn scalar4_impl<T: Float>(
 }
 
 unsafe fn energy_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
-    softening: T, out: *mut T,
-) -> R {
-    // SAFETY: arguments are forwarded unchanged.
-    unsafe {
-        scalar4_impl(ricemath_nbody::energy, mu, mu_len, pos, pos_len, vel, vel_len, softening, out)
-    }
-}
-
-unsafe fn virial_ratio_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
-    softening: T, out: *mut T,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    softening: T,
+    out: *mut T,
 ) -> R {
     // SAFETY: arguments are forwarded unchanged.
     unsafe {
         scalar4_impl(
-            ricemath_nbody::virial_ratio, mu, mu_len, pos, pos_len, vel, vel_len, softening, out,
+            ricemath_nbody::energy,
+            mu,
+            mu_len,
+            pos,
+            pos_len,
+            vel,
+            vel_len,
+            softening,
+            out,
+        )
+    }
+}
+
+unsafe fn virial_ratio_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    softening: T,
+    out: *mut T,
+) -> R {
+    // SAFETY: arguments are forwarded unchanged.
+    unsafe {
+        scalar4_impl(
+            ricemath_nbody::virial_ratio,
+            mu,
+            mu_len,
+            pos,
+            pos_len,
+            vel,
+            vel_len,
+            softening,
+            out,
         )
     }
 }
 
 unsafe fn momentum_impl<T: Float>(
-    mu: *const T, mu_len: usize, vel: V<T>, vel_len: usize, out: W<T>,
+    mu: *const T,
+    mu_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out: W<T>,
 ) -> R {
     nn(mu, 0)?;
     nn(vel, 2)?;
@@ -182,14 +256,23 @@ unsafe fn momentum_impl<T: Float>(
     let mu = unsafe { sl(mu, mu_len) };
     // SAFETY: see `sl`.
     let vel = unsafe { sl(vel, vel_len) };
-    let v = run(|| ricemath_nbody::momentum(mu, vel), &["mu", "mu_len", "vel", "vel_len", "out"])?;
+    let v = run(
+        || ricemath_nbody::momentum(mu, vel),
+        &["mu", "mu_len", "vel", "vel_len", "out"],
+    )?;
     // SAFETY: `out` is valid and non-null.
     unsafe { put(out, v) };
     Ok(())
 }
 
 unsafe fn angular_momentum_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize, out: W<T>,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out: W<T>,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -209,8 +292,14 @@ unsafe fn angular_momentum_impl<T: Float>(
 }
 
 unsafe fn center_of_mass_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
-    out_pos: W<T>, out_vel: W<T>,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out_pos: W<T>,
+    out_vel: W<T>,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -223,7 +312,9 @@ unsafe fn center_of_mass_impl<T: Float>(
     let pos = unsafe { sl(pos, pos_len) };
     // SAFETY: see `sl`.
     let vel = unsafe { sl(vel, vel_len) };
-    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"];
+    let n = [
+        "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel",
+    ];
     let [r, v] = run(|| ricemath_nbody::center_of_mass(mu, pos, vel), &n)?;
     // SAFETY: `out_pos` is valid and non-null.
     unsafe { put(out_pos, r) };
@@ -233,7 +324,12 @@ unsafe fn center_of_mass_impl<T: Float>(
 }
 
 unsafe fn to_center_of_mass_frame_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize,
+    mu: *const T,
+    mu_len: usize,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -252,7 +348,11 @@ unsafe fn to_center_of_mass_frame_impl<T: Float>(
 }
 
 unsafe fn min_free_fall_time_impl<T: Float>(
-    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, out: *mut T,
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    out: *mut T,
 ) -> R {
     nn(mu, 0)?;
     nn(pos, 2)?;
@@ -261,14 +361,21 @@ unsafe fn min_free_fall_time_impl<T: Float>(
     let mu = unsafe { sl(mu, mu_len) };
     // SAFETY: see `sl`.
     let pos = unsafe { sl(pos, pos_len) };
-    let v = run(|| ricemath_nbody::min_free_fall_time(mu, pos), &["mu", "mu_len", "pos", "pos_len", "out"])?;
+    let v = run(
+        || ricemath_nbody::min_free_fall_time(mu, pos),
+        &["mu", "mu_len", "pos", "pos_len", "out"],
+    )?;
     // SAFETY: `out` is valid and non-null.
     unsafe { put(out, v) };
     Ok(())
 }
 
 unsafe fn min_crossing_time_impl<T: Float>(
-    pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize, out: *mut T,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out: *mut T,
 ) -> R {
     nn(pos, 0)?;
     nn(vel, 2)?;
@@ -277,7 +384,10 @@ unsafe fn min_crossing_time_impl<T: Float>(
     let pos = unsafe { sl(pos, pos_len) };
     // SAFETY: see `sl`.
     let vel = unsafe { sl(vel, vel_len) };
-    let v = run(|| ricemath_nbody::min_crossing_time(pos, vel), &["pos", "pos_len", "vel", "vel_len", "out"])?;
+    let v = run(
+        || ricemath_nbody::min_crossing_time(pos, vel),
+        &["pos", "pos_len", "vel", "vel_len", "out"],
+    )?;
     // SAFETY: `out` is valid and non-null.
     unsafe { put(out, v) };
     Ok(())
@@ -381,4 +491,371 @@ static VERSION_Z: [u8; VERSION_LEN] = const {
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_version() -> *const c_char {
     VERSION_Z.as_ptr().cast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::ptr::null;
+    use core::ptr::null_mut;
+    use ricemath_nbody as core_fns;
+
+    /// A call of an export; the arrays of each test are valid for their lengths.
+    macro_rules! c {
+        ($e:expr) => {{
+            // SAFETY: the pointers are valid arrays of the stated lengths, or null on purpose.
+            let r = unsafe { $e };
+            r
+        }};
+    }
+
+    macro_rules! tests_for {
+        ($m:ident, $t:ty, $acc:ident, $en:ident, $mom:ident, $am:ident, $com:ident, $tocom:ident,
+         $ff:ident, $cr:ident, $hill:ident, $vir:ident) => {
+            mod $m {
+                use super::*;
+                const MU: [$t; 3] = [1.0, 0.1, 0.01];
+                const POS: [[$t; 3]; 3] = [[0.0, 0.0, 0.0], [1.0, 0.1, 0.0], [-3.0, 0.5, 0.2]];
+                const VEL: [[$t; 3]; 3] = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.2, -0.5, 0.1]];
+                const M: $t = 7.0;
+                const MV: [$t; 3] = [M; 3];
+
+                fn bits(v: [$t; 3]) -> [<$t as Float>::Bits; 3] {
+                    v.map(<$t>::to_bits)
+                }
+
+                #[test]
+                fn same_bits_as_core() {
+                    for s in [0.0, 0.1] {
+                        let (mut o, mut v3, mut w3) = (M, MV, MV);
+                        assert_eq!(
+                            c!($en(
+                                MU.as_ptr(),
+                                3,
+                                POS.as_ptr(),
+                                3,
+                                VEL.as_ptr(),
+                                3,
+                                s,
+                                &raw mut o
+                            )),
+                            0
+                        );
+                        assert_eq!(
+                            Ok(o.to_bits()),
+                            core_fns::energy(&MU, &POS, &VEL, s).map(<$t>::to_bits)
+                        );
+                        o = M;
+                        assert_eq!(
+                            c!($vir(
+                                MU.as_ptr(),
+                                3,
+                                POS.as_ptr(),
+                                3,
+                                VEL.as_ptr(),
+                                3,
+                                s,
+                                &raw mut o
+                            )),
+                            0
+                        );
+                        assert_eq!(
+                            Ok(o.to_bits()),
+                            core_fns::virial_ratio(&MU, &POS, &VEL, s).map(<$t>::to_bits)
+                        );
+                        let mut acc = [MV; 3];
+                        assert_eq!(
+                            c!($acc(
+                                MU.as_ptr(),
+                                3,
+                                POS.as_ptr(),
+                                3,
+                                s,
+                                acc.as_mut_ptr(),
+                                3
+                            )),
+                            0
+                        );
+                        let mut want = [MV; 3];
+                        assert_eq!(core_fns::accelerations(&MU, &POS, s, &mut want), Ok(()));
+                        assert_eq!(acc.map(bits), want.map(bits));
+                        assert_eq!(c!($mom(MU.as_ptr(), 3, VEL.as_ptr(), 3, &raw mut v3)), 0);
+                        assert_eq!(Ok(bits(v3)), core_fns::momentum(&MU, &VEL).map(bits));
+                        assert_eq!(
+                            c!($am(
+                                MU.as_ptr(),
+                                3,
+                                POS.as_ptr(),
+                                3,
+                                VEL.as_ptr(),
+                                3,
+                                &raw mut v3
+                            )),
+                            0
+                        );
+                        assert_eq!(
+                            Ok(bits(v3)),
+                            core_fns::angular_momentum(&MU, &POS, &VEL).map(bits)
+                        );
+                        assert_eq!(
+                            c!($com(
+                                MU.as_ptr(),
+                                3,
+                                POS.as_ptr(),
+                                3,
+                                VEL.as_ptr(),
+                                3,
+                                &raw mut v3,
+                                &raw mut w3
+                            )),
+                            0
+                        );
+                        let want = core_fns::center_of_mass(&MU, &POS, &VEL)
+                            .map(|[a, b]| [bits(a), bits(b)]);
+                        assert_eq!(Ok([bits(v3), bits(w3)]), want);
+                    }
+                    let (mut pos, mut vel) = (POS, VEL);
+                    assert_eq!(
+                        c!($tocom(
+                            MU.as_ptr(),
+                            3,
+                            pos.as_mut_ptr(),
+                            3,
+                            vel.as_mut_ptr(),
+                            3
+                        )),
+                        0
+                    );
+                    let (mut wp, mut wv) = (POS, VEL);
+                    assert_eq!(
+                        core_fns::to_center_of_mass_frame(&MU, &mut wp, &mut wv),
+                        Ok(())
+                    );
+                    assert_eq!((pos.map(bits), vel.map(bits)), (wp.map(bits), wv.map(bits)));
+                    let mut o = M;
+                    assert_eq!(c!($ff(MU.as_ptr(), 3, POS.as_ptr(), 3, &raw mut o)), 0);
+                    assert_eq!(
+                        Ok(o.to_bits()),
+                        core_fns::min_free_fall_time(&MU, &POS).map(<$t>::to_bits)
+                    );
+                    assert_eq!(c!($cr(POS.as_ptr(), 3, VEL.as_ptr(), 3, &raw mut o)), 0);
+                    assert_eq!(
+                        Ok(o.to_bits()),
+                        core_fns::min_crossing_time(&POS, &VEL).map(<$t>::to_bits)
+                    );
+                    assert_eq!(c!($hill(1.0, 0.1, 0.001, 1.0, &raw mut o)), 0);
+                    assert_eq!(
+                        Ok(o.to_bits()),
+                        core_fns::hill_radius::<$t>(1.0, 0.1, 0.001, 1.0).map(<$t>::to_bits)
+                    );
+                }
+
+                #[test]
+                fn doc_examples() {
+                    let mut v = MV;
+                    let (mu, vel) = ([2.0 as $t], [[1.0 as $t, -2.0, 0.5]]);
+                    assert_eq!(c!($mom(mu.as_ptr(), 1, vel.as_ptr(), 1, &raw mut v)), 0);
+                    assert_eq!(v, [2.0, -4.0, 1.0]);
+                    let (mu, pos) = ([1.0 as $t; 2], [[0.0 as $t; 3], [2.0, 4.0, 6.0]]);
+                    let vel = [[1.0 as $t, 0.0, 0.0]; 2];
+                    let mut w = MV;
+                    assert_eq!(
+                        c!($com(
+                            mu.as_ptr(),
+                            2,
+                            pos.as_ptr(),
+                            2,
+                            vel.as_ptr(),
+                            2,
+                            &raw mut v,
+                            &raw mut w
+                        )),
+                        0
+                    );
+                    assert_eq!((v, w), ([1.0, 2.0, 3.0], [1.0, 0.0, 0.0]));
+                }
+
+                #[test]
+                fn core_errors_keep_outputs() {
+                    let mut acc = [MV; 2];
+                    assert_eq!(
+                        c!($acc(
+                            MU.as_ptr(),
+                            3,
+                            POS.as_ptr(),
+                            3,
+                            0.0,
+                            acc.as_mut_ptr(),
+                            2
+                        )),
+                        1537
+                    );
+                    assert_eq!(acc, [MV; 2]);
+                    let bad = [-1.0 as $t, 0.1, 0.01];
+                    let mut acc = [MV; 3];
+                    assert_eq!(
+                        c!($acc(
+                            bad.as_ptr(),
+                            3,
+                            POS.as_ptr(),
+                            3,
+                            0.0,
+                            acc.as_mut_ptr(),
+                            3
+                        )),
+                        257
+                    );
+                    assert_eq!(
+                        c!($acc(
+                            MU.as_ptr(),
+                            3,
+                            POS.as_ptr(),
+                            3,
+                            -1.0,
+                            acc.as_mut_ptr(),
+                            3
+                        )),
+                        1281
+                    );
+                    assert_eq!(acc, [MV; 3]);
+                    let mut o = M;
+                    assert_eq!(c!($hill(1.0, 1.0, 0.001, 1.0, &raw mut o)), 513);
+                    let (mu, pos, vel) = ([1.0 as $t; 2], [[0.0 as $t; 3]; 2], [[0.0 as $t; 3]; 2]);
+                    assert_eq!(
+                        c!($en(
+                            mu.as_ptr(),
+                            2,
+                            pos.as_ptr(),
+                            2,
+                            vel.as_ptr(),
+                            2,
+                            0.0,
+                            &raw mut o
+                        )),
+                        2
+                    );
+                    assert_eq!(o, M);
+                }
+
+                #[test]
+                fn null_and_overlap() {
+                    let mut o = M;
+                    assert_eq!(
+                        c!($en(
+                            null(),
+                            3,
+                            POS.as_ptr(),
+                            3,
+                            VEL.as_ptr(),
+                            3,
+                            0.0,
+                            &raw mut o
+                        )),
+                        259
+                    );
+                    assert_eq!(
+                        c!($en(
+                            null(),
+                            0,
+                            POS.as_ptr(),
+                            3,
+                            VEL.as_ptr(),
+                            3,
+                            0.0,
+                            &raw mut o
+                        )),
+                        259
+                    );
+                    assert_eq!(
+                        c!($en(
+                            MU.as_ptr(),
+                            3,
+                            POS.as_ptr(),
+                            3,
+                            VEL.as_ptr(),
+                            3,
+                            0.0,
+                            null_mut()
+                        )),
+                        2051
+                    );
+                    assert_eq!(o, M);
+                    let mut pos = POS;
+                    let p = pos.as_mut_ptr();
+                    assert_eq!(c!($acc(MU.as_ptr(), 3, p, 3, 0.0, p, 3)), 1537);
+                    assert_eq!(pos, POS);
+                    assert_eq!(c!($tocom(MU.as_ptr(), 3, p, 3, p.wrapping_add(1), 2)), 1281);
+                }
+            }
+        };
+    }
+
+    tests_for!(
+        f64_tests,
+        f64,
+        rm_nbody_accelerations,
+        rm_nbody_energy,
+        rm_nbody_momentum,
+        rm_nbody_angular_momentum,
+        rm_nbody_center_of_mass,
+        rm_nbody_to_center_of_mass_frame,
+        rm_nbody_min_free_fall_time,
+        rm_nbody_min_crossing_time,
+        rm_nbody_hill_radius,
+        rm_nbody_virial_ratio
+    );
+    tests_for!(
+        f32_tests,
+        f32,
+        rm_nbody_accelerations_f32,
+        rm_nbody_energy_f32,
+        rm_nbody_momentum_f32,
+        rm_nbody_angular_momentum_f32,
+        rm_nbody_center_of_mass_f32,
+        rm_nbody_to_center_of_mass_frame_f32,
+        rm_nbody_min_free_fall_time_f32,
+        rm_nbody_min_crossing_time_f32,
+        rm_nbody_hill_radius_f32,
+        rm_nbody_virial_ratio_f32
+    );
+
+    #[test]
+    fn error_codes_and_names() {
+        let inputs = ["mu", "mu_len", "pos", "pos_len", "vel"];
+        let e = Error::InvalidInput {
+            name: "vel",
+            reason: "x",
+        };
+        assert_eq!(error_code(&e, &inputs), 1281);
+        let e = Error::InvalidInput {
+            name: "zz",
+            reason: "x",
+        };
+        assert_eq!(error_code(&e, &inputs), 1);
+        assert_eq!(rm_nbody_error_kind(1537), 1);
+        for (k, n) in [
+            "ok",
+            "invalid_input",
+            "no_value",
+            "null_pointer",
+            "panic",
+            "unknown_error",
+            "unknown",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let k = if k == 6 {
+                99
+            } else {
+                i32::try_from(k).unwrap_or(0)
+            };
+            // SAFETY: the function returns a static C string.
+            let s = unsafe { core::ffi::CStr::from_ptr(rm_nbody_error_kind_name(k)) };
+            assert_eq!(s.to_str(), Ok(*n));
+        }
+        // SAFETY: the function returns a static C string.
+        let v = unsafe { core::ffi::CStr::from_ptr(rm_nbody_version()) };
+        assert_eq!(v.to_str(), Ok(ricemath_nbody::VERSION));
+    }
 }
