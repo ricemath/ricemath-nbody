@@ -52,6 +52,15 @@
 //! `triple_jump6` and `triple_jump8`; `args` = `softening,dt,steps`; result vector per body
 //! `[x, y, z, vx, vy, vz]`. The fixture header repeats the weights.
 
+//! Suzuki fractal compositions use `p = 1 / (4 - 4^(1/(2k+1)))` to raise
+//! order `2k` by the five stages `(p, p, 1-4p, p, p)`. The flattened DKD weights
+//! below are the nearest f64 values to the 60-digit weights (5 and 25 forces).
+//! ```text
+//! suzuki4: 0.4144907717943757, 0.4144907717943757, -0.657963087177503, 0.4144907717943757, 0.4144907717943757
+//! suzuki6: 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, -0.20403859967471177, -0.20403859967471177, 0.3238910877657558, -0.20403859967471177, -0.20403859967471177, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187
+//! ```
+//!
+
 use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
 use crate::gravity::accelerations;
@@ -101,6 +110,42 @@ const W8: [f64; 27] = [
     1.771_633_385_195_536_1,
     -2.232_118_194_704_368,
     1.771_633_385_195_536_1,
+];
+
+const S4: [f64; 5] = [
+    0.414_490_771_794_375_7,
+    0.414_490_771_794_375_7,
+    -0.657_963_087_177_503,
+    0.414_490_771_794_375_7,
+    0.414_490_771_794_375_7,
+];
+
+const S6: [f64; 25] = [
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    -0.245_463_543_735_814_7,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    -0.245_463_543_735_814_7,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    -0.204_038_599_674_711_77,
+    -0.204_038_599_674_711_77,
+    0.323_891_087_765_755_8,
+    -0.204_038_599_674_711_77,
+    -0.204_038_599_674_711_77,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    -0.245_463_543_735_814_7,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
+    -0.245_463_543_735_814_7,
+    0.154_632_342_867_271_87,
+    0.154_632_342_867_271_87,
 ];
 
 /// Checks inputs, then applies DKD compositions with merged inner drifts.
@@ -295,4 +340,52 @@ pub fn triple_jump8<T: Float>(
     steps: u32,
 ) -> Result<(), Error> {
     compose(mu, pos, vel, acc, softening, dt, steps, &W8)
+}
+
+/// Advances by the order-4 Suzuki fractal composition of the DKD leapfrog.
+///
+/// Uses 5 force evaluations per step, with merged inner drifts and negative
+/// substeps. Units, scratch memory, validation order, zero steps and backward
+/// integration follow [`yoshida4`]. Scratch contents are ignored on entry.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid system inputs, scratch length,
+/// softening or step size, checked in the same order as [`yoshida4`].
+/// Returns [`Error::NoValue`] on a failed force evaluation; the state and
+/// scratch may then be partially advanced.
+pub fn suzuki4<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    compose(mu, pos, vel, acc, softening, dt, steps, &S4)
+}
+
+/// Advances by the order-6 Suzuki fractal composition of the DKD leapfrog.
+///
+/// Uses 25 force evaluations per step, with merged inner drifts and negative
+/// substeps. Units, scratch memory, validation order, zero steps and backward
+/// integration follow [`yoshida4`]. Scratch contents are ignored on entry.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid system inputs, scratch length,
+/// softening or step size, checked in the same order as [`yoshida4`].
+/// Returns [`Error::NoValue`] on a failed force evaluation; the state and
+/// scratch may then be partially advanced.
+pub fn suzuki6<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    compose(mu, pos, vel, acc, softening, dt, steps, &S6)
 }
