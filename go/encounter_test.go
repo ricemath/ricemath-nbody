@@ -44,7 +44,7 @@ func testEncounterData[T Float](t *testing.T) {
 	for _, name := range []string{"changeover", "collision"} {
 		tab, err := fixture.Read("../tests/data/" + name + suffix)
 		require(t, err == nil, err)
-		var all []replayCase[T]
+		all := make([]replayCase[T], 0, len(tab.Rows))
 		for _, row := range tab.Rows {
 			c := replayCase[T]{function: name, label: row[0] + ":" + row[1], want: row[3], args: numbers(t, row[2])}
 			// Keep the dispatcher name separate from the replay's table grouping.
