@@ -1,28 +1,6 @@
 //! Center-of-mass inertia diagnostics and independent oracle checks.
 use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_inertia_rate};
 
-#[test]
-fn inertia_single_body_is_zero() {
-    let mu = [2.0_f64];
-    let pos = [[3.0, -4.0, 5.0]];
-    let vel = [[1.0, 2.0, 3.0]];
-    assert_eq!(
-        moment_of_inertia(&mu, &pos).unwrap().to_bits(),
-        0.0_f64.to_bits()
-    );
-    assert_eq!(
-        moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_bits(),
-        0.0_f64.to_bits()
-    );
-    assert!(
-        inertia_tensor(&mu, &pos)
-            .unwrap()
-            .iter()
-            .flatten()
-            .all(|x| x.to_bits() == 0.0_f64.to_bits())
-    );
-}
-
 use ricemath_nbody::{Error, Float};
 
 fn numbers<T: Float>(text: &str) -> Vec<T> {
@@ -33,13 +11,6 @@ fn numbers<T: Float>(text: &str) -> Vec<T> {
             .map(|s| T::from_f64(s.parse().unwrap()))
             .collect()
     }
-}
-
-fn vectors<T: Float>(text: &str) -> Vec<[T; 3]> {
-    numbers::<T>(text)
-        .chunks_exact(3)
-        .map(|v| v.try_into().unwrap())
-        .collect()
 }
 
 fn evaluate<T: Float>(
@@ -78,8 +49,14 @@ fn replay<T: Float>(text: &str) {
             independent,
         ] = <[&str; 10]>::try_from(fields).unwrap();
         let mu = numbers::<T>(mu);
-        let mut pos = vectors::<T>(pos);
-        let mut vel = vectors::<T>(vel);
+        let vectors = |text: &str| {
+            numbers::<T>(text)
+                .chunks_exact(3)
+                .map(|v| v.try_into().unwrap())
+                .collect::<Vec<[T; 3]>>()
+        };
+        let mut pos = vectors(pos);
+        let mut vel = vectors(vel);
         if case == "short_pos" {
             pos.pop();
         }
@@ -109,7 +86,14 @@ fn replay<T: Float>(text: &str) {
                 );
             }
             if function == "moment_of_inertia" {
-                check_tensor(&mu, &pos, got.first().unwrap().to_f64(), factor);
+                let moment = got.first().unwrap().to_f64();
+                let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(&mu, &pos).unwrap();
+                assert!(
+                    ((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs()
+                );
+                for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
+                    assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
+                }
             }
         } else {
             let got = got.unwrap_err();
@@ -126,12 +110,8 @@ fn replay<T: Float>(text: &str) {
 }
 
 #[test]
-fn inertia_oracle_f64() {
+fn inertia_oracle_both_types() {
     replay::<f64>(include_str!("data/inertia.tsv"));
-}
-
-#[test]
-fn inertia_oracle_f32() {
     replay::<f32>(include_str!("data/inertia_f32.tsv"));
 }
 
@@ -173,6 +153,25 @@ fn properties<T: Float>() {
 
 #[test]
 fn inertia_properties_both_types() {
+    let mu = [2.0_f64];
+    let pos = [[3.0, -4.0, 5.0]];
+    let vel = [[1.0, 2.0, 3.0]];
+    assert_eq!(
+        moment_of_inertia(&mu, &pos).unwrap().to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert_eq!(
+        moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert!(
+        inertia_tensor(&mu, &pos)
+            .unwrap()
+            .iter()
+            .flatten()
+            .all(|x| x.to_bits() == 0.0_f64.to_bits())
+    );
+
     properties::<f64>();
     properties::<f32>();
 }
@@ -215,12 +214,4 @@ fn validation_order<T: Float>() {
 fn inertia_validates_before_zero_mass_check() {
     validation_order::<f64>();
     validation_order::<f32>();
-}
-
-fn check_tensor<T: Float>(mu: &[T], pos: &[[T; 3]], moment: f64, factor: f64) {
-    let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(mu, pos).unwrap();
-    assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs());
-    for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
-        assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
-    }
 }

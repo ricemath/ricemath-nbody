@@ -6,11 +6,16 @@ import argparse
 import importlib
 import pathlib
 import sys
+from typing import TYPE_CHECKING
 
-import mpmath
 import numpy as np
-import scipy
-from mpmath import mp
+
+if TYPE_CHECKING:
+    from formulas import Ar
+
+mpmath = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+mp = mpmath.mp
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -63,7 +68,7 @@ SYSTEMS: dict[str, list[tuple[float, list[float], list[float]]]] = {
 FUNCTIONS = ("moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor")
 
 
-def stated(ar: fm.Ar, bodies: list, function: str) -> tuple[list, list]:
+def stated(ar: Ar, bodies: list, function: str) -> tuple[list, list]:
     """Evaluate the N9 centers followed by the documented second body pass."""
     mu, pos, vel = ([ar.c(b[0]) for b in bodies],
                     [[ar.c(x) for x in b[1]] for b in bodies],
@@ -71,11 +76,8 @@ def stated(ar: fm.Ar, bodies: list, function: str) -> tuple[list, list]:
                      for b in bodies])
     fm.check_bodies(mu, pos, vel if function == FUNCTIONS[1] else None)
     zero = ar.c(0)
-    total = sum(mu, zero)
-    if total == 0:
-        raise fm.NoValueError
-    center, bulk = ([sum((m * r[c] for m, r in zip(mu, vectors, strict=True)), zero) / total
-                     for c in range(3)] for vectors in (pos, vel))
+    frame = fm.center_of_mass(ar, mu, pos, vel)
+    center, bulk = frame[:3], frame[3:]
     result = [zero] * (9 if function == FUNCTIONS[2] else 1)
     scales = result.copy()
     for m, r, v in zip(mu, pos, vel, strict=True):
@@ -133,7 +135,7 @@ def vector_form(bodies: list, function: str) -> list:
     return tensor.ravel().tolist()
 
 
-def reference(bodies: list, function: str, ar: fm.Ar) -> list[str]:
+def reference(bodies: list, function: str, ar: Ar) -> list[str]:
     """Check O against S and derive k only from the float model, per N13."""
     oracle, scales = stated(fm.MP, bodies, function)
     independent = pair_form(bodies, function)
@@ -153,9 +155,9 @@ def reference(bodies: list, function: str, ar: fm.Ar) -> list[str]:
             ",".join(map(repr, vector_form(bodies, function)))]
 
 
-def rows(ar: fm.Ar) -> list[str]:
+def rows(ar: Ar) -> list[str]:
     """Create value and invalid-input rows with all input vectors embedded."""
-    systems = dict(SYSTEMS)
+    systems = SYSTEMS.copy()
     systems.update({"nanmu": [(NAN, [0.0]*3, [0.0]*3)],
                     "infmu": [(INF, [0.0]*3, [0.0]*3)],
                     "short_pos": SYSTEMS["binary"], "short_vel": SYSTEMS["binary"]})
@@ -163,8 +165,9 @@ def rows(ar: fm.Ar) -> list[str]:
     for case, raw in systems.items():
         bodies = [(float(ar.c(m)), [float(ar.c(x)) for x in r],
                    [float(ar.c(x)) for x in v]) for m, r, v in raw]
-        inputs = [",".join(repr(b[k]) if k == 0 else ",".join(map(repr, b[k]))
-                           for b in bodies) or "-" for k in range(3)]
+        inputs = [",".join(repr(m) for m, _, _ in bodies) or "-"]
+        inputs.extend(",".join(repr(x) for vector in vectors for x in vector) or "-"
+                      for vectors in ([r for _, r, _ in bodies], [v for _, _, v in bodies]))
         for function in FUNCTIONS:
             error = ("InvalidInput:pos" if case == "short_pos" else
                      "InvalidInput:vel" if case == "short_vel" and function == FUNCTIONS[1]
@@ -184,7 +187,6 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.dps = 60
     header = (f"# gen_inertia.py v1; Python {sys.version.split()[0]}; mpmath {mpmath.__version__}; "
               f"numpy {np.__version__}; scipy {scipy.__version__}; date {args.date}; precision 60\n"
               "# Bound |y-o| <= k eps scale; scale is sum of absolute centered terms.\n"
@@ -198,4 +200,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with mp.workdps(60):
+        main()
