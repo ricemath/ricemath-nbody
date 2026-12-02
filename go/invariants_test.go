@@ -1,7 +1,6 @@
 package nbody
 
 import (
-	"errors"
 	"math"
 	"slices"
 	"testing"
@@ -140,11 +139,10 @@ func testInertiaProperties[T Float](t *testing.T) {
 	for j := range shifted {
 		shifted[j] = Add(shifted[j], [3]T{16, 16, 16})
 	}
-	translated, err := MomentOfInertia(mu, shifted)
-	require(t, err == nil && math.Abs(float64(translated)-float64(i)) <= 16*float64(epsilon[T]())*float64(i), "translation")
+	translated := invariantResult(t, "moment_of_inertia", mu, shifted, vel)[0]
+	require(t, math.Abs(float64(translated)-float64(i)) <= 16*float64(epsilon[T]())*float64(i), "translation")
 	for _, name := range []string{"moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor"} {
-		values := invariantResult(t, name, []T{2}, [][3]T{{3, -4, 5}}, [][3]T{{1, 2, 3}})
-		for _, value := range values {
+		for _, value := range invariantResult(t, name, []T{2}, [][3]T{{3, -4, 5}}, [][3]T{{1, 2, 3}}) {
 			require(t, math.Float64bits(float64(value)) == math.Float64bits(0), "single body inertia")
 		}
 	}
@@ -166,13 +164,11 @@ func testInvariantValidation[T Float](t *testing.T) {
 		require(t, errorMatches("InvalidInput:"+field, err), err)
 		if name != "momentum" && name != "angular_momentum" {
 			_, err = invariantValues(name, []T{0}, valid, valid)
-			var noValue *NoValueError
-			require(t, errors.As(err, &noValue) && errors.Is(err, ErrNoValue), err)
+			require(t, errorMatches("NoValue", err), err)
 		}
 		if name == "momentum" || name == "angular_momentum" || name == "center_of_mass" || name == "to_center_of_mass_frame" || name == "moment_of_inertia_rate" {
 			_, err = invariantValues(name, []T{0}, valid, invalid)
-			var input *InvalidInputError
-			require(t, errors.As(err, &input) && input.Name == "vel", err)
+			require(t, errorMatches("InvalidInput:vel", err), err)
 		}
 	}
 }
@@ -185,8 +181,7 @@ func TestToCenterOfMassFrameHasZeroMomentumAndCenter(t *testing.T) {
 	mu, pos, vel := invariantSystem[float64]()
 	require(t, ToCenterOfMassFrame(mu, pos, vel) == nil, "frame")
 	for _, name := range []string{"momentum", "center_of_mass"} {
-		values := invariantResult(t, name, mu, pos, vel)
-		for _, v := range values {
+		for _, v := range invariantResult(t, name, mu, pos, vel) {
 			require(t, math.Abs(v) <= 1e-14, v)
 		}
 	}

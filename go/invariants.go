@@ -63,10 +63,9 @@ func CenterOfMass[T Float](mu []T, pos, vel [][3]T) ([2][3]T, error) {
 		result[0] = Add(result[0], Scale(m, pos[i]))
 		result[1] = Add(result[1], Scale(m, vel[i]))
 	}
-	for i := range result {
-		for j := range result[i] {
-			result[i][j] /= total
-		}
+	for c := range 3 {
+		result[0][c] /= total
+		result[1][c] /= total
 	}
 	return result, nil
 }
@@ -90,22 +89,19 @@ func ToCenterOfMassFrame[T Float](mu []T, pos, vel [][3]T) error {
 // Inputs use mu L^3/t^2, pos L. InvalidInputError checks mu then pos as in CenterOfMass.
 // NoValueError means zero mass; arithmetic overflow is not reported.
 func MomentOfInertia[T Float](mu []T, pos [][3]T) (T, error) {
-	center, err := CenterOfMass(mu, pos, pos)
-	if err != nil {
-		return 0, err
-	}
-	var result T
-	for i, m := range mu {
-		d := Sub(pos[i], center[0])
-		result += T(m * Dot(d, d))
-	}
-	return result, nil
+	return centeredProduct(mu, pos, pos)
 }
 
 // MomentOfInertiaRate returns 2*sum mu_i*(pos_i-R).(vel_i-V), in L^5/t^3, including G.
 // Inputs use mu L^3/t^2, pos L, vel L/t. InvalidInputError checks mu, pos, vel as in CenterOfMass.
 // NoValueError means zero mass; arithmetic overflow is not reported.
 func MomentOfInertiaRate[T Float](mu []T, pos, vel [][3]T) (T, error) {
+	result, err := centeredProduct(mu, pos, vel)
+	return 2 * result, err
+}
+
+// centeredProduct accumulates the scalar inertia or half its rate in body order.
+func centeredProduct[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	center, err := CenterOfMass(mu, pos, vel)
 	if err != nil {
 		return 0, err
@@ -114,7 +110,7 @@ func MomentOfInertiaRate[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	for i, m := range mu {
 		result += T(m * Dot(Sub(pos[i], center[0]), Sub(vel[i], center[1])))
 	}
-	return 2 * result, nil
+	return result, nil
 }
 
 // InertiaTensor returns sum mu_i*(|d_i|^2*delta_ab-d_ia*d_ib), d_i=pos_i-R, in L^5/t^2, including G.
@@ -131,10 +127,7 @@ func InertiaTensor[T Float](mu []T, pos [][3]T) ([3][3]T, error) {
 		d2 := Dot(d, d)
 		for a, da := range d {
 			for b, db := range d {
-				var diagonal T
-				if a == b {
-					diagonal = d2
-				}
+				diagonal := choose(a == b, d2, T(0))
 				tensor[a][b] += T(m * (diagonal - T(da*db)))
 			}
 		}
