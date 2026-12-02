@@ -1,8 +1,7 @@
 package nbody
 
-// Kick updates vel = vel + h*acc componentwise. vel uses L/t, acc L/t^2,
-// and h time units. Inputs are unchecked; no errors are returned. Only entries
-// up to the shorter slice length are updated; nonfinite arithmetic propagates.
+// Kick sets vel = vel+h*acc (vel: L/t, acc: L/t^2, h: t).
+// Unchecked, with no errors; updates paired entries, propagating nonfinite values.
 func Kick[T Float](vel, acc [][3]T, h T) {
 	for i := 0; i < len(vel) && i < len(acc); i++ {
 		for j := range vel[i] {
@@ -11,7 +10,6 @@ func Kick[T Float](vel, acc [][3]T, h T) {
 	}
 }
 
-// Drift updates pos = pos + h*vel componentwise. pos uses L, vel L/t,
-// and h time units. Inputs are unchecked; no errors are returned. Only entries
-// up to the shorter slice length are updated; nonfinite arithmetic propagates.
+// Drift sets pos = pos+h*vel (pos: L, vel: L/t, h: t).
+// Unchecked, with no errors; updates paired entries, propagating nonfinite values.
 func Drift[T Float](pos, vel [][3]T, h T) { Kick(pos, vel, h) }
