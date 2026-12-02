@@ -1,22 +1,23 @@
 package nbody
 
+// firstJacobiError preserves argument validation order; these checks do not mutate inputs.
+func firstJacobiError(checks ...error) error {
+	for _, err := range checks {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func checkJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
 	if err := checkMu(mu); err != nil {
 		return err
 	}
-	if mu[0] <= 0 {
-		return &InvalidInputError{"mu", "the first value must be above 0"}
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return err
-	}
-	if err := checkVectors("vel", vel, len(mu)); err != nil {
-		return err
-	}
-	if err := checkLen("out_pos", len(outPos), len(mu)); err != nil {
-		return err
-	}
-	return checkLen("out_vel", len(outVel), len(mu))
+	return firstJacobiError(
+		inputError("mu", "the first value must be above 0", mu[0] <= 0),
+		checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)),
+		checkLen("out_pos", len(outPos), len(mu)), checkLen("out_vel", len(outVel), len(mu)))
 }
 
 func jacobiResult[T Float](mass T, out [][3]T) error {
@@ -70,13 +71,7 @@ func jacobiInverse[T Float](mu []T, x, out [][3]T) error {
 // out_vel in order. NoValueError denotes nonfinite arithmetic; outputs may be partial.
 // Inputs and outputs must use separate storage; output contents are ignored.
 func ToJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
-	if err := checkJacobi(mu, pos, vel, outPos, outVel); err != nil {
-		return err
-	}
-	if err := jacobiForward(mu, pos, outPos); err != nil {
-		return err
-	}
-	return jacobiForward(mu, vel, outVel)
+	return transformJacobi(mu, pos, vel, outPos, outVel, jacobiForward[T])
 }
 
 // FromJacobi recovers x using R_k=R_(k-1)+(mu_k/M_k)*rho_k in body order.
@@ -85,13 +80,17 @@ func ToJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
 // out_vel in order. NoValueError denotes nonfinite arithmetic; outputs may be partial.
 // Inputs and outputs must use separate storage; output contents are ignored.
 func FromJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
+	return transformJacobi(mu, pos, vel, outPos, outVel, jacobiInverse[T])
+}
+
+func transformJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T, transform func([]T, [][3]T, [][3]T) error) error {
 	if err := checkJacobi(mu, pos, vel, outPos, outVel); err != nil {
 		return err
 	}
-	if err := jacobiInverse(mu, pos, outPos); err != nil {
+	if err := transform(mu, pos, outPos); err != nil {
 		return err
 	}
-	return jacobiInverse(mu, vel, outVel)
+	return transform(mu, vel, outVel)
 }
 
 func stumpff[T Float](z T) (T, T) {
@@ -137,22 +136,9 @@ func universalAnomaly[T Float](r0, radial, rootGM, alpha, dt T) (T, error) {
 }
 
 func checkKepler[T Float](gm T, pos, vel [3]T, dt T) error {
-	if err := checkFinite("gm", gm); err != nil {
-		return err
-	}
-	if gm <= 0 {
-		return &InvalidInputError{"gm", "must be above 0"}
-	}
-	if err := checkVectors("pos", [][3]T{pos}, 1); err != nil {
-		return err
-	}
-	if pos == [3]T{} {
-		return &InvalidInputError{"pos", "must be nonzero"}
-	}
-	if err := checkVectors("vel", [][3]T{vel}, 1); err != nil {
-		return err
-	}
-	return checkFinite("dt", dt)
+	return firstJacobiError(checkFinite("gm", gm), inputError("gm", "must be above 0", gm <= 0),
+		checkVectors("pos", [][3]T{pos}, 1), inputError("pos", "must be nonzero", pos == [3]T{}),
+		checkVectors("vel", [][3]T{vel}, 1), checkFinite("dt", dt))
 }
 
 // KeplerDrift advances relative [position,velocity] by universal-variable f,g functions:
@@ -213,25 +199,10 @@ func checkWisdom[T Float](mu []T, pos, vel, acc, jpos, jvel [][3]T, dt T) error 
 	if err := checkMu(mu); err != nil {
 		return err
 	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return err
-	}
-	if err := checkVectors("vel", vel, len(mu)); err != nil {
-		return err
-	}
-	if err := checkLen("acc", len(acc), len(mu)); err != nil {
-		return err
-	}
-	if err := checkFinite("dt", dt); err != nil {
-		return err
-	}
-	if err := checkLen("jpos", len(jpos), len(mu)); err != nil {
-		return err
-	}
-	if err := checkLen("jvel", len(jvel), len(mu)); err != nil {
-		return err
-	}
-	return inputError("mu", "the first value must be above 0", mu[0] <= 0)
+	return firstJacobiError(checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)),
+		checkLen("acc", len(acc), len(mu)), checkFinite("dt", dt),
+		checkLen("jpos", len(jpos), len(mu)), checkLen("jvel", len(jvel), len(mu)),
+		inputError("mu", "the first value must be above 0", mu[0] <= 0))
 }
 
 func wisdomDrift[T Float](mu []T, jpos, jvel [][3]T, dt T) error {

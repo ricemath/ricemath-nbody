@@ -36,26 +36,26 @@ func jacobiData(t *testing.T, name string) *fixture.Table {
 
 // Given generated Kepler rows, when drift runs, then O/X bounds and typed errors hold.
 func testKeplerReplay[T Float](t *testing.T) {
- t.Helper()
- name := choose(is32[T](), "kepler_drift_f32.tsv", "kepler_drift.tsv")
- var all []replayCase[T]
- for _, row := range jacobiData(t, name).Rows {
-  index, err := strconv.Atoi(row[4])
-  require(t, err == nil, err)
-  all = append(all, replayCase[T]{function: row[0], label: row[1], args: numbers(t,row[2]), index: index, want: row[5], oracle: number(t,row[6]), scale: number(t,row[7]), k: number(t,row[8]), x: number(t,row[9]), hasX: row[9]!="-"})
- }
- r, failures := replayRows(all, "kepler_drift", func(c replayCase[T]) ([]T,error) {
-  state, err := KeplerDrift(c.arg(0),c.vec3(1),c.vec3(4),c.arg(7))
-  return append(state[0][:],state[1][:]...),err
- })
- require(t, failures == "", failures)
- t.Logf("%s: %+v",name,r)
- require(t,r.rows == choose(is32[T](),246,241) && r.errorRows == choose(is32[T](),12,13) && r.xRows == r.rows-r.errorRows,r)
+	t.Helper()
+	name := choose(is32[T](), "kepler_drift_f32.tsv", "kepler_drift.tsv")
+	var all []replayCase[T]
+	for _, row := range jacobiData(t, name).Rows {
+		index, err := strconv.Atoi(row[4])
+		require(t, err == nil, err)
+		all = append(all, replayCase[T]{function: row[0], label: row[1], args: numbers(t, row[2]), index: index, want: row[5], oracle: number(t, row[6]), scale: number(t, row[7]), k: number(t, row[8]), x: number(t, row[9]), hasX: row[9] != "-"})
+	}
+	r, failures := replayRows(all, "kepler_drift", func(c replayCase[T]) ([]T, error) {
+		state, err := KeplerDrift(c.arg(0), c.vec3(1), c.vec3(4), c.arg(7))
+		return append(state[0][:], state[1][:]...), err
+	})
+	require(t, failures == "", failures)
+	t.Logf("%s: %+v", name, r)
+	require(t, r.rows == choose(is32[T](), 246, 241) && r.errorRows == choose(is32[T](), 12, 13) && r.xRows == r.rows-r.errorRows, r)
 }
 
 func TestKeplerDriftReplay(t *testing.T) {
- t.Run("float64",testKeplerReplay[float64])
- t.Run("float32",testKeplerReplay[float32])
+	t.Run("float64", testKeplerReplay[float64])
+	t.Run("float32", testKeplerReplay[float32])
 }
 
 func jacobiNumbers[T Float](t *testing.T, text string) []T {
@@ -171,4 +171,3 @@ func TestWisdomHolmanReplay(t *testing.T) {
 	t.Run("float64", testWisdomReplay[float64])
 	t.Run("float32", testWisdomReplay[float32])
 }
-
