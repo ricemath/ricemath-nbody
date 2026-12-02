@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"testing"
-
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
 )
 
 // Given the shared cases, when either transform runs, then O/X and typed errors match Rust.
@@ -27,19 +25,12 @@ func TestToJacobiFromJacobiReplay(t *testing.T) {
 	t.Run("float32", testJacobiReplay[float32])
 }
 
-func jacobiData(t *testing.T, name string) *fixture.Table {
-	t.Helper()
-	all, err := fixture.Read("../tests/data/" + name)
-	require(t, err == nil, err)
-	return all
-}
-
 // Given generated Kepler rows, when drift runs, then O/X bounds and typed errors hold.
 func testKeplerReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "kepler_drift_f32.tsv", "kepler_drift.tsv")
 	var all []replayCase[T]
-	for _, row := range jacobiData(t, name).Rows {
+	for _, row := range table(t, "../data/"+name, "function case args system index error o scale k x").Rows {
 		index, err := strconv.Atoi(row[4])
 		require(t, err == nil, err)
 		all = append(all, replayCase[T]{function: row[0], label: row[1], args: numbers(t, row[2]), index: index, want: row[5], oracle: number(t, row[6]), scale: number(t, row[7]), k: number(t, row[8]), x: number(t, row[9]), hasX: row[9] != "-"})
@@ -100,9 +91,9 @@ func wisdomError[T Float](label string) error {
 func testWisdomReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "wisdom_holman_f32.tsv", "wisdom_holman.tsv")
-	table := jacobiData(t, name)
+	data := table(t, "../data/"+name, "function case mu pos vel dt steps error o scale k x")
 	var all []replayCase[T]
-	for _, row := range table.Rows {
+	for _, row := range data.Rows {
 		mu, p, v := numbers(t, row[2]), numbers(t, row[3]), numbers(t, row[4])
 		bodies := make([][7]float64, len(mu))
 		for i, m := range mu {
@@ -127,8 +118,8 @@ func testWisdomReplay[T Float](t *testing.T) {
 		return flat(p, v), err
 	})
 	require(t, failures == "", failures)
-	require(t, len(table.Rows) == 35 && r.errorRows == 15 && r.xRows == r.rows-15, r)
-	t.Logf("%s: %d cases, %+v", name, len(table.Rows), r)
+	require(t, len(data.Rows) == 35 && r.errorRows == 15 && r.xRows == r.rows-15, r)
+	t.Logf("%s: %d cases, %+v", name, len(data.Rows), r)
 }
 
 func TestWisdomHolmanReplay(t *testing.T) {

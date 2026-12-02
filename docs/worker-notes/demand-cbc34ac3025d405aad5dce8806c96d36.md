@@ -6,3 +6,5 @@ Existing files total 698 lines; checked shared replay helpers. Consolidating spe
 Reused replayRows for Kepler and shared ordered validators/transform plumbing. Generated Wisdom-Holman rows remain; focused tests next.
 Focused race replays passed before further consolidation. All specialized replays now use replayRows; checking tighter shared X bounds next.
 All generated O/X replays pass through shared replayRows. Replaced duplicate error mutations with a table; final budget and gate checks next.
+Reused the shared table loader as well; Go files now fit the budget with room for the required notes. Gate is running; no fixture or dependency changes.
+Gate reached Go lint, then staticcheck could not write its default cache outside the checkout. Rerunning with process-local cache paths under /tmp.
