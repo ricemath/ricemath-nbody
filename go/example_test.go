@@ -23,8 +23,9 @@ func ExampleKick() {
 	nbody.Kick(vel, acc, 0.5)
 	fmt.Printf("v1 = %.10g %.10g %.10g\n", vel[1][0], vel[1][1], vel[1][2])
 	// docs:end
+
 	// Output:
-	// PLACEHOLDER
+	// v1 = -0.5 1.1 0.05
 }
 
 func ExampleClosestPair() {
@@ -32,7 +33,7 @@ func ExampleClosestPair() {
 	i, j, d, err := nbody.ClosestPair(pos)
 	fmt.Printf("pair %d %d distance %.10g error %v\n", i, j, d, err)
 	// Output:
-	// PLACEHOLDER
+	// pair 0 1 distance 1 error <nil>
 }
 
 func ExampleAccelerations() {
@@ -43,7 +44,9 @@ func ExampleAccelerations() {
 	fmt.Printf("a1 = %.10g %.10g %.10g\n", acc[1][0], acc[1][1], acc[1][2])
 	fmt.Println(err)
 	// Output:
-	// PLACEHOLDER
+	// a0 = 0.001 0 0
+	// a1 = -1 0 0
+	// <nil>
 }
 
 func ExampleMomentum() {
@@ -51,7 +54,7 @@ func ExampleMomentum() {
 	p, err := nbody.Momentum(mu, vel)
 	fmt.Printf("p = %.10g %.10g %.10g error %v\n", p[0], p[1], p[2], err)
 	// Output:
-	// PLACEHOLDER
+	// p = 0 0.0011 5e-05 error <nil>
 }
 
 func Example_errors() {
@@ -63,6 +66,8 @@ func Example_errors() {
 		fmt.Printf("name %q: %s\n", bad.Name, err)
 	}
 	// docs:end
+
 	// Output:
-	// PLACEHOLDER
+	// true false
+	// name "mu": invalid input mu: must hold at least one body
 }
