@@ -7,3 +7,4 @@ Focused tests pass for both types, all error rows, tensor trace, exact shifts, a
 Gate reached clippy; fixed test-only lint findings and added explicit validation-order checks, including zero mass with invalid vectors. Re-running the gate.
 Ruff is clean; split tensor property checks into a helper to meet the cognitive-complexity lint without exceptions. Full gate is running again.
 Full standard-mode tests and all 42 doctests pass; each generated file has 63 rows (23 errors). Remaining gate steps cover report consistency, no_std tests and documentation.
+Complete: tools/gate.sh ended GATE GREEN, including all standard/no_std tests, doctests, documentation, and the microcontroller build. All three functions, generated data, independent oracle routes, properties, and spec are finished.
