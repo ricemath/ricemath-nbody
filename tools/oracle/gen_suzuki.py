@@ -8,13 +8,9 @@ import importlib
 import pathlib
 import platform
 import sys
-from functools import cache, partial
-from typing import TYPE_CHECKING
+from functools import cache
 
 import numpy as np
-
-if TYPE_CHECKING:
-    from gen_fixtures import Gen
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -55,30 +51,26 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
     return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
 
 
-def add_case(g: Gen, order: int, name: str, args: tuple) -> None:
+def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     """Measure the float model against a 60-digit composition."""
     soft, dt, steps = args
     soft, dt = gf.rnd(soft, g.typ), gf.rnd(dt, g.typ)
     mu, pos, vel = gf.system_in(name, g.typ)
     exact = weights(order)
-    rounded = [float(w) for w in exact]
-
     results = []
-    for ar, w in ((fm.MP, exact), (g.ar, rounded)):
+    for ar, w in ((fm.MP, exact), (g.ar, list(map(float, exact)))):
         mmu, p, v = (gf.conv(ar, a) for a in (mu, pos, vel))
         with np.errstate(all="ignore"):
             if dt != 0 and steps != 0:
                 fm.compose(ar, w, mmu, p, v, ar.c(soft), ar.c(dt), steps)
-        results.append((p, v))
-    oracle = gf.flat(*results[0])
-    rscale = max([abs(x) for b in pos for x in b] +
-                 [abs(x) for i, x in enumerate(oracle) if i % 6 < 3])
-    vscale = max([abs(x) for b in vel for x in b] +
-                 [abs(x) for i, x in enumerate(oracle) if i % 6 >= 3])
+        results.append(gf.flat(p, v))
+    oracle = results[0]
+    rscale, vscale = (max(abs(x) for i, x in enumerate(gf.flat(pos, vel) + oracle)
+                        if (i % 6 >= 3) == velocity) for velocity in (False, True))
     scale = [mpf(x) for _ in mu for x in [rscale] * 3 + [vscale] * 3]
     g.values(f"suzuki{order}", f"{name}_s{soft}_h{dt}_n{steps}",
              f"{soft!r},{dt!r},{steps}", name, oracle, scale,
-             partial(gf.flat, *results[1]), None, cross_check(name, g.typ, soft, dt * steps),
+             lambda: results[1], None, cross_check(name, g.typ, soft, dt * steps),
              0.05)
 
 

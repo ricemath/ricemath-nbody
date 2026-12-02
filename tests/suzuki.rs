@@ -15,8 +15,8 @@ fn system<T: Float>(data: &str, name: &str) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>
     let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
     let b: Vec<T> = values
         .split(',')
-        .filter(|s| !s.is_empty())
-        .map(number)
+        .filter_map(|s| s.parse::<f64>().ok())
+        .map(T::from_f64)
         .collect();
     for body in b.chunks_exact(7) {
         mu.push(body[0]);
@@ -51,10 +51,9 @@ fn replay<T: Float>(data: &str) {
             let (soft, dt, steps) = (number(args[0]), number(args[1]), args[2].parse().unwrap());
             result = step(&mu, &mut p, &mut v, &mut a, soft, dt, steps);
             output = p
-                .iter()
-                .zip(&v)
-                .flat_map(|(p, v)| p.iter().chain(v))
-                .copied()
+                .into_iter()
+                .zip(v)
+                .flat_map(|(p, v)| [p, v].concat())
                 .collect();
             previous = key;
         }
@@ -93,11 +92,9 @@ fn replay<T: Float>(data: &str) {
     for step in [suzuki4::<T>, suzuki6::<T>] {
         let (mut p, mut v, mut a) = ([[T::ZERO; 3]], [[T::ONE; 3]], [[T::ZERO; 3]]);
         step(&[T::ONE], &mut p, &mut v, &mut a, T::ZERO, T::ONE, 1).unwrap();
-        assert!(
-            p.iter()
-                .flatten()
-                .all(|x| (*x - T::ONE).abs() <= T::from(4) * T::EPSILON)
-        );
+        for x in p[0] {
+            assert!((x - T::ONE).abs() <= T::from(4) * T::EPSILON);
+        }
     }
 }
 
@@ -159,12 +156,7 @@ fn validation_and_zero_steps_preserve_state() -> Result<(), Error> {
         for (dt, steps) in [(0.0, 10), (0.1, 0)] {
             step(&[1.0], &mut p, &mut v, &mut a, 0.0, dt, steps)?;
             for (array, expected) in [(&p, 0.25_f64), (&v, -0.5), (&a, 7.0)] {
-                assert!(
-                    array
-                        .iter()
-                        .flatten()
-                        .all(|x| x.to_bits() == expected.to_bits())
-                );
+                assert_eq!(array[0].map(f64::to_bits), [expected.to_bits(); 3]);
             }
         }
         for (soft, dt, name) in [(-1.0, f64::NAN, "softening"), (0.0, f64::NAN, "dt")] {
@@ -173,16 +165,8 @@ fn validation_and_zero_steps_preserve_state() -> Result<(), Error> {
             assert_eq!(p[0][0].to_bits(), 0.25_f64.to_bits());
         }
         // A zero step validates inputs but skips even a coincident force evaluation.
-        let mut zero = [[0.0; 3]; 2];
-        step(
-            &[1.0, 1.0],
-            &mut zero,
-            &mut [[0.0; 3]; 2],
-            &mut [[f64::NAN; 3]; 2],
-            0.0,
-            0.0,
-            1,
-        )?;
+        let (mut p, mut v, mut a) = ([[0.0; 3]; 2], [[0.0; 3]; 2], [[f64::NAN; 3]; 2]);
+        step(&[1.0, 1.0], &mut p, &mut v, &mut a, 0.0, 0.0, 1)?;
     }
     Ok(())
 }
