@@ -27,6 +27,26 @@ fn number<T: Float>(s: &str) -> T {
     T::from_f64(s.parse().unwrap())
 }
 
+fn system<T: Float>(data: &str, name: &str) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>) {
+    let source = data
+        .lines()
+        .find(|s| s.starts_with(&format!("# system\t{name}\t")))
+        .unwrap();
+    let values = source.split('\t').nth(2).unwrap();
+    let b: Vec<T> = if values.is_empty() {
+        Vec::new()
+    } else {
+        values.split(',').map(number).collect()
+    };
+    let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
+    for body in b.chunks_exact(7) {
+        mu.push(body[0]);
+        p.push([body[1], body[2], body[3]]);
+        v.push([body[4], body[5], body[6]]);
+    }
+    (mu, p, v)
+}
+
 fn replay<T: Float>(data: &str) {
     let mut counts = [0; 3];
     let mut previous = String::new();
@@ -37,22 +57,7 @@ fn replay<T: Float>(data: &str) {
         assert_eq!(f.len(), 10);
         let key = format!("{}:{}", f[0], f[1]);
         if key != previous {
-            let source = data
-                .lines()
-                .find(|s| s.starts_with(&format!("# system\t{}\t", f[3])))
-                .unwrap();
-            let values = source.split('\t').nth(2).unwrap();
-            let b: Vec<T> = if values.is_empty() {
-                Vec::new()
-            } else {
-                values.split(',').map(number).collect()
-            };
-            let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
-            for body in b.chunks_exact(7) {
-                mu.push(body[0]);
-                p.push([body[1], body[2], body[3]]);
-                v.push([body[4], body[5], body[6]]);
-            }
+            let (mu, mut p, mut v) = system::<T>(data, f[3]);
             let mut a = vec![[T::NAN; 3]; mu.len()];
             for (name, array) in [("pos", &mut p), ("vel", &mut v), ("acc", &mut a)] {
                 if f[1] == format!("short_{name}") {
@@ -87,7 +92,7 @@ fn replay<T: Float>(data: &str) {
             counts[1] += 1;
             match &result {
                 Err(Error::InvalidInput { name, .. }) => {
-                    assert_eq!(f[5], format!("InvalidInput:{name}"))
+                    assert_eq!(f[5], format!("InvalidInput:{name}"));
                 }
                 Err(Error::NoValue { .. }) => assert_eq!(f[5], "NoValue"),
                 other => panic!("{} expected {}, got {other:?}", f[1], f[5]),
