@@ -7,8 +7,13 @@ int main(void) {
     double pos[] = {-0.4,0,0, 0.6,0,0};
     double vel[] = {0,-0.5,0, 0,0.75,0};
     double acc[6] = {0};
-    double initial = 0, energy = 0, angular[3] = {0}, time = 0, distance = 0;
-    size_t i = 0, j = 0;
+    double initial = 0;
+    double energy = 0;
+    double angular[3] = {0};
+    double time = 0;
+    double distance = 0;
+    size_t i = 0;
+    size_t j = 0;
     const float mu_f32[] = {0.6f, 0.4f};
     const float pos_f32[] = {-0.4f,0,0, 0.6f,0,0};
     const float vel_f32[] = {0,-0.5f,0, 0,0.75f,0};
