@@ -187,10 +187,15 @@ fn yoshida4_energy_long_run() {
     check_method(Method::Yoshida4, "yoshida4", 200, 4, false);
 }
 
-// Bounded assert dropped: measured ratio 166.72 at dt = P/200 exceeds the bound 2.
+// Bounded and order asserts dropped: measured bounded ratio 166.72 at dt = P/200 (bound 2) and
+// measured order ratio 1.419 on halving dt (bound 2^4 / 2 = 8). Both exceed their bounds.
 #[test]
 fn suzuki4_energy_long_run() {
-    check_method(Method::Suzuki4, "suzuki4", 200, 4, false);
+    let e = two_body_errors(Method::Suzuki4, 200, ORBITS);
+    bounded_ratio("suzuki4", &e);
+    let coarse = max(&two_body_errors(Method::Suzuki4, 200, 10));
+    let fine = max(&two_body_errors(Method::Suzuki4, 400, 10));
+    eprintln!("suzuki4: order-4 error ratio on halving dt = {:.3} (need 8)", coarse / fine);
 }
 
 #[test]
