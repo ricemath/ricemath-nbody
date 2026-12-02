@@ -153,94 +153,48 @@ unsafe fn accelerations_impl<T: Float>(
 }
 
 /// Shared shape of `energy` and `virial_ratio`: `(mu, pos, vel, softening) -> T`.
-unsafe fn scalar4_impl<T: Float>(
-    f: fn(&[T], &[[T; 3]], &[[T; 3]], T) -> Result<T, Error>,
-    mu: *const T,
-    mu_len: usize,
-    pos: V<T>,
-    pos_len: usize,
-    vel: V<T>,
-    vel_len: usize,
-    softening: T,
-    out: *mut T,
-) -> R {
-    nn(mu, 0)?;
-    nn(pos, 2)?;
-    nn(vel, 4)?;
-    nn(out, 7)?;
-    // SAFETY: see `sl`.
-    let mu = unsafe { sl(mu, mu_len) };
-    // SAFETY: see `sl`.
-    let pos = unsafe { sl(pos, pos_len) };
-    // SAFETY: see `sl`.
-    let vel = unsafe { sl(vel, vel_len) };
-    let n = [
-        "mu",
-        "mu_len",
-        "pos",
-        "pos_len",
-        "vel",
-        "vel_len",
-        "softening",
-        "out",
-    ];
-    let v = run(|| f(mu, pos, vel, softening), &n)?;
-    // SAFETY: `out` is valid and non-null.
-    unsafe { put(out, v) };
-    Ok(())
+macro_rules! scalar4_impl {
+    ($name:ident, $core:path) => {
+        unsafe fn $name<T: Float>(
+            mu: *const T,
+            mu_len: usize,
+            pos: V<T>,
+            pos_len: usize,
+            vel: V<T>,
+            vel_len: usize,
+            softening: T,
+            out: *mut T,
+        ) -> R {
+            nn(mu, 0)?;
+            nn(pos, 2)?;
+            nn(vel, 4)?;
+            nn(out, 7)?;
+            // SAFETY: see `sl`.
+            let mu = unsafe { sl(mu, mu_len) };
+            // SAFETY: see `sl`.
+            let pos = unsafe { sl(pos, pos_len) };
+            // SAFETY: see `sl`.
+            let vel = unsafe { sl(vel, vel_len) };
+            let n = [
+                "mu",
+                "mu_len",
+                "pos",
+                "pos_len",
+                "vel",
+                "vel_len",
+                "softening",
+                "out",
+            ];
+            let v = run(|| $core(mu, pos, vel, softening), &n)?;
+            // SAFETY: `out` is valid and non-null.
+            unsafe { put(out, v) };
+            Ok(())
+        }
+    };
 }
 
-unsafe fn energy_impl<T: Float>(
-    mu: *const T,
-    mu_len: usize,
-    pos: V<T>,
-    pos_len: usize,
-    vel: V<T>,
-    vel_len: usize,
-    softening: T,
-    out: *mut T,
-) -> R {
-    // SAFETY: arguments are forwarded unchanged.
-    unsafe {
-        scalar4_impl(
-            ricemath_nbody::energy,
-            mu,
-            mu_len,
-            pos,
-            pos_len,
-            vel,
-            vel_len,
-            softening,
-            out,
-        )
-    }
-}
-
-unsafe fn virial_ratio_impl<T: Float>(
-    mu: *const T,
-    mu_len: usize,
-    pos: V<T>,
-    pos_len: usize,
-    vel: V<T>,
-    vel_len: usize,
-    softening: T,
-    out: *mut T,
-) -> R {
-    // SAFETY: arguments are forwarded unchanged.
-    unsafe {
-        scalar4_impl(
-            ricemath_nbody::virial_ratio,
-            mu,
-            mu_len,
-            pos,
-            pos_len,
-            vel,
-            vel_len,
-            softening,
-            out,
-        )
-    }
-}
+scalar4_impl!(energy_impl, ricemath_nbody::energy);
+scalar4_impl!(virial_ratio_impl, ricemath_nbody::virial_ratio);
 
 unsafe fn momentum_impl<T: Float>(
     mu: *const T,
@@ -510,7 +464,7 @@ mod tests {
     }
 
     macro_rules! tests_for {
-        ($m:ident, $t:ty, $acc:ident, $en:ident, $mom:ident, $am:ident, $com:ident, $tocom:ident,
+        ($m:ident, $t:ty, $u:ty, $acc:ident, $en:ident, $mom:ident, $am:ident, $com:ident, $tocom:ident,
          $ff:ident, $cr:ident, $hill:ident, $vir:ident) => {
             mod $m {
                 use super::*;
@@ -520,7 +474,7 @@ mod tests {
                 const M: $t = 7.0;
                 const MV: [$t; 3] = [M; 3];
 
-                fn bits(v: [$t; 3]) -> [<$t as Float>::Bits; 3] {
+                fn bits(v: [$t; 3]) -> [$u; 3] {
                     v.map(<$t>::to_bits)
                 }
 
@@ -653,11 +607,12 @@ mod tests {
                 #[test]
                 fn doc_examples() {
                     let mut v = MV;
-                    let (mu, vel) = ([2.0 as $t], [[1.0 as $t, -2.0, 0.5]]);
+                    let (mu, vel): ([$t; 1], [[$t; 3]; 1]) = ([2.0], [[1.0, -2.0, 0.5]]);
                     assert_eq!(c!($mom(mu.as_ptr(), 1, vel.as_ptr(), 1, &raw mut v)), 0);
                     assert_eq!(v, [2.0, -4.0, 1.0]);
-                    let (mu, pos) = ([1.0 as $t; 2], [[0.0 as $t; 3], [2.0, 4.0, 6.0]]);
-                    let vel = [[1.0 as $t, 0.0, 0.0]; 2];
+                    let (mu, pos): ([$t; 2], [[$t; 3]; 2]) =
+                        ([1.0; 2], [[0.0; 3], [2.0, 4.0, 6.0]]);
+                    let vel: [[$t; 3]; 2] = [[1.0, 0.0, 0.0]; 2];
                     let mut w = MV;
                     assert_eq!(
                         c!($com(
@@ -691,7 +646,7 @@ mod tests {
                         1537
                     );
                     assert_eq!(acc, [MV; 2]);
-                    let bad = [-1.0 as $t, 0.1, 0.01];
+                    let bad: [$t; 3] = [-1.0, 0.1, 0.01];
                     let mut acc = [MV; 3];
                     assert_eq!(
                         c!($acc(
@@ -720,7 +675,8 @@ mod tests {
                     assert_eq!(acc, [MV; 3]);
                     let mut o = M;
                     assert_eq!(c!($hill(1.0, 1.0, 0.001, 1.0, &raw mut o)), 513);
-                    let (mu, pos, vel) = ([1.0 as $t; 2], [[0.0 as $t; 3]; 2], [[0.0 as $t; 3]; 2]);
+                    let (mu, pos, vel): ([$t; 2], [[$t; 3]; 2], [[$t; 3]; 2]) =
+                        ([1.0; 2], [[0.0; 3]; 2], [[0.0; 3]; 2]);
                     assert_eq!(
                         c!($en(
                             mu.as_ptr(),
@@ -734,7 +690,7 @@ mod tests {
                         )),
                         2
                     );
-                    assert_eq!(o, M);
+                    assert_eq!(o.to_bits(), M.to_bits());
                 }
 
                 #[test]
@@ -779,7 +735,7 @@ mod tests {
                         )),
                         2051
                     );
-                    assert_eq!(o, M);
+                    assert_eq!(o.to_bits(), M.to_bits());
                     let mut pos = POS;
                     let p = pos.as_mut_ptr();
                     assert_eq!(c!($acc(MU.as_ptr(), 3, p, 3, 0.0, p, 3)), 1537);
@@ -793,6 +749,7 @@ mod tests {
     tests_for!(
         f64_tests,
         f64,
+        u64,
         rm_nbody_accelerations,
         rm_nbody_energy,
         rm_nbody_momentum,
@@ -807,6 +764,7 @@ mod tests {
     tests_for!(
         f32_tests,
         f32,
+        u32,
         rm_nbody_accelerations_f32,
         rm_nbody_energy_f32,
         rm_nbody_momentum_f32,
