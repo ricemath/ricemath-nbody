@@ -135,7 +135,8 @@ fn energy_error(step: Step, dt: f64, steps: u32) -> f64 {
 
 #[test]
 fn energy_error_order() {
-    for (step, expected) in [(suzuki4 as Step, 16.0), (suzuki6 as Step, 64.0)] {
+    let cases: [(Step, f64); 2] = [(suzuki4, 16.0), (suzuki6, 64.0)];
+    for (step, expected) in cases {
         let ratio = energy_error(step, 0.2, 5) / energy_error(step, 0.1, 10);
         assert!(
             ratio >= expected / 2.0 && ratio <= expected * 2.0,
