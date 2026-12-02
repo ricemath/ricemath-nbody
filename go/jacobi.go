@@ -198,11 +198,8 @@ func checkWisdom[T Float](mu []T, pos, vel, acc, jpos, jvel [][3]T, dt T) error 
 
 func wisdomDrift[T Float](mu []T, jpos, jvel [][3]T, dt T) error {
 	mass := mu[0]
-	for k := range mu {
-		if k == 0 {
-			jpos[k] = Add(jpos[k], Scale(dt, jvel[k]))
-			continue
-		}
+	jpos[0] = Add(jpos[0], Scale(dt, jvel[0]))
+	for k := 1; k < len(mu); k++ {
 		previous := mass
 		mass += mu[k]
 		state, err := KeplerDrift(mu[0]*mass/previous, jpos[k], jvel[k], dt)
