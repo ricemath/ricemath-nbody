@@ -33,7 +33,7 @@ func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 			continue
 		}
 		parts := strings.Split(line, "\t")
-		values := numbers(t, parts[2])
+		values := numbers(t, choose(parts[2] == "", "-", strings.TrimSuffix(parts[2], ",")))
 		bodies := make([][7]float64, len(values)/7)
 		for i := range bodies {
 			copy(bodies[i][:], values[7*i:7*i+7])

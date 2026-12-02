@@ -106,9 +106,14 @@ func TestAccelerationsEnergyThirdLawAndErrors(t *testing.T) {
 		soft float64
 		name string
 	}{
-		{nil, nil, 0, -1, "mu"}, {[]float64{-1}, nil, 0, -1, "mu"}, {[]float64{math.NaN()}, nil, 0, 0, "mu"},
-		{mu, nil, 1, -1, "pos"}, {mu, [][3]float64{{math.Inf(1), 0, 0}, {}}, 1, -1, "pos"},
-		{mu, p, 1, -1, "acc"}, {mu, p, 2, -1, "softening"}, {mu, p, 2, math.NaN(), "softening"},
+		{nil, nil, 0, -1, "mu"},
+		{[]float64{-1}, nil, 0, -1, "mu"},
+		{[]float64{math.NaN()}, nil, 0, 0, "mu"},
+		{mu, nil, 1, -1, "pos"},
+		{mu, [][3]float64{{math.Inf(1), 0, 0}, {}}, 1, -1, "pos"},
+		{mu, p, 1, -1, "acc"},
+		{mu, p, 2, -1, "softening"},
+		{mu, p, 2, math.NaN(), "softening"},
 	} {
 		var invalid *InvalidInputError
 		out := make([][3]float64, c.n)
