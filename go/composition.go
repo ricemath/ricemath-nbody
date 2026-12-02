@@ -55,9 +55,8 @@ func Yoshida4[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint
 
 // TripleJump6 applies the order-6 triple jump of Yoshida4 with
 // w1=1/(2-2^(1/5)), w0=-2^(1/5)*w1, using nine force evaluations.
-// Units, validation order, zero steps and partial-update errors follow Yoshida4:
-// mu L^3/t^2, pos/softening L, vel L/t, acc L/t^2, dt t;
-// InvalidInputError for invalid inputs and NoValueError for failed forces.
+// Units and validation follow Yoshida4; InvalidInputError rejects invalid inputs,
+// and NoValueError from a force may leave partially advanced state.
 func TripleJump6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error {
 	weights := [...]float64{
 		1.587224927722243, -1.9997780973551225, 1.587224927722243,
@@ -69,9 +68,8 @@ func TripleJump6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps u
 
 // TripleJump8 applies the order-8 triple jump of TripleJump6 with
 // w1=1/(2-2^(1/7)), w0=-2^(1/7)*w1, using 27 force evaluations.
-// Units, validation order, zero steps and partial-update errors follow Yoshida4:
-// mu L^3/t^2, pos/softening L, vel L/t, acc L/t^2, dt t;
-// InvalidInputError for invalid inputs and NoValueError for failed forces.
+// Units and validation follow Yoshida4; InvalidInputError rejects invalid inputs,
+// and NoValueError from a force may leave partially advanced state.
 func TripleJump8[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error {
 	weights := [...]float64{
 		1.7716333851955361, -2.232118194704368, 1.7716333851955361,
@@ -89,9 +87,8 @@ func TripleJump8[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps u
 
 // Suzuki4 composes five DKD steps with weights (p,p,1-4p,p,p),
 // p=1/(4-4^(1/3)), to advance at order 4 using five force evaluations.
-// Units, validation order, zero steps and partial-update errors follow Yoshida4:
-// mu L^3/t^2, pos/softening L, vel L/t, acc L/t^2, dt t;
-// InvalidInputError for invalid inputs and NoValueError for failed forces.
+// Units and validation follow Yoshida4; InvalidInputError rejects invalid inputs,
+// and NoValueError from a force may leave partially advanced state.
 func Suzuki4[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error {
 	const p = 0.4144907717943757
 	weights := [...]float64{p, p, -0.657963087177503, p, p}
@@ -100,9 +97,8 @@ func Suzuki4[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint3
 
 // Suzuki6 composes Suzuki4 with weights (p,p,1-4p,p,p),
 // p=1/(4-4^(1/5)), to advance at order 6 using 25 force evaluations.
-// Units, validation order, zero steps and partial-update errors follow Yoshida4:
-// mu L^3/t^2, pos/softening L, vel L/t, acc L/t^2, dt t;
-// InvalidInputError for invalid inputs and NoValueError for failed forces.
+// Units and validation follow Yoshida4; InvalidInputError rejects invalid inputs,
+// and NoValueError from a force may leave partially advanced state.
 func Suzuki6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error {
 	const (
 		a = 0.15463234286727187
