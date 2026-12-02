@@ -479,6 +479,45 @@ mod tests {
                 }
 
                 #[test]
+                fn caller_owned_details() {
+                    let mut d = dirty_detail();
+                    let mut acc = [MV; 3];
+                    let mut out = M;
+                    for detailed in [true, false] {
+                        macro_rules! checked {
+                            ($call:ident($($arg:expr),*), $code:expr, $field:expr, $reason:expr) => {{
+                                d = dirty_detail();
+                                let ptr = if detailed { &raw mut d } else { null_mut() };
+                                // SAFETY: valid arrays and output, or null/overlapping to test rejection;
+                                // detail is a separate aligned writable struct or null.
+                                let code = unsafe { $call($($arg),*, ptr) };
+                                assert_eq!(code, $code);
+                                if detailed { check_detail(&d, $code, $field, $reason); }
+                                assert_eq!(out.to_bits(), M.to_bits());
+                            }};
+                        }
+                        checked!($acc(MU.as_ptr(), 3, POS.as_ptr(), 3, -1.0, acc.as_mut_ptr(), 3),
+                            1281, "softening", "must be at least 0");
+                        assert_eq!(acc, [MV; 3]);
+                        checked!($hill(1.0, 1.0, 0.001, 1.0, &raw mut out),
+                            513, "e", "must be finite, at least 0 and below 1");
+                        let pos = [[0.0; 3]; 2];
+                        checked!($en(MU.as_ptr(), 2, pos.as_ptr(), 2, VEL.as_ptr(), 2, 0.0, &raw mut out),
+                            2, "", "two bodies at the same position and softening 0");
+                        checked!($en(MU.as_ptr(), 3, POS.as_ptr(), 3, VEL.as_ptr(), 3, 0.0, null_mut()),
+                            2051, "out", "the pointer is null");
+                        let mut pos = POS;
+                        let ptr = pos.as_mut_ptr();
+                        checked!($acc(MU.as_ptr(), 3, ptr, 3, 0.0, ptr, 3),
+                            1537, "acc", "the array overlaps another array argument");
+                        assert_eq!(pos, POS);
+                    }
+                    // SAFETY: out and detail are separate aligned writable objects.
+                    assert_eq!(unsafe { $hill(1.0, 0.1, 0.001, 1.0, &raw mut out, &raw mut d) }, 0);
+                    assert_eq!(d, ZERO_DETAIL);
+                }
+
+                #[test]
                 fn same_bits_as_core() {
                     for s in [0.0, 0.1] {
                         let mut o = M;
@@ -787,6 +826,88 @@ mod tests {
         rm_nbody_hill_radius_f32,
         rm_nbody_virial_ratio_f32
     );
+
+    fn dirty_detail() -> RmNbodyErrorDetail {
+        RmNbodyErrorDetail { code: -1, set: u32::MAX, expected: 1, found: 2, index: 3,
+            expected_value: 4.0, found_value: 5.0, field: [1; 32], reason: [1; 128] }
+    }
+
+    fn check_text<const N: usize>(bytes: &[c_char; N], text: &str) {
+        let bytes = bytes.map(|b| b.to_ne_bytes()[0]);
+        let (value, tail) = bytes.split_at(text.len());
+        assert_eq!(core::str::from_utf8(value), Ok(text));
+        assert!(tail.iter().all(|b| *b == 0));
+        assert!(!tail.is_empty());
+    }
+
+    fn check_detail(d: &RmNbodyErrorDetail, code: i32, field: &str, reason: &str) {
+        assert_eq!(d.code, code);
+        assert_eq!((d.set, d.expected, d.found, d.index), (0, 0, 0, 0));
+        assert_eq!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        check_text(&d.field, field);
+        check_text(&d.reason, reason);
+    }
+
+    #[test]
+    fn detail_layout() {
+        use core::mem::offset_of;
+        assert_eq!(size_of::<RmNbodyErrorDetail>(), 208);
+        assert_eq!([offset_of!(RmNbodyErrorDetail, code), offset_of!(RmNbodyErrorDetail, set),
+            offset_of!(RmNbodyErrorDetail, expected), offset_of!(RmNbodyErrorDetail, found),
+            offset_of!(RmNbodyErrorDetail, index), offset_of!(RmNbodyErrorDetail, expected_value),
+            offset_of!(RmNbodyErrorDetail, found_value), offset_of!(RmNbodyErrorDetail, field),
+            offset_of!(RmNbodyErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+        assert_eq!([RM_NBODY_DETAIL_EXPECTED, RM_NBODY_DETAIL_FOUND, RM_NBODY_DETAIL_INDEX,
+            RM_NBODY_DETAIL_EXPECTED_VALUE, RM_NBODY_DETAIL_FOUND_VALUE], [1, 2, 4, 8, 16]);
+    }
+
+    #[test]
+    fn core_faults_and_text_boundaries() {
+        let inputs = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"];
+        check_detail(&fault_of(&Error::InvalidInput { name: "vel", reason: "each part must be finite" },
+            &inputs).detail(), 1281, "vel", "each part must be finite");
+        check_detail(&fault_of(&Error::NoValue { reason: "the total mass is zero" }, &inputs).detail(),
+            2, "", "the total mass is zero");
+        for (text, want) in [
+            ("1234567890123456789012345678901", "1234567890123456789012345678901"),
+            ("12345678901234567890123456789012", "1234567890123456789012345678901"),
+            ("1234567890123456789012345678901234567890", "1234567890123456789012345678901"),
+            ("123456789012345678901234567890é", "123456789012345678901234567890"),
+        ] {
+            let d = Fault { code: 1, field: text, reason: text }.detail();
+            check_text(&d.field, want);
+            check_text(&d.reason, text);
+        }
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_detail() {
+        let mut d = dirty_detail();
+        let result = run(|| -> Result<(), Error> { std::panic::resume_unwind(std::boxed::Box::new(())) }, &[]);
+        assert_eq!(finish(result, &raw mut d), 4);
+        check_detail(&d, 4, "", "the library had an internal error");
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn independent_thread_details() {
+        std::thread::scope(|scope| {
+            for (a, e, out_null, code, field) in [(f64::NAN, 0.0, false, 257, "a"),
+                (1.0, 1.0, false, 513, "e"), (1.0, 0.0, true, 1283, "out"),
+                (1.0, 0.0, false, 769, "mu_body")] {
+                scope.spawn(move || {
+                    let mut d = dirty_detail();
+                    let mut out = 7.0;
+                    let ptr = if out_null { null_mut() } else { &raw mut out };
+                    // SAFETY: output and detail are separate valid objects, or output is null.
+                    assert_eq!(unsafe { rm_nbody_hill_radius(a, e, -1.0, 1.0, ptr, &raw mut d) }, code);
+                    assert_eq!(d.code, code);
+                    check_text(&d.field, field);
+                });
+            }
+        });
+    }
 
     #[test]
     fn error_codes_and_names() {
