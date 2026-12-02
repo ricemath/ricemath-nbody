@@ -2,3 +2,4 @@ Implement Wisdom-Holman Jacobi splitting within the named file set.
 First add and run a failing Rust test; generate independent high-precision data.
 Validate two-body equivalence, reversibility, energy behavior and input errors.
 Run the focused Rust tests and project gate; retain generated provenance.
+Failing two-body test confirmed missing API; implemented allocation-free splitting with existing maps and Kepler drift.
