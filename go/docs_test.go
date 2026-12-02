@@ -1,6 +1,7 @@
 package nbody
 
 import (
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -9,17 +10,18 @@ import (
 
 func readText(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(os.DirFS(".."), path)
 	require(t, err == nil, err)
 	return string(data)
 }
 
 // Given the document and the example file, when compared, then the marked code and the output match.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc, src := readText(t, "../docs/go.md"), readText(t, "example_test.go")
+	doc, src := readText(t, "docs/go.md"), readText(t, "go/example_test.go")
 	for _, m := range regexp.MustCompile(`(?s)// docs:start\n(.*?)\t// docs:end`).FindAllStringSubmatch(src, -1) {
-		var lines []string
-		for _, l := range strings.Split(strings.TrimRight(m[1], "\n"), "\n") {
+		raw := strings.Split(strings.TrimRight(m[1], "\n"), "\n")
+		lines := make([]string, 0, len(raw))
+		for _, l := range raw {
 			lines = append(lines, strings.TrimPrefix(l, "\t"))
 		}
 		code := strings.Join(lines, "\n")
@@ -45,7 +47,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 
 // Given the document, when read, then it names every Go function.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "docs/go.md")
 	names := []string{
 		"Kick", "Drift", "Add", "Sub", "Scale", "Dot", "Cross", "Norm", "Accelerations", "Energy", "Momentum", "AngularMomentum", "CenterOfMass", "ToCenterOfMassFrame",
 		"MomentOfInertia", "MomentOfInertiaRate", "InertiaTensor", "Yoshida4", "TripleJump6", "TripleJump8", "Suzuki4", "Suzuki6",
