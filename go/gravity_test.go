@@ -22,12 +22,9 @@ func gravityCase[T Float](c replayCase[T]) ([]T, error) {
 // Given the generated cases, when replayed, then O/X bounds and typed errors hold.
 func testGravityReplay[T Float](t *testing.T) {
 	t.Helper()
-	for _, c := range []struct {
-		name         string
-		rows, errors int
-	}{{"accelerations", 99, 9}, {"energy", 22, 10}} {
-		r := replay(t, c.name, gravityCase[T])
-		require(t, r.rows == c.rows && r.errorRows == c.errors && r.xRows > 0, r)
+	for name, counts := range map[string][2]int{"accelerations": {99, 9}, "energy": {22, 10}} {
+		r := replay(t, name, gravityCase[T])
+		require(t, r.rows == counts[0] && r.errorRows == counts[1] && r.xRows > 0, r)
 	}
 }
 
@@ -36,12 +33,8 @@ func TestAccelerationsEnergyReplay(t *testing.T) {
 	t.Run("float32", testGravityReplay[float32])
 }
 
-func gravitySystem[T Float]() ([]T, [][3]T) {
-	return []T{3, 4, 5}, [][3]T{{1, 3, 0.5}, {-2, -1, 0}, {1, -1, -0.25}}
-}
-
 func TestAccelerationsThirdLaw(t *testing.T) {
-	mu, p := gravitySystem[float64]()
+	mu, p := []float64{3, 4, 5}, [][3]float64{{1, 3, 0.5}, {-2, -1, 0}, {1, -1, -0.25}}
 	a := make([][3]float64, 3)
 	require(t, Accelerations(mu, p, 0, a) == nil, "force")
 	for j := range 3 {
@@ -54,7 +47,7 @@ func TestAccelerationsThirdLaw(t *testing.T) {
 	}
 }
 
-func TestAccelerationsEnergySofteningCircularAndFloat32(t *testing.T) {
+func TestAccelerationsEnergySofteningCircular(t *testing.T) {
 	mu := []float64{1, 1}
 	p := [][3]float64{{}, {1e-3, 0, 0}}
 	hard, soft := make([][3]float64, 2), make([][3]float64, 2)
