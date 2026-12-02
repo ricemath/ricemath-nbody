@@ -45,6 +45,8 @@ func invariantResult[T Float](t *testing.T, name string, mu []T, pos, vel [][3]T
 // Given generated fixtures, when replayed, then all 222 rows meet O/X bounds and typed errors.
 func testInvariantsReplay[T Float](t *testing.T) {
 	t.Helper()
+	testInertiaOracle[T](t)
+	testInertiaProperties[T](t)
 	for name, counts := range map[string][2]int{
 		"momentum": {28, 4}, "angular_momentum": {30, 6},
 		"center_of_mass": {49, 7}, "to_center_of_mass_frame": {115, 7},
@@ -56,39 +58,9 @@ func testInvariantsReplay[T Float](t *testing.T) {
 	}
 }
 
-func TestMomentumAngularMomentumCenterOfMassToCenterOfMassFrameMomentOfInertiaMomentOfInertiaRateInertiaTensor(t *testing.T) {
-	for name, suites := range map[string][]func(*testing.T){
-		"float64": {testInvariantsReplay[float64], testInertiaOracle[float64], testInertiaProperties[float64]},
-		"float32": {testInvariantsReplay[float32], testInertiaOracle[float32], testInertiaProperties[float32]},
-	} {
-		t.Run(name, func(t *testing.T) {
-			for _, suite := range suites {
-				suite(t)
-			}
-		})
-	}
-}
-
-func inertiaVectors[T Float](t *testing.T, text string) [][3]T {
-	t.Helper()
-	v := numbers(t, text)
-	require(t, len(v)%3 == 0, "incomplete vector")
-	out := make([][3]T, len(v)/3)
-	for i := range out {
-		out[i] = [3]T{T(v[3*i]), T(v[3*i+1]), T(v[3*i+2])}
-	}
-	return out
-}
-
-func checkTensor[T Float](t *testing.T, mu []T, pos [][3]T, values []T, factor float64) {
-	t.Helper()
-	i := invariantResult(t, "moment_of_inertia", mu, pos, pos)[0]
-	bound := 16 * factor * math.Abs(float64(i))
-	trace := float64(T(values[0]+values[4]) + values[8])
-	require(t, math.Abs(trace-2*float64(i)) <= bound, "tensor trace")
-	for _, pair := range [][2]int{{1, 3}, {2, 6}, {5, 7}} {
-		require(t, math.Abs(float64(values[pair[0]])-float64(values[pair[1]])) <= bound, "tensor symmetry")
-	}
+func TestMomentumAngularMomentumCenterOfMassToCenterOfMassFrameInertia(t *testing.T) {
+	t.Run("float64", testInvariantsReplay[float64])
+	t.Run("float32", testInvariantsReplay[float32])
 }
 
 // Given inertia oracle tables, when evaluated, then all 63 rows satisfy O/X and tensor properties.
@@ -101,18 +73,13 @@ func testInertiaOracle[T Float](t *testing.T) {
 	r := report{}
 	for _, row := range all.Rows {
 		t.Run(row[0]+"/"+row[1], func(t *testing.T) {
-			masses := numbers(t, row[2])
-			mu := make([]T, len(masses))
+			masses, positions, velocities := numbers(t, row[2]), numbers(t, row[3]), numbers(t, row[4])
+			c := replayCase[T]{label: row[1], bodies: make([][7]float64, len(masses))}
+			require(t, len(positions) == 3*len(masses) && len(velocities) == len(positions), row)
 			for i, m := range masses {
-				mu[i] = T(m)
+				c.bodies[i] = [7]float64{m, positions[3*i], positions[3*i+1], positions[3*i+2], velocities[3*i], velocities[3*i+1], velocities[3*i+2]}
 			}
-			pos, vel := inertiaVectors[T](t, row[3]), inertiaVectors[T](t, row[4])
-			if row[1] == "short_pos" {
-				pos = pos[:len(pos)-1]
-			}
-			if row[1] == "short_vel" {
-				vel = vel[:len(vel)-1]
-			}
+			mu, pos, vel := c.mu(), c.pos(), c.vel()
 			got, err := invariantValues(row[0], mu, pos, vel)
 			r.rows++
 			if row[5] != "-" {
@@ -135,7 +102,13 @@ func testInertiaOracle[T Float](t *testing.T) {
 			}
 			r.xRows++
 			if row[0] == "inertia_tensor" {
-				checkTensor(t, mu, pos, got, factor)
+				i := invariantResult(t, "moment_of_inertia", mu, pos, pos)[0]
+				bound := 16 * factor * math.Abs(float64(i))
+				trace := float64(T(got[0]+got[4]) + got[8])
+				require(t, math.Abs(trace-2*float64(i)) <= bound, "tensor trace")
+				for _, pair := range [][2]int{{1, 3}, {2, 6}, {5, 7}} {
+					require(t, math.Abs(float64(got[pair[0]])-float64(got[pair[1]])) <= bound, "tensor symmetry")
+				}
 			}
 		})
 	}
