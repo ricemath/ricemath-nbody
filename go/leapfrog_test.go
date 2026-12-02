@@ -100,6 +100,7 @@ func TestLeapfrogKdkLeapfrogDkdStateAndWorkspace(t *testing.T) {
 		}
 		require(t, errorMatches("InvalidInput:acc", f([]float64{1, 0}, p, v, a[:1], 0, 0.01, 1)), "short acc")
 		p[1] = p[0]
+		clear(v)
 		require(t, errorMatches("NoValue", f([]float64{1, 0}, p, v, a, 0, 0.01, 1)), "collision")
 	}
 	p, v := [][3]float64{{}, {1, 0, 0}}, [][3]float64{{}, {0, 1, 0}}
@@ -114,7 +115,9 @@ func TestLeapfrogKdkLeapfrogDkdStateAndWorkspace(t *testing.T) {
 	require(t, LeapfrogDkd([]float64{1, 0}, p, v, a, 0, 0.01, 1) == nil, "dkd")
 	requireBits(t, flat(a, a), flat(b, b))
 }
+
 func circularState[T Float]() ([][3]T, [][3]T) { return [][3]T{{}, {1, 0, 0}}, [][3]T{{}, {0, 1, 0}} }
+
 func requireBits[T Float](t *testing.T, got, want []T) {
 	t.Helper()
 	require(t, len(got) == len(want), "length")
@@ -130,7 +133,7 @@ func leapEnergyError(t *testing.T, f leapIntegrator[float64], steps uint32) floa
 	v := [][3]float64{{0, -speed / 3, 0}, {0, 2 * speed / 3, 0}}
 	mu := []float64{1, 0.5}
 	a := make([][3]float64, 2)
-	dt := 2 * math.Pi * math.Sqrt(math.Pow(2.0/3, 3)/1.5) / float64(steps)
+	dt := 2 * math.Pi * math.Sqrt(((2.0/3)*(2.0/3)*(2.0/3))/1.5) / float64(steps)
 	e, err := Energy(mu, p, v, 0)
 	require(t, err == nil, err)
 	worst := 0.0
