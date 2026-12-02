@@ -128,16 +128,27 @@ func wisdomError[T Float](label string) error {
 	case "inner_zero":
 		mu = []T{1, 1, 0}
 		p = append(p, [3]T{0.5, 0, 0})
-		v = append(v, [3]T{})
-		a = append(a, [3]T{})
-		jp = append(jp, [3]T{})
-		jv = append(jv, [3]T{})
+		v, a, jp, jv = append(v, [3]T{}), append(a, [3]T{}), append(jp, [3]T{}), append(jv, [3]T{})
 	case "overflow":
 		for i := range mu {
 			mu[i] = T(choose(is32[T](), 3e38, 1e308))
 		}
 	}
 	return WisdomHolman(mu, p, v, a, jp, jv, dt, 1)
+}
+
+func wisdomBounds[T Float](t *testing.T, row []string, got []T, unit float64) float64 {
+	t.Helper()
+	o, x := numbers(t, row[8]), numbers(t, row[11])
+	scale, k := number(t, row[9]), number(t, row[10])
+	require(t, len(got) == len(o) && len(x) == len(o), row[1])
+	worst := 0.0
+	for i, y := range got {
+		require(t, math.Abs(float64(y)-o[i]) <= k*unit, []any{row[1], i, y, o[i], k * unit})
+		require(t, math.Abs(float64(y)-x[i]) <= 0.05*scale+k*unit, row[1])
+		worst = math.Max(worst, math.Abs(float64(y)-o[i])/unit)
+	}
+	return worst
 }
 
 // Given generated systems, when WisdomHolman runs, then O/X, reversal and two-body equivalence hold.
@@ -168,16 +179,8 @@ func testWisdomReplay[T Float](t *testing.T) {
 			require(t, err == nil, err)
 		}
 		require(t, WisdomHolman(mu, p, v, a, jp, jv, dt, uint32(steps)) == nil, row[1])
-		scale, k := number(t, row[9]), number(t, row[10])
-		unit := float64(epsilon[T]()) * scale
-		o, x := numbers(t, row[8]), numbers(t, row[11])
-		got := flat(p, v)
-		require(t, len(got) == len(o) && len(x) == len(o), row[1])
-		for i, y := range got {
-			require(t, math.Abs(float64(y)-o[i]) <= k*unit, []any{row[1], i, y, o[i], k * unit})
-			require(t, math.Abs(float64(y)-x[i]) <= 0.05*scale+k*unit, row[1])
-			r.worst = math.Max(r.worst, math.Abs(float64(y)-o[i])/unit)
-		}
+		unit := float64(epsilon[T]()) * number(t, row[9])
+		r.worst = math.Max(r.worst, wisdomBounds(t, row, flat(p, v), unit))
 		r.xRows++
 		if len(mu) == 2 && steps == 1 {
 			for j, actual := range [2][3]T{relative(p), relative(v)} {
