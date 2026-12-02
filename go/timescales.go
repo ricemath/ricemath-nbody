@@ -47,12 +47,8 @@ func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 // a uses L, e is dimensionless, and both mu values use L^3/t^2.
 // InvalidInputError checks finite a>0, 0<=e<1, mu_body>=0, mu_central>0 in order; NoValueError: nonfinite radius.
 func HillRadius[T Float](a, e, muBody, muCentral T) (T, error) {
-	if err := firstInputError(
-		inputError("a", "must be finite and above 0", !isFinite(a) || a <= 0),
-		inputError("e", "must be finite, at least 0 and below 1", !isFinite(e) || e < 0 || e >= 1),
-		inputError("mu_body", "must be finite and at least 0", !isFinite(muBody) || muBody < 0),
-		inputError("mu_central", "must be finite and above 0", !isFinite(muCentral) || muCentral <= 0),
-	); err != nil {
+	if err := firstInputError(inputError("a", "must be finite and above 0", !isFinite(a) || a <= 0), inputError("e", "must be finite, at least 0 and below 1", !isFinite(e) || e < 0 || e >= 1),
+		inputError("mu_body", "must be finite and at least 0", !isFinite(muBody) || muBody < 0), inputError("mu_central", "must be finite and above 0", !isFinite(muCentral) || muCentral <= 0)); err != nil {
 		return 0, err
 	}
 	q := muBody / T(3*muCentral)

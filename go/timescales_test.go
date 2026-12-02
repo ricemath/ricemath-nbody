@@ -1,7 +1,6 @@
 package nbody
 
 import (
-	"io/fs"
 	"os"
 	"regexp"
 	"slices"
@@ -54,13 +53,12 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	seen := make(map[string]bool)
 	for _, module := range []string{"composition", "encounter", "gravity", "invariants", "jacobi", "leapfrog", "timescales", "vector", "stages"} {
-		data, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
+		data, err := os.ReadFile("../src/" + module + ".rs")
 		require(t, err == nil, err)
 		source := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			name := match[1]
-			require(t, ports[name] != nil, name)
-			require(t, !seen[name], name)
+			require(t, ports[name] != nil && !seen[name], name)
 			seen[name] = true
 		}
 	}
