@@ -8,3 +8,4 @@ Replay tests fail on missing exports as expected; implemented transforms, univer
 Added all Jacobi property ports and Wisdom-Holman energy comparison using existing Kick/Drift for the unported leapfrog function.
 All generated replays pass for both types, including typed error rows; running expanded property tests and Go lint.
 Expanded race tests pass. Go lint found two test helpers over the statement limit; split bounds checking and reduced setup statements without exceptions.
+Go lint passes with zero issues using a writable temporary cache. Full project gate has passed fixtures, specs, Rust lint and begun integration tests.
