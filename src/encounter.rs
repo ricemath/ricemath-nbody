@@ -293,3 +293,65 @@ pub fn merge_pair<T: Float>(
         add(v1, scale(w, sub(v2, v1))),
     ))
 }
+
+/// Smooth fifth degree changeover weight for a hybrid encounter split.
+///
+/// The transition runs from zero at `r = 0.1 * r_crit` to one at `r = r_crit`.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `r` is nonfinite or negative, or `r_crit`
+/// is nonfinite or nonpositive. Returns [`Error::NoValue`] if the result is nonfinite.
+pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
+    check_finite("r", r)?;
+    if r < T::ZERO { return Err(invalid("r", "must be at least 0")); }
+    check_finite("r_crit", r_crit)?;
+    if r_crit <= T::ZERO { return Err(invalid("r_crit", "must be above 0")); }
+    let tenth = T::ONE / T::from(10);
+    let y = (r - r_crit * tenth) / (r_crit * T::from(9) / T::from(10));
+    if y <= T::ZERO { Ok(T::ZERO) }
+    else if y >= T::ONE { Ok(T::ONE) }
+    else { finite_value(y * y * y * (T::from(10) + y * (T::from(6) * y - T::from(15)))) }
+}
+
+/// Derivative with respect to radius of [`changeover_weight`].
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid radii, and [`Error::NoValue`] if
+/// the derivative is nonfinite.
+pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
+    check_finite("r", r)?;
+    if r < T::ZERO { return Err(invalid("r", "must be at least 0")); }
+    check_finite("r_crit", r_crit)?;
+    if r_crit <= T::ZERO { return Err(invalid("r_crit", "must be above 0")); }
+    let y = (r - r_crit / T::from(10)) / (r_crit * T::from(9) / T::from(10));
+    if y <= T::ZERO || y >= T::ONE { Ok(T::ZERO) }
+    else { finite_value((T::from(30) * y * y - T::from(60) * y * y * y + T::from(30) * y * y * y * y) / (r_crit * T::from(9) / T::from(10))) }
+}
+
+/// Mutual Hill radius for two bodies orbiting a central mass.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for a nonpositive/nonfinite semimajor axis or
+/// central parameter, or negative/nonfinite body parameters. Returns [`Error::NoValue`]
+/// if the computed radius is nonfinite.
+pub fn mutual_hill_radius<T: Float>(a1: T, a2: T, mu1: T, mu2: T, mu_central: T) -> Result<T, Error> {
+    for (name, value) in [("a1", a1), ("a2", a2)] {
+        check_finite(name, value)?;
+        if value <= T::ZERO { return Err(invalid(name, "must be above 0")); }
+    }
+    for (name, value) in [("mu1", mu1), ("mu2", mu2)] {
+        check_finite(name, value)?;
+        if value < T::ZERO { return Err(invalid(name, "must be at least 0")); }
+    }
+    check_finite("mu_central", mu_central)?;
+    if mu_central <= T::ZERO { return Err(invalid("mu_central", "must be above 0")); }
+    let ratio = (mu1 + mu2) / (T::from(3) * mu_central);
+    finite_value(ratio.cbrt() * ((a1 + a2) / T::TWO))
+}
+
+fn finite_value<T: Float>(value: T) -> Result<T, Error> {
+    if value.is_finite() { Ok(value) } else { Err(no_value("the encounter quantity is not finite")) }
+}
