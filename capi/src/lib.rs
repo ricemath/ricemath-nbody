@@ -678,7 +678,7 @@ integrator!(rm_nbody_triple_jump6, f64, triple_jump6);
 integrator!(rm_nbody_triple_jump8, f64, triple_jump8);
 jacobi!(rm_nbody_to_jacobi, f64, to_jacobi);
 jacobi!(rm_nbody_from_jacobi, f64, from_jacobi);
-export!(rm_nbody_closest_pair, f64, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; pos_len counts bodies, outputs are two indices and a distance.");
+export!(rm_nbody_closest_pair, f64, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; `pos_len` counts bodies, outputs are two indices and a distance.");
 export!(rm_nbody_linear_closest_approach, f64, linear_closest_approach_impl, r1: v, v1: v, r2: v, v2: v, dt: s, out: q; "Finds straight-line closest approach; each input has three values, out has two: time and distance. Input vectors may overlap.");
 integrator!(rm_nbody_leapfrog_kdk_f32, f32, leapfrog_kdk);
 integrator!(rm_nbody_leapfrog_dkd_f32, f32, leapfrog_dkd);
@@ -687,7 +687,7 @@ integrator!(rm_nbody_triple_jump6_f32, f32, triple_jump6);
 integrator!(rm_nbody_triple_jump8_f32, f32, triple_jump8);
 jacobi!(rm_nbody_to_jacobi_f32, f32, to_jacobi);
 jacobi!(rm_nbody_from_jacobi_f32, f32, from_jacobi);
-export!(rm_nbody_closest_pair_f32, f32, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; pos_len counts bodies, outputs are two indices and a distance.");
+export!(rm_nbody_closest_pair_f32, f32, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; `pos_len` counts bodies, outputs are two indices and a distance.");
 export!(rm_nbody_linear_closest_approach_f32, f32, linear_closest_approach_impl, r1: v, v1: v, r2: v, v2: v, dt: s, out: q; "Finds straight-line closest approach; each input has three values, out has two: time and distance. Input vectors may overlap.");
 
 /// The kind of a code: the low 8 bits.
