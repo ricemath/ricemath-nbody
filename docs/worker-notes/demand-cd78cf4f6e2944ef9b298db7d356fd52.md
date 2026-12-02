@@ -5,3 +5,4 @@ Added tests first; the base fails because the new detail type is absent. Impleme
 Focused tests passed in 0.01s. The host no-default-features check lacks a panic runtime on the base; adding hosted runtime linkage while preserving the freestanding handler. Fixing two clippy test findings.
 The host no-default-features check now passes. Added f32 thread coverage and reason-buffer UTF-8 boundaries; resolving the final test lint before rerunning the gate.
 The gate passed lint and reached workspace tests. Audited all 20 exports and confirmed the final detail write is outside panic handling; tightened the success test to check numeric zero bits too.
+Workspace tests and report validation passed. The C library also checks for thumbv7em-none-eabihf without std; waiting for the gate to finish its no_std and documentation steps.
