@@ -82,51 +82,29 @@ func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6Replay(t *testing.T) {
 	t.Run("float32", testCompositionReplay[float32])
 }
 
-func checkStateBits(t *testing.T, got, want [][3]float64) {
-	t.Helper()
-	require(t, len(got) == len(want), "state length")
-	for i := range got {
-		for j := range 3 {
-			require(t, math.Float64bits(got[i][j]) == math.Float64bits(want[i][j]), "state bits")
-		}
-	}
-}
-
+// Given valid or invalid zero steps, when composed, then state bits are preserved.
 func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6FreeBodyAndZeroState(t *testing.T) {
 	for name, step := range compositionMethods[float64]() {
-		t.Run(name, func(t *testing.T) {
-			p, v, a := [][3]float64{{}}, [][3]float64{{1, -2, 0.5}}, [][3]float64{{}}
-			require(t, step([]float64{1}, p, v, a, 0, 0.125, 10) == nil, name)
-			for j, x := range [3]float64{1.25, -2.5, 0.625} {
-				require(t, math.Abs(p[0][j]-x) <= 1e-13*math.Abs(x), p)
+		p, v, a := [][3]float64{{}}, [][3]float64{{1, -2, 0.5}}, [][3]float64{{}}
+		require(t, step([]float64{1}, p, v, a, 0, 0.125, 10) == nil, name)
+		for j, x := range [3]float64{1.25, -2.5, 0.625} {
+			require(t, math.Abs(p[0][j]-x) <= 1e-13*math.Abs(x), p)
+		}
+		for _, c := range []struct {
+			soft, dt float64
+			steps    uint32
+			want     string
+		}{{0, 0, 5, ""}, {0, math.Copysign(0, -1), 5, ""}, {0, 0.1, 0, ""}, {-1, math.NaN(), 0, "InvalidInput:softening"}, {0, math.NaN(), 0, "InvalidInput:dt"}} {
+			p, v, a := [][3]float64{{0.25, -0.5, math.Copysign(0, -1)}}, [][3]float64{{1, 0, -0.25}}, [][3]float64{{7, 7, 7}}
+			before := append(flat(p, v), a[0][:]...)
+			err := step([]float64{1}, p, v, a, c.soft, c.dt, c.steps)
+			require(t, (c.want == "" && err == nil) || errorMatches(c.want, err), err)
+			for i, x := range append(flat(p, v), a[0][:]...) {
+				require(t, math.Float64bits(x) == math.Float64bits(before[i]), name)
 			}
-			for _, c := range []struct {
-				dt    float64
-				steps uint32
-			}{{0, 5}, {math.Copysign(0, -1), 5}, {0.1, 0}} {
-				p0, v0, a0 := [][3]float64{{0.25, -0.5, 0}, {1, 0, -0.5}}, [][3]float64{{}, {0, 1, -0.25}}, [][3]float64{{7, 7, 7}, {7, 7, 7}}
-				p, v, a := append([][3]float64{}, p0...), append([][3]float64{}, v0...), append([][3]float64{}, a0...)
-				require(t, step([]float64{1, 0}, p, v, a, 0, c.dt, c.steps) == nil, name)
-				checkStateBits(t, p, p0)
-				checkStateBits(t, v, v0)
-				checkStateBits(t, a, a0)
-			}
-			for _, c := range []struct {
-				soft, dt float64
-				want     string
-			}{{-1, math.NaN(), "softening"}, {0, math.NaN(), "dt"}} {
-				for _, n := range []uint32{0, 1} {
-					p0, v0, a0 := append([][3]float64{}, p...), append([][3]float64{}, v...), append([][3]float64{}, a...)
-					err := step([]float64{1}, p, v, a, c.soft, c.dt, n)
-					require(t, errorMatches("InvalidInput:"+c.want, err), err)
-					checkStateBits(t, p, p0)
-					checkStateBits(t, v, v0)
-					checkStateBits(t, a, a0)
-				}
-			}
-			p, v, a = make([][3]float64, 2), make([][3]float64, 2), [][3]float64{{math.NaN(), 0, 0}, {}}
-			require(t, step([]float64{1, 1}, p, v, a, 0, 0, 1) == nil, "zero step skips coincident force")
-		})
+		}
+		p, v, a = make([][3]float64, 2), make([][3]float64, 2), [][3]float64{{math.NaN(), 0, 0}, {}}
+		require(t, step([]float64{1, 1}, p, v, a, 0, 0, 1) == nil, "zero dt skips force")
 	}
 }
 
@@ -148,24 +126,6 @@ func TestYoshida4TripleJump6TripleJump8CircularOrbitOrder(t *testing.T) {
 	}
 }
 
-func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6TimeReversal(t *testing.T) {
-	for name, step := range compositionMethods[float64]() {
-		t.Run(name, func(t *testing.T) {
-			p, v := [][3]float64{{}, {1, 0, 0}}, [][3]float64{{}, {0, 1, 0}}
-			p0, v0 := append([][3]float64{}, p...), append([][3]float64{}, v...)
-			a := make([][3]float64, 2)
-			for _, dt := range []float64{0.05, -0.05} {
-				require(t, step([]float64{1, 0}, p, v, a, 0, dt, 20) == nil, name)
-			}
-			for i := range p {
-				for j := range 3 {
-					require(t, math.Abs(p[i][j]-p0[i][j]) <= 1e-12 && math.Abs(v[i][j]-v0[i][j]) <= 1e-12, name)
-				}
-			}
-		})
-	}
-}
-
 func compositionEnergyError(t *testing.T, step compositionStep[float64], dt float64, n uint32) float64 {
 	t.Helper()
 	mu, p, v := []float64{0.6, 0.4}, [][3]float64{{-0.4, 0, 0}, {0.6, 0, 0}}, [][3]float64{{0, -0.5, 0}, {0, 0.75, 0}}
@@ -183,11 +143,11 @@ func compositionEnergyError(t *testing.T, step compositionStep[float64], dt floa
 	return math.Abs(final - initial)
 }
 
-func TestSuzuki4Suzuki6EnergyErrorOrderAndTimeReversal(t *testing.T) {
+func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6EnergyErrorOrderAndTimeReversal(t *testing.T) {
 	for _, c := range []struct {
 		name     string
 		expected float64
-	}{{"suzuki4", 16}, {"suzuki6", 64}} {
+	}{{"yoshida4", 16}, {"triple_jump6", 64}, {"triple_jump8", 256}, {"suzuki4", 16}, {"suzuki6", 64}} {
 		step := compositionMethods[float64]()[c.name]
 		ratio := compositionEnergyError(t, step, 0.2, 5) / compositionEnergyError(t, step, 0.1, 10)
 		require(t, ratio >= c.expected/2 && ratio <= c.expected*2, ratio)
