@@ -1,6 +1,5 @@
 //! Given/When/Then properties and generated Wisdom-Holman reference replay.
 use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
-
 use ricemath_nbody::{Error, Float, energy, leapfrog_kdk};
 
 fn numbers<T: Float>(text: &str) -> Vec<T> {
@@ -46,12 +45,8 @@ fn error_case<T: Float>(case: &str) -> Error {
             jv.push([T::ZERO; 3]);
         }
         "overflow" => {
-            mu[0] = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
-                1e308
-            } else {
-                3e38
-            });
-            mu[1] = mu[0];
+            let huge = if size_of::<T>() == 4 { 3e38 } else { 1e308 };
+            mu.fill(T::from_f64(huge));
         }
         _ => panic!("unknown case {case}"),
     }
@@ -77,6 +72,7 @@ fn replay<T: Float>(data: &str) {
         let mu = numbers::<T>(row[1]);
         let (mut p, mut v) = (vectors::<T>(row[2]), vectors::<T>(row[3]));
         let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
+        let eps_scale = T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap();
         let dt = T::from_f64(row[4].parse().unwrap());
         let steps = row[5].parse().unwrap();
         let relative = |x: &[[T; 3]]| core::array::from_fn(|i| x[1][i] - x[0][i]);
@@ -89,14 +85,10 @@ fn replay<T: Float>(data: &str) {
                 .flatten()
                 .zip(expected.into_iter().flatten())
             {
-                assert!(
-                    (y - e).abs().to_f64()
-                        <= 64.0 * T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap()
-                );
+                assert!((y - e).abs().to_f64() <= 64.0 * eps_scale);
             }
         }
-        let bound =
-            row[8].parse::<f64>().unwrap() * row[9].parse::<f64>().unwrap() * T::EPSILON.to_f64();
+        let bound = row[9].parse::<f64>().unwrap() * eps_scale;
         let actual = p.iter().zip(&v).flat_map(|(p, v)| p.iter().chain(v));
         let o = numbers::<f64>(row[7]);
         let x = numbers::<f64>(row[10]);
@@ -109,10 +101,7 @@ fn replay<T: Float>(data: &str) {
             wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -dt, 1).unwrap();
             let original = numbers::<T>(row[2]).into_iter().chain(numbers::<T>(row[3]));
             for (y, o) in p.iter().chain(&v).flatten().zip(original) {
-                assert!(
-                    (*y - o).abs().to_f64()
-                        <= 1000.0 * T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap()
-                );
+                assert!((*y - o).abs().to_f64() <= 1000.0 * eps_scale);
             }
         }
         counts.0 += 1;
@@ -130,12 +119,12 @@ fn generated_f64_and_f32_rows() {
 /// Given three bodies, when 1000 steps run, then energy error beats leapfrog and stays below 1e-6.
 #[test]
 fn energy_error_below_leapfrog() {
-    let row: Vec<_> = include_str!("data/wisdom_holman.tsv")
+    let data = include_str!("data/wisdom_holman.tsv");
+    let line = data
         .lines()
-        .find(|line| line.starts_with("wisdom_holman\tgiants_"))
-        .unwrap()
-        .split('\t')
-        .collect();
+        .find(|s| s.starts_with("wisdom_holman\tgiants_"))
+        .unwrap();
+    let row: Vec<_> = line.split('\t').collect();
     let mu = numbers::<f64>(row[2]);
     let (mut p, mut v) = (vectors::<f64>(row[3]), vectors::<f64>(row[4]));
     let (mut lp, mut lv) = (p.clone(), v.clone());

@@ -3,21 +3,17 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import runpy
 import math
 import platform
 from itertools import chain
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location(
-    "kepler_reference", Path(__file__).with_name("gen_kepler_drift.py"))
-assert SPEC is not None
-assert SPEC.loader is not None
-kd = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(kd)
+kd = SimpleNamespace(**runpy.run_path(str(Path(__file__).with_name("gen_kepler_drift.py"))))
 fm, mp = kd.fm, kd.mp
 
 
@@ -34,8 +30,7 @@ def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> lis
         gm.append(mu[0]*mass/previous)
     for _ in range(steps):
         for phase in range(2):
-            cart = fm.from_jacobi(ar, mu, jp, jv)
-            pos = [s[:3] for s in cart]
+            pos = [s[:3] for s in fm.from_jacobi(ar, mu, jp, jv)]
             acc = fm.accelerations(ar, mu, pos, ar.c(0))
             ja = fm.to_jacobi(ar, mu, acc, acc)
             for i in range(1, len(mu)):
@@ -44,7 +39,7 @@ def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> lis
                 a = [ja[i][c]+factor*jp[i][c] for c in range(3)]
                 jv[i] = [jv[i][c]+(dt*ar.c(0.5))*a[c] for c in range(3)]
             if phase == 0:
-                jp[0] = [x+dt*y for x, y in zip(jp[0], jv[0], strict=True)]
+                fm.drift(jp[:1], jv[:1], dt)
                 for i in range(1, len(mu)):
                     out = kd.universal([gm[i], *jp[i], *jv[i], dt], typ)
                     jp[i], jv[i] = out[:3], out[3:]
@@ -67,9 +62,8 @@ def independent(mu: list, p: list, v: list, duration: float) -> list:
                            final[3*n:].reshape(n, 3)), axis=1).ravel().tolist()
 
 
-def systems() -> list:
+def systems():
     """Construct deterministic hierarchical systems from orbital scales."""
-    out = []
     for name, masses, radii in (
         ("giants", [1, 0.001, 0.0003], [1, 1.84]),
         ("five_planets", [1, 1e-5, 2e-5, 3e-5, 4e-5, 5e-5], [1, 1.7, 2.8, 4.5, 7]),
@@ -82,8 +76,7 @@ def systems() -> list:
             p.append([radius*math.cos(angle), radius*math.sin(angle), 0.])
             speed = math.sqrt((masses[0]+masses[i+1])/radius)
             v.append([-speed*math.sin(angle), speed*math.cos(angle), 0.])
-        out.append((name, masses, p, v))
-    return out
+        yield name, masses, p, v
 
 
 def encode(values: list) -> str:

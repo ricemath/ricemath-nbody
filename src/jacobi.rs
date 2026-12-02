@@ -360,22 +360,17 @@ fn perturbation<T: Float>(
 /// Advances a hierarchical system with Jacobi Wisdom-Holman kick-drift-kick splitting.
 ///
 /// # Usage
-///
-/// Body 0 is central, with positive `mu[0]`; all masses are finite and nonnegative.
-/// Positions, velocities and all three caller scratch slices have one vector per body.
-/// Uses no softening. Signed `dt` has time units; `steps` counts fixed steps.
-/// The Kepler parameter of body i is `mu[0] * M_i / M_(i-1)`.
-/// Entry 0 drifts linearly; other Jacobi entries use [`kepler_drift`].
-/// Zero steps or zero time evaluate the initial force and preserve Cartesian state.
+/// Body 0 has positive `mu[0]`; masses are finite and nonnegative. All state and
+/// scratch slices have one vector per body. Signed `dt` has time units; no softening.
+/// For `M_i = sum(mu_0..mu_i)`, body i uses Kepler parameter `mu[0] * M_i / M_(i-1)`;
+/// entry 0 drifts linearly. Zero time or steps check forces and preserve state.
 /// Scratch contents are ignored on entry and unspecified on return.
 ///
 /// # Errors
-///
-/// [`Error::InvalidInput`] for invalid masses, positions, velocities, acceleration
-/// length, nonfinite time, Jacobi scratch lengths, or nonpositive central mass,
-/// checked in that order. [`Error::NoValue`] for force singularities, nonfinite
-/// arithmetic or an inner Kepler failure. On integration failure state and scratch
-/// may be partially advanced; initial validation failures leave them unchanged.
+/// [`Error::InvalidInput`] checks masses, positions, velocities, acceleration length,
+/// finite time, Jacobi scratch lengths, then positive central mass, in that order.
+/// [`Error::NoValue`] covers singularities, nonfinite arithmetic and inner failures;
+/// state may be partially advanced. Initial validation failures leave state unchanged.
 ///
 /// # Examples
 ///
@@ -389,9 +384,7 @@ fn perturbation<T: Float>(
 /// ```
 ///
 /// # See also
-///
-/// [`to_jacobi`] and [`from_jacobi`] define the coordinate maps.
-/// [`crate::leapfrog_kdk`] uses linear Cartesian drifts.
+/// [`to_jacobi`], [`from_jacobi`]; [`crate::leapfrog_kdk`] uses Cartesian drifts.
 pub fn wisdom_holman<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],

@@ -14,13 +14,7 @@ citations:
     locator: missing
     read: none
 validation:
-  - route: O
-    what: "Same Jacobi split map at 60 digits; k from formulas.py arithmetic and universal float model, never Rust"
-    test: tests/wisdom_holman.rs
-  - route: X
-    what: "Cartesian scipy solve_ivp DOP853 rtol 1e-13; checked within 0.05 scale"
-    test: tests/wisdom_holman.rs
-  - route: P
-    what: "Two-body Kepler equivalence within 64 eps; three-body 1000-step energy below 1e-6 and leapfrog; signed reversal within 1000 eps"
-    test: tests/wisdom_holman.rs
+  - {route: O, what: "60-digit split map; formulas.py float-model bounds", test: tests/wisdom_holman.rs}
+  - {route: X, what: "Cartesian DOP853 rtol 1e-13, within 0.05 scale", test: tests/wisdom_holman.rs}
+  - {route: P, what: "Two-body Kepler within 64 eps; reversal within 1000 eps; 1000-step energy below 1e-6 and leapfrog", test: tests/wisdom_holman.rs}
 types: [f32, f64]
