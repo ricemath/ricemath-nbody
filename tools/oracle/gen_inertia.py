@@ -135,26 +135,6 @@ def vector_form(bodies: list, function: str) -> list:
     return tensor.ravel().tolist()
 
 
-def reference(bodies: list, function: str, ar: Ar) -> list[str]:
-    """Check O against S and derive k only from the float model, per N13."""
-    oracle, scales = stated(fm.MP, bodies, function)
-    independent = pair_form(bodies, function)
-    model, _ = stated(ar, bodies, function)
-    worst = mp.mpf(0)
-    for o, s, m, scale in zip(oracle, independent, model, scales, strict=True):
-        assert abs(o - s) <= mp.mpf("1e-30") * scale, (function, o, s)
-        error = abs(mp.mpf(float(m)) - o)
-        assert scale != 0 or error == 0, (function, bodies, oracle, model)
-        if scale:
-            worst = max(worst, error / (scale * np.finfo(type(ar.c(0))).eps))
-    k = 16
-    while k < 4 * worst:
-        k *= 2
-    return [",".join(mp.nstr(x, 35) for x in oracle),
-            ",".join(mp.nstr(x, 35) for x in scales), str(k),
-            ",".join(map(repr, vector_form(bodies, function)))]
-
-
 def rows(ar: Ar) -> list[str]:
     """Create value and invalid-input rows with all input vectors embedded."""
     systems = SYSTEMS.copy()
@@ -173,7 +153,24 @@ def rows(ar: Ar) -> list[str]:
                      "InvalidInput:vel" if case == "short_vel" and function == FUNCTIONS[1]
                      else None)
             try:
-                values = reference(bodies, function, ar) if error is None else ["-"] * 4
+                values = ["-"] * 4
+                if error is None:
+                    oracle, scales = stated(fm.MP, bodies, function)
+                    independent = pair_form(bodies, function)
+                    model, _ = stated(ar, bodies, function)
+                    worst = mp.mpf(0)
+                    for o, s, m, scale in zip(oracle, independent, model, scales, strict=True):
+                        assert abs(o - s) <= mp.mpf("1e-30") * scale, (function, o, s)
+                        error = abs(mp.mpf(float(m)) - o)
+                        assert scale != 0 or error == 0, (function, bodies, oracle, model)
+                        if scale:
+                            worst = max(worst, error / (scale * np.finfo(type(ar.c(0))).eps))
+                    k = 16
+                    while k < 4 * worst:
+                        k *= 2
+                    values = [",".join(mp.nstr(x, 35) for x in oracle),
+                            ",".join(mp.nstr(x, 35) for x in scales), str(k),
+                            ",".join(map(repr, vector_form(bodies, function)))]
             except fm.InvalidInputError as exc:
                 error, values = f"InvalidInput:{exc.args[0]}", ["-"] * 4
             except fm.NoValueError:

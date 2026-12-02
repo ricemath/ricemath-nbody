@@ -3,16 +3,6 @@ use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_in
 
 use ricemath_nbody::{Error, Float};
 
-fn numbers<T: Float>(text: &str) -> Vec<T> {
-    if text == "-" {
-        Vec::new()
-    } else {
-        text.split(',')
-            .map(|s| T::from_f64(s.parse().unwrap()))
-            .collect()
-    }
-}
-
 fn evaluate<T: Float>(
     function: &str,
     mu: &[T],
@@ -30,6 +20,13 @@ fn evaluate<T: Float>(
 }
 
 fn replay<T: Float>(text: &str) {
+    let numbers = |text: &str| -> Vec<f64> {
+        if text == "-" {
+            Vec::new()
+        } else {
+            text.split(',').map(|s| s.parse().unwrap()).collect()
+        }
+    };
     let mut count = 0;
     for line in text
         .lines()
@@ -48,11 +45,11 @@ fn replay<T: Float>(text: &str) {
             k,
             independent,
         ] = <[&str; 10]>::try_from(fields).unwrap();
-        let mu = numbers::<T>(mu);
+        let mu: Vec<T> = numbers(mu).into_iter().map(T::from_f64).collect();
         let vectors = |text: &str| {
-            numbers::<T>(text)
+            numbers(text)
                 .chunks_exact(3)
-                .map(|v| v.try_into().unwrap())
+                .map(|v| <[f64; 3]>::try_from(v).unwrap().map(T::from_f64))
                 .collect::<Vec<[T; 3]>>()
         };
         let mut pos = vectors(pos);
@@ -66,9 +63,9 @@ fn replay<T: Float>(text: &str) {
         let got = evaluate(function, &mu, &pos, &vel);
         if error == "-" {
             let got = got.unwrap();
-            let oracle = numbers::<f64>(oracle);
-            let scales = numbers::<f64>(scale);
-            let xs = numbers::<f64>(independent);
+            let oracle = numbers(oracle);
+            let scales = numbers(scale);
+            let xs = numbers(independent);
             assert_eq!(got.len(), oracle.len());
             assert_eq!(got.len(), scales.len());
             assert_eq!(got.len(), xs.len());
@@ -86,7 +83,14 @@ fn replay<T: Float>(text: &str) {
                 );
             }
             if function == "moment_of_inertia" {
-                check_tensor(&mu, &pos, got.first().unwrap().to_f64(), factor);
+                let moment = got.first().unwrap().to_f64();
+                let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(&mu, &pos).unwrap();
+                assert!(
+                    ((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs()
+                );
+                for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
+                    assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
+                }
             }
         } else {
             let got = got.unwrap_err();
@@ -142,36 +146,6 @@ fn properties<T: Float>() {
     let shifted = pos.map(|v| v.map(|x| x + T::from_f64(16.0)));
     let translated = moment_of_inertia(&mu, &shifted).unwrap().to_f64();
     assert!((translated - i).abs() <= 16.0 * T::EPSILON.to_f64() * i);
-}
-
-#[test]
-fn inertia_properties_and_validation_both_types() {
-    let mu = [2.0_f64];
-    let pos = [[3.0, -4.0, 5.0]];
-    let vel = [[1.0, 2.0, 3.0]];
-    assert_eq!(
-        moment_of_inertia(&mu, &pos).unwrap().to_bits(),
-        0.0_f64.to_bits()
-    );
-    assert_eq!(
-        moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_bits(),
-        0.0_f64.to_bits()
-    );
-    assert!(
-        inertia_tensor(&mu, &pos)
-            .unwrap()
-            .iter()
-            .flatten()
-            .all(|x| x.to_bits() == 0.0_f64.to_bits())
-    );
-
-    properties::<f64>();
-    properties::<f32>();
-    validation_order::<f64>();
-    validation_order::<f32>();
-}
-
-fn validation_order<T: Float>() {
     let invalid = [[T::from_f64(f64::NAN); 3]];
     let valid = [[T::ZERO; 3]];
     let zero = [T::ZERO];
@@ -205,10 +179,27 @@ fn validation_order<T: Float>() {
     ));
 }
 
-fn check_tensor<T: Float>(mu: &[T], pos: &[[T; 3]], moment: f64, factor: f64) {
-    let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = inertia_tensor(mu, pos).unwrap();
-    assert!(((xx + yy + zz).to_f64() - 2.0 * moment).abs() <= 16.0 * factor * moment.abs());
-    for (a, b) in [(xy, yx), (xz, zx), (yz, zy)] {
-        assert!((a.to_f64() - b.to_f64()).abs() <= 16.0 * factor * moment.abs());
-    }
+#[test]
+fn inertia_properties_and_validation_both_types() {
+    let mu = [2.0_f64];
+    let pos = [[3.0, -4.0, 5.0]];
+    let vel = [[1.0, 2.0, 3.0]];
+    assert_eq!(
+        moment_of_inertia(&mu, &pos).unwrap().to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert_eq!(
+        moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert!(
+        inertia_tensor(&mu, &pos)
+            .unwrap()
+            .iter()
+            .flatten()
+            .all(|x| x.to_bits() == 0.0_f64.to_bits())
+    );
+
+    properties::<f64>();
+    properties::<f32>();
 }
