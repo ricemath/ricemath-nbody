@@ -1,22 +1,7 @@
 package nbody
 
 func checkLeapfrog[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T) error {
-	if err := checkMu(mu); err != nil {
-		return err
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return err
-	}
-	if err := checkVectors("vel", vel, len(mu)); err != nil {
-		return err
-	}
-	if err := checkLen("acc", len(acc), len(mu)); err != nil {
-		return err
-	}
-	if err := checkSoftening(softening); err != nil {
-		return err
-	}
-	return checkFinite("dt", dt)
+	return firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)), checkLen("acc", len(acc), len(mu)), checkSoftening(softening), checkFinite("dt", dt))
 }
 
 // LeapfrogKdk advances v+=dt*a/2, x+=dt*v, a=a(x), v+=dt*a/2 per step.
@@ -99,4 +84,14 @@ func compensatedUpdate[T Float](values, rates, corrections [][3]T, h T) {
 			values[i][j] = s
 		}
 	}
+}
+
+// All checks are pure; return the first error in argument order.
+func firstInputError(checks ...error) error {
+	for _, err := range checks {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -193,6 +193,11 @@ func testPairProperties[T Float](t *testing.T) {
 			scaleClose(t, big, 8*period, period)
 		}
 	}
+}
+
+func testPairBoundaries[T Float](t *testing.T) {
+	t.Helper()
+	r, zero := [3]T{1, 0, 0}, [3]T{}
 	v := [3]T{0, 1, 0}
 	huge := T(choose(is32[T](), math.MaxFloat32, math.MaxFloat64))
 	bad := [3]T{huge, 0, 0}
@@ -228,6 +233,8 @@ func testPairProperties[T Float](t *testing.T) {
 func TestPairEccentricityMinPairPeriodProperties(t *testing.T) {
 	t.Run("float64", testPairProperties[float64])
 	t.Run("float32", testPairProperties[float32])
+	t.Run("boundaries64", testPairBoundaries[float64])
+	t.Run("boundaries32", testPairBoundaries[float32])
 }
 
 // Given multiple pairs in different orders, when searched, then the shortest bound period wins.
