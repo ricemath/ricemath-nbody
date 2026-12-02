@@ -224,3 +224,69 @@ func TestLinearCollisionTimeMergePairProperties(t *testing.T) {
 	testCollisionMergeProperties[float64](t)
 	testCollisionMergeProperties[float32](t)
 }
+
+func testEncounterErrors[T Float](t *testing.T) {
+	t.Helper()
+	nan, inf := T(math.NaN()), T(math.Inf(1))
+	// Given invalid positions, when checked, then the typed error identifies pos.
+	for _, pos := range [][][3]T{nil, {{}}, {{nan, 0, 0}}, {{}, {inf, 0, 0}}} {
+		_, _, _, err := ClosestPair(pos)
+		var invalid *InvalidInputError
+		require(t, errors.As(err, &invalid) && invalid.Name == "pos", err)
+	}
+	// Multiple invalid arguments prove the first failing input is retained.
+	for _, f := range []string{"linear_closest_approach", "linear_collision_time", "merge_pair"} {
+		base := []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, 1, 3}
+		offsets, names := []int{0, 3, 6, 9, 12}, []string{"r1", "v1", "r2", "v2", "dt"}
+		if f == "linear_collision_time" {
+			offsets = append(offsets, 13)
+			names = []string{"r1", "v1", "r2", "v2", "radius_sum", "dt"}
+		}
+		if f == "merge_pair" {
+			base = []float64{2, 0, 0, 0, 1, 0, 0, 3, 5, 0, 0, 0, 1, 0}
+			offsets = []int{0, 1, 4, 7, 8, 11}
+			names = []string{"mu1", "r1", "v1", "mu2", "r2", "v2"}
+		}
+		for i, at := range offsets {
+			args := append([]float64(nil), base...)
+			for _, later := range offsets[i:] {
+				args[later] = math.NaN()
+			}
+			c := replayCase[T]{function: f, args: args}
+			_, err := encounterCase(c)
+			require(t, errorMatches("InvalidInput:"+names[i], err), err)
+			args[at] = math.Inf(-1)
+			_, err = encounterCase(c)
+			require(t, errorMatches("InvalidInput:"+names[i], err), err)
+		}
+	}
+	for _, tc := range []struct {
+		f    string
+		args []float64
+		name string
+	}{
+		{"linear_closest_approach", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, -1}, "dt"},
+		{"linear_collision_time", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, -1, -1}, "radius_sum"},
+		{"linear_collision_time", []float64{0, 0, 0, 0, 0, 0, 2, 0, 0, -1, 0, 0, 1, -1}, "dt"},
+		{"merge_pair", []float64{-1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0}, "mu1"},
+		{"merge_pair", []float64{1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0}, "mu2"},
+	} {
+		_, err := encounterCase(replayCase[T]{function: tc.f, args: tc.args})
+		require(t, errorMatches("InvalidInput:"+tc.name, err), err)
+	}
+	huge := choose(is32[T](), T(math.MaxFloat32), T(math.MaxFloat64))
+	_, _, _, err := ClosestPair([][3]T{{huge, 0, 0}, {-huge, 0, 0}})
+	var noValue *NoValueError
+	require(t, errors.As(err, &noValue), err)
+	_, err = LinearClosestApproach([3]T{}, [3]T{}, [3]T{huge, 0, 0}, [3]T{}, 1)
+	require(t, errors.Is(err, ErrNoValue), err)
+	_, _, err = LinearCollisionTime([3]T{}, [3]T{}, [3]T{huge, 0, 0}, [3]T{-1, 0, 0}, 1, 1)
+	require(t, errors.Is(err, ErrNoValue), err)
+	_, _, _, err = MergePair(huge, [3]T{}, [3]T{}, huge, [3]T{}, [3]T{})
+	require(t, errors.Is(err, ErrNoValue), err)
+}
+
+func TestClosestPairLinearClosestApproachLinearCollisionTimeMergePairErrors(t *testing.T) {
+	testEncounterErrors[float64](t)
+	testEncounterErrors[float32](t)
+}
