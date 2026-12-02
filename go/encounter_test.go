@@ -49,7 +49,7 @@ func testEncounterData[T Float](t *testing.T) {
 			c := replayCase[T]{function: name, label: row[0] + ":" + row[1], want: row[3], args: numbers(t, row[2])}
 			// Keep the dispatcher name separate from the replay's table grouping.
 			c.system = row[0]
-						c.oracle = number(t, choose(row[4] == "none", "0", row[4]))
+			c.oracle = number(t, choose(row[4] == "none", "0", row[4]))
 			c.scale, c.k = math.Max(1, math.Abs(c.oracle)), choose(row[4] == "none", 0.0, 4.0)
 			if name == "changeover" {
 				c.scale, c.k, c.x, c.hasX = number(t, row[5]), number(t, row[6]), number(t, row[7]), row[7] != "-"
@@ -73,16 +73,14 @@ func testEncounterData[T Float](t *testing.T) {
 
 func testChangeoverProperties[T Float](t *testing.T) {
 	t.Helper()
-	eps := epsilon[T]()
+	eps, prev := epsilon[T](), T(0)
 	for i := 0; i <= 10; i++ {
 		y := T(i) / 10
 		r := T(0.1) + T(T(0.9)*y)
 		k, err := ChangeoverWeight(r, T(1))
 		require(t, err == nil && k >= 0 && k <= 1, k)
-		if i > 0 {
-			prev, e := ChangeoverWeight(T(0.1)+T(T(T(0.9)*T(i-1))/10), T(1))
-			require(t, e == nil && k >= prev, k)
-		}
+		require(t, k >= prev, k)
+		prev = k
 		other, e := ChangeoverWeight(T(0.1)+T(T(0.9)*(1-y)), T(1))
 		require(t, e == nil && abs(k+other-1) <= 8*eps, other)
 	}
@@ -120,15 +118,12 @@ func testPathProperties[T Float](t *testing.T) {
 			require(t, abs(a-swapped[i]) <= 4*epsilon[T]()*fmax(abs(a), abs(swapped[i])), c.label)
 		}
 		require(t, result[0] >= 0 && result[0] <= c.arg(12), c.label)
-		var start, end float64
-		for i := 0; i < 3; i++ {
-			a, b := float64(c.vec3(6)[i]), float64(c.vec3(0)[i])
-			v, w, dt := float64(c.vec3(9)[i]), float64(c.vec3(3)[i]), float64(c.arg(12))
-			start += (a - b) * (a - b)
-			z := a + dt*v - b - dt*w
-			end += z * z
+		var dr, end [3]float64
+		for i := range dr {
+			dr[i] = float64(c.vec3(6)[i]) - float64(c.vec3(0)[i])
+			end[i] = dr[i] + float64(c.arg(12))*(float64(c.vec3(9)[i])-float64(c.vec3(3)[i]))
 		}
-		require(t, float64(result[1]) <= math.Sqrt(start)*(1+4*eps) && float64(result[1]) <= math.Sqrt(end)*(1+4*eps), c.label)
+		require(t, float64(result[1]) <= Norm(dr)*(1+4*eps) && float64(result[1]) <= Norm(end)*(1+4*eps), c.label)
 		return result[:], nil
 	})
 	require(t, r.rows == 24 && r.errorRows == 6, r)
@@ -170,10 +165,6 @@ func testCollisionMergeProperties[T Float](t *testing.T) {
 	require(t, err == nil && m == ms && Norm(Sub(r, rs)) <= tol && Norm(Sub(v, vs)) <= tol && abs(m*v[0]-2) <= tol && abs(m*v[1]-3) <= tol, v)
 	_, _, _, err = MergePair(T(0), [3]T{}, [3]T{}, T(0), [3]T{}, [3]T{})
 	require(t, errors.Is(err, ErrNoValue), err)
-}
-
-func testEncounterErrors[T Float](t *testing.T) {
-	t.Helper()
 	nan, inf := T(math.NaN()), T(math.Inf(1))
 	// Given invalid positions, when checked, then the typed error identifies pos.
 	for _, pos := range [][][3]T{nil, {{}}, {{nan, 0, 0}}, {{}, {inf, 0, 0}}} {
@@ -182,7 +173,6 @@ func testEncounterErrors[T Float](t *testing.T) {
 		require(t, errors.As(err, &invalid) && invalid.Name == "pos", err)
 	}
 }
-
 
 func testEncounter[T Float](t *testing.T) {
 	t.Helper()
@@ -193,7 +183,6 @@ func testEncounter[T Float](t *testing.T) {
 	testPathProperties[T](t)
 	testEncounterGeometry[T](t)
 	testCollisionMergeProperties[T](t)
-	testEncounterErrors[T](t)
 }
 
 func TestClosestPairLinearClosestApproachLinearCollisionTimeMergePairChangeoverWeightChangeoverWeightDerivativeMutualHillRadius(t *testing.T) {
