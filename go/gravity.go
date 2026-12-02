@@ -13,6 +13,7 @@ func softenedDistance2[T Float](d [3]T, e2 T) (T, error) {
 // into acc, in L/t^2; mu=G*m uses L^3/t^2, positions and softening use L.
 // It checks mu, pos, acc length, then softening, returning InvalidInputError.
 // NoValueError denotes zero squared separation or nonfinite accelerations.
+// Initial acc contents are ignored; force errors may leave partial output.
 func Accelerations[T Float](mu []T, pos [][3]T, softening T, acc [][3]T) error {
 	if err := checkMu(mu); err != nil {
 		return err
