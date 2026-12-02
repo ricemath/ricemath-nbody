@@ -433,7 +433,6 @@ enum Probe {
     Length(&'static str, usize),
     Overlap(&'static str, &'static str, usize),
 }
-
 impl Case {
     fn sized<T: Clone>(&self, name: &str, mut values: Vec<T>) -> Vec<T> {
         if let Probe::Length(field, len) = &self.probe {
@@ -446,7 +445,6 @@ impl Case {
         values
     }
 }
-
 /// Alters C arguments only; the core receives independently resized safe slices.
 trait Argument: Sized {
     fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self;
@@ -491,7 +489,6 @@ macro_rules! unchanged_argument {
     })*};
 }
 unchanged_argument!(f32, f64, u32);
-
 fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
     let (e, _, before) = go(None);
     let mut detail = filled(3, 9);
@@ -529,7 +526,6 @@ fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
     assert_eq!(again, after, "null detail arrays: {probe:?}");
     Vec::new()
 }
-
 fn input_checks(c: &Case, names: &[&'static str]) -> Vec<String> {
     let mut probes = Vec::new();
     let pointers: Vec<&str> = names
@@ -586,7 +582,6 @@ fn input_checks(c: &Case, names: &[&'static str]) -> Vec<String> {
     }
     vec![calls.to_string()]
 }
-
 /// Given planets, when each C pointer, length and mutable overlap is checked, then
 /// codes, detail, arrays and output markers follow the C contract for both types.
 #[test]
