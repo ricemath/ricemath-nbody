@@ -29,11 +29,12 @@ def main() -> None:
                 kref = mp.mpf(0) if yr <= 0 else mp.mpf(1) if yr >= 1 else yr**3 * (10 + yr * (-15 + 6*yr))
                 dref = mp.mpf(0) if yr <= 0 or yr >= 1 else (30*yr**2 - 60*yr**3 + 30*yr**4)/(mp.mpf("0.9")*mp.mpf(float(c)))
                 for fn, val, scale in (("changeover_weight", kref, 1), ("changeover_weight_derivative", dref, max(mp.mpf(1), abs(dref)))):
-                    rows.append(f"{fn}\ty{ i }_{crit}\t{float(r)},{float(c)}\t-\t{mp.nstr(val, 35)}\t{float(scale):.17g}\t8\t-\n")
+                    error, oracle = ("InvalidInput:r", "-") if r < 0 else ("-", mp.nstr(val, 35))
+                    rows.append(f"{fn}\ty{i}_{crit}\t{float(r)},{float(c)}\t{error}\t{oracle}\t{float(scale):.17g}\t8\t-\n")
         for j, (a1, a2, m1, m2, mc) in enumerate(((1,1,1e-9,0,1),(1,1,1e-3,0,1),(1e-2,1e2,1e-6,2e-6,1),(1e2,1e2,1e-9,1e-9,1),(0.1,10,1e-5,3e-5,2),(10,0.1,1e-8,1e-7,1e3))):
             vals = [dtype(v) for v in (a1,a2,m1,m2,mc)]
             exact = ((mp.mpf(float(vals[2]))+mp.mpf(float(vals[3])))/(3*mp.mpf(float(vals[4]))))**(mp.mpf(1)/3)*(mp.mpf(float(vals[0]))+mp.mpf(float(vals[1])))/2
-            rows.append(f"mutual_hill_radius\nhill{j}\t{','.join(str(float(v)) for v in vals)}\t-\t{mp.nstr(exact,35)}\t{float(abs(exact)):.17g}\t8\t-\n")
+            rows.append(f"mutual_hill_radius\thill{j}\t{','.join(str(float(v)) for v in vals)}\t-\t{mp.nstr(exact,35)}\t{float(abs(exact)):.17g}\t8\t-\n")
         rows.append(f"changeover_weight\terror_r\t-1,1\tInvalidInput:r\t-\t-\t-\t-\n")
         rows.append(f"mutual_hill_radius\terror_central\t1,1,1,0,0\tInvalidInput:mu_central\t-\t-\t-\t-\n")
         (ROOT / "tests" / "data" / f"changeover{suffix}.tsv").write_text("".join(rows), encoding="utf-8")
