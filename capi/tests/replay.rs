@@ -18,7 +18,9 @@ const SYSTEMS: &str = include_str!("../../tests/fixtures/systems.tsv");
 const COLUMNS: &str = "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\tx";
 
 /// One case: the consecutive rows of one function and case name.
+#[derive(Clone)]
 struct Case {
+    probe: Probe,
     function: String,
     label: String,
     args: Vec<f64>,
@@ -79,6 +81,7 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
             bodies(system)?
         };
         cases.push(Case {
+            probe: Probe::Replay,
             function: (*function).to_string(),
             label: (*label).to_string(),
             args: parsed,
@@ -91,10 +94,10 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
 
 impl Case {
     fn mu<T: Float>(&self) -> Vec<T> {
-        self.bodies
+        self.sized("mu", self.bodies
             .iter()
             .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
-            .collect()
+            .collect())
     }
     fn vectors<T: Float>(&self, at: usize, short: &str) -> Vec<[T; 3]> {
         let keep = self.bodies.len() - usize::from(self.label == short && !self.bodies.is_empty());
@@ -105,7 +108,7 @@ impl Case {
             }
             v
         };
-        self.bodies.iter().take(keep).map(part).collect()
+        self.sized(if at == 1 { "pos" } else { "vel" }, self.bodies.iter().take(keep).map(part).collect())
     }
     fn pos<T: Float>(&self) -> Vec<[T; 3]> {
         self.vectors(1, "short_pos")
@@ -114,9 +117,9 @@ impl Case {
         self.vectors(4, "short_vel")
     }
     /// An output array of the marker; one entry too few for `short_acc` and `short_out`.
-    fn work<T: Float>(&self, bodies: usize) -> Vec<[T; 3]> {
+    fn work<T: Float>(&self, bodies: usize, name: &str) -> Vec<[T; 3]> {
         let short = self.label == "short_acc" || self.label == "short_out";
-        vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)]
+        self.sized(name, vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)])
     }
     fn arg<T: Float>(&self, i: usize) -> T {
         T::from_f64(self.args.get(i).copied().unwrap_or(f64::NAN))
@@ -216,16 +219,28 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
 #[rustfmt::skip]
 macro_rules! go {
     ($c:expr, $names:expr, [$($v:ident),*] = $init:expr, $core:expr, $put:expr, $cf:ident($($a:expr),*), [$($snap:expr),*]) => {{
+        if matches!($c.probe, Probe::Survey) {
+            input_checks($c, $names)
+        } else {
         let go = |d: Option<*mut RmNbodyErrorDetail>| {
             let ($(mut $v,)*) = $init;
+            let mut storage = [0_u64; 32];
+            let mut args = $names.iter();
             let (e, code) = match d {
+                None if matches!($c.probe, Probe::Null(..) | Probe::Overlap(..)) => (None, 0),
                 None => ($core.map($put).err(), 0),
                 // SAFETY: valid arrays and outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf($($a,)* d) }),
+                Some(d) => (None, unsafe { $cf($(Argument::alter($a, args.next().copied().unwrap_or(""), &$c.probe, storage.as_mut_ptr()),)* d) }),
             };
-            (e, code, bits(&[$($snap),*]))
+            let mut snapshot = bits(&[$($snap),*]);
+            snapshot.extend(storage);
+            (e, code, snapshot)
         };
-        check(&$c.error, $names, &go)
+        match $c.probe {
+            Probe::Replay => check(&$c.error, $names, &go),
+            _ => check_probe(&$c.probe, $names, &go),
+        }
+        }
     }};
 }
 
@@ -235,44 +250,44 @@ macro_rules! shape {
     (acc, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let s = $c.arg::<$t>(0);
         let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"], [a] = ($c.work::<$t>(mu.len()),), $core::<$t>(&mu, &pos, s, &mut a), |_| (),
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len()), [flat(&a)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"], [a] = ($c.work::<$t>($c.bodies.len(), "acc"),), $core::<$t>(&mu, &pos, s, &mut a), |_| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len()), [mu.clone(), flat(&pos), flat(&a)])
     }};
     (scalar, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let s = $c.arg::<$t>(0);
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos, &vel, s), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o), [vec![o]])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o), [mu.clone(), flat(&pos), flat(&vel), vec![o]])
     }};
     (momentum, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, vel) = ($c.mu::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
+            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o), [mu.clone(), flat(&vel), o.to_vec()])
     }};
     (angular, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [mu.clone(), flat(&pos), flat(&vel), o.to_vec()])
     }};
     (com, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"], [o] = ([[mark::<$t>(); 3]; 2],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1]), [flat(&o)])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1]), [mu.clone(), flat(&pos), flat(&vel), flat(&o)])
     }};
     (frame, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"], [p, v] = (pos.clone(), vel.clone()), $core::<$t>(&mu, &mut p, &mut v), |()| (),
-            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&p), flat(&v)])
     }};
     (fall, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o), [vec![o]])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o), [mu.clone(), flat(&pos), vec![o]])
     }};
     (crossing, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (pos, vel) = ($c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["pos", "pos_len", "vel", "vel_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&pos, &vel), |x| o = x,
-            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [vec![o]])
+            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [flat(&pos), flat(&vel), vec![o]])
     }};
     (hill, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (a, e) = ($c.arg::<$t>(0), $c.arg::<$t>(1));
@@ -283,13 +298,13 @@ macro_rules! shape {
     (integrator, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let (s, dt, n) = ($c.arg::<$t>(0), $c.arg::<$t>(1), $c.steps(2));
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"], [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len())), $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| (),
-            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n), [flat(&p), flat(&v), flat(&a)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"], [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>($c.bodies.len(), "acc")), $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| (),
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n), [mu.clone(), flat(&p), flat(&v), flat(&a)])
     }};
     (jacobi, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>($c.bodies.len(), "acc"), vec![[mark::<$t>(); 3]; mu.len()]), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&p), flat(&v)])
     }};
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let pos = $c.pos::<$t>();
