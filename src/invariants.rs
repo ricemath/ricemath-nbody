@@ -22,6 +22,14 @@
 //!    `pos[i][c] = pos[i][c] - r[c]` and `vel[i][c] = vel[i][c] - v[c]`. On an error the slices
 //!    are not changed.
 //!
+//! Inertia diagnostics use the same total and weighted center sums as N9, then a
+//! second pass in body order with `d = pos - R`, `u = vel - V`. Dots evaluate
+//! `(d0*u0 + d1*u1) + d2*u2`. The scalar accumulates `s + mu * dot(d,d)`;
+//! the rate accumulates `s + mu * dot(d,u)`, then returns `2*s`. Each tensor
+//! entry accumulates `s + mu * (diagonal - da*db)`, where diagonal is `dot(d,d)`
+//! on the diagonal and zero otherwise. These quantities include a factor of G
+//! (N2). Their oracle rows are in `tests/data/inertia{,_f32}.tsv`.
+//!
 //! Fixture rows: `tests/fixtures/cases.tsv` and `cases_f32.tsv`, the functions of the same names;
 //! no `args`; result vectors: `momentum` and `angular_momentum` the 3 parts,
 //! `center_of_mass` `[rx, ry, rz, vx, vy, vz]`, `to_center_of_mass_frame` per body
@@ -29,7 +37,7 @@
 
 use crate::error::{Error, check_mu, check_vectors, no_value};
 use crate::float::Float;
-use crate::vector::{add, cross, scale, sub};
+use crate::vector::{add, cross, dot, scale, sub};
 
 /// `G` times the momentum: `sum_i mu_i vel_i`, summed in body order.
 ///
@@ -212,4 +220,97 @@ pub fn to_center_of_mass_frame<T: Float>(
         *vi = sub(*vi, v);
     }
     Ok(())
+}
+
+/// `G` times the scalar moment of inertia about the center of mass.
+///
+/// # Usage
+/// Returns `sum mu_i |pos_i - R|^2` in `L^5/t^2`. Inputs have the same
+/// requirements as [`center_of_mass`], with positive total mass. Keep weighted
+/// sums and products within the type's range; overflow is not reported.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu`, then invalid `pos`.
+/// [`Error::NoValue`] if the total mass is zero.
+/// # Examples
+/// ```
+/// use ricemath_nbody::invariants::moment_of_inertia;
+/// let i = moment_of_inertia(&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])?;
+/// assert_eq!(i, 2.0); // Exact centered squares.
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+/// # See also
+/// [`moment_of_inertia_rate`], [`inertia_tensor`].
+pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
+    let [center, _] = center_of_mass(mu, pos, pos)?;
+    let mut result = T::ZERO;
+    for (&m, &r) in mu.iter().zip(pos) {
+        let d = sub(r, center);
+        result = result + m * dot(d, d);
+    }
+    Ok(result)
+}
+
+/// `G` times the time derivative of the scalar moment about the center of mass.
+///
+/// # Usage
+/// Returns `2 sum mu_i (pos_i - R).(vel_i - V)` in `L^5/t^3`.
+/// Inputs follow [`center_of_mass`]. Keep arithmetic within the type's range;
+/// overflow is not reported. The sign measures expansion or contraction.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`.
+/// [`Error::NoValue`] if the total mass is zero.
+/// # Examples
+/// ```
+/// use ricemath_nbody::invariants::moment_of_inertia_rate;
+/// let r = [[-1.0_f64, 0.0, 0.0], [1.0, 0.0, 0.0]];
+/// assert_eq!(moment_of_inertia_rate(&[1.0; 2], &r, &r)?, 4.0); // Exact products.
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+/// # See also
+/// [`moment_of_inertia`], [`center_of_mass`].
+pub fn moment_of_inertia_rate<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    vel: &[[T; 3]],
+) -> Result<T, Error> {
+    let [center, bulk] = center_of_mass(mu, pos, vel)?;
+    let mut result = T::ZERO;
+    for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
+        result = result + m * dot(sub(r, center), sub(v, bulk));
+    }
+    Ok(T::TWO * result)
+}
+
+/// `G` times the symmetric inertia tensor about the center of mass.
+///
+/// # Usage
+/// Returns `sum mu_i (|d_i|^2 delta_ab - d_ia d_ib)`, `d_i = pos_i - R`,
+/// as three rows, in `L^5/t^2`. Inputs follow [`moment_of_inertia`].
+/// Keep products and sums within the type's range; overflow is not reported.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu`, then invalid `pos`.
+/// [`Error::NoValue`] if the total mass is zero.
+/// # Examples
+/// ```
+/// use ricemath_nbody::invariants::inertia_tensor;
+/// let t = inertia_tensor(&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])?;
+/// assert_eq!(t, [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 2.0]]);
+/// # Ok::<(), ricemath_nbody::Error>(())
+/// ```
+/// # See also
+/// [`moment_of_inertia`], [`moment_of_inertia_rate`].
+pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3], Error> {
+    let [center, _] = center_of_mass(mu, pos, pos)?;
+    let mut tensor = [[T::ZERO; 3]; 3];
+    for (&m, &r) in mu.iter().zip(pos) {
+        let d = sub(r, center);
+        let d2 = dot(d, d);
+        for (i, (a, row)) in d.into_iter().zip(&mut tensor).enumerate() {
+            for (j, (b, entry)) in d.into_iter().zip(row).enumerate() {
+                let diagonal = if i == j { d2 } else { T::ZERO };
+                *entry = *entry + m * (diagonal - a * b);
+            }
+        }
+    }
+    Ok(tensor)
 }
