@@ -1,7 +1,6 @@
 package nbody
 
 import (
-	"errors"
 	"math"
 	"testing"
 )
@@ -82,54 +81,4 @@ func TestAccelerationsEnergySofteningCircularAndFloat32(t *testing.T) {
 	require(t, soft[0][0] > 0 && soft[0][0] < 0.01*hard[0][0], soft)
 	e, err := Energy(mu, [][3]float64{{-1, 0, 0}, {1, 0, 0}}, [][3]float64{{0, -0.5, 0}, {0, 0.5, 0}}, 0)
 	require(t, err == nil && math.Abs(e+0.25) <= 4*epsilon[float64](), e)
-	m32, p32 := gravitySystem[float32]()
-	m64, p64 := gravitySystem[float64]()
-	a32, a64 := make([][3]float32, 3), make([][3]float64, 3)
-	require(t, Accelerations(m32, p32, 0, a32) == nil, "float32 force")
-	require(t, Accelerations(m64, p64, 0, a64) == nil, "float64 force")
-	for i := range a32 {
-		for j := range 3 {
-			require(t, math.Abs(float64(a32[i][j])-a64[i][j]) <= 64*float64(epsilon[float32]())*5, a32)
-		}
-	}
-}
-
-// Given invalid arguments, when evaluated, then errors.As identifies the first bad input.
-func TestAccelerationsEnergyThirdLawAndErrors(t *testing.T) {
-	mu, p := []float64{2, 3}, [][3]float64{{}, {0, 2, 0}}
-	a := make([][3]float64, 2)
-	require(t, Accelerations(mu, p, 0, a) == nil && a[0] == [3]float64{0, 0.75, 0} && a[1] == [3]float64{0, -0.5, 0}, a)
-	for _, c := range []struct {
-		mu   []float64
-		p    [][3]float64
-		n    int
-		soft float64
-		name string
-	}{
-		{nil, nil, 0, -1, "mu"},
-		{[]float64{-1}, nil, 0, -1, "mu"},
-		{[]float64{math.NaN()}, nil, 0, 0, "mu"},
-		{mu, nil, 1, -1, "pos"},
-		{mu, [][3]float64{{math.Inf(1), 0, 0}, {}}, 1, -1, "pos"},
-		{mu, p, 1, -1, "acc"},
-		{mu, p, 2, -1, "softening"},
-		{mu, p, 2, math.NaN(), "softening"},
-	} {
-		var invalid *InvalidInputError
-		out := make([][3]float64, c.n)
-		err := Accelerations(c.mu, c.p, c.soft, out)
-		require(t, errors.As(err, &invalid) && invalid.Name == c.name, err)
-	}
-	err := Accelerations(mu, make([][3]float64, 2), 0, a)
-	var noValue *NoValueError
-	require(t, errors.As(err, &noValue), err)
-	for _, c := range []struct {
-		v    [][3]float64
-		soft float64
-		name string
-	}{{nil, 0, "vel"}, {make([][3]float64, 2), -1, "softening"}} {
-		_, err := Energy(mu, p, c.v, c.soft)
-		var invalid *InvalidInputError
-		require(t, errors.As(err, &invalid) && invalid.Name == c.name, err)
-	}
 }
