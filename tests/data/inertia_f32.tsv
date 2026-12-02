@@ -1,7 +1,7 @@
 # gen_inertia.py v1; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; date 2026-12-01; precision 60
 # Bound |y-o| <= k eps scale; scale is sum of absolute centered terms.
 # Rate scale: 2 sum mu |d| |u|; tensor: sum mu (|d|^2 + |da db|).
-# k: smallest power of two >= max(16, 4*model_error/(eps*scale)); zero scale exact.
+# k: least power of two >= max(16, 4*model_error/(eps*scale)); zero scale exact.
 # X: numpy float64 einsum, checked in Rust within max(k eps,1e-12)*scale.
 function	case	mu	pos	vel	error	o	scale	k	x
 moment_of_inertia	kepler	1.0,0.0010000000474974513	0.0,0.0,0.0,1.0,0.0,0.0	0.0,0.0,0.0,0.0,1.100000023841858,0.05000000074505806	-	0.00099900104640359770412968666757865957	0.00099900104640359770412968666757865957	16	0.0009990010464035978
