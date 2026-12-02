@@ -9,3 +9,4 @@ Fixed f32 overflow test setup to use finite type-specific masses; all three focu
 Full project gate reached GATE GREEN, including no_std and microcontroller build. Added f32 and zero-step/validation edge tests; final generator replay pending.
 Five focused tests pass (0.21 s), including f32 Kepler/reversal and preservation on zero steps or invalid scratch. Final source/data regeneration is running.
 Final gate again reached GATE GREEN with all five tests. Non-test additions total 299 lines; final regeneration completed f64 and is processing f32.
+Completed: final generator recreated both data files; all 70 generated cases and five focused tests pass (0.18 s). Final full gate ends GATE GREEN; no work remains.
