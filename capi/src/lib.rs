@@ -560,16 +560,23 @@ macro_rules! jacobi {
     };
 }
 
-unsafe fn closest_pair_impl<T: Float>(pos: V<T>, pos_len: usize, out_i: *mut usize,
-    out_j: *mut usize, out_distance: *mut T) -> R {
+unsafe fn closest_pair_impl<T: Float>(
+    pos: V<T>,
+    pos_len: usize,
+    out_i: *mut usize,
+    out_j: *mut usize,
+    out_distance: *mut T,
+) -> R {
     nn(pos, 0, "pos")?;
     nn(out_i, 2, "out_i")?;
     nn(out_j, 3, "out_j")?;
     nn(out_distance, 4, "out_distance")?;
     // SAFETY: non-null valid input array.
     let pos = unsafe { sl(pos, pos_len) };
-    let (i, j, distance) = run(|| ricemath_nbody::closest_pair(pos),
-        &["pos", "pos_len", "out_i", "out_j", "out_distance"])?;
+    let (i, j, distance) = run(
+        || ricemath_nbody::closest_pair(pos),
+        &["pos", "pos_len", "out_i", "out_j", "out_distance"],
+    )?;
     // SAFETY: valid non-null output, core input borrows have ended.
     unsafe { put(out_i, i) };
     // SAFETY: valid non-null output, core input borrows have ended.
@@ -579,8 +586,14 @@ unsafe fn closest_pair_impl<T: Float>(pos: V<T>, pos_len: usize, out_i: *mut usi
     Ok(())
 }
 
-unsafe fn linear_closest_approach_impl<T: Float>(r1: V<T>, v1: V<T>, r2: V<T>, v2: V<T>,
-    dt: T, out: *mut [T; 2]) -> R {
+unsafe fn linear_closest_approach_impl<T: Float>(
+    r1: V<T>,
+    v1: V<T>,
+    r2: V<T>,
+    v2: V<T>,
+    dt: T,
+    out: *mut [T; 2],
+) -> R {
     nn(r1, 0, "r1")?;
     nn(v1, 1, "v1")?;
     nn(r2, 2, "r2")?;
@@ -594,8 +607,10 @@ unsafe fn linear_closest_approach_impl<T: Float>(r1: V<T>, v1: V<T>, r2: V<T>, v
     let r2 = unsafe { r2.read() };
     // SAFETY: non-null pointer valid for one vector, read by value.
     let v2 = unsafe { v2.read() };
-    let value = run(|| ricemath_nbody::linear_closest_approach(r1, v1, r2, v2, dt),
-        &["r1", "v1", "r2", "v2", "dt", "out"])?;
+    let value = run(
+        || ricemath_nbody::linear_closest_approach(r1, v1, r2, v2, dt),
+        &["r1", "v1", "r2", "v2", "dt", "out"],
+    )?;
     // SAFETY: valid non-null output of two values; all inputs have been copied.
     unsafe { put(out, value) };
     Ok(())
@@ -622,7 +637,8 @@ macro_rules! export {
         /// # Safety
         ///
         /// Each pointer is null or valid for its length (`3 * len` values for a vector array,
-        /// 1 value or 3 values for an output), and each mutable array is valid for writes.
+        /// the number of values stated above for outputs), and each mutable array is valid
+        /// for writes. Outputs otherwise have one scalar or one three-value vector.
         /// `detail` is null, or aligned and valid for a write of one struct, and it does not
         /// overlap another argument. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
@@ -763,9 +779,12 @@ mod tests {
 
                 #[test]
                 fn integrators_same_bits() {
-                    for (c_fn, core_fn) in [($kdk, core_fns::leapfrog_kdk::<$t>),
+                    type CIntegrator = unsafe extern "C" fn(*const $t, usize, W<$t>, usize, W<$t>, usize, W<$t>, usize, $t, $t, u32, *mut RmNbodyErrorDetail) -> i32;
+                    type CoreIntegrator = fn(&[$t], &mut [[$t; 3]], &mut [[$t; 3]], &mut [[$t; 3]], $t, $t, u32) -> Result<(), Error>;
+                    let calls: [(CIntegrator, CoreIntegrator); 5] = [($kdk, core_fns::leapfrog_kdk::<$t>),
                         ($dkd, core_fns::leapfrog_dkd::<$t>), ($y4, core_fns::yoshida4::<$t>),
-                        ($j6, core_fns::triple_jump6::<$t>), ($j8, core_fns::triple_jump8::<$t>)] {
+                        ($j6, core_fns::triple_jump6::<$t>), ($j8, core_fns::triple_jump8::<$t>)];
+                    for (c_fn, core_fn) in calls {
                         for steps in [0, 1, 10] {
                             let (mut p, mut v, mut a) = (POS, VEL, [MV; 3]);
                             let (mut wp, mut wv, mut wa) = (p, v, a);
@@ -779,7 +798,10 @@ mod tests {
 
                 #[test]
                 fn jacobi_and_encounters_same_bits() {
-                    for (c_fn, core_fn) in [($to, core_fns::to_jacobi::<$t>), ($from, core_fns::from_jacobi::<$t>)] {
+                    type CJacobi = unsafe extern "C" fn(*const $t, usize, V<$t>, usize, V<$t>, usize, W<$t>, usize, W<$t>, usize, *mut RmNbodyErrorDetail) -> i32;
+                    type CoreJacobi = fn(&[$t], &[[$t; 3]], &[[$t; 3]], &mut [[$t; 3]], &mut [[$t; 3]]) -> Result<(), Error>;
+                    let calls: [(CJacobi, CoreJacobi); 2] = [($to, core_fns::to_jacobi::<$t>), ($from, core_fns::from_jacobi::<$t>)];
+                    for (c_fn, core_fn) in calls {
                         let (mut p, mut v, mut wp, mut wv) = ([MV; 3], [MV; 3], [MV; 3], [MV; 3]);
                         assert_eq!(c!(c_fn(MU.as_ptr(), 3, POS.as_ptr(), 3, VEL.as_ptr(), 3,
                             p.as_mut_ptr(), 3, v.as_mut_ptr(), 3)), 0);
