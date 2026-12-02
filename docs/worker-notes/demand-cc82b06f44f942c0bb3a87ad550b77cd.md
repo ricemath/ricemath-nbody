@@ -6,3 +6,4 @@ Implemented the public APIs and documented their operation order; oracle generat
 Focused tests pass for both types, all error rows, tensor trace, exact shifts, and the straight-line derivative; generator O/S checks pass. Running lint and the full gate next.
 Gate reached clippy; fixed test-only lint findings and added explicit validation-order checks, including zero mass with invalid vectors. Re-running the gate.
 Ruff is clean; split tensor property checks into a helper to meet the cognitive-complexity lint without exceptions. Full gate is running again.
+Full standard-mode tests and all 42 doctests pass; each generated file has 63 rows (23 errors). Remaining gate steps cover report consistency, no_std tests and documentation.
