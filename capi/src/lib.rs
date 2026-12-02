@@ -1074,7 +1074,7 @@ mod tests {
     fn panic_detail() {
         let mut d = dirty_detail();
         let result = run(
-            || -> Result<(), Error> { std::panic::resume_unwind(std::boxed::Box::new(())) },
+            || -> Result<(), Error> { std::panic::resume_unwind(Box::new(())) },
             &[],
         );
         assert_eq!(finish(result, &raw mut d), 4);
