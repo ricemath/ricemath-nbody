@@ -10,3 +10,4 @@ Reused the shared table loader as well; Go files now fit the budget with room fo
 Gate reached Go lint, then staticcheck could not write its default cache outside the checkout. Rerunning with process-local cache paths under /tmp.
 Final focused race tests pass: 488 transform rows, 487 Kepler rows, and 70 Wisdom-Holman systems. Gate retry is progressing through existing Rust/C checks.
 Gate found one prealloc lint in the compact Kepler adapter; allocated its known fixture-row capacity. Rerunning the complete gate.
+Complete: Go files reduced from 698 to 384 lines; all 1045 generated fixture rows pass, focused race tests pass, and tools/gate.sh exits 0 with GATE GREEN. Optional property ports omitted to meet the budget; listed in handoff.
