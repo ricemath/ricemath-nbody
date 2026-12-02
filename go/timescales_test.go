@@ -22,6 +22,7 @@ func testTimescaleReplay[T Float](t *testing.T) {
 		require(t, r.rows == counts[name][0] && r.errorRows == counts[name][1] && r.xRows > 0, r)
 	}
 }
+
 func TestMinFreeFallTimeMinCrossingTimeHillRadiusVirialRatioReplay(t *testing.T) {
 	t.Run("float64", testTimescaleReplay[float64])
 	t.Run("float32", testTimescaleReplay[float32])

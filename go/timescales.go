@@ -132,6 +132,7 @@ func pairRadius[T Float](dr [3]T) (T, error) {
 	}
 	return r, nil
 }
+
 func checkPair[T Float](mu T, dr, dv [3]T) (T, error) {
 	if !isFinite(mu) || mu <= 0 {
 		return 0, &InvalidInputError{"mu_pair", "must be finite and above 0"}
