@@ -1,0 +1,28 @@
+name: inertia
+module: invariants
+status: implemented
+row: NBODY-MOMENT-OF-INERTIA-AND-TENSOR
+functions: [moment_of_inertia, moment_of_inertia_rate, inertia_tensor]
+signatures: |
+  pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
+  pub fn moment_of_inertia_rate<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error>
+  pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3], Error>
+summary: "G times the scalar moment, its time rate, and the tensor about the center of mass"
+fixture: ../data/inertia.tsv moment_of_inertia
+formula: "I=sum mu d.d; I'=2 sum mu d.u; T_ab=sum mu (d.d delta_ab - d_a d_b)"
+range_note: "finite nonnegative mu with positive total; finite matching vectors; avoid overflow"
+citations:
+  - source: "Newtonian point-mass relations; no source text read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "60-digit centered sums; generator checks independent pair identities at 60 digits"
+    test: tests/inertia.rs
+  - route: X
+    what: "numpy float64 einsum values for both input types"
+    test: tests/inertia.rs
+  - route: P
+    what: "tensor trace, straight-line quadratic derivative, exact position translation"
+    test: tests/inertia.rs
+types: [f32, f64]
