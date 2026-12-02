@@ -321,29 +321,19 @@ pub fn triple_jump8<T: Float>(
 /// Advances by the order-4 Suzuki fractal composition of the DKD leapfrog.
 ///
 /// # Usage
-///
-/// Uses 5 force evaluations per step, with merged inner drifts and negative
-/// substeps. Units, scratch memory, validation order, zero steps and backward
-/// integration follow [`yoshida4`]. Scratch contents are ignored on entry.
-///
+/// Uses 5 force evaluations per step with negative substeps and merged drifts.
+/// Units, scratch memory, input checks, zero steps and negative `dt` follow [`yoshida4`].
 /// # Errors
-///
-/// Returns [`Error::InvalidInput`] for invalid system inputs, scratch length,
-/// softening or step size, checked in the same order as [`yoshida4`].
-/// Returns [`Error::NoValue`] on a failed force evaluation; the state and
-/// scratch may then be partially advanced.
-///
+/// Returns [`Error::InvalidInput`] for invalid arguments, in [`yoshida4`] order.
+/// Returns [`Error::NoValue`] on failed forces; state and scratch may be partially advanced.
 /// # Examples
-///
 /// ```
 /// use ricemath_nbody::composition::suzuki4;
 /// suzuki4(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
 ///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
 /// ```
-///
 /// # See also
-///
-/// [`yoshida4`] for a fourth-order triple jump with three force evaluations.
+/// [`yoshida4`] for fourth order with three force evaluations.
 pub fn suzuki4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
