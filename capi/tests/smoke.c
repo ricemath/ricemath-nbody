@@ -1,0 +1,95 @@
+#include "ricemath_nbody.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <stddef.h>
+#include <stdint.h>
+
+static unsigned checks;
+static int failed;
+static void check(int ok, const char *name) {
+    ++checks;
+    if (!ok) { printf("FAIL: %s\n", name); failed = 1; }
+}
+#define CHECK(expr) check((expr), #expr)
+#define FN_(name, suffix) rm_nbody_##name##suffix
+#define FN(name, suffix) FN_(name, suffix)
+#define INTEGRATORS(T, S) \
+static void integrate##S(void) { \
+    typedef int32_t (*integrator)(const T *, size_t, T *, size_t, T *, size_t, \
+        T *, size_t, T, T, uint32_t, rm_nbody_error_detail *); \
+    const integrator methods[] = {FN(leapfrog_kdk,S), FN(leapfrog_dkd,S), \
+        FN(yoshida4,S), FN(triple_jump6,S), FN(triple_jump8,S)}; \
+    const T mu[] = {1, 0.1f, 0.01f}; \
+    for (size_t k = 0; k < 5; ++k) { \
+        T pos[] = {0,0,0, 1,0.1f,0, -3,0.5f,0.2f}; \
+        T vel[] = {0,0,0, 0,1,0, 0.2f,-0.5f,0.1f}; T acc[9] = {0}; \
+        CHECK(methods[k](mu,3,pos,3,vel,3,acc,3,0.01f,0.01f,2,NULL) == 0); \
+        for (size_t j = 0; j < 9; ++j) \
+            CHECK(isfinite(pos[j]) && isfinite(vel[j]) && isfinite(acc[j])); \
+    } \
+    T pos[3] = {0}, vel[] = {2,0,0}, acc[3] = {0}; \
+    CHECK(FN(leapfrog_kdk,S)(mu,1,pos,1,vel,1,acc,1,0,0.5f,2,NULL) == 0); \
+    CHECK(pos[0] == 2 && pos[1] == 0 && pos[2] == 0); \
+}
+#define SYSTEM(T, S, TOL, ZERO) \
+static void system##S(void) { \
+    const T mu[] = {1,0.1f,0.01f}; \
+    T pos[] = {0,0,0, 1,0.1f,0, -3,0.5f,0.2f}; \
+    T vel[] = {0,0,0, 0,1,0, 0.2f,-0.5f,0.1f}; \
+    T acc[9] = {0}, jp[9] = {0}, jv[9] = {0}, rp[9] = {0}, rv[9] = {0}; \
+    T out = 7, a[3] = {0}, b[3] = {0}; \
+    CHECK(FN(accelerations,S)(mu,3,pos,3,0.01f,acc,3,NULL) == 0); \
+    for (size_t j = 0; j < 9; ++j) CHECK(isfinite(acc[j])); \
+    CHECK(FN(energy,S)(mu,3,pos,3,vel,3,0.01f,&out,NULL) == 0 && isfinite(out)); \
+    CHECK(FN(virial_ratio,S)(mu,3,pos,3,vel,3,0.01f,&out,NULL) == 0 && isfinite(out)); \
+    CHECK(FN(angular_momentum,S)(mu,3,pos,3,vel,3,a,NULL) == 0); \
+    for (size_t j = 0; j < 3; ++j) CHECK(isfinite(a[j])); \
+    CHECK(FN(center_of_mass,S)(mu,3,pos,3,vel,3,a,b,NULL) == 0); \
+    for (size_t j = 0; j < 3; ++j) CHECK(isfinite(a[j]) && isfinite(b[j])); \
+    CHECK(FN(min_free_fall_time,S)(mu,3,pos,3,&out,NULL) == 0 && isfinite(out)); \
+    CHECK(FN(min_crossing_time,S)(pos,3,vel,3,&out,NULL) == 0 && isfinite(out)); \
+    CHECK(FN(hill_radius,S)(1,0.1f,0.001f,1,&out,NULL) == 0 && isfinite(out)); \
+    CHECK(FN(to_jacobi,S)(mu,3,pos,3,vel,3,jp,3,jv,3,NULL) == 0); \
+    CHECK(FN(from_jacobi,S)(mu,3,jp,3,jv,3,rp,3,rv,3,NULL) == 0); \
+    for (size_t j = 0; j < 9; ++j) { \
+        CHECK(fabs((double)rp[j]-(double)pos[j]) <= TOL*fmax(1,fabs((double)pos[j]))); \
+        CHECK(fabs((double)rv[j]-(double)vel[j]) <= TOL*fmax(1,fabs((double)vel[j]))); \
+    } \
+    CHECK(FN(to_center_of_mass_frame,S)(mu,3,pos,3,vel,3,NULL) == 0); \
+    CHECK(FN(momentum,S)(mu,3,vel,3,a,NULL) == 0); \
+    for (size_t j = 0; j < 3; ++j) CHECK(fabs((double)a[j]) <= ZERO); \
+}
+#define EXAMPLES(T, S) \
+static void examples##S(void) { \
+    const T mu[] = {2,1}, v[] = {1,-2,0.5f, 0,0,0}, p[] = {0,0,0, 3,4,0}; \
+    const T zero[6] = {0}, r[] = {2,1,0}, dv[] = {-1,0,0}; \
+    T out = 7, a[6] = {0}, pair[2] = {0}; size_t i = 99, j = 99; \
+    CHECK(FN(momentum,S)(mu,1,v,1,a,NULL) == 0); \
+    CHECK(a[0] == 2 && a[1] == -4 && a[2] == 1); \
+    CHECK(FN(closest_pair,S)(p,2,&i,&j,&out,NULL) == 0); \
+    CHECK(i == 0 && j == 1 && out == 5); \
+    CHECK(FN(linear_closest_approach,S)(zero,zero,r,dv,4,pair,NULL) == 0); \
+    CHECK(pair[0] == 2 && pair[1] == 1); \
+    CHECK(FN(accelerations,S)(mu,2,p,2,0,a,1,NULL) == 1537); \
+    CHECK(rm_nbody_error_kind(1537) == 1); \
+    out = 7; CHECK(FN(hill_radius,S)(1,1,0.001f,1,&out,NULL) == 513 && out == 7); \
+    CHECK(FN(energy,S)(mu,2,zero,2,v,2,0,&out,NULL) == 2 && out == 7); \
+    CHECK(FN(energy,S)(mu,2,p,2,v,2,0,NULL,NULL) == 2051); \
+    CHECK(FN(accelerations,S)(mu,2,a,2,0,a,2,NULL) == 1537); \
+}
+INTEGRATORS(double, )
+INTEGRATORS(float, _f32)
+SYSTEM(double, , 1e-12, 1e-14)
+SYSTEM(float, _f32, 1e-5, 1e-6)
+EXAMPLES(double, )
+EXAMPLES(float, _f32)
+int main(void) {
+    integrate(); integrate_f32(); system(); system_f32(); examples(); examples_f32();
+    const char *const names[] = {"ok", "invalid_input", "no_value", "null_pointer", "panic", "unknown_error"};
+    for (int32_t k = 0; k < 6; ++k) CHECK(strcmp(rm_nbody_error_kind_name(k), names[k]) == 0);
+    CHECK(strcmp(rm_nbody_error_kind_name(99), "unknown") == 0);
+    CHECK(rm_nbody_version()[0] != '\0');
+    printf("%u checks\n", checks);
+    return failed;
+}
