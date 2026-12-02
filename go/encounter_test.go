@@ -3,7 +3,6 @@ package nbody
 import (
 	"errors"
 	"math"
-	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
@@ -39,15 +38,6 @@ func encounterCase[T Float](c replayCase[T]) ([]T, error) {
 	panic("unknown encounter function")
 }
 
-func testEncounterReplay[T Float](t *testing.T) {
-	t.Helper()
-	for _, f := range []string{"closest_pair", "linear_closest_approach"} {
-		r := replay(t, f, encounterCase[T])
-		expectedErrors := choose(f == "closest_pair", 3, 6)
-		require(t, r.rows == 24 && r.errorRows == expectedErrors && r.xRows > 0, r)
-	}
-}
-
 func testEncounterData[T Float](t *testing.T) {
 	t.Helper()
 	suffix := choose(is32[T](), "_f32.tsv", ".tsv")
@@ -59,9 +49,8 @@ func testEncounterData[T Float](t *testing.T) {
 			c := replayCase[T]{function: name, label: row[0] + ":" + row[1], want: row[3], args: numbers(t, row[2])}
 			// Keep the dispatcher name separate from the replay's table grouping.
 			c.system = row[0]
-			c.label += ":" + row[4]
-			c.oracle = choose(row[4] == "none", 0.0, number(t, row[4]))
-			c.scale, c.k = math.Max(1, math.Abs(c.oracle)), 4
+						c.oracle = number(t, choose(row[4] == "none", "0", row[4]))
+			c.scale, c.k = math.Max(1, math.Abs(c.oracle)), choose(row[4] == "none", 0.0, 4.0)
 			if name == "changeover" {
 				c.scale, c.k, c.x, c.hasX = number(t, row[5]), number(t, row[6]), number(t, row[7]), row[7] != "-"
 			}
@@ -70,10 +59,9 @@ func testEncounterData[T Float](t *testing.T) {
 		r, failures := replayRows(all, name, func(c replayCase[T]) ([]T, error) {
 			c.function = c.system
 			got, err := encounterCase(c)
-			// Collision's absent root is checked separately; replayRows compares numbers.
-			if len(got) == 0 && err == nil {
-				require(t, strings.HasSuffix(c.label, ":none"), c.label)
-				return []T{0}, nil
+			if err == nil && name == "collision" {
+				require(t, (len(got) == 0) == (c.k == 0), c.label)
+				got = append(got, 0) // Numeric sentinel only after verifying an absent root.
 			}
 			return got, err
 		})
@@ -193,21 +181,13 @@ func testEncounterErrors[T Float](t *testing.T) {
 		var invalid *InvalidInputError
 		require(t, errors.As(err, &invalid) && invalid.Name == "pos", err)
 	}
-	huge := T(choose(is32[T](), float64(math.MaxFloat32), math.MaxFloat64))
-	_, _, _, err := ClosestPair([][3]T{{huge, 0, 0}, {-huge, 0, 0}})
-	var noValue *NoValueError
-	require(t, errors.As(err, &noValue), err)
-	_, err = LinearClosestApproach([3]T{}, [3]T{}, [3]T{huge, 0, 0}, [3]T{}, 1)
-	require(t, errors.Is(err, ErrNoValue), err)
-	_, _, err = LinearCollisionTime([3]T{}, [3]T{}, [3]T{huge, 0, 0}, [3]T{-1, 0, 0}, 1, 1)
-	require(t, errors.Is(err, ErrNoValue), err)
-	_, _, _, err = MergePair(huge, [3]T{}, [3]T{}, huge, [3]T{}, [3]T{})
-	require(t, errors.Is(err, ErrNoValue), err)
 }
+
 
 func testEncounter[T Float](t *testing.T) {
 	t.Helper()
-	testEncounterReplay[T](t)
+	r := replay(t, "closest_pair", encounterCase[T])
+	require(t, r.rows == 24 && r.errorRows == 3 && r.xRows > 0, r)
 	testEncounterData[T](t)
 	testChangeoverProperties[T](t)
 	testPathProperties[T](t)

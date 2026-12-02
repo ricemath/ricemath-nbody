@@ -1,9 +1,7 @@
 package nbody
 
-// ClosestPair returns the first pair i < j minimizing Dot(pos[j]-pos[i],pos[j]-pos[i]),
-// and its square-root distance in length units. Ties retain pair order.
-// InvalidInputError names pos for nonfinite components or fewer than two bodies;
-// NoValueError reports a nonfinite minimum distance.
+// ClosestPair returns the first pair minimizing squared separation and its distance in length units.
+// InvalidInputError names pos for nonfinite parts or fewer than two bodies; NoValueError means nonfinite distance.
 func ClosestPair[T Float](pos [][3]T) (int, int, T, error) {
 	if err := checkVectors("pos", pos, len(pos)); err != nil {
 		return 0, 0, 0, err
@@ -48,10 +46,8 @@ func checkEncounterScalar[T Float](name string, value T, positive bool) error {
 		(positive && value <= 0) || (!positive && value < 0))
 }
 
-// LinearClosestApproach returns [time,distance] minimizing |r2-r1+(v2-v1)t|
-// on [0,dt], in time and length units. Interior distances use |dr cross dv|/|dv|.
-// InvalidInputError checks r1,v1,r2,v2 for finite parts, then finite nonnegative dt.
-// NoValueError reports a nonfinite time or distance.
+// LinearClosestApproach minimizes |r2-r1+(v2-v1)t| on [0,dt], returning [time,distance] in time and length units.
+// InvalidInputError checks finite r1,v1,r2,v2 then finite dt>=0; NoValueError means nonfinite time or distance.
 func LinearClosestApproach[T Float](r1, v1, r2, v2 [3]T, dt T) ([2]T, error) {
 	if err := checkEncounterVectors(r1, v1, r2, v2); err != nil {
 		return [2]T{}, err
@@ -62,13 +58,7 @@ func LinearClosestApproach[T Float](r1, v1, r2, v2 [3]T, dt T) ([2]T, error) {
 	dr, dv := Sub(r2, r1), Sub(v2, v1)
 	w, t := Dot(dv, dv), T(0)
 	if w > 0 {
-		t = -Dot(dr, dv) / w
-		if t < 0 {
-			t = 0
-		}
-		if t > dt {
-			t = dt
-		}
+		t = fmin(dt, fmax(T(0), -Dot(dr, dv)/w))
 	}
 	var d T
 	if t > 0 && t < dt {
@@ -84,11 +74,9 @@ func LinearClosestApproach[T Float](r1, v1, r2, v2 [3]T, dt T) ([2]T, error) {
 	return [2]T{t, d}, nil
 }
 
-// LinearCollisionTime solves |r2-r1+(v2-v1)t|=radiusSum on [0,dt]. It returns
-// (time,true,nil) for contact, including initial overlap at zero; false means no contact.
-// Positions and radiusSum use length units, velocities length/time, and dt time units.
-// InvalidInputError checks vectors, radius_sum, then dt for finite and nonnegative scalars.
-// NoValueError reports a nonfinite collision time.
+// LinearCollisionTime solves |r2-r1+(v2-v1)t|=radiusSum on [0,dt], returning (time,hit,error), with overlap at zero.
+// Positions/radii use length units, velocities length/time, dt time. InvalidInputError checks finite vectors,
+// then finite radius_sum>=0 and dt>=0; NoValueError means nonfinite collision time.
 func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (T, bool, error) {
 	if err := checkEncounterVectors(r1, v1, r2, v2); err != nil {
 		return 0, false, err
@@ -123,10 +111,8 @@ func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (T, bool
 	return 0, false, nil
 }
 
-// MergePair returns mu1+mu2 and the weighted position and velocity using
-// r1+(mu2/(mu1+mu2))*(r2-r1), likewise for velocity. Units are L^3/time^2, L, L/time.
-// InvalidInputError checks mu1,r1,v1,mu2,r2,v2 in order, requiring finite vectors
-// and finite nonnegative masses. NoValueError reports zero or nonfinite total mass.
+// MergePair returns mu1+mu2, r1+(mu2/(mu1+mu2))*(r2-r1), and likewise velocity, in L^3/time^2, L, L/time.
+// InvalidInputError checks mu1,r1,v1,mu2,r2,v2 for finite values and masses>=0; NoValueError means zero/nonfinite total mass.
 func MergePair[T Float](mu1 T, r1, v1 [3]T, mu2 T, r2, v2 [3]T) (T, [3]T, [3]T, error) {
 	if err := checkEncounterScalar("mu1", mu1, false); err != nil {
 		return 0, [3]T{}, [3]T{}, err
@@ -171,10 +157,8 @@ func finiteEncounterValue[T Float](v T) (T, error) {
 	return v, nil
 }
 
-// ChangeoverWeight returns y^3*(10+y*(6*y-15)), clamped to 0 below y=0 and
-// 1 above y=1, where y=(r-rCrit/10)/(rCrit*9/10). The weight is dimensionless;
-// both radii use length units. InvalidInputError checks finite r>=0, then r_crit>0.
-// NoValueError reports a nonfinite result.
+// ChangeoverWeight returns dimensionless y^3*(10+y*(6*y-15)), clamped to [0,1], y=(r-rCrit/10)/(rCrit*9/10).
+// Radii use length units. InvalidInputError checks finite r>=0 then finite r_crit>0; NoValueError means nonfinite result.
 func ChangeoverWeight[T Float](r, rCrit T) (T, error) {
 	y, err := changeoverCoordinate(r, rCrit)
 	if err != nil {
@@ -189,10 +173,8 @@ func ChangeoverWeight[T Float](r, rCrit T) (T, error) {
 	return finiteEncounterValue(T(T(y*y)*y) * T(10+T(y*T(T(6*y)-15))))
 }
 
-// ChangeoverWeightDerivative returns (30*y^2-60*y^3+30*y^4)/(rCrit*9/10)
-// inside 0<y<1, otherwise zero, with y=(r-rCrit/10)/(rCrit*9/10).
-// Units are inverse length. InvalidInputError checks finite r>=0, then r_crit>0;
-// NoValueError reports a nonfinite derivative.
+// ChangeoverWeightDerivative returns (30*y^2-60*y^3+30*y^4)/(rCrit*9/10) inside 0<y<1, else zero; y=(r-rCrit/10)/(rCrit*9/10).
+// Units are inverse length. InvalidInputError checks finite r>=0 then finite r_crit>0; NoValueError means nonfinite derivative.
 func ChangeoverWeightDerivative[T Float](r, rCrit T) (T, error) {
 	y, err := changeoverCoordinate(r, rCrit)
 	if err != nil {
@@ -205,10 +187,8 @@ func ChangeoverWeightDerivative[T Float](r, rCrit T) (T, error) {
 	return finiteEncounterValue((T(a-b) + c) / (rCrit * 9 / 10))
 }
 
-// MutualHillRadius returns cbrt((mu1+mu2)/(3*muCentral))*(a1+a2)/2 in length units.
-// Semimajor axes use length units; mass parameters use L^3/time^2.
-// InvalidInputError checks finite positive a1,a2, finite nonnegative mu1,mu2,
-// then finite positive mu_central, in that order. NoValueError reports a nonfinite result.
+// MutualHillRadius returns cbrt((mu1+mu2)/(3*muCentral))*(a1+a2)/2 in length units; masses use L^3/time^2.
+// InvalidInputError checks finite a1,a2>0, mu1,mu2>=0, mu_central>0 in order; NoValueError means nonfinite result.
 func MutualHillRadius[T Float](a1, a2, mu1, mu2, muCentral T) (T, error) {
 	for _, v := range []struct {
 		name     string
