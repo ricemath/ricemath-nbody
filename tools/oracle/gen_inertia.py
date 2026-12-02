@@ -146,7 +146,7 @@ def reference(bodies: list, function: str, ar: Ar) -> list[str]:
         error = abs(mp.mpf(float(m)) - o)
         assert scale != 0 or error == 0, (function, bodies, oracle, model)
         if scale:
-            worst = max(worst, error / (scale * np.finfo(ar.c).eps))
+            worst = max(worst, error / (scale * np.finfo(type(ar.c(0))).eps))
     k = 16
     while k < 4 * worst:
         k *= 2
