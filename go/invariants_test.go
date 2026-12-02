@@ -146,12 +146,7 @@ func testInertiaProperties[T Float](t *testing.T) {
 			require(t, math.Float64bits(float64(value)) == math.Float64bits(0), "single body inertia")
 		}
 	}
-	testInvariantValidation[T](t)
-}
-
-// Given invalid inputs, when evaluated, then argument order matches Rust and frame errors preserve state.
-func testInvariantValidation[T Float](t *testing.T) {
-	t.Helper()
+	// Given invalid inputs, evaluation must preserve Rust's argument-check order.
 	valid := [][3]T{{}}
 	invalid := [][3]T{{T(math.NaN()), 0, 0}}
 	for _, name := range []string{"momentum", "angular_momentum", "center_of_mass", "to_center_of_mass_frame", "moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor"} {
@@ -232,27 +227,25 @@ func TestMomentumAngularMomentumLeapfrogConservation(t *testing.T) {
 
 func TestToCenterOfMassFrameZeroMassAndErrorsLeaveStateUnchanged(t *testing.T) {
 	mu, pos, vel := invariantSystem[float64]()
-	for _, name := range []string{"zero_mass", "mu", "pos", "vel"} {
-		t.Run(name, func(t *testing.T) {
-			m, p, v := slices.Clone(mu), slices.Clone(pos), slices.Clone(vel)
-			want := "InvalidInput:" + name
-			switch name {
-			case "zero_mass":
-				clear(m)
-				want = "NoValue"
-				_, err := CenterOfMass(m, p, v)
-				require(t, errorMatches(want, err), err)
-			case "mu":
-				m[0] = -1
-			case "pos":
-				p = p[:len(p)-1]
-			case "vel":
-				v[0][0] = math.NaN()
-			}
-			before := flat(p, v)
-			err := ToCenterOfMassFrame(m, p, v)
-			require(t, errorMatches(want, err), err)
-			for j, value := range flat(p, v) {
+	badMu, badVel := slices.Clone(mu), slices.Clone(vel)
+	badMu[0], badVel[0][0] = -1, math.NaN()
+	for _, c := range []struct {
+		want     string
+		mu       []float64
+		pos, vel [][3]float64
+	}{
+		{"NoValue", make([]float64, len(mu)), pos, vel},
+		{"InvalidInput:mu", badMu, pos, vel},
+		{"InvalidInput:pos", mu, pos[:len(pos)-1], vel},
+		{"InvalidInput:vel", mu, pos, badVel},
+	} {
+		t.Run(c.want, func(t *testing.T) {
+			before := flat(c.pos, c.vel)
+			_, err := CenterOfMass(c.mu, c.pos, c.vel)
+			require(t, errorMatches(c.want, err), err)
+			err = ToCenterOfMassFrame(c.mu, c.pos, c.vel)
+			require(t, errorMatches(c.want, err), err)
+			for j, value := range flat(c.pos, c.vel) {
 				require(t, math.Float64bits(value) == math.Float64bits(before[j]), "state changed")
 			}
 		})
