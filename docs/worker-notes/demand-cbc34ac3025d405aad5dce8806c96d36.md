@@ -5,3 +5,4 @@ Run focused race tests and tools/gate.sh; record results here.
 Source and Rust property review complete; writing replay tests before implementation.
 - 2026-12-02T21:31:06Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-cbc34ac3025d405aad5dce8806c96d36.md, go/jacobi_test.go.
 Replay tests fail on missing exports as expected; implemented transforms, universal Kepler solver and Wisdom-Holman splitting.
+Added all Jacobi property ports and Wisdom-Holman energy comparison using existing Kick/Drift for the unported leapfrog function.

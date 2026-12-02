@@ -201,3 +201,187 @@ func TestWisdomHolmanReplay(t *testing.T) {
 	t.Run("float64", testWisdomReplay[float64])
 	t.Run("float32", testWisdomReplay[float32])
 }
+
+// Given hierarchical bodies, when transformed, then round trips, bulk coordinates and kinetic energy hold.
+func TestToJacobiFromJacobiProperties(t *testing.T) {
+	mu := []float64{1, 0.1, 0.01, 1e-4}
+	pos := [][3]float64{{}, {1, 0.1, 0}, {-3, 0.5, 0.2}, {0, 7, -1}}
+	vel := [][3]float64{{0.2, -0.1, 0.3}, {-1, 2, 0.1}, {0.5, -0.4, 1.2}, {-0.2, 0.7, -0.6}}
+	p, v, r, w := make([][3]float64, 4), make([][3]float64, 4), make([][3]float64, 4), make([][3]float64, 4)
+	require(t, ToJacobi(mu, pos, vel, p, v) == nil, "forward")
+	require(t, FromJacobi(mu, p, v, r, w) == nil, "inverse")
+	for i, y := range flat(r, w) {
+		require(t, math.Abs(y-flat(pos, vel)[i]) <= 7e-13, "round_trip")
+	}
+	mass, body := 0.0, 0.0
+	for i, m := range mu {
+		mass += m
+		body += m * Dot(vel[i], vel[i]) / 2
+	}
+	for j, input := range [][][3]float64{pos, vel} {
+		for c := range 3 {
+			center := 0.0
+			for i, m := range mu {
+				center += m * input[i][c]
+			}
+			center /= mass
+			require(t, math.Abs([][3]float64{p[0], v[0]}[j][c]-center) <= 1e-13*math.Abs(center), "center_of_mass")
+		}
+	}
+	jacobi := mass * Dot(v[0], v[0]) / 2
+	mass = mu[0]
+	for i, m := range mu[1:] {
+		jacobi += (m * mass / (mass + m)) * Dot(v[i+1], v[i+1]) / 2
+		mass += m
+	}
+	require(t, math.Abs(body-jacobi) <= 1e-13*math.Abs(body), "reduced_mass_kinetic_energy")
+	for _, masses := range [][]float64{{2}, {2, 0}} {
+		n := len(masses)
+		require(t, ToJacobi(masses, pos[:n], vel[:n], p[:n], v[:n]) == nil, "single body or test particle")
+		require(t, FromJacobi(masses, p[:n], v[:n], r[:n], w[:n]) == nil, "inverse")
+		for i, y := range flat(r[:n], w[:n]) {
+			require(t, math.Float64bits(y) == math.Float64bits(flat(pos[:n], vel[:n])[i]), "single_body_and_test_particle")
+		}
+	}
+}
+
+func TestToJacobiTwoBodyDifferenceBits(t *testing.T) {
+	mu := []float64{2, 0.5}
+	pos, vel := [][3]float64{{1, -2, 0.5}, {3, 0.25, -4}}, [][3]float64{{-1, 0.5, 2}, {0.25, -3, 4}}
+	p, v := make([][3]float64, 2), make([][3]float64, 2)
+	require(t, ToJacobi(mu, pos, vel, p, v) == nil, "forward")
+	for j, input := range [][][3]float64{pos, vel} {
+		for c, y := range [][3]float64{p[1], v[1]}[j] {
+			require(t, math.Float64bits(y) == math.Float64bits(input[1][c]-input[0][c]), "relative bits")
+		}
+	}
+}
+
+// Given simultaneous invalid inputs, when transformed, then Rust validation order wins and outputs stay untouched.
+func TestToJacobiFromJacobiValidationAndOverflow(t *testing.T) {
+	for _, transform := range []func([]float64, [][3]float64, [][3]float64, [][3]float64, [][3]float64) error{ToJacobi[float64], FromJacobi[float64]} {
+		valid, bad := [][3]float64{{}, {}}, [][3]float64{{math.NaN(), 0, 0}, {}}
+		p, v := [][3]float64{{9, 9, 9}, {9, 9, 9}}, [][3]float64{{8, 8, 8}, {8, 8, 8}}
+		before := flat(p, v)
+		for _, c := range []struct {
+			mu               []float64
+			pos, vel, op, ov [][3]float64
+			name             string
+		}{
+			{nil, bad, bad, p, v, "mu"},
+			{[]float64{0, 1}, nil, nil, p, v, "mu"},
+			{[]float64{1, 0}, bad, bad, p, v, "pos"},
+			{[]float64{1, 0}, valid, bad, p, v, "vel"},
+			{[]float64{1, 0}, valid, valid, nil, nil, "out_pos"},
+			{[]float64{1, 0}, valid, valid, p, nil, "out_vel"},
+		} {
+			err := transform(c.mu, c.pos, c.vel, c.op, c.ov)
+			require(t, errorMatches("InvalidInput:"+c.name, err), err)
+		}
+		require(t, slices.Equal(before, flat(p, v)), "validation changed outputs")
+		for _, c := range []struct {
+			mu  []float64
+			pos [][3]float64
+		}{
+			{[]float64{math.MaxFloat64, math.MaxFloat64}, valid},
+			{[]float64{1, 1}, [][3]float64{{math.MaxFloat64, 0, 0}, {-math.MaxFloat64, 0, 0}}},
+		} {
+			require(t, errorMatches("NoValue", transform(c.mu, c.pos, valid, p, v)), "arithmetic_overflow")
+		}
+	}
+}
+
+// Given all conics and signed times, when drift runs, then energy, angular momentum, reversal and determinant hold.
+func testKeplerProperties[T Float](t *testing.T) {
+	t.Helper()
+	for _, e := range []float64{0, 0.5, 0.9, 0.999, 1, 1.5, 5} {
+		p, v := [3]T{1, 0, 0}, [3]T{0, sqrt(T(1 + e)), 0}
+		for _, dt := range []T{0.001, -0.001, 0.1, -0.1} {
+			state, err := KeplerDrift(T(1), p, v, dt)
+			require(t, err == nil, err)
+			q, w := state[0], state[1]
+			tol := 64 * float64(epsilon[T]())
+			require(t, math.Abs(float64((Dot(v, v)*0.5-1/Norm(p))-(Dot(w, w)*0.5-1/Norm(q)))) <= tol, "energy")
+			for c, a := range Cross(p, v) {
+				require(t, math.Abs(float64(a-Cross(q, w)[c])) <= 4*tol, "angular momentum")
+			}
+			back, err := KeplerDrift(T(1), q, w, -dt)
+			require(t, err == nil, err)
+			for j, a := range [2][3]T{p, v} {
+				for c, y := range a {
+					require(t, math.Abs(float64(y-back[j][c])) <= 4*tol, "reversal")
+				}
+			}
+			determinant := T(q[0]*(w[1]/v[1])) - T(w[0]*(q[1]/v[1]))
+			require(t, math.Abs(float64(determinant-1)) <= tol, "determinant")
+		}
+	}
+	p, v := [3]T{1, T(math.Copysign(0, -1)), 0}, [3]T{0, 1, T(math.Copysign(0, -1))}
+	state, err := KeplerDrift(T(1), p, v, T(math.Copysign(0, -1)))
+	require(t, err == nil, err)
+	for j, a := range [2][3]T{p, v} {
+		for c, y := range a {
+			require(t, math.Float64bits(float64(y)) == math.Float64bits(float64(state[j][c])), "zero-step bits")
+		}
+	}
+}
+
+func TestKeplerDriftProperties(t *testing.T) {
+	t.Run("float64", testKeplerProperties[float64])
+	t.Run("float32", testKeplerProperties[float32])
+}
+
+func TestKeplerDriftValidationAndExtremeZeroStep(t *testing.T) {
+	bad := [3]float64{math.NaN(), 0, 0}
+	for _, c := range []struct {
+		gm   float64
+		p, v [3]float64
+		dt   float64
+		name string
+	}{
+		{0, bad, bad, math.NaN(), "gm"},
+		{1, bad, bad, math.NaN(), "pos"},
+		{1, [3]float64{}, bad, math.NaN(), "pos"},
+		{1, [3]float64{1, 1, 1}, bad, math.NaN(), "vel"},
+		{1, [3]float64{1, 1, 1}, [3]float64{}, math.NaN(), "dt"},
+	} {
+		_, err := KeplerDrift(c.gm, c.p, c.v, c.dt)
+		require(t, errorMatches("InvalidInput:"+c.name, err), err)
+	}
+	for _, value := range []float64{math.MaxFloat64, 0x1p-1022, math.SmallestNonzeroFloat64} {
+		p := [3]float64{value, math.Copysign(0, -1), 0}
+		state, err := KeplerDrift(1, p, [3]float64{}, 0)
+		require(t, err == nil, err)
+		for c, y := range p {
+			require(t, math.Float64bits(y) == math.Float64bits(state[0][c]), "extreme zero step")
+		}
+		_, err = KeplerDrift(1, p, [3]float64{}, 1)
+		require(t, errorMatches("NoValue", err), err)
+	}
+}
+
+// Given three bodies, when 1000 steps run, then energy error beats KDK and remains below 1e-6.
+func TestWisdomHolmanEnergyErrorBelowLeapfrog(t *testing.T) {
+	row := jacobiData(t, "wisdom_holman.tsv").Rows[0]
+	mu, p, v := jacobiNumbers[float64](t, row[2]), jacobiVectors[float64](t, row[3]), jacobiVectors[float64](t, row[4])
+	lp, lv := slices.Clone(p), slices.Clone(v)
+	a, jp, jv := make([][3]float64, len(mu)), make([][3]float64, len(mu)), make([][3]float64, len(mu))
+	e0, err := Energy(mu, p, v, 0)
+	require(t, err == nil, err)
+	dt, maxError, lfError := 2*math.Pi/100, 0.0, 0.0
+	for range 1000 {
+		require(t, WisdomHolman(mu, p, v, a, jp, jv, dt, 1) == nil, "WisdomHolman")
+		e, err := Energy(mu, p, v, 0)
+		require(t, err == nil, err)
+		maxError = math.Max(maxError, math.Abs(e-e0))
+		require(t, Accelerations(mu, lp, 0, a) == nil, "force")
+		Kick(lv, a, dt*0.5)
+		Drift(lp, lv, dt)
+		require(t, Accelerations(mu, lp, 0, a) == nil, "force")
+		Kick(lv, a, dt*0.5)
+		e, err = Energy(mu, lp, lv, 0)
+		require(t, err == nil, err)
+		lfError = math.Max(lfError, math.Abs(e-e0))
+	}
+	require(t, maxError < 1e-6 && maxError < lfError, []float64{maxError, lfError})
+}
