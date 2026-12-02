@@ -48,6 +48,33 @@ def elements(ar: Ar, m: object, r: list, v: list) -> tuple:
     return a, e, period
 
 
+def numpy_value(index: int, mu: list, p: list, v: list) -> object:
+    """Independent float64 energy and cross-product route X."""
+    # X uses float64 energy and cross products, independent of O's order.
+    mass64 = np.sum(np.asarray(mu, dtype=np.float64))
+    pos64, vel64 = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
+    r64 = pos64[-1] - pos64[0] if index == 2 else pos64[0]
+    dv64 = vel64[-1] - vel64[0] if index == 2 else vel64[0]
+    radius = np.linalg.norm(r64)
+    energy = np.dot(dv64, dv64) / 2 - mass64 / radius
+    ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
+    ax = -mass64 / (2 * energy) if energy != 0 else None
+    px = (2 * np.pi * ax * np.sqrt(ax / mass64)
+          if energy < 0 and ax is not None else None)
+    return (ax, ex, px)[index]
+
+
+def output_fields(oracle: object, y: object, x: object, kind: type) -> list[str]:
+    """Derive N13 tolerance from the rounded model, independent of Rust results."""
+    if y is None or x is None:
+        message = "finite O value has no model or X value"
+        raise ValueError(message)
+    scale = max(1, abs(oracle))
+    ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps) * scale)
+    k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
+    return [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
+
+
 def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
     """Write one type's generated reference and error rows."""
     header = (f"# gen_pair_elements.py v1; Python {sys.version.split()[0]}; "
@@ -81,27 +108,8 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
             error, output = "NoValue", ["-", "-", "-", "-"]
             if oracle is not None:
                 y = elements(ar, kind(sum(mu)), r, dv)[index]
-                # X uses float64 energy and cross products, independent of O's order.
-                mass64 = np.sum(np.asarray(mu, dtype=np.float64))
-                pos64, vel64 = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
-                r64 = pos64[-1] - pos64[0] if index == 2 else pos64[0]
-                dv64 = vel64[-1] - vel64[0] if index == 2 else vel64[0]
-                radius = np.linalg.norm(r64)
-                energy = np.dot(dv64, dv64) / 2 - mass64 / radius
-                ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
-                ax = -mass64 / (2 * energy) if energy != 0 else None
-                px = (2 * np.pi * ax * np.sqrt(ax / mass64)
-                      if energy < 0 and ax is not None else None)
-                x = (ax, ex, px)[index]
-                if y is None or x is None:
-                    message = "finite O value has no model or X value"
-                    raise ValueError(message)
-                scale = max(1, abs(oracle))
-                eps = float(np.finfo("float32" if kind == np.float32 else "float64").eps)
-                ratio = abs(mp.mpf(float(y))-oracle) / (eps * scale)
-                k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
                 error = "-"
-                output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
+                output = output_fields(oracle, y, numpy_value(index, mu, p, v), kind)
             inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
                       for rows in ([mu], p, v)]
             fields = [function, name, *inputs, error, *output]
