@@ -293,3 +293,147 @@ pub fn merge_pair<T: Float>(
         add(v1, scale(w, sub(v2, v1))),
     ))
 }
+
+/// Smooth fifth degree changeover weight for a hybrid encounter split.
+///
+/// The transition runs from zero at `r = 0.1 * r_crit` to one at `r = r_crit`.
+///
+/// # Usage
+///
+/// Multiply the close and far parts of a pair force by complementary weights.
+/// `r` and `r_crit` use the same length unit; the transition spans 0.1 to 1.0 times `r_crit`.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `r` is nonfinite or negative, or `r_crit`
+/// is nonfinite or nonpositive. Returns [`Error::NoValue`] if the result is nonfinite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::encounter::changeover_weight;
+/// assert_eq!(changeover_weight(1.0_f64, 1.0).unwrap().to_bits(), 1.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`changeover_weight_derivative`] gives the radial slope of the transition.
+pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
+    check_finite("r", r)?;
+    if r < T::ZERO {
+        return Err(invalid("r", "must be at least 0"));
+    }
+    check_finite("r_crit", r_crit)?;
+    if r_crit <= T::ZERO {
+        return Err(invalid("r_crit", "must be above 0"));
+    }
+    let y = (r - r_crit / T::from(10)) / (r_crit * T::from(9) / T::from(10));
+    if y <= T::ZERO {
+        Ok(T::ZERO)
+    } else if y >= T::ONE {
+        Ok(T::ONE)
+    } else {
+        finite_value(y * y * y * (T::from(10) + y * (T::from(6) * y - T::from(15))))
+    }
+}
+
+/// Derivative with respect to radius of [`changeover_weight`].
+///
+/// # Usage
+///
+/// Use the slope to account for the radial variation of a hybrid force split.
+/// Inputs use the same length unit as [`changeover_weight`].
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid radii, and [`Error::NoValue`] if
+/// the derivative is nonfinite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::encounter::changeover_weight_derivative;
+/// assert_eq!(changeover_weight_derivative(0.05_f64, 1.0).unwrap().to_bits(), 0.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`changeover_weight`] gives the corresponding weight.
+pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
+    check_finite("r", r)?;
+    if r < T::ZERO {
+        return Err(invalid("r", "must be at least 0"));
+    }
+    check_finite("r_crit", r_crit)?;
+    if r_crit <= T::ZERO {
+        return Err(invalid("r_crit", "must be above 0"));
+    }
+    let y = (r - r_crit / T::from(10)) / (r_crit * T::from(9) / T::from(10));
+    if y <= T::ZERO || y >= T::ONE {
+        Ok(T::ZERO)
+    } else {
+        finite_value(
+            (T::from(30) * y * y - T::from(60) * y * y * y + T::from(30) * y * y * y * y)
+                / (r_crit * T::from(9) / T::from(10)),
+        )
+    }
+}
+
+/// Mutual Hill radius for two bodies orbiting a central mass.
+///
+/// # Usage
+///
+/// Estimate the spacing scale of two bodies with semimajor axes `a1` and `a2`.
+/// Both body gravitational parameters may be zero; the central parameter must be positive.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for a nonpositive/nonfinite semimajor axis or
+/// central parameter, or negative/nonfinite body parameters. Returns [`Error::NoValue`]
+/// if the computed radius is nonfinite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::encounter::mutual_hill_radius;
+/// let radius = mutual_hill_radius(1.0_f64, 1.0, 0.0, 0.0, 1.0).unwrap();
+/// assert_eq!(radius.to_bits(), 0.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`crate::timescales::hill_radius`] gives the periapsis Hill radius for one body.
+pub fn mutual_hill_radius<T: Float>(
+    a1: T,
+    a2: T,
+    mu1: T,
+    mu2: T,
+    mu_central: T,
+) -> Result<T, Error> {
+    for (name, value) in [("a1", a1), ("a2", a2)] {
+        check_finite(name, value)?;
+        if value <= T::ZERO {
+            return Err(invalid(name, "must be above 0"));
+        }
+    }
+    for (name, value) in [("mu1", mu1), ("mu2", mu2)] {
+        check_finite(name, value)?;
+        if value < T::ZERO {
+            return Err(invalid(name, "must be at least 0"));
+        }
+    }
+    check_finite("mu_central", mu_central)?;
+    if mu_central <= T::ZERO {
+        return Err(invalid("mu_central", "must be above 0"));
+    }
+    let ratio = (mu1 + mu2) / (T::from(3) * mu_central);
+    finite_value(ratio.cbrt() * ((a1 + a2) / T::TWO))
+}
+
+fn finite_value<T: Float>(value: T) -> Result<T, Error> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(no_value("the encounter quantity is not finite"))
+    }
+}

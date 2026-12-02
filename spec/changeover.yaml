@@ -1,0 +1,31 @@
+name: changeover
+module: encounter
+status: implemented
+row: NBODY-HYBRID-CHANGEOVER-AND-MUTUAL-HILL
+functions: [changeover_weight, changeover_weight_derivative, mutual_hill_radius]
+signatures: |
+  pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error>
+  pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error>
+  pub fn mutual_hill_radius<T: Float>(a1: T, a2: T, mu1: T, mu2: T, mu_central: T) -> Result<T, Error>
+summary: "smooth hybrid encounter changeover and mutual Hill radius"
+fixture: ../data/changeover.tsv changeover_weight
+formula: "quintic K(y)=y^3(10-15y+6y^2) on 0<y<1, clamped outside; its radial derivative; ((mu1+mu2)/(3 mu_central))^(1/3) (a1+a2)/2"
+range_note: "r >= 0, r_crit > 0; a1,a2,mu_central > 0; mu1,mu2 >= 0; all finite"
+citations:
+  - source: "Chambers 1999 changeover form and mutual Hill relation; formula only, no source text read"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1 and numpy 2.5.5"
+    locator: "oracle values and float mirror; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to f32 or f64; bound k * eps * scale; invalid input rows"
+    test: tests/changeover.rs
+  - route: P
+    what: "monotonicity, exact endpoints, derivative central differences, complement symmetry, and equal-semimajor-axis test-particle Hill radius"
+    test: tests/changeover.rs
+  - route: X
+    what: "not applicable: this spec defines no public X function"
+    test: tests/changeover.rs
+types: [f32, f64]
