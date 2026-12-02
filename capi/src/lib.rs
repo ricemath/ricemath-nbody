@@ -1,0 +1,384 @@
+//! C library of `ricemath-nbody`, part 1: gravity, invariants and timescales.
+//!
+//! This is a thin layer. It has no formula of its own: each function makes Rust slices of the
+//! caller arrays and calls the core function, so each result has the bits of the Rust result.
+//!
+//! Array rule: a body list is a pointer and a length. `mu` has one value per body; `pos`, `vel`
+//! and `acc` have 3 values per body, and their length counts bodies. A vector result is a pointer
+//! to 3 values. A null array pointer gives the null code, even when its length is 0. A mutable
+//! array that overlaps another array of the same call gives `RM_NBODY_INVALID_INPUT`.
+//!
+//! Code rule: a function returns 0, or `kind + 256 * (k + 1)` with `k` the 0-based position of
+//! the named input in the argument list (each length counts), or `kind` alone.
+//!
+//! Output rule: an output is written only when the code is 0. An array changed in place holds
+//! what the core left in it.
+//!
+//! The library is stateless: no error record, no thread-local, no allocation.
+#![cfg_attr(not(feature = "std"), no_std)]
+
+use core::ffi::c_char;
+use ricemath_nbody::{Error, Float};
+
+// The core functions return errors and do not panic, and a static library is the last Rust
+// artifact of a firmware image, so it holds the handler.
+#[cfg(all(not(feature = "std"), target_os = "none"))]
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
+    loop {
+        core::hint::spin_loop();
+    }
+}
+
+/// No error.
+pub const RM_NBODY_OK: i32 = 0;
+/// An input is not valid (`Error::InvalidInput`), or a mutable array overlaps another.
+pub const RM_NBODY_INVALID_INPUT: i32 = 1;
+/// The inputs are valid but there is no value (`Error::NoValue`).
+pub const RM_NBODY_NO_VALUE: i32 = 2;
+/// A pointer argument is null.
+pub const RM_NBODY_NULL_POINTER: i32 = 3;
+/// The core function panicked.
+pub const RM_NBODY_PANIC: i32 = 4;
+/// An error variant that this version does not know.
+pub const RM_NBODY_UNKNOWN_ERROR: i32 = 5;
+
+/// The code of `kind` at argument position `k`.
+fn at(kind: i32, k: i32) -> i32 {
+    kind + 256 * (k + 1)
+}
+
+/// The C code of the core error `e`; `inputs` are the argument names of the C function in order.
+#[must_use]
+pub fn error_code(e: &Error, inputs: &[&str]) -> i32 {
+    match e {
+        Error::InvalidInput { name, .. } => inputs
+            .iter()
+            .position(|n| n == name)
+            .and_then(|p| i32::try_from(p).ok())
+            .map_or(RM_NBODY_INVALID_INPUT, |p| at(RM_NBODY_INVALID_INPUT, p)),
+        Error::NoValue { .. } => RM_NBODY_NO_VALUE,
+        _ => RM_NBODY_UNKNOWN_ERROR,
+    }
+}
+
+type R = Result<(), i32>;
+
+fn code(r: R) -> i32 {
+    r.err().unwrap_or(RM_NBODY_OK)
+}
+
+/// Null check of the pointer at position `k`.
+fn nn<T>(p: *const T, k: i32) -> R {
+    if p.is_null() { Err(at(RM_NBODY_NULL_POINTER, k)) } else { Ok(()) }
+}
+
+/// Overlap check of two address ranges; `k` is the position of the later argument.
+fn ov<A, B>(a: *const A, an: usize, b: *const B, bn: usize, k: i32) -> R {
+    let (a0, b0) = (a.addr(), b.addr());
+    let a1 = a0.saturating_add(an.saturating_mul(size_of::<A>()));
+    let b1 = b0.saturating_add(bn.saturating_mul(size_of::<B>()));
+    if an > 0 && bn > 0 && a0 < b1 && b0 < a1 { Err(at(RM_NBODY_INVALID_INPUT, k)) } else { Ok(()) }
+}
+
+unsafe fn sl<'a, T>(p: *const T, n: usize) -> &'a [T] {
+    // SAFETY: the caller of the C function passes `n` valid values at the non-null `p`.
+    unsafe { core::slice::from_raw_parts(p, n) }
+}
+
+unsafe fn slm<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
+    // SAFETY: the caller passes `n` valid values at the non-null `p`; overlap was checked.
+    unsafe { core::slice::from_raw_parts_mut(p, n) }
+}
+
+unsafe fn put<T>(p: *mut T, v: T) {
+    // SAFETY: the caller passes a valid non-null pointer to one `T`.
+    unsafe { p.write(v) }
+}
+
+/// Runs the core call; a panic gives the panic code (with feature `std`).
+fn run<X>(f: impl FnOnce() -> Result<X, Error>, inputs: &[&str]) -> Result<X, i32> {
+    #[cfg(feature = "std")]
+    let r = std::panic::catch_unwind(core::panic::AssertUnwindSafe(f))
+        .map_err(|_| RM_NBODY_PANIC)?;
+    #[cfg(not(feature = "std"))]
+    let r = f();
+    r.map_err(|e| error_code(&e, inputs))
+}
+
+type V<T> = *const [T; 3];
+type W<T> = *mut [T; 3];
+
+unsafe fn accelerations_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, softening: T, acc: W<T>, acc_len: usize,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(acc, 5)?;
+    ov(acc, acc_len, mu, mu_len, 5)?;
+    ov(acc, acc_len, pos, pos_len, 5)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: see `slm`.
+    let acc = unsafe { slm(acc, acc_len) };
+    let n = ["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"];
+    run(|| ricemath_nbody::accelerations(mu, pos, softening, acc), &n)
+}
+
+/// Shared shape of `energy` and `virial_ratio`: `(mu, pos, vel, softening) -> T`.
+unsafe fn scalar4_impl<T: Float>(
+    f: fn(&[T], &[[T; 3]], &[[T; 3]], T) -> Result<T, Error>,
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
+    softening: T, out: *mut T,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(vel, 4)?;
+    nn(out, 7)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: see `sl`.
+    let vel = unsafe { sl(vel, vel_len) };
+    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"];
+    let v = run(|| f(mu, pos, vel, softening), &n)?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+unsafe fn energy_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
+    softening: T, out: *mut T,
+) -> R {
+    // SAFETY: arguments are forwarded unchanged.
+    unsafe {
+        scalar4_impl(ricemath_nbody::energy, mu, mu_len, pos, pos_len, vel, vel_len, softening, out)
+    }
+}
+
+unsafe fn virial_ratio_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
+    softening: T, out: *mut T,
+) -> R {
+    // SAFETY: arguments are forwarded unchanged.
+    unsafe {
+        scalar4_impl(
+            ricemath_nbody::virial_ratio, mu, mu_len, pos, pos_len, vel, vel_len, softening, out,
+        )
+    }
+}
+
+unsafe fn momentum_impl<T: Float>(
+    mu: *const T, mu_len: usize, vel: V<T>, vel_len: usize, out: W<T>,
+) -> R {
+    nn(mu, 0)?;
+    nn(vel, 2)?;
+    nn(out, 4)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let vel = unsafe { sl(vel, vel_len) };
+    let v = run(|| ricemath_nbody::momentum(mu, vel), &["mu", "mu_len", "vel", "vel_len", "out"])?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+unsafe fn angular_momentum_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize, out: W<T>,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(vel, 4)?;
+    nn(out, 6)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: see `sl`.
+    let vel = unsafe { sl(vel, vel_len) };
+    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"];
+    let v = run(|| ricemath_nbody::angular_momentum(mu, pos, vel), &n)?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+unsafe fn center_of_mass_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize,
+    out_pos: W<T>, out_vel: W<T>,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(vel, 4)?;
+    nn(out_pos, 6)?;
+    nn(out_vel, 7)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: see `sl`.
+    let vel = unsafe { sl(vel, vel_len) };
+    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"];
+    let [r, v] = run(|| ricemath_nbody::center_of_mass(mu, pos, vel), &n)?;
+    // SAFETY: `out_pos` is valid and non-null.
+    unsafe { put(out_pos, r) };
+    // SAFETY: `out_vel` is valid and non-null.
+    unsafe { put(out_vel, v) };
+    Ok(())
+}
+
+unsafe fn to_center_of_mass_frame_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(vel, 4)?;
+    ov(pos, pos_len, mu, mu_len, 2)?;
+    ov(vel, vel_len, mu, mu_len, 4)?;
+    ov(vel, vel_len, pos, pos_len, 4)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `slm`.
+    let pos = unsafe { slm(pos, pos_len) };
+    // SAFETY: see `slm`.
+    let vel = unsafe { slm(vel, vel_len) };
+    let n = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"];
+    run(|| ricemath_nbody::to_center_of_mass_frame(mu, pos, vel), &n)
+}
+
+unsafe fn min_free_fall_time_impl<T: Float>(
+    mu: *const T, mu_len: usize, pos: V<T>, pos_len: usize, out: *mut T,
+) -> R {
+    nn(mu, 0)?;
+    nn(pos, 2)?;
+    nn(out, 4)?;
+    // SAFETY: see `sl`.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    let v = run(|| ricemath_nbody::min_free_fall_time(mu, pos), &["mu", "mu_len", "pos", "pos_len", "out"])?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+unsafe fn min_crossing_time_impl<T: Float>(
+    pos: V<T>, pos_len: usize, vel: V<T>, vel_len: usize, out: *mut T,
+) -> R {
+    nn(pos, 0)?;
+    nn(vel, 2)?;
+    nn(out, 4)?;
+    // SAFETY: see `sl`.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: see `sl`.
+    let vel = unsafe { sl(vel, vel_len) };
+    let v = run(|| ricemath_nbody::min_crossing_time(pos, vel), &["pos", "pos_len", "vel", "vel_len", "out"])?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+unsafe fn hill_radius_impl<T: Float>(a: T, e: T, mu_body: T, mu_central: T, out: *mut T) -> R {
+    nn(out, 4)?;
+    let v = run(
+        || ricemath_nbody::hill_radius(a, e, mu_body, mu_central),
+        &["a", "e", "mu_body", "mu_central", "out"],
+    )?;
+    // SAFETY: `out` is valid and non-null.
+    unsafe { put(out, v) };
+    Ok(())
+}
+
+/// The C type of an argument kind for the float type `$t`.
+macro_rules! cty {
+    ($t:ty, p) => { *const $t };
+    ($t:ty, v) => { *const [$t; 3] };
+    ($t:ty, w) => { *mut [$t; 3] };
+    ($t:ty, o) => { *mut $t };
+    ($t:ty, s) => { $t };
+    ($t:ty, l) => { usize };
+}
+
+/// One export: the C name, the float type, the implementation and the typed arguments.
+macro_rules! export {
+    ($name:ident, $t:ty, $imp:ident, $($arg:ident: $k:tt),*) => {
+        /// C function of the core function of the same name; see the crate documentation.
+        ///
+        /// # Safety
+        ///
+        /// Each pointer is null or valid for its length (`3 * len` values for a vector array,
+        /// 1 value or 3 values for an output), and each mutable array is valid for writes.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: cty!($t, $k)),*) -> i32 {
+            // SAFETY: the C caller keeps the contract of this function.
+            code(unsafe { $imp::<$t>($($arg),*) })
+        }
+    };
+}
+
+export!(rm_nbody_accelerations, f64, accelerations_impl, mu: p, mu_len: l, pos: v, pos_len: l, softening: s, acc: w, acc_len: l);
+export!(rm_nbody_accelerations_f32, f32, accelerations_impl, mu: p, mu_len: l, pos: v, pos_len: l, softening: s, acc: w, acc_len: l);
+export!(rm_nbody_energy, f64, energy_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
+export!(rm_nbody_energy_f32, f32, energy_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
+export!(rm_nbody_momentum, f64, momentum_impl, mu: p, mu_len: l, vel: v, vel_len: l, out: w);
+export!(rm_nbody_momentum_f32, f32, momentum_impl, mu: p, mu_len: l, vel: v, vel_len: l, out: w);
+export!(rm_nbody_angular_momentum, f64, angular_momentum_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: w);
+export!(rm_nbody_angular_momentum_f32, f32, angular_momentum_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: w);
+export!(rm_nbody_center_of_mass, f64, center_of_mass_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out_pos: w, out_vel: w);
+export!(rm_nbody_center_of_mass_f32, f32, center_of_mass_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out_pos: w, out_vel: w);
+export!(rm_nbody_to_center_of_mass_frame, f64, to_center_of_mass_frame_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l);
+export!(rm_nbody_to_center_of_mass_frame_f32, f32, to_center_of_mass_frame_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l);
+export!(rm_nbody_min_free_fall_time, f64, min_free_fall_time_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
+export!(rm_nbody_min_free_fall_time_f32, f32, min_free_fall_time_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
+export!(rm_nbody_min_crossing_time, f64, min_crossing_time_impl, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_min_crossing_time_f32, f32, min_crossing_time_impl, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_hill_radius, f64, hill_radius_impl, a: s, e: s, mu_body: s, mu_central: s, out: o);
+export!(rm_nbody_hill_radius_f32, f32, hill_radius_impl, a: s, e: s, mu_body: s, mu_central: s, out: o);
+export!(rm_nbody_virial_ratio, f64, virial_ratio_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
+export!(rm_nbody_virial_ratio_f32, f32, virial_ratio_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
+
+/// The kind of a code: the low 8 bits.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_nbody_error_kind(code: i32) -> i32 {
+    code & 255
+}
+
+/// The name of the kind of a code, as a static C string.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_nbody_error_kind_name(code: i32) -> *const c_char {
+    match code & 255 {
+        0 => c"ok",
+        1 => c"invalid_input",
+        2 => c"no_value",
+        3 => c"null_pointer",
+        4 => c"panic",
+        5 => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
+}
+
+const VERSION_LEN: usize = ricemath_nbody::VERSION.len() + 1;
+
+static VERSION_Z: [u8; VERSION_LEN] = const {
+    let mut a = [0_u8; VERSION_LEN];
+    let mut rest = ricemath_nbody::VERSION.as_bytes();
+    let mut dst: &mut [u8] = &mut a;
+    while let ([b, tail @ ..], [d, dtail @ ..]) = (rest, dst) {
+        *d = *b;
+        rest = tail;
+        dst = dtail;
+    }
+    a
+};
+
+/// The version of the core crate, as a static C string.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_nbody_version() -> *const c_char {
+    VERSION_Z.as_ptr().cast()
+}
