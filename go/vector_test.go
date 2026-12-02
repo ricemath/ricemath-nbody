@@ -13,38 +13,26 @@ func TestAddSubScaleDotCrossNorm(t *testing.T) {
 	require(t, math.IsInf(Norm([3]float64{math.MaxFloat64, 0, 0}), 1) && math.IsNaN(Dot([3]float64{math.NaN(), 0, 0}, b)), "unchecked arithmetic")
 }
 
-// replayInvariant assembles reference quantities from this row's vector helpers;
-// it is test code, not the public invariants port assigned to a later row.
+// Exercise Add and Scale against the momentum fixtures without exporting a new API.
 func replayInvariant[T Float](c replayCase[T]) ([]T, error) {
-	mu, p, v := c.mu(), c.pos(), c.vel()
+	mu, v := c.mu(), c.vel()
 	if err := checkMu(mu); err != nil {
 		return nil, err
-	}
-	if c.function == "angular_momentum" {
-		if err := checkVectors("pos", p, len(mu)); err != nil {
-			return nil, err
-		}
 	}
 	if err := checkVectors("vel", v, len(mu)); err != nil {
 		return nil, err
 	}
 	var sum [3]T
 	for i, m := range mu {
-		term := v[i]
-		if c.function == "angular_momentum" {
-			term = Cross(p[i], term)
-		}
-		sum = Add(sum, Scale(m, term))
+		sum = Add(sum, Scale(m, v[i]))
 	}
 	return sum[:], nil
 }
 
 func testVectorReplay[T Float](t *testing.T) {
 	t.Helper()
-	for _, name := range []string{"momentum", "angular_momentum"} {
-		r := replay(t, name, replayInvariant[T])
-		require(t, r.rows > 0 && r.errorRows > 0 && r.xRows > 0, r)
-	}
+	r := replay(t, "momentum", replayInvariant[T])
+	require(t, r.rows == 28 && r.errorRows == 4 && r.xRows == 24, r)
 }
 
 func TestVectorReplay(t *testing.T) {

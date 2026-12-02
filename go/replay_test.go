@@ -11,20 +11,18 @@ import (
 	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
 )
 
-type (
-	report struct {
-		rows, errorRows, xRows int
-		worst                  float64
-	}
-	replayCase[T Float] struct {
-		function, label, system, want string
-		args                          []float64
-		bodies                        [][7]float64
-		index                         int
-		oracle, scale, k, x           float64
-		hasX                          bool
-	}
-)
+type report struct {
+	rows, errorRows, xRows int
+	worst                  float64
+}
+type replayCase[T Float] struct {
+	function, label, system, want string
+	args                          []float64
+	bodies                        [][7]float64
+	index                         int
+	oracle, scale, k, x           float64
+	hasX                          bool
+}
 
 func require(t *testing.T, ok bool, detail any) {
 	t.Helper()
@@ -33,12 +31,7 @@ func require(t *testing.T, ok bool, detail any) {
 	}
 }
 
-func number(t *testing.T, s string) float64 {
-	t.Helper()
-	v, ok, err := fixture.Float(s)
-	require(t, err == nil, err)
-	return choose(ok, v, math.NaN())
-}
+func number(t *testing.T, s string) float64 { return append(numbers(t, s), math.NaN())[0] }
 
 func numbers(t *testing.T, s string) []float64 {
 	t.Helper()
