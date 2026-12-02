@@ -8,3 +8,4 @@ Focused tests now exercise both generated precisions, all error rows, two-body e
 Fixed f32 overflow test setup to use finite type-specific masses; all three focused tests pass in 0.25 seconds. Generator lint is clean.
 Full project gate reached GATE GREEN, including no_std and microcontroller build. Added f32 and zero-step/validation edge tests; final generator replay pending.
 Five focused tests pass (0.21 s), including f32 Kepler/reversal and preservation on zero steps or invalid scratch. Final source/data regeneration is running.
+Final gate again reached GATE GREEN with all five tests. Non-test additions total 299 lines; final regeneration completed f64 and is processing f32.
