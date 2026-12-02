@@ -37,10 +37,7 @@ func number(t *testing.T, s string) float64 {
 	t.Helper()
 	v, ok, err := fixture.Float(s)
 	require(t, err == nil, err)
-	if !ok {
-		return math.NaN()
-	}
-	return v
+	return choose(ok, v, math.NaN())
 }
 
 func numbers(t *testing.T, s string) []float64 {
@@ -105,9 +102,7 @@ func (c replayCase[T]) mu() []T {
 
 func (c replayCase[T]) vectors(at int, short string) [][3]T {
 	n := len(c.bodies)
-	if c.label == short && n > 0 {
-		n--
-	}
+	n -= choose(c.label == short && n > 0, 1, 0)
 	out := make([][3]T, n)
 	for i := range out {
 		b := c.bodies[i]
@@ -119,9 +114,7 @@ func (c replayCase[T]) pos() [][3]T { return c.vectors(1, "short_pos") }
 func (c replayCase[T]) vel() [][3]T { return c.vectors(4, "short_vel") }
 func (c replayCase[T]) work() [][3]T {
 	n := len(c.bodies)
-	if (c.label == "short_acc" || c.label == "short_out") && n > 0 {
-		n--
-	}
+	n -= choose((c.label == "short_acc" || c.label == "short_out") && n > 0, 1, 0)
 	return make([][3]T, n)
 }
 
@@ -137,10 +130,7 @@ func (c replayCase[T]) steps(i int) uint32 {
 		return 0
 	}
 	v, err := strconv.ParseUint(strconv.FormatFloat(c.args[i], 'f', -1, 64), 10, 32)
-	if err != nil {
-		return 0
-	}
-	return uint32(v)
+	return choose(err == nil, uint32(v), 0)
 }
 
 func flat[T Float](pos, vel [][3]T) []T {
