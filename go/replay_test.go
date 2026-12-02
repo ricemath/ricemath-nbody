@@ -165,75 +165,56 @@ func errorMatches(want string, got error) bool {
 	return (strings.HasPrefix(want, "InvalidInput:") && errors.As(got, &e) && e.Name == strings.TrimPrefix(want, "InvalidInput:")) || (want == "NoValue" && errors.Is(got, ErrNoValue))
 }
 
-// checkValue preserves both bounds: O uses k*eps*scale; X adds abs(x-o).
-// Zero scale is exact. Worst is measured in eps*scale, not in the bound.
-func checkValue[T Float](c replayCase[T], values []T, r *report) []string {
-	if c.index >= len(values) {
-		return []string{"missing component"}
-	}
-	y := float64(values[c.index])
-	unit := float64(epsilon[T]()) * c.scale
-	bound := c.k * unit
-	delta := math.Abs(y - c.oracle)
-	if unit > 0 {
-		r.worst = math.Max(r.worst, delta/unit)
-	}
-	var failures []string
-	if math.IsNaN(delta) || delta > bound {
-		failures = append(failures, fmt.Sprintf("route O: got %g oracle %g error %g bound %g", y, c.oracle, delta, bound))
-	}
-	if c.hasX {
-		r.xRows++
-		dx := math.Abs(y - c.x)
-		if math.IsNaN(dx) || dx > bound+math.Abs(c.x-c.oracle) {
-			failures = append(failures, fmt.Sprintf("route X: got %g x %g", y, c.x))
-		}
-	}
-	return failures
-}
-
-// replayRows computes each consecutive case once and collects all failures.
-// Callbacks accommodate every argument shape via the typed case accessors.
+// replayRows computes each consecutive case once. O: |y-o| <= k*eps*scale;
+// X: |y-x| <= k*eps*scale+|x-o|. Zero scale is exact; worst uses eps*scale.
+// The callback and typed accessors accommodate every argument shape.
 func replayRows[T Float](all []replayCase[T], function string, f func(replayCase[T]) ([]T, error)) (report, string) {
 	var r report
-	var failures []string
+	failures := ""
+	fail := func(ok bool, detail any) {
+		if !ok {
+			failures += fmt.Sprintln(detail)
+		}
+	}
 	var values []T
 	var err error
 	last := ""
-	have := false
 	for _, c := range all {
 		if c.function != function {
 			continue
 		}
-		r.rows++
-		if !have || c.label != last {
+		if r.rows == 0 || c.label != last {
 			values, err = f(c)
-			last = c.label
-			have = true
 		}
-		var bad []string
-		switch {
-		case c.want != "-":
+		last = c.label
+		r.rows++
+		at := fmt.Sprintf("%s %s system=%s index=%d", function, c.label, c.system, c.index)
+		if c.want != "-" {
 			r.errorRows++
-			if !errorMatches(c.want, err) {
-				bad = []string{fmt.Sprintf("expected %s got %v", c.want, err)}
-			}
-		case err != nil:
-			bad = []string{err.Error()}
-		default:
-			bad = checkValue(c, values, &r)
+			fail(errorMatches(c.want, err), fmt.Sprintf("%s: expected %s got %v", at, c.want, err))
+			continue
 		}
-		for _, failure := range bad {
-			failures = append(failures, fmt.Sprintf("%s %s system=%s index=%d: %s", function, c.label, c.system, c.index, failure))
+		fail(err == nil && c.index < len(values), at+": error or missing component")
+		if err != nil || c.index >= len(values) {
+			continue
+		}
+		y, unit := float64(values[c.index]), float64(epsilon[T]())*c.scale
+		delta, bound := math.Abs(y-c.oracle), c.k*unit
+		if unit > 0 {
+			r.worst = math.Max(r.worst, delta/unit)
+		}
+		fail(!math.IsNaN(delta) && delta <= bound, at+": route O")
+		if c.hasX {
+			r.xRows++
+			dx := math.Abs(y - c.x)
+			fail(!math.IsNaN(dx) && dx <= bound+math.Abs(c.x-c.oracle), at+": route X")
 		}
 	}
-	if r.rows == 0 {
-		failures = append(failures, "no rows of "+function)
+	fail(r.rows > 0, "no rows of "+function)
+	if failures != "" {
+		failures = "failed rows:\n" + failures
 	}
-	if len(failures) > 0 {
-		return r, "failed rows:\n" + strings.Join(failures, "\n")
-	}
-	return r, ""
+	return r, failures
 }
 
 func replay[T Float](t *testing.T, function string, f func(replayCase[T]) ([]T, error)) report {
