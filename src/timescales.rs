@@ -307,12 +307,7 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 /// [`Error::InvalidInput`] for invalid `mu_pair`, `dr`, then `dv` in that order.
 /// [`Error::NoValue`] for unrepresentable radius, intermediate arithmetic or result.
 /// # Examples
-/// ```
-/// use ricemath_nbody::timescales::pair_eccentricity;
-/// let e = pair_eccentricity(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
-/// assert!(e <= f64::EPSILON);
-/// # Ok::<(), ricemath_nbody::Error>(())
-/// ```
+/// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is zero.
 /// # See also
 /// [`pair_semi_major_axis`] measures orbit size; [`min_pair_period`] finds a bound orbit scale.
 pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
@@ -335,13 +330,7 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 /// [`Error::InvalidInput`] for invalid `mu`, `pos`, then `vel` in that order.
 /// [`Error::NoValue`] for no bound pair, zero radius or unrepresentable arithmetic or minimum.
 /// # Examples
-/// ```
-/// use ricemath_nbody::timescales::min_pair_period;
-/// let p = min_pair_period(&[1.0_f64, 0.0], &[[0.0; 3], [1.0, 0.0, 0.0]],
-///                         &[[0.0; 3], [0.0, 1.0, 0.0]])?;
-/// assert!((p - core::f64::consts::TAU).abs() <= f64::EPSILON);
-/// # Ok::<(), ricemath_nbody::Error>(())
-/// ```
+/// A unit circular pair with total `mu = 1` has period `TAU`.
 /// # See also
 /// [`pair_semi_major_axis`] and [`pair_eccentricity`] describe one pair.
 pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {

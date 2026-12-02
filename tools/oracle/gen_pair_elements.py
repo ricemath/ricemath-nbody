@@ -4,9 +4,13 @@ import argparse
 import importlib
 import pathlib
 import sys
+from typing import TYPE_CHECKING, SupportsFloat
 from importlib.metadata import version
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from formulas import Ar
 
 # The oracle dependencies are optional and live in a separate environment.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -17,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
 
 
-def elements(ar, m: object, r: list, v: list) -> tuple:
+def elements(ar: "Ar", m: object, r: list, v: list) -> tuple:
     """Evaluate O or the rounded model; check O against independent S identities."""
     mass = ar.c(m)
     radius = ar.sqrt(fm.dot(r, r))
@@ -42,7 +46,7 @@ def elements(ar, m: object, r: list, v: list) -> tuple:
     return a, e, period
 
 
-def numpy_value(index: int, mu: list, r: list, v: list):
+def numpy_value(index: int, mu: list, r: list, v: list) -> object:
     """Independent float64 energy and cross-product route X."""
     mass64 = np.sum(np.asarray(mu, dtype=np.float64))
     r64, dv64 = np.asarray(r, dtype=np.float64), np.asarray(v, dtype=np.float64)
@@ -55,15 +59,40 @@ def numpy_value(index: int, mu: list, r: list, v: list):
     return (ax, ex, px)[index]
 
 
-def output_fields(oracle, y, x, kind: type) -> list[str]:
+def output_fields(oracle: SupportsFloat, y: SupportsFloat | None, x: SupportsFloat | None, kind: type) -> list[str]:
     """Derive N13 tolerance from the rounded model, independent of Rust results."""
     if y is None or x is None:
         message = "finite O value has no model or X value"
         raise ValueError(message)
+    oracle = mp.mpf(oracle)
     scale = max(1, abs(oracle))
     ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps) * scale)
     k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
     return [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
+
+
+def value_row(kind: type, ar: "Ar", case: tuple, index: int, function: str) -> str:
+    """Assemble one generated row without coupling validation routes."""
+    name, mass, pos, vel = case
+    masses = [1, 1e-9] if name == "mass_ratio_1e9" and index == 2 else [mass, 0]
+    mu = [kind(x) for x in (masses if index == 2 else [mass])]
+    p = [[kind(x) for x in row] for row in ([[0, 0, 0], pos] if index == 2 else [pos])]
+    v = [[kind(x) for x in row] for row in ([[0, 0, 0], vel] if index == 2 else [vel])]
+    r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
+    dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
+    # Sum rounded masses at oracle precision, without a float-model rounding.
+    total = mp.fsum(mp.mpf(float(x)) for x in mu)
+    oracle = elements(fm.MP, total, [mp.mpf(float(x)) for x in r],
+                      [mp.mpf(float(x)) for x in dv])[index]
+    error, output = "NoValue", ["-", "-", "-", "-"]
+    if oracle is not None:
+        y = elements(ar, kind(sum(mu)), r, dv)[index]
+        error = "-"
+        output = output_fields(oracle, y, numpy_value(index, mu, r, dv), kind)
+    inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
+              for rows in ([mu], p, v)]
+    fields = [function, name, *inputs, error, *output]
+    return "\t".join(fields)+"\n"
 
 
 def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
@@ -86,25 +115,7 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
     ar = fm.F32 if kind == np.float32 else fm.F64
     for name, mass, pos, vel in cases:
         for index, function in enumerate(FUNCTIONS):
-            masses = [1, 1e-9] if name == "mass_ratio_1e9" and index == 2 else [mass, 0]
-            mu = [kind(x) for x in (masses if index == 2 else [mass])]
-            p = [[kind(x) for x in row] for row in ([[0, 0, 0], pos] if index == 2 else [pos])]
-            v = [[kind(x) for x in row] for row in ([[0, 0, 0], vel] if index == 2 else [vel])]
-            r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
-            dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
-            # Sum rounded masses at oracle precision, without a float-model rounding.
-            total = mp.fsum(mp.mpf(float(x)) for x in mu)
-            oracle = elements(fm.MP, total, [mp.mpf(float(x)) for x in r],
-                              [mp.mpf(float(x)) for x in dv])[index]
-            error, output = "NoValue", ["-", "-", "-", "-"]
-            if oracle is not None:
-                y = elements(ar, kind(sum(mu)), r, dv)[index]
-                error = "-"
-                output = output_fields(oracle, y, numpy_value(index, mu, r, dv), kind)
-            inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
-                      for rows in ([mu], p, v)]
-            fields = [function, name, *inputs, error, *output]
-            lines.append("\t".join(fields)+"\n")
+            lines.append(value_row(kind, ar, (name, mass, pos, vel), index, function))
     for function in FUNCTIONS:
         system = function == "min_pair_period"
         for name, mu, p, v, arg in [
