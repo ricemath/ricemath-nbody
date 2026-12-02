@@ -410,7 +410,9 @@ pub fn wisdom_holman<T: Float>(
     check_finite("dt", dt)?;
     check_len("jpos", jpos.len(), n)?;
     check_len("jvel", jvel.len(), n)?;
-    let central = *mu.first().ok_or_else(|| invalid("mu", "must not be empty"))?;
+    let central = *mu
+        .first()
+        .ok_or_else(|| invalid("mu", "must not be empty"))?;
     if central <= T::ZERO {
         return Err(invalid("mu", "the first value must be above 0"));
     }
@@ -429,8 +431,8 @@ pub fn wisdom_holman<T: Float>(
             } else {
                 let previous = mass;
                 mass = mass + m;
-                [*r, *v] = kepler_drift(central * mass / previous, *r, *v, dt)
-                    .map_err(inner_error)?;
+                [*r, *v] =
+                    kepler_drift(central * mass / previous, *r, *v, dt).map_err(inner_error)?;
             }
         }
         perturbation(mu, pos, vel, acc, jpos, jvel, dt * T::HALF).map_err(inner_error)?;
