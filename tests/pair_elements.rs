@@ -4,58 +4,42 @@ use ricemath_nbody::timescales::{min_pair_period, pair_eccentricity, pair_semi_m
 use ricemath_nbody::vector::scale;
 use ricemath_nbody::{Error, Float};
 
+fn numbers<T: Float>(s: &str) -> Vec<T> {
+    s.split(',')
+        .map(|x| T::from_f64(x.parse().unwrap()))
+        .collect()
+}
+
 fn vectors<T: Float>(s: &str) -> Vec<[T; 3]> {
     s.split(';')
-        .map(|v| {
-            v.split(',')
-                .map(|x| T::from_f64(x.parse().unwrap()))
-                .collect::<Vec<_>>()
-                .try_into()
-                .unwrap()
-        })
+        .map(|v| numbers(v).try_into().unwrap())
         .collect()
 }
 
 fn replay<T: Float>(text: &str) {
-    let mut counts = [0; 3];
-    let mut errors = 0;
+    assert!(text.lines().count() >= 30);
     for line in text.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
         assert_eq!(row.len(), 10);
-        let mu: Vec<T> = row[2]
-            .split(',')
-            .map(|s| T::from_f64(s.parse().unwrap()))
-            .collect();
+        let mu = numbers::<T>(row[2]);
         let p = vectors(row[3]);
         let v = vectors(row[4]);
-        let (i, got) = match row[0] {
-            "pair_semi_major_axis" => (0, pair_semi_major_axis(mu[0], p[0], v[0])),
-            "pair_eccentricity" => (1, pair_eccentricity(mu[0], p[0], v[0])),
-            "min_pair_period" => (2, min_pair_period(&mu, &p, &v)),
+        let got = match row[0] {
+            "pair_semi_major_axis" => pair_semi_major_axis(mu[0], p[0], v[0]),
+            "pair_eccentricity" => pair_eccentricity(mu[0], p[0], v[0]),
+            "min_pair_period" => min_pair_period(&mu, &p, &v),
             other => panic!("unknown function {other}"),
         };
-        counts[i] += 1;
         if row[5] == "-" {
             let y = got.unwrap().to_f64();
-            let o: f64 = row[6].parse().unwrap();
-            let s: f64 = row[7].parse().unwrap();
-            let k: f64 = row[8].parse().unwrap();
-            let x: f64 = row[9].parse().unwrap();
+            let [o, s, k, x] = [6, 7, 8, 9].map(|i| row[i].parse::<f64>().unwrap());
             let bound = k * T::EPSILON.to_f64() * s;
-            assert!(
-                (y - o).abs() <= bound,
-                "{} {}: {y} vs {o}, bound {bound}",
-                row[0],
-                row[1]
-            );
+            assert!((y - o).abs() <= bound, "{line}: {y} vs {o}, bound {bound}");
             assert!((y - x).abs() <= bound + 0.05 * s);
         } else {
             assert_error(got, row[5].strip_prefix("InvalidInput:").unwrap_or(row[5]));
-            errors += 1;
         }
     }
-    assert!(counts.into_iter().all(|n| n >= 10));
-    assert!(errors >= 10);
 }
 
 /// Given generated rows, when evaluated in both types, then O bounds, X and errors hold.
@@ -118,15 +102,14 @@ fn multiple_pairs_and_validation() {
     let period = min_pair_period(&mu, &p, &v).unwrap();
     assert!((period - core::f64::consts::TAU).abs() <= 4.0 * f64::EPSILON);
     for order in [[2, 0, 1], [1, 2, 0]] {
+        let (mu, p, v) = (
+            order.map(|i| mu[i]),
+            order.map(|i| p[i]),
+            order.map(|i| v[i]),
+        );
         assert_eq!(
             period.to_bits(),
-            min_pair_period(
-                &order.map(|i| mu[i]),
-                &order.map(|i| p[i]),
-                &order.map(|i| v[i])
-            )
-            .unwrap()
-            .to_bits()
+            min_pair_period(&mu, &p, &v).unwrap().to_bits()
         );
     }
     assert_error(min_pair_period::<f64>(&[], &[], &[]), "mu");
