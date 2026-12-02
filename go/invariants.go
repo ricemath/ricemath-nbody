@@ -101,7 +101,7 @@ func MomentOfInertia[T Float](mu []T, pos [][3]T) (T, error) {
 	var result T
 	for i, m := range mu {
 		d := Sub(pos[i], center[0])
-		result = result + T(m*Dot(d, d))
+		result += T(m * Dot(d, d))
 	}
 	return result, nil
 }
@@ -117,7 +117,7 @@ func MomentOfInertiaRate[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	}
 	var result T
 	for i, m := range mu {
-		result = result + T(m*Dot(Sub(pos[i], center[0]), Sub(vel[i], center[1])))
+		result += T(m * Dot(Sub(pos[i], center[0]), Sub(vel[i], center[1])))
 	}
 	return 2 * result, nil
 }
@@ -141,7 +141,7 @@ func InertiaTensor[T Float](mu []T, pos [][3]T) ([3][3]T, error) {
 				if a == b {
 					diagonal = d2
 				}
-				tensor[a][b] = tensor[a][b] + T(m*(diagonal-T(da*db)))
+				tensor[a][b] += T(m * (diagonal - T(da*db)))
 			}
 		}
 	}
