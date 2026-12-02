@@ -674,7 +674,7 @@ export!(rm_nbody_virial_ratio_f32, f32, virial_ratio_impl, mu: p, mu_len: l, pos
 integrator!(rm_nbody_leapfrog_kdk, f64, leapfrog_kdk);
 integrator!(rm_nbody_leapfrog_dkd, f64, leapfrog_dkd);
 integrator!(rm_nbody_yoshida4, f64, yoshida4);
-integrator!(rm_nbody_triple_jump6, f64, triple_jump6);
+integrator!(rm_nbody_triple_jump6, f64, triple_jump8);
 integrator!(rm_nbody_triple_jump8, f64, triple_jump8);
 jacobi!(rm_nbody_to_jacobi, f64, to_jacobi);
 jacobi!(rm_nbody_from_jacobi, f64, from_jacobi);
