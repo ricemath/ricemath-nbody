@@ -188,3 +188,12 @@ change is `(energy_after - energy_before) / energy_before`. The gate builds it
 with both static and shared linking and compares each output with this block.
 
 <!-- expected output of capi/examples/example.c -->
+```text
+energy -0.0525
+angular_momentum 0 0 0.3
+min_free_fall_time 1
+energy_after -0.0524999999393931 relative_change -1.154e-09
+closest_pair 0 1 1.23409370978601
+energy_f32 -0.0525
+hill_radius code 513 kind 1 invalid_input input 1 field e
+```
