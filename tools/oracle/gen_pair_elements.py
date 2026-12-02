@@ -23,35 +23,29 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
 
 
-def elements(ar: Ar, m: float, r: list, v: list) -> tuple:
-    """Evaluate O or the rounded model using the shared oracle arithmetic."""
+def elements(ar: Ar, m: object, r: list, v: list) -> tuple:
+    """Evaluate O or the rounded model; check O against independent S identities."""
+    mass = ar.c(m)
     radius = ar.sqrt(fm.dot(r, r))
-    w = ar.c(2) / radius - fm.dot(v, v) / m
+    w = ar.c(2) / radius - fm.dot(v, v) / mass
     projection = fm.dot(r, v)
-    factor = fm.dot(v, v) - m / radius
-    evec = [(factor * x - projection * y) / m for x, y in zip(r, v, strict=True)]
-    return w, ar.sqrt(fm.dot(evec, evec))
-
-
-def reference(m: list, p: list, v: list) -> tuple:
-    """Return O and S using independent energy and angular momentum identities."""
-    total = sum(m)
-    r = fm.sub(p[-1], p[0]) if len(m) > 1 else p[0]
-    dv = fm.sub(v[-1], v[0]) if len(m) > 1 else v[0]
-    w, e = elements(fm.MP, total, r, dv)
-    energy = mp.fsum(x * x for x in dv) / 2 - total / mp.sqrt(mp.fsum(x * x for x in r))
-    h = fm.cross(r, dv)
-    es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / total**2))
-    if not mp.almosteq(e, es, abs_eps=mp.mpf("1e-28")):
-        message = "O/S eccentricity mismatch"
-        raise ValueError(message)
-    if w == 0:
-        return (None, e, None)
-    a = 1 / w
-    if not mp.almosteq(a, -total / (2 * energy)):
-        message = "O/S axis mismatch"
-        raise ValueError(message)
-    return a, e, 2 * mp.pi * a * mp.sqrt(a / total) if w > 0 else None
+    factor = fm.dot(v, v) - mass / radius
+    evec = [(factor * x - projection * y) / mass for x, y in zip(r, v, strict=True)]
+    e = ar.sqrt(fm.dot(evec, evec))
+    a = ar.c(1) / w if w != 0 else None
+    if ar is fm.MP:
+        energy = mp.fsum(x * x for x in v) / 2 - mass / mp.sqrt(mp.fsum(x * x for x in r))
+        h = fm.cross(r, v)
+        es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / mass**2))
+        if not mp.almosteq(e, es, abs_eps=mp.mpf("1e-28")):
+            message = "O/S eccentricity mismatch"
+            raise ValueError(message)
+        if a is not None and not mp.almosteq(a, -mass / (2 * energy)):
+            message = "O/S axis mismatch"
+            raise ValueError(message)
+    tau = 2 * mp.pi if ar is fm.MP else ar.c(2 * np.pi)
+    period = tau * a * ar.sqrt(a / mass) if w > 0 and a is not None else None
+    return a, e, period
 
 
 def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
@@ -78,18 +72,15 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
             mu = [kind(x) for x in (masses if index == 2 else [mass])]
             p = [[kind(x) for x in row] for row in ([[0, 0, 0], pos] if index == 2 else [pos])]
             v = [[kind(x) for x in row] for row in ([[0, 0, 0], vel] if index == 2 else [vel])]
-            oracle = reference([mp.mpf(float(x)) for x in mu],
-                               [[mp.mpf(float(x)) for x in row] for row in p],
-                               [[mp.mpf(float(x)) for x in row] for row in v])[index]
+            r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
+            dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
+            # Sum rounded masses at oracle precision, without a float-model rounding.
+            total = mp.fsum(mp.mpf(float(x)) for x in mu)
+            oracle = elements(fm.MP, total, [mp.mpf(float(x)) for x in r],
+                              [mp.mpf(float(x)) for x in dv])[index]
             error, output = "NoValue", ["-", "-", "-", "-"]
             if oracle is not None:
-                total = kind(sum(mu))
-                r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
-                dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
-                w, e = elements(ar, total, r, dv)
-                a = kind(1) / w if w != 0 else None
-                period = kind(2 * np.pi) * a * np.sqrt(a / total) if w > 0 and a is not None else None
-                y = (a, e, period)[index]
+                y = elements(ar, kind(sum(mu)), r, dv)[index]
                 # X uses float64 energy and cross products, independent of O's order.
                 mass64 = np.sum(np.asarray(mu, dtype=np.float64))
                 pos64, vel64 = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
@@ -99,13 +90,15 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
                 energy = np.dot(dv64, dv64) / 2 - mass64 / radius
                 ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
                 ax = -mass64 / (2 * energy) if energy != 0 else None
-                px = 2 * np.pi * ax * np.sqrt(ax / mass64) if energy < 0 and ax is not None else None
+                px = (2 * np.pi * ax * np.sqrt(ax / mass64)
+                      if energy < 0 and ax is not None else None)
                 x = (ax, ex, px)[index]
                 if y is None or x is None:
                     message = "finite O value has no model or X value"
                     raise ValueError(message)
                 scale = max(1, abs(oracle))
-                ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo("float32" if kind == np.float32 else "float64").eps)*scale)
+                eps = float(np.finfo("float32" if kind == np.float32 else "float64").eps)
+                ratio = abs(mp.mpf(float(y))-oracle) / (eps * scale)
                 k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
                 error = "-"
                 output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
