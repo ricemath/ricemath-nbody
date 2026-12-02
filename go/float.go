@@ -1,4 +1,3 @@
-//nolint:unused // Shared float helpers also serve the later Go API ports.
 package nbody
 
 import (
