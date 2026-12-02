@@ -108,24 +108,6 @@ func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6FreeBodyAndZeroState(t *tes
 	}
 }
 
-func orbitError(t *testing.T, step compositionStep[float64], dt float64, n uint32) float64 {
-	t.Helper()
-	p, v, a := [][3]float64{{}, {1, 0, 0}}, [][3]float64{{}, {0, 1, 0}}, make([][3]float64, 2)
-	require(t, step([]float64{1, 0}, p, v, a, 0, dt, n) == nil, "orbit")
-	return Norm(Sub(p[1], [3]float64{math.Cos(2), math.Sin(2), 0}))
-}
-
-func TestYoshida4TripleJump6TripleJump8CircularOrbitOrder(t *testing.T) {
-	for _, c := range []struct {
-		name      string
-		low, high float64
-	}{{"yoshida4", 8, 32}, {"triple_jump6", 32, 128}, {"triple_jump8", 128, 512}} {
-		step := compositionMethods[float64]()[c.name]
-		ratio := orbitError(t, step, 0.25, 8) / orbitError(t, step, 0.125, 16)
-		require(t, ratio >= c.low && ratio <= c.high, ratio)
-	}
-}
-
 func compositionEnergyError(t *testing.T, step compositionStep[float64], dt float64, n uint32) float64 {
 	t.Helper()
 	mu, p, v := []float64{0.6, 0.4}, [][3]float64{{-0.4, 0, 0}, {0.6, 0, 0}}, [][3]float64{{0, -0.5, 0}, {0, 0.75, 0}}

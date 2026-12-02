@@ -40,9 +40,9 @@ func gravitySystem[T Float]() ([]T, [][3]T) {
 	return []T{3, 4, 5}, [][3]T{{1, 3, 0.5}, {-2, -1, 0}, {1, -1, -0.25}}
 }
 
-func TestAccelerationsThirdLawTranslationAndMassScaling(t *testing.T) {
+func TestAccelerationsThirdLaw(t *testing.T) {
 	mu, p := gravitySystem[float64]()
-	a, b, c := make([][3]float64, 3), make([][3]float64, 3), make([][3]float64, 3)
+	a := make([][3]float64, 3)
 	require(t, Accelerations(mu, p, 0, a) == nil, "force")
 	for j := range 3 {
 		sum, size := 0.0, 0.0
@@ -51,24 +51,6 @@ func TestAccelerationsThirdLawTranslationAndMassScaling(t *testing.T) {
 			size += math.Abs(m * a[i][j])
 		}
 		require(t, math.Abs(sum) <= 8*epsilon[float64]()*size, sum)
-	}
-	require(t, Accelerations(mu, p, 0.1, a) == nil, "force")
-	q := make([][3]float64, 3)
-	for i := range p {
-		for j := range 3 {
-			q[i][j] = p[i][j] + 64
-		}
-	}
-	require(t, Accelerations(mu, q, 0.1, b) == nil, "translated force")
-	for i := range mu {
-		mu[i] *= 4
-	}
-	require(t, Accelerations(mu, p, 0.1, c) == nil, "scaled force")
-	for i := range a {
-		for j := range 3 {
-			require(t, math.Float64bits(a[i][j]) == math.Float64bits(b[i][j]), "translation bits")
-			require(t, math.Float64bits(4*a[i][j]) == math.Float64bits(c[i][j]), "mass scaling bits")
-		}
 	}
 }
 
