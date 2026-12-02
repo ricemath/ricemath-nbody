@@ -158,13 +158,9 @@ func PairEccentricity[T Float](muPair T, dr, dv [3]T) (T, error) {
 	if err != nil {
 		return 0, err
 	}
-	speed2, err := finiteScale(Dot(dv, dv))
-	if err != nil {
-		return 0, err
-	}
-	projection, err := finiteScale(Dot(dr, dv))
-	if err != nil {
-		return 0, err
+	speed2, projection := Dot(dv, dv), Dot(dr, dv)
+	if !isFinite(speed2) || !isFinite(projection) {
+		return 0, &NoValueError{"the result is not finite"}
 	}
 	n := Sub(Scale(speed2-muPair/r, dr), Scale(projection, dv))
 	return finiteScale(Norm([3]T{n[0] / muPair, n[1] / muPair, n[2] / muPair}))
