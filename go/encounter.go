@@ -27,11 +27,9 @@ func ClosestPair[T Float](pos [][3]T) (int, int, T, error) {
 }
 
 func checkEncounterVectors[T Float](r1, v1, r2, v2 [3]T) error {
-	for _, v := range []struct {
-		name  string
-		value [3]T
-	}{{"r1", r1}, {"v1", v1}, {"r2", r2}, {"v2", v2}} {
-		if err := checkVectors(v.name, [][3]T{v.value}, 1); err != nil {
+	names := [...]string{"r1", "v1", "r2", "v2"}
+	for i, v := range [...][3]T{r1, v1, r2, v2} {
+		if err := checkVectors(names[i], [][3]T{v}, 1); err != nil {
 			return err
 		}
 	}
@@ -190,12 +188,9 @@ func ChangeoverWeightDerivative[T Float](r, rCrit T) (T, error) {
 // MutualHillRadius returns cbrt((mu1+mu2)/(3*muCentral))*(a1+a2)/2 in length units; masses use L^3/time^2.
 // InvalidInputError checks finite a1,a2>0, mu1,mu2>=0, mu_central>0 in order; NoValueError means nonfinite result.
 func MutualHillRadius[T Float](a1, a2, mu1, mu2, muCentral T) (T, error) {
-	for _, v := range []struct {
-		name     string
-		value    T
-		positive bool
-	}{{"a1", a1, true}, {"a2", a2, true}, {"mu1", mu1, false}, {"mu2", mu2, false}, {"mu_central", muCentral, true}} {
-		if err := checkEncounterScalar(v.name, v.value, v.positive); err != nil {
+	names := [...]string{"a1", "a2", "mu1", "mu2", "mu_central"}
+	for i, v := range [...]T{a1, a2, mu1, mu2, muCentral} {
+		if err := checkEncounterScalar(names[i], v, i < 2 || i == 4); err != nil {
 			return 0, err
 		}
 	}
