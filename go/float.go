@@ -1,12 +1,11 @@
+//nolint:unused // Shared float helpers also serve the later Go API ports.
 package nbody
 
 import "math"
 
-// abs and copysign are exact bit operations; round and sqrt give the correctly
-// rounded results also for float32. The other math wrappers use Go algorithms,
-// rather than Rust libm, and evaluate float32 inputs in float64 before rounding
-// to T. Agreement with Rust is measured by the unchanged fixture tolerances,
-// not a promise of identical transcendental bits.
+// abs/copysign are exact; round/sqrt are correctly rounded, including float32.
+// Other wrappers use Go algorithms rather than libm, rounding float64 results
+// to T for float32. Agreement is governed by the unchanged fixture tolerances.
 func is32[T Float]() bool { return T(1+0x1p-24) == T(1) }
 
 func epsilon[T Float]() T {
@@ -38,23 +37,21 @@ func sqrt[T Float](x T) T        { return T(math.Sqrt(float64(x))) }
 func cbrt[T Float](x T) T        { return T(math.Cbrt(float64(x))) }
 func hypot[T Float](x, y T) T    { return T(math.Hypot(float64(x), float64(y))) }
 func exp[T Float](x T) T         { return T(math.Exp(float64(x))) }
-
-func expM1[T Float](x T) T { return T(math.Expm1(float64(x))) }
-func ln[T Float](x T) T    { return T(math.Log(float64(x))) }
-
-func ln1p[T Float](x T) T     { return T(math.Log1p(float64(x))) }
-func sin[T Float](x T) T      { return T(math.Sin(float64(x))) }
-func cos[T Float](x T) T      { return T(math.Cos(float64(x))) }
-func tan[T Float](x T) T      { return T(math.Tan(float64(x))) }
-func asin[T Float](x T) T     { return T(math.Asin(float64(x))) }
-func acos[T Float](x T) T     { return T(math.Acos(float64(x))) }
-func atan[T Float](x T) T     { return T(math.Atan(float64(x))) }
-func atan2[T Float](x, y T) T { return T(math.Atan2(float64(x), float64(y))) }
-func sinh[T Float](x T) T     { return T(math.Sinh(float64(x))) }
-func cosh[T Float](x T) T     { return T(math.Cosh(float64(x))) }
-func tanh[T Float](x T) T     { return T(math.Tanh(float64(x))) }
-func asinh[T Float](x T) T    { return T(math.Asinh(float64(x))) }
-func atanh[T Float](x T) T    { return T(math.Atanh(float64(x))) }
+func expM1[T Float](x T) T       { return T(math.Expm1(float64(x))) }
+func ln[T Float](x T) T          { return T(math.Log(float64(x))) }
+func ln1p[T Float](x T) T        { return T(math.Log1p(float64(x))) }
+func sin[T Float](x T) T         { return T(math.Sin(float64(x))) }
+func cos[T Float](x T) T         { return T(math.Cos(float64(x))) }
+func tan[T Float](x T) T         { return T(math.Tan(float64(x))) }
+func asin[T Float](x T) T        { return T(math.Asin(float64(x))) }
+func acos[T Float](x T) T        { return T(math.Acos(float64(x))) }
+func atan[T Float](x T) T        { return T(math.Atan(float64(x))) }
+func atan2[T Float](x, y T) T    { return T(math.Atan2(float64(x), float64(y))) }
+func sinh[T Float](x T) T        { return T(math.Sinh(float64(x))) }
+func cosh[T Float](x T) T        { return T(math.Cosh(float64(x))) }
+func tanh[T Float](x T) T        { return T(math.Tanh(float64(x))) }
+func asinh[T Float](x T) T       { return T(math.Asinh(float64(x))) }
+func atanh[T Float](x T) T       { return T(math.Atanh(float64(x))) }
 func inputError(name, reason string, bad bool) error {
 	if bad {
 		return &InvalidInputError{name, reason}

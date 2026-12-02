@@ -89,11 +89,7 @@ func cases[T Float](t *testing.T) []replayCase[T] {
 		bodies, ok := sys[r[3]]
 		require(t, ok || r[3] == "-", r)
 		c := replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"}
-		_ = flat(c.pos(), c.vel())
-		_ = c.mu()
-		_ = c.work()
-		_ = c.vec3(0)
-		_ = c.steps(0)
+		_, _, _, _, _ = flat(c.pos(), c.vel()), c.mu(), c.work(), c.vec3(0), c.steps(0)
 		result = append(result, c)
 	}
 	return result
@@ -114,9 +110,8 @@ func (c replayCase[T]) vectors(at int, short string) [][3]T {
 	}
 	out := make([][3]T, n)
 	for i := range out {
-		for j := range out[i] {
-			out[i][j] = fromF64[T](c.bodies[i][at+j])
-		}
+		b := c.bodies[i]
+		out[i] = [3]T{T(b[at]), T(b[at+1]), T(b[at+2])}
 	}
 	return out
 }
@@ -150,11 +145,8 @@ func (c replayCase[T]) steps(i int) uint32 {
 
 func flat[T Float](pos, vel [][3]T) []T {
 	out := make([]T, 0, 6*len(pos))
-	for i, p := range pos {
-		if i >= len(vel) {
-			break
-		}
-		out = append(out, p[:]...)
+	for i := 0; i < len(pos) && i < len(vel); i++ {
+		out = append(out, pos[i][:]...)
 		out = append(out, vel[i][:]...)
 	}
 	return out
