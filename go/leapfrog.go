@@ -73,7 +73,6 @@ func compensatedUpdate[T Float](values, rates, corrections [][3]T, h T) {
 	}
 }
 
-// All checks are pure; return the first error in argument order.
 func firstInputError(checks ...error) error {
 	for _, err := range checks {
 		if err != nil {

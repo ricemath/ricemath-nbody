@@ -153,7 +153,6 @@ func MinPairPeriod[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	})
 }
 
-// Pair order and NaN rejection are shared by all minimum time scales.
 func minimumPair[T Float](n int, pair func(int, int) (T, error)) (T, error) {
 	best := T(math.Inf(1))
 	for i := range n {
