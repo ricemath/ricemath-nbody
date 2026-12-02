@@ -66,10 +66,7 @@ func systems(t *testing.T) map[string][][7]float64 {
 
 func cases[T Float](t *testing.T) []replayCase[T] {
 	t.Helper()
-	name := "cases.tsv"
-	if is32[T]() {
-		name = "cases_f32.tsv"
-	}
+	name := choose(is32[T](), "cases_f32.tsv", "cases.tsv")
 	all := table(t, name, "function case args system index error o scale k x")
 	sys := systems(t)
 	result := make([]replayCase[T], 0, len(all.Rows))
@@ -94,8 +91,7 @@ func (c replayCase[T]) mu() []T {
 }
 
 func (c replayCase[T]) vectors(at int, short string) [][3]T {
-	n := len(c.bodies)
-	n -= choose(c.label == short && n > 0, 1, 0)
+	n := len(c.bodies) - choose(c.label == short && len(c.bodies) > 0, 1, 0)
 	out := make([][3]T, n)
 	for i := range out {
 		b := c.bodies[i]
@@ -106,9 +102,7 @@ func (c replayCase[T]) vectors(at int, short string) [][3]T {
 func (c replayCase[T]) pos() [][3]T { return c.vectors(1, "short_pos") }
 func (c replayCase[T]) vel() [][3]T { return c.vectors(4, "short_vel") }
 func (c replayCase[T]) work() [][3]T {
-	n := len(c.bodies)
-	n -= choose((c.label == "short_acc" || c.label == "short_out") && n > 0, 1, 0)
-	return make([][3]T, n)
+	return make([][3]T, len(c.bodies)-choose((c.label == "short_acc" || c.label == "short_out") && len(c.bodies) > 0, 1, 0))
 }
 
 func (c replayCase[T]) arg(i int) T {
@@ -119,18 +113,16 @@ func (c replayCase[T]) arg(i int) T {
 }
 func (c replayCase[T]) vec3(i int) [3]T { return [3]T{c.arg(i), c.arg(i + 1), c.arg(i + 2)} }
 func (c replayCase[T]) steps(i int) uint32 {
-	if i < 0 || i >= len(c.args) {
-		return 0
+	if i >= 0 && i < len(c.args) && c.args[i] >= 0 && c.args[i] <= math.MaxUint32 && math.Trunc(c.args[i]) == c.args[i] {
+		return uint32(c.args[i])
 	}
-	v, err := strconv.ParseUint(strconv.FormatFloat(c.args[i], 'f', -1, 64), 10, 32)
-	return choose(err == nil, uint32(v), 0)
+	return 0
 }
 
 func flat[T Float](pos, vel [][3]T) []T {
 	out := make([]T, 0, 6*len(pos))
 	for i := 0; i < len(pos) && i < len(vel); i++ {
-		out = append(out, pos[i][:]...)
-		out = append(out, vel[i][:]...)
+		out = append(append(out, pos[i][:]...), vel[i][:]...)
 	}
 	return out
 }
@@ -145,7 +137,7 @@ func errorMatches(want string, got error) bool {
 // The callback and typed accessors accommodate every argument shape.
 func replayRows[T Float](all []replayCase[T], function string, f func(replayCase[T]) ([]T, error)) (report, string) {
 	var r report
-	failures := ""
+	failures := "failed rows:\n"
 	fail := func(ok bool, detail any) {
 		if !ok {
 			failures += fmt.Sprintln(detail)
@@ -186,10 +178,7 @@ func replayRows[T Float](all []replayCase[T], function string, f func(replayCase
 		}
 	}
 	fail(r.rows > 0, "no rows of "+function)
-	if failures != "" {
-		failures = "failed rows:\n" + failures
-	}
-	return r, failures
+	return r, choose(failures == "failed rows:\n", "", failures)
 }
 
 func replay[T Float](t *testing.T, function string, f func(replayCase[T]) ([]T, error)) report {
