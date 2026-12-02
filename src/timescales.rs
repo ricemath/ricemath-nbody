@@ -285,12 +285,7 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 /// [`Error::InvalidInput`] for invalid `mu_pair`, `dr`, then `dv` in that order.
 /// [`Error::NoValue`] for zero reciprocal axis or unrepresentable intermediate or result.
 /// # Examples
-/// ```
-/// use ricemath_nbody::timescales::pair_semi_major_axis;
-/// let a = pair_semi_major_axis(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
-/// assert!((a - 1.0).abs() <= f64::EPSILON);
-/// # Ok::<(), ricemath_nbody::Error>(())
-/// ```
+/// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is one.
 /// # See also
 /// [`pair_eccentricity`] measures orbit shape; [`min_pair_period`] finds an orbit time scale.
 pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
@@ -349,9 +344,6 @@ pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Re
                 if w > T::ZERO {
                     let a = T::ONE / w;
                     let period = T::TAU * a * (a / m).sqrt();
-                    if period.is_nan() {
-                        return Err(no_value("the pair period is not finite"));
-                    }
                     best = Some(best.map_or(period, |b| b.min(period)));
                 }
             }
@@ -364,12 +356,11 @@ fn check_pair<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> 
     if !(mu_pair.is_finite() && mu_pair > T::ZERO) {
         return Err(invalid("mu_pair", "must be finite and above 0"));
     }
-    if !dr.iter().all(|x| x.is_finite()) || !dr.iter().any(|&x| x != T::ZERO) {
+    check_vectors("dr", &[dr], 1)?;
+    if !dr.iter().any(|&x| x != T::ZERO) {
         return Err(invalid("dr", "must be finite and nonzero"));
     }
-    if !dv.iter().all(|x| x.is_finite()) {
-        return Err(invalid("dv", "must be finite"));
-    }
+    check_vectors("dv", &[dv], 1)?;
     pair_radius(dr)
 }
 

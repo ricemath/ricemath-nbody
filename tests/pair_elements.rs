@@ -96,10 +96,8 @@ fn multiple_pairs_and_validation() {
         let mu = order.map(|i| mu[i]);
         let p = order.map(|i| p[i]);
         let v = order.map(|i| v[i]);
-        assert_eq!(
-            period.to_bits(),
-            min_pair_period(&mu, &p, &v).unwrap().to_bits()
-        );
+        let actual = min_pair_period(&mu, &p, &v).unwrap();
+        assert_eq!(period.to_bits(), actual.to_bits());
     }
     for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
         for radius in [1e-200, 1e200] {

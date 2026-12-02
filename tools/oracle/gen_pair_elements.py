@@ -4,8 +4,8 @@ import argparse
 import importlib
 import pathlib
 import sys
-from typing import TYPE_CHECKING, SupportsFloat
 from importlib.metadata import version
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -35,18 +35,16 @@ def elements(ar: "Ar", m: object, r: list, v: list) -> tuple:
         energy = mp.fsum(x * x for x in v) / 2 - mass / mp.sqrt(mp.fsum(x * x for x in r))
         h = fm.cross(r, v)
         es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / mass**2))
-        if not mp.almosteq(e, es, abs_eps=mp.mpf("1e-28")):
-            message = "O/S eccentricity mismatch"
-            raise ValueError(message)
-        if a is not None and not mp.almosteq(a, -mass / (2 * energy)):
-            message = "O/S axis mismatch"
+        if not (mp.almosteq(e, es, abs_eps=mp.mpf("1e-28"))
+                and (a is None or mp.almosteq(a, -mass / (2 * energy)))):
+            message = "O/S elements mismatch"
             raise ValueError(message)
     tau = 2 * mp.pi if ar is fm.MP else ar.c(2 * np.pi)
     period = tau * a * ar.sqrt(a / mass) if w > 0 and a is not None else None
     return a, e, period
 
 
-def numpy_value(index: int, mu: list, r: list, v: list) -> object:
+def numpy_value(index: int, mu: list, r: list, v: list) -> np.float64 | None:
     """Independent float64 energy and cross-product route X."""
     mass64 = np.sum(np.asarray(mu, dtype=np.float64))
     r64, dv64 = np.asarray(r, dtype=np.float64), np.asarray(v, dtype=np.float64)
@@ -59,18 +57,6 @@ def numpy_value(index: int, mu: list, r: list, v: list) -> object:
     return (ax, ex, px)[index]
 
 
-def output_fields(oracle: SupportsFloat, y: SupportsFloat | None, x: SupportsFloat | None, kind: type) -> list[str]:
-    """Derive N13 tolerance from the rounded model, independent of Rust results."""
-    if y is None or x is None:
-        message = "finite O value has no model or X value"
-        raise ValueError(message)
-    oracle = mp.mpf(oracle)
-    scale = max(1, abs(oracle))
-    ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps) * scale)
-    k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
-    return [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
-
-
 def value_row(kind: type, ar: "Ar", case: tuple, index: int, function: str) -> str:
     """Assemble one generated row without coupling validation routes."""
     name, mass, pos, vel = case
@@ -80,7 +66,6 @@ def value_row(kind: type, ar: "Ar", case: tuple, index: int, function: str) -> s
     v = [[kind(x) for x in row] for row in ([[0, 0, 0], vel] if index == 2 else [vel])]
     r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
     dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
-    # Sum rounded masses at oracle precision, without a float-model rounding.
     total = mp.fsum(mp.mpf(float(x)) for x in mu)
     oracle = elements(fm.MP, total, [mp.mpf(float(x)) for x in r],
                       [mp.mpf(float(x)) for x in dv])[index]
@@ -88,7 +73,14 @@ def value_row(kind: type, ar: "Ar", case: tuple, index: int, function: str) -> s
     if oracle is not None:
         y = elements(ar, kind(sum(mu)), r, dv)[index]
         error = "-"
-        output = output_fields(oracle, y, numpy_value(index, mu, r, dv), kind)
+        x = numpy_value(index, mu, r, dv)
+        if y is None or x is None:
+            message = "finite O value has no model or X value"
+            raise ValueError(message)
+        scale = max(1, abs(oracle))
+        ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps) * scale)
+        k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
+        output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
     inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
               for rows in ([mu], p, v)]
     fields = [function, name, *inputs, error, *output]
