@@ -163,3 +163,62 @@ fn multiple_pairs_and_validation() {
         ));
     }
 }
+
+/// Given degenerate or extreme systems, when evaluated, then invalid inputs and absent values remain distinct.
+#[test]
+fn degenerate_systems() {
+    edge_cases::<f64>();
+    edge_cases::<f32>();
+}
+
+fn edge_cases<T: Float>() {
+    let zero = [T::ZERO; 3];
+    let r = [T::ONE, T::ZERO, T::ZERO];
+    let v = [T::ZERO, T::ONE, T::ZERO];
+    for mu in [[T::ZERO; 2], [T::ONE, T::ZERO]] {
+        assert!(matches!(
+            min_pair_period(&mu, &[zero; 2], &[zero; 2]),
+            Err(Error::NoValue { .. })
+        ));
+    }
+    // A positive-mass radial pair at rest is bound even though its eccentricity is one.
+    let radial = min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap();
+    assert!(radial > T::ZERO);
+    assert!((pair_eccentricity(T::ONE, r, zero).unwrap() - T::ONE).abs() <= T::EPSILON);
+    // A zero-mass coincident pair is skipped while either test particle orbits the primary.
+    let period =
+        min_pair_period(&[T::ONE, T::ZERO, T::ZERO], &[zero, r, r], &[zero, v, v]).unwrap();
+    assert!((period - T::TAU).abs() <= T::from(4) * T::EPSILON);
+    assert!(matches!(
+        min_pair_period(&[T::MAX; 2], &[zero, r], &[zero, v]),
+        Err(Error::NoValue { .. })
+    ));
+    let huge = [T::MAX, T::ZERO, T::ZERO];
+    assert!(matches!(
+        min_pair_period(&[T::ONE, T::ZERO], &[zero, huge], &[zero, v]),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero, huge]),
+        Err(Error::NoValue { .. })
+    ));
+    for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
+        for mass in [-T::ONE, T::NAN, T::MAX + T::MAX] {
+            assert!(matches!(
+                f(mass, r, v),
+                Err(Error::InvalidInput {
+                    name: "mu_pair",
+                    ..
+                })
+            ));
+        }
+        assert!(matches!(
+            f(T::ONE, r, [T::NAN; 3]),
+            Err(Error::InvalidInput { name: "dv", .. })
+        ));
+        assert!(matches!(
+            f(T::ONE, [T::NAN; 3], [T::NAN; 3]),
+            Err(Error::InvalidInput { name: "dr", .. })
+        ));
+    }
+}
