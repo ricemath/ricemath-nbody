@@ -17,12 +17,6 @@ func compositionMethods[T Float]() map[string]compositionStep[T] {
 	return map[string]compositionStep[T]{"yoshida4": Yoshida4[T], "triple_jump6": TripleJump6[T], "triple_jump8": TripleJump8[T], "suzuki4": Suzuki4[T], "suzuki6": Suzuki6[T]}
 }
 
-func compositionCase[T Float](step compositionStep[T], c replayCase[T]) ([]T, error) {
-	p, v := c.pos(), c.vel()
-	err := step(c.mu(), p, v, c.work(), c.arg(0), c.arg(1), c.steps(2))
-	return flat(p, v), err
-}
-
 func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 	t.Helper()
 	path := "../tests/data/" + choose(is32[T](), "suzuki_f32.tsv", "suzuki.tsv")
@@ -65,7 +59,11 @@ func testCompositionReplay[T Float](t *testing.T) {
 	for name, step := range compositionMethods[T]() {
 		isSuzuki := strings.HasPrefix(name, "suzuki")
 		all := choose(isSuzuki, suzuki, main)
-		r, failures := replayRows(all, name, func(c replayCase[T]) ([]T, error) { return compositionCase(step, c) })
+		r, failures := replayRows(all, name, func(c replayCase[T]) ([]T, error) {
+			p, v := c.pos(), c.vel()
+			err := step(c.mu(), p, v, c.work(), c.arg(0), c.arg(1), c.steps(2))
+			return flat(p, v), err
+		})
 		require(t, failures == "", failures)
 		require(t, r.rows == choose(isSuzuki, 816, 186) && r.errorRows == 12 && r.xRows > 0, r)
 		t.Logf("%s float32=%v: %+v", name, is32[T](), r)
