@@ -9,3 +9,4 @@ All generated O/X replays pass through shared replayRows. Replaced duplicate err
 Reused the shared table loader as well; Go files now fit the budget with room for the required notes. Gate is running; no fixture or dependency changes.
 Gate reached Go lint, then staticcheck could not write its default cache outside the checkout. Rerunning with process-local cache paths under /tmp.
 Final focused race tests pass: 488 transform rows, 487 Kepler rows, and 70 Wisdom-Holman systems. Gate retry is progressing through existing Rust/C checks.
+Gate found one prealloc lint in the compact Kepler adapter; allocated its known fixture-row capacity. Rerunning the complete gate.
