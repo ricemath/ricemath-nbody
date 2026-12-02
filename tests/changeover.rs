@@ -38,21 +38,22 @@ fn replay<T: Float>(data: &str, expected: (usize, usize)) {
 
 #[test]
 fn generated_rows_f64_and_f32() {
-    replay::<f64>(include_str!("data/changeover.tsv"), (130, 0));
-    replay::<f32>(include_str!("data/changeover_f32.tsv"), (130, 0));
+    replay::<f64>(include_str!("data/changeover.tsv"), (252, 2));
+    replay::<f32>(include_str!("data/changeover_f32.tsv"), (252, 2));
 }
 
 fn properties<T: Float>() {
     let eps = T::EPSILON;
     for i in 0..=10 {
         let y = T::from(i) / T::from(10);
-        let k = changeover_weight(y, T::ONE).unwrap();
+        let r = T::from_f64(0.1) + T::from_f64(0.9) * y;
+        let k = changeover_weight(r, T::ONE).unwrap();
         assert!(k >= T::ZERO && k <= T::ONE);
         if i > 0 {
-            let prev = changeover_weight(T::from(i - 1) / T::from(10), T::ONE).unwrap();
+            let prev = changeover_weight(T::from_f64(0.1) + T::from_f64(0.9) * T::from(i - 1) / T::from(10), T::ONE).unwrap();
             assert!(k >= prev);
         }
-        let complement = changeover_weight(T::ONE - y, T::ONE).unwrap();
+        let complement = changeover_weight(T::from_f64(0.1) + T::from_f64(0.9) * (T::ONE - y), T::ONE).unwrap();
         assert!((k + complement - T::ONE).abs() <= T::from(8) * eps);
     }
     assert_eq!(changeover_weight(T::from_f64(0.1), T::ONE).unwrap().to_f64().to_bits(), 0.0_f64.to_bits());

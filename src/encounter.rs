@@ -307,8 +307,7 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     if r < T::ZERO { return Err(invalid("r", "must be at least 0")); }
     check_finite("r_crit", r_crit)?;
     if r_crit <= T::ZERO { return Err(invalid("r_crit", "must be above 0")); }
-    let tenth = T::ONE / T::from(10);
-    let y = (r - r_crit * tenth) / (r_crit * T::from(9) / T::from(10));
+    let y = (r - r_crit / T::from(10)) / (r_crit * T::from(9) / T::from(10));
     if y <= T::ZERO { Ok(T::ZERO) }
     else if y >= T::ONE { Ok(T::ONE) }
     else { finite_value(y * y * y * (T::from(10) + y * (T::from(6) * y - T::from(15)))) }
