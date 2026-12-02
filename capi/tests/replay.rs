@@ -21,6 +21,7 @@ const COLUMNS: &str = "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\t
 #[derive(Clone)]
 struct Case {
     probe: Probe,
+    runner: Run,
     function: String,
     label: String,
     args: Vec<f64>,
@@ -82,6 +83,7 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
         };
         cases.push(Case {
             probe: Probe::Replay,
+            runner: run_f64,
             function: (*function).to_string(),
             label: (*label).to_string(),
             args: parsed,
@@ -303,8 +305,8 @@ macro_rules! shape {
     }};
     (jacobi, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>($c.bodies.len(), "acc"), vec![[mark::<$t>(); 3]; mu.len()]), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&p), flat(&v)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>($c.bodies.len(), "out_pos"), $c.work::<$t>($c.bodies.len(), "out_vel")), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&pos), flat(&vel), flat(&p), flat(&v)])
     }};
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let pos = $c.pos::<$t>();
@@ -412,4 +414,144 @@ fn replay_through_c() -> Result<(), String> {
         diffs.len(),
         shown.join("\n")
     ))
+}
+
+#[derive(Clone, Debug)]
+enum Probe {
+    Replay,
+    Survey,
+    Null(String, bool),
+    Length(String, usize),
+    Overlap(String, String, usize),
+}
+
+impl Case {
+    fn sized<T: Clone>(&self, name: &str, mut values: Vec<T>) -> Vec<T> {
+        if let Probe::Length(field, len) = &self.probe {
+            if field == name {
+                if let Some(first) = values.first().cloned() {
+                    values.resize(*len, first);
+                }
+            }
+        }
+        values
+    }
+}
+
+/// Alters C arguments only; the core receives independently resized safe slices.
+trait Argument: Sized {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self;
+}
+impl<T> Argument for *const T {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self {
+        match probe {
+            Probe::Null(field, _) if field == name => core::ptr::null(),
+            Probe::Overlap(a, b, offset) if a == name || b == name => {
+                // Offset is in bodies of the current precision; 24 bytes also overlaps f32.
+                storage.cast::<u8>().wrapping_add(if b == name { *offset * 24 } else { 0 }).cast()
+            }
+            _ => self,
+        }
+    }
+}
+impl<T> Argument for *mut T {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self {
+        self.cast_const().alter(name, probe, storage).cast_mut()
+    }
+}
+impl Argument for usize {
+    fn alter(self, name: &str, probe: &Probe, _: *mut u64) -> Self {
+        if let Probe::Null(field, true) = probe {
+            if name.strip_suffix("_len") == Some(field.as_str()) { return 0; }
+        }
+        self
+    }
+}
+macro_rules! unchanged_argument {
+    ($($t:ty),*) => {$(impl Argument for $t {
+        fn alter(self, _: &str, _: &Probe, _: *mut u64) -> Self { self }
+    })*};
+}
+unchanged_argument!(f32, f64, u32);
+
+fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
+    let (e, _, before) = go(None);
+    let mut detail = filled(3, 9);
+    let (_, code, after) = go(Some(&raw mut detail));
+    let (kind, field, reason) = match probe {
+        Probe::Null(field, _) => (3, field.as_str(), "the pointer is null"),
+        Probe::Overlap(_, field, _) => (1, field.as_str(), "the array overlaps another array argument"),
+        Probe::Length(..) => (0, "", ""),
+        _ => unreachable!(),
+    };
+    let expected = if kind == 0 {
+        e.as_ref().map_or_else(|| filled(0, 0), |e| fault_of(e, names).detail())
+    } else {
+        let k = names.iter().position(|n| *n == field).unwrap_or(usize::MAX);
+        let mut value = filled(0, 0);
+        value.code = kind + 256 * (i32::try_from(k).unwrap_or(-1) + 1);
+        for (out, byte) in value.field.iter_mut().zip(field.bytes()) { *out = i8::from_ne_bytes([byte]); }
+        for (out, byte) in value.reason.iter_mut().zip(reason.bytes()) { *out = i8::from_ne_bytes([byte]); }
+        value
+    };
+    assert_eq!(code, expected.code, "{probe:?}");
+    assert_eq!(detail, expected, "{probe:?}");
+    assert_eq!(rm_nbody_error_kind(code), if kind == 0 { code & 255 } else { kind });
+    assert_eq!(after, before, "arrays or output changed: {probe:?}");
+    let (_, without, again) = go(Some(core::ptr::null_mut()));
+    assert_eq!(without, code, "null detail: {probe:?}");
+    assert_eq!(again, after, "null detail arrays: {probe:?}");
+    Vec::new()
+}
+
+fn input_checks(c: &Case, names: &[&str]) -> Vec<String> {
+    let mut probes = Vec::new();
+    let pointers: Vec<&str> = names.iter().copied().filter(|n|
+        !n.ends_with("_len") && !["softening", "dt", "steps", "a", "e", "mu_body", "mu_central"].contains(n)
+    ).collect();
+    for name in &pointers {
+        for zero in [false, true] { probes.push(Probe::Null((*name).to_string(), zero)); }
+        if names.contains(&format!("{name}_len").as_str()) {
+            for len in [3, 5] { probes.push(Probe::Length((*name).to_string(), len)); }
+        }
+    }
+    let changed: &[&str] = match c.function.as_str() {
+        "accelerations" => &["acc"],
+        "to_center_of_mass_frame" => &["pos", "vel"],
+        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "triple_jump6" | "triple_jump8" => &["pos", "vel", "acc"],
+        "to_jacobi" | "from_jacobi" => &["out_pos", "out_vel"],
+        _ => &[],
+    };
+    for (i, a) in pointers.iter().enumerate() {
+        for b in pointers.iter().skip(i + 1) {
+            if changed.contains(a) || changed.contains(b) {
+                for offset in [0, 1] { probes.push(Probe::Overlap((*a).to_string(), (*b).to_string(), offset)); }
+            }
+        }
+    }
+    let calls = probes.len() * 2;
+    for probe in probes {
+        let mut case = c.clone();
+        case.probe = probe;
+        let bad = (c.runner)(&case).unwrap_or_default();
+        assert!(bad.is_empty(), "{}: {bad:?}", c.function);
+    }
+    vec![calls.to_string()]
+}
+
+/// Given planets, when each C pointer, length and mutable overlap is checked, then
+/// codes, detail, arrays and output markers follow the C contract for both types.
+#[test]
+fn c_input_checks() -> Result<(), String> {
+    let mut calls = 0;
+    for run in [run_f64 as Run, run_f32 as Run] {
+        for function in FUNCTIONS {
+            let c = Case { probe: Probe::Survey, runner: run, function: (*function).to_string(),
+                label: String::new(), args: vec![0.01, 0.001, 1.0, 1.0], error: "-".to_string(), bodies: bodies("planets")? };
+            assert_eq!(c.bodies.len(), 4);
+            let count = run(&c).and_then(|v| v.first().and_then(|n| n.parse::<usize>().ok())).ok_or("missing count")?;
+            calls += count;
+        }
+    }
+    writeln!(std::io::stderr(), "C input checks: {calls} calls").map_err(|e| e.to_string())
 }
