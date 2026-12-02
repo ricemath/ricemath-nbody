@@ -1,4 +1,4 @@
-//! C library of `ricemath-nbody`, part 1: gravity, invariants and timescales.
+//! C library of `ricemath-nbody`: forces, invariants, integrators, coordinates and encounters.
 //!
 //! This is a thin layer. It has no formula of its own: each function makes Rust slices of the
 //! caller arrays and calls the core function, so each result has the bits of the Rust result.
@@ -472,6 +472,135 @@ unsafe fn hill_radius_impl<T: Float>(a: T, e: T, mu_body: T, mu_central: T, out:
     Ok(())
 }
 
+/// One integration export; validation precedes all mutable slice creation.
+macro_rules! integrator {
+    ($name:ident, $t:ty, $core:ident) => {
+        #[doc = concat!("Advances the system with `", stringify!($core), "`; array lengths count bodies.")]
+        /// Arrays retain the state left by the core, including on error: input errors leave
+        /// them unchanged; a force error during integration retains the state where it stopped.
+        ///
+        /// # Safety
+        /// Each array pointer is null or aligned and valid for its body count (three values
+        /// per body except `mu`). Mutable arrays must be writable. `detail` is null or a
+        /// separate aligned writable struct. Overlapping mutable arrays are rejected.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(mu: *const $t, mu_len: usize, pos: W<$t>, pos_len: usize,
+            vel: W<$t>, vel_len: usize, acc: W<$t>, acc_len: usize, softening: $t,
+            dt: $t, steps: u32, detail: *mut RmNbodyErrorDetail) -> i32 {
+            let result = (|| {
+                nn(mu, 0, "mu")?;
+                nn(pos, 2, "pos")?;
+                nn(vel, 4, "vel")?;
+                nn(acc, 6, "acc")?;
+                ov(pos, pos_len, mu, mu_len, 2, "pos")?;
+                ov(vel, vel_len, mu, mu_len, 4, "vel")?;
+                ov(vel, vel_len, pos, pos_len, 4, "vel")?;
+                ov(acc, acc_len, mu, mu_len, 6, "acc")?;
+                ov(acc, acc_len, pos, pos_len, 6, "acc")?;
+                ov(acc, acc_len, vel, vel_len, 6, "acc")?;
+                // SAFETY: non-null valid input array, with no mutable overlap.
+                let mu = unsafe { sl(mu, mu_len) };
+                // SAFETY: non-null writable array, with all overlaps checked.
+                let pos = unsafe { slm(pos, pos_len) };
+                // SAFETY: non-null writable array, with all overlaps checked.
+                let vel = unsafe { slm(vel, vel_len) };
+                // SAFETY: non-null writable array, with all overlaps checked.
+                let acc = unsafe { slm(acc, acc_len) };
+                run(|| ricemath_nbody::$core(mu, pos, vel, acc, softening, dt, steps),
+                    &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"])
+            })();
+            finish(result, detail)
+        }
+    };
+}
+
+/// Coordinate exports share the same input and output array shape.
+macro_rules! jacobi {
+    ($name:ident, $t:ty, $core:ident) => {
+        #[doc = concat!("Converts coordinates with `", stringify!($core), "`; array lengths count bodies.")]
+        /// Output arrays are written by the core; after an arithmetic error their values
+        /// are unspecified. Input errors leave them unchanged.
+        ///
+        /// # Safety
+        /// Each array pointer is null or aligned and valid for its body count (three values
+        /// per body except `mu`). Outputs must be writable; their overlaps are rejected.
+        /// `detail` is null or a separate aligned writable struct.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(mu: *const $t, mu_len: usize, pos: V<$t>, pos_len: usize,
+            vel: V<$t>, vel_len: usize, out_pos: W<$t>, out_pos_len: usize,
+            out_vel: W<$t>, out_vel_len: usize, detail: *mut RmNbodyErrorDetail) -> i32 {
+            let result = (|| {
+                nn(mu, 0, "mu")?;
+                nn(pos, 2, "pos")?;
+                nn(vel, 4, "vel")?;
+                nn(out_pos, 6, "out_pos")?;
+                nn(out_vel, 8, "out_vel")?;
+                ov(out_pos, out_pos_len, mu, mu_len, 6, "out_pos")?;
+                ov(out_pos, out_pos_len, pos, pos_len, 6, "out_pos")?;
+                ov(out_pos, out_pos_len, vel, vel_len, 6, "out_pos")?;
+                ov(out_vel, out_vel_len, mu, mu_len, 8, "out_vel")?;
+                ov(out_vel, out_vel_len, pos, pos_len, 8, "out_vel")?;
+                ov(out_vel, out_vel_len, vel, vel_len, 8, "out_vel")?;
+                ov(out_vel, out_vel_len, out_pos, out_pos_len, 8, "out_vel")?;
+                // SAFETY: non-null valid input array, with no mutable overlap.
+                let mu = unsafe { sl(mu, mu_len) };
+                // SAFETY: non-null valid input array, with no mutable overlap.
+                let pos = unsafe { sl(pos, pos_len) };
+                // SAFETY: non-null valid input array, with no mutable overlap.
+                let vel = unsafe { sl(vel, vel_len) };
+                // SAFETY: non-null writable array, with all overlaps checked.
+                let out_pos = unsafe { slm(out_pos, out_pos_len) };
+                // SAFETY: non-null writable array, with all overlaps checked.
+                let out_vel = unsafe { slm(out_vel, out_vel_len) };
+                run(|| ricemath_nbody::$core(mu, pos, vel, out_pos, out_vel),
+                    &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"])
+            })();
+            finish(result, detail)
+        }
+    };
+}
+
+unsafe fn closest_pair_impl<T: Float>(pos: V<T>, pos_len: usize, out_i: *mut usize,
+    out_j: *mut usize, out_distance: *mut T) -> R {
+    nn(pos, 0, "pos")?;
+    nn(out_i, 2, "out_i")?;
+    nn(out_j, 3, "out_j")?;
+    nn(out_distance, 4, "out_distance")?;
+    // SAFETY: non-null valid input array.
+    let pos = unsafe { sl(pos, pos_len) };
+    let (i, j, distance) = run(|| ricemath_nbody::closest_pair(pos),
+        &["pos", "pos_len", "out_i", "out_j", "out_distance"])?;
+    // SAFETY: valid non-null output, core input borrows have ended.
+    unsafe { put(out_i, i) };
+    // SAFETY: valid non-null output, core input borrows have ended.
+    unsafe { put(out_j, j) };
+    // SAFETY: valid non-null output, core input borrows have ended.
+    unsafe { put(out_distance, distance) };
+    Ok(())
+}
+
+unsafe fn linear_closest_approach_impl<T: Float>(r1: V<T>, v1: V<T>, r2: V<T>, v2: V<T>,
+    dt: T, out: *mut [T; 2]) -> R {
+    nn(r1, 0, "r1")?;
+    nn(v1, 1, "v1")?;
+    nn(r2, 2, "r2")?;
+    nn(v2, 3, "v2")?;
+    nn(out, 5, "out")?;
+    // SAFETY: each pointer is non-null and valid for one vector; copies may overlap.
+    let r1 = unsafe { r1.read() };
+    // SAFETY: non-null pointer valid for one vector, read by value.
+    let v1 = unsafe { v1.read() };
+    // SAFETY: non-null pointer valid for one vector, read by value.
+    let r2 = unsafe { r2.read() };
+    // SAFETY: non-null pointer valid for one vector, read by value.
+    let v2 = unsafe { v2.read() };
+    let value = run(|| ricemath_nbody::linear_closest_approach(r1, v1, r2, v2, dt),
+        &["r1", "v1", "r2", "v2", "dt", "out"])?;
+    // SAFETY: valid non-null output of two values; all inputs have been copied.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
 /// The C type of an argument kind for the float type `$t`.
 macro_rules! cty {
     ($t:ty, p) => { *const $t };
@@ -480,11 +609,14 @@ macro_rules! cty {
     ($t:ty, o) => { *mut $t };
     ($t:ty, s) => { $t };
     ($t:ty, l) => { usize };
+    ($t:ty, u) => { *mut usize };
+    ($t:ty, q) => { *mut [$t; 2] };
 }
 
 /// One export: the C name, the float type, the implementation and the typed arguments.
 macro_rules! export {
-    ($name:ident, $t:ty, $imp:ident, $($arg:ident: $k:tt),*) => {
+    ($name:ident, $t:ty, $imp:ident, $($arg:ident: $k:tt),* $(; $doc:literal)?) => {
+        $(#[doc = $doc])?
         /// C function of the core function of the same name; see the crate documentation.
         ///
         /// # Safety
@@ -522,6 +654,25 @@ export!(rm_nbody_hill_radius, f64, hill_radius_impl, a: s, e: s, mu_body: s, mu_
 export!(rm_nbody_hill_radius_f32, f32, hill_radius_impl, a: s, e: s, mu_body: s, mu_central: s, out: o);
 export!(rm_nbody_virial_ratio, f64, virial_ratio_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
 export!(rm_nbody_virial_ratio_f32, f32, virial_ratio_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, softening: s, out: o);
+
+integrator!(rm_nbody_leapfrog_kdk, f64, leapfrog_kdk);
+integrator!(rm_nbody_leapfrog_dkd, f64, leapfrog_dkd);
+integrator!(rm_nbody_yoshida4, f64, yoshida4);
+integrator!(rm_nbody_triple_jump6, f64, triple_jump6);
+integrator!(rm_nbody_triple_jump8, f64, triple_jump8);
+jacobi!(rm_nbody_to_jacobi, f64, to_jacobi);
+jacobi!(rm_nbody_from_jacobi, f64, from_jacobi);
+export!(rm_nbody_closest_pair, f64, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; pos_len counts bodies, outputs are two indices and a distance.");
+export!(rm_nbody_linear_closest_approach, f64, linear_closest_approach_impl, r1: v, v1: v, r2: v, v2: v, dt: s, out: q; "Finds straight-line closest approach; each input has three values, out has two: time and distance. Input vectors may overlap.");
+integrator!(rm_nbody_leapfrog_kdk_f32, f32, leapfrog_kdk);
+integrator!(rm_nbody_leapfrog_dkd_f32, f32, leapfrog_dkd);
+integrator!(rm_nbody_yoshida4_f32, f32, yoshida4);
+integrator!(rm_nbody_triple_jump6_f32, f32, triple_jump6);
+integrator!(rm_nbody_triple_jump8_f32, f32, triple_jump8);
+jacobi!(rm_nbody_to_jacobi_f32, f32, to_jacobi);
+jacobi!(rm_nbody_from_jacobi_f32, f32, from_jacobi);
+export!(rm_nbody_closest_pair_f32, f32, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; pos_len counts bodies, outputs are two indices and a distance.");
+export!(rm_nbody_linear_closest_approach_f32, f32, linear_closest_approach_impl, r1: v, v1: v, r2: v, v2: v, dt: s, out: q; "Finds straight-line closest approach; each input has three values, out has two: time and distance. Input vectors may overlap.");
 
 /// The kind of a code: the low 8 bits.
 #[unsafe(no_mangle)]
