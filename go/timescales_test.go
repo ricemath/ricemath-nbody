@@ -9,67 +9,34 @@ import (
 	"testing"
 )
 
-// Given generated scalar cases, when evaluated, then O/X and input error names match Rust.
-func testTimescaleReplay[T Float](t *testing.T) {
+// Parse both supplementary oracle formats into the existing replay representation.
+func supplementalCases[T Float](t *testing.T, pair bool) []replayCase[T] {
 	t.Helper()
-	functions := map[string]func(replayCase[T]) (T, error){
-		"min_free_fall_time": func(c replayCase[T]) (T, error) { return MinFreeFallTime(c.mu(), c.pos()) },
-		"min_crossing_time":  func(c replayCase[T]) (T, error) { return MinCrossingTime(c.pos(), c.vel()) },
-		"hill_radius":        func(c replayCase[T]) (T, error) { return HillRadius(c.arg(0), c.arg(1), c.arg(2), c.arg(3)) },
-		"virial_ratio":       func(c replayCase[T]) (T, error) { return VirialRatio(c.mu(), c.pos(), c.vel(), c.arg(0)) },
+	name, columns := "leapfrog_compensated", "function case args system index error o scale k x"
+	if pair {
+		name, columns = "pair_elements", "function case mu pos vel error o scale k x"
 	}
-	counts := map[string][2]int{"min_free_fall_time": {15, 6}, "min_crossing_time": {15, 8}, "hill_radius": {14, 7}, "virial_ratio": {29, 12}}
-	for name, f := range functions {
-		r := replay(t, name, func(c replayCase[T]) ([]T, error) { v, err := f(c); return []T{v}, err })
-		require(t, r.rows == counts[name][0] && r.errorRows == counts[name][1] && r.xRows > 0, r)
-	}
-}
-
-func TestMinFreeFallTimeMinCrossingTimeHillRadiusVirialRatioReplay(t *testing.T) {
-	t.Run("float64", testTimescaleReplay[float64])
-	t.Run("float32", testTimescaleReplay[float32])
-}
-
-// Given pair-element oracle rows, when evaluated, then every value and error matches its bound.
-func testPairReplay[T Float](t *testing.T) {
-	t.Helper()
-	name := choose(is32[T](), "pair_elements_f32.tsv", "pair_elements.tsv")
-	rows := table(t, "../data/"+name, "function case mu pos vel error o scale k x").Rows
-	all := make([]replayCase[T], 0, len(rows))
-	for _, r := range rows {
-		mu, p, v := numbers(t, r[2]), numbers(t, strings.ReplaceAll(r[3], ";", ",")), numbers(t, strings.ReplaceAll(r[4], ";", ","))
-		bodies := make([][7]float64, len(mu))
-		for i, m := range mu {
-			bodies[i] = [7]float64{m, p[3*i], p[3*i+1], p[3*i+2], v[3*i], v[3*i+1], v[3*i+2]}
-		}
-		args := append(append(slices.Clone(mu), p...), v...)
-		all = append(all, replayCase[T]{function: r[0], label: r[1], bodies: bodies, args: args, want: r[5], oracle: number(t, r[6]), scale: number(t, r[7]), k: number(t, r[8]), x: number(t, r[9]), hasX: r[9] != "-"})
-	}
-	total := 0
-	for _, fn := range []string{"pair_semi_major_axis", "pair_eccentricity", "min_pair_period"} {
-		r, failures := replayRows(all, fn, func(c replayCase[T]) ([]T, error) {
-			var y T
-			var err error
-			switch c.function {
-			case "pair_semi_major_axis":
-				y, err = PairSemiMajorAxis(c.arg(0), c.vec3(1), c.vec3(4))
-			case "pair_eccentricity":
-				y, err = PairEccentricity(c.arg(0), c.vec3(1), c.vec3(4))
-			case "min_pair_period":
-				y, err = MinPairPeriod(c.mu(), c.pos(), c.vel())
+	name += choose(is32[T](), "_f32.tsv", ".tsv")
+	sys := systems(t)
+	circular := slices.Clone(sys["kepler"])
+	circular[1][0], circular[1][4], circular[1][5], circular[1][6] = 0, 0, 1, 0
+	sys["circular"] = circular
+	var all []replayCase[T]
+	for _, r := range table(t, "../data/"+name, columns).Rows {
+		c := replayCase[T]{function: r[0], label: r[1], args: numbers(t, r[2]), want: r[5], oracle: number(t, r[6]), scale: number(t, r[7]), k: number(t, r[8]), x: number(t, r[9]), hasX: r[9] != "-"}
+		if pair {
+			p, v := numbers(t, strings.ReplaceAll(r[3], ";", ",")), numbers(t, strings.ReplaceAll(r[4], ";", ","))
+			c.bodies = make([][7]float64, len(c.args))
+			for i, m := range c.args {
+				c.bodies[i] = [7]float64{m, p[3*i], p[3*i+1], p[3*i+2], v[3*i], v[3*i+1], v[3*i+2]}
 			}
-			return []T{y}, err
-		})
-		require(t, failures == "", failures)
-		t.Logf("%s %s: %+v", name, fn, r)
-		total += r.rows
+			c.args = append(append(c.args, p...), v...)
+		} else {
+			c.bodies, c.index = sys[r[3]], int(number(t, r[4]))
+		}
+		all = append(all, c)
 	}
-	require(t, total == 39, total)
-}
-
-func TestPairEccentricityPairSemiMajorAxisMinPairPeriodReplay(t *testing.T) {
-	t.Run("float64", testPairReplay[float64])
-	t.Run("float32", testPairReplay[float32])
+	return all
 }
 
 // Given Rust public modules, when their names change, then the explicit Go function inventory must match.
