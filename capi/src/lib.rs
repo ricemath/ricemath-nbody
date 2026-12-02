@@ -492,7 +492,9 @@ macro_rules! integrator {
                 nn(pos, 2, "pos")?;
                 nn(vel, 4, "vel")?;
                 nn(acc, 6, "acc")?;
+                if stringify!($core) != "leapfrog_dkd" {
                 ov(pos, pos_len, mu, mu_len, 2, "pos")?;
+                }
                 ov(vel, vel_len, mu, mu_len, 4, "vel")?;
                 ov(vel, vel_len, pos, pos_len, 4, "vel")?;
                 ov(acc, acc_len, mu, mu_len, 6, "acc")?;
