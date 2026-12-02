@@ -39,8 +39,8 @@ func Accelerations[T Float](mu []T, pos [][3]T, softening T, acc [][3]T) error {
 			f := 1 / T(d2*sqrt(d2))
 			fi, fj := mu[j]*f, mi*f
 			for c, dc := range d {
-				acc[i][c] = acc[i][c] + T(fi*dc)
-				acc[j][c] = acc[j][c] - T(fj*dc)
+				acc[i][c] += T(fi * dc)
+				acc[j][c] -= T(fj * dc)
 			}
 		}
 	}
@@ -74,7 +74,7 @@ func Energy[T Float](mu []T, pos [][3]T, vel [][3]T, softening T) (T, error) {
 	}
 	kin := T(0)
 	for i, m := range mu {
-		kin = kin + T(m*Dot(vel[i], vel[i]))
+		kin += T(m * Dot(vel[i], vel[i]))
 	}
 	kin *= 0.5
 	e2, pot := softening*softening, T(0)
@@ -84,7 +84,7 @@ func Energy[T Float](mu []T, pos [][3]T, vel [][3]T, softening T) (T, error) {
 			if err != nil {
 				return 0, err
 			}
-			pot = pot + T(T(mi*mu[j])/sqrt(d2))
+			pot += T(T(mi*mu[j]) / sqrt(d2))
 		}
 	}
 	e := kin - pot
