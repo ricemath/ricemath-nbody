@@ -169,6 +169,8 @@ fn multiple_pairs_and_validation() {
 fn degenerate_systems() {
     edge_cases::<f64>();
     edge_cases::<f32>();
+    input_errors::<f64>();
+    input_errors::<f32>();
 }
 
 fn edge_cases<T: Float>() {
@@ -202,6 +204,11 @@ fn edge_cases<T: Float>() {
         min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero, huge]),
         Err(Error::NoValue { .. })
     ));
+}
+
+fn input_errors<T: Float>() {
+    let r = [T::ONE, T::ZERO, T::ZERO];
+    let v = [T::ZERO, T::ONE, T::ZERO];
     for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
         for mass in [-T::ONE, T::NAN, T::MAX + T::MAX] {
             assert!(matches!(
