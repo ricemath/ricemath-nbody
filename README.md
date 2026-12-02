@@ -131,6 +131,8 @@ The C library `capi/` exposes every function to C with the bits of the Rust resu
 on caller-owned arrays, also without `std`. It uses `unsafe` only at the C boundary;
 the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
 
+A pure Go port of every function is in `go/` (package `nbody`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Check citations and licence
 
 The [specifications](spec/) record these citations and read states;
