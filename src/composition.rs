@@ -112,40 +112,16 @@ const W8: [f64; 27] = [
     1.771_633_385_195_536_1,
 ];
 
-const S4: [f64; 5] = [
-    0.414_490_771_794_375_7,
-    0.414_490_771_794_375_7,
-    -0.657_963_087_177_503,
-    0.414_490_771_794_375_7,
-    0.414_490_771_794_375_7,
-];
-
+// Each unique flattened weight is rounded once from the 60-digit value.
+const S4_P: f64 = 0.414_490_771_794_375_7;
+const S4_Q: f64 = -0.657_963_087_177_503;
+const S4: [f64; 5] = [S4_P, S4_P, S4_Q, S4_P, S4_P];
+const A: f64 = 0.154_632_342_867_271_87;
+const B: f64 = -0.245_463_543_735_814_7;
+const C: f64 = -0.204_038_599_674_711_77;
+const D: f64 = 0.323_891_087_765_755_8;
 const S6: [f64; 25] = [
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    -0.245_463_543_735_814_7,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    -0.245_463_543_735_814_7,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    -0.204_038_599_674_711_77,
-    -0.204_038_599_674_711_77,
-    0.323_891_087_765_755_8,
-    -0.204_038_599_674_711_77,
-    -0.204_038_599_674_711_77,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    -0.245_463_543_735_814_7,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
-    -0.245_463_543_735_814_7,
-    0.154_632_342_867_271_87,
-    0.154_632_342_867_271_87,
+    A, A, B, A, A, A, A, B, A, A, C, C, D, C, C, A, A, B, A, A, A, A, B, A, A,
 ];
 
 /// Checks inputs, then applies DKD compositions with merged inner drifts.
@@ -383,29 +359,17 @@ pub fn suzuki4<T: Float>(
 /// Advances by the order-6 Suzuki fractal composition of the DKD leapfrog.
 ///
 /// # Usage
-///
-/// Uses 25 force evaluations per step, with merged inner drifts and negative
-/// substeps. Units, scratch memory, validation order, zero steps and backward
-/// integration follow [`yoshida4`]. Scratch contents are ignored on entry.
-///
+/// Uses 25 force evaluations per step. Arguments and units follow [`suzuki4`].
 /// # Errors
-///
-/// Returns [`Error::InvalidInput`] for invalid system inputs, scratch length,
-/// softening or step size, checked in the same order as [`yoshida4`].
-/// Returns [`Error::NoValue`] on a failed force evaluation; the state and
-/// scratch may then be partially advanced.
-///
+/// The validation order, errors and partial updates follow [`suzuki4`].
 /// # Examples
-///
 /// ```
 /// use ricemath_nbody::composition::suzuki6;
 /// suzuki6(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
 ///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
 /// ```
-///
 /// # See also
-///
-/// [`yoshida4`] for a fourth-order triple jump with three force evaluations.
+/// [`suzuki4`] for fourth order with five force evaluations.
 pub fn suzuki6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
