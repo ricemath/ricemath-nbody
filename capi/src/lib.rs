@@ -17,6 +17,11 @@
 //! The library is stateless: no error record, no thread-local, no allocation.
 #![cfg_attr(not(feature = "std"), no_std)]
 
+// Hosted static/shared libraries need the platform panic runtime even when core calls use
+// no_std. Freestanding targets keep the handler below and never link std.
+#[cfg(all(not(feature = "std"), not(target_os = "none")))]
+extern crate std;
+
 use core::ffi::c_char;
 use ricemath_nbody::{Error, Float};
 
@@ -576,17 +581,17 @@ mod tests {
     }
 
     macro_rules! checked {
-                            ($d:ident, $detailed:ident, $out:ident; $call:ident($($arg:expr),*), $code:expr, $field:expr, $reason:expr) => {{
-                                $d = dirty_detail();
-                                let ptr = if $detailed { &raw mut $d } else { null_mut() };
-                                // SAFETY: valid arrays and output, or null/overlapping to test rejection;
-                                // detail is a separate aligned writable struct or null.
-                                let code = unsafe { $call($($arg),*, ptr) };
-                                assert_eq!(code, $code);
-                                if $detailed { check_detail(&$d, $code, $field, $reason); }
-                                assert_eq!($out.to_bits(), M.to_bits());
-                            }};
-                        }
+        ($d:ident, $detailed:ident, $out:ident; $call:ident($($arg:expr),*), $code:expr, $field:expr, $reason:expr) => {{
+            $d = dirty_detail();
+            let ptr = if $detailed { &raw mut $d } else { null_mut() };
+            // SAFETY: valid arrays and output, or null/overlapping to test rejection;
+            // detail is a separate aligned writable struct or null.
+            let code = unsafe { $call($($arg),*, ptr) };
+            assert_eq!(code, $code);
+            if $detailed { check_detail(&$d, $code, $field, $reason); }
+            assert_eq!($out.to_bits(), M.to_bits());
+        }};
+    }
 
     macro_rules! tests_for {
         ($m:ident, $t:ty, $u:ty, $acc:ident, $en:ident, $mom:ident, $am:ident, $com:ident, $tocom:ident,
@@ -624,10 +629,39 @@ mod tests {
                         checked!(d, detailed, out; $acc(MU.as_ptr(), 3, ptr, 3, 0.0, ptr, 3),
                             1537, "acc", "the array overlaps another array argument");
                         assert_eq!(pos, POS);
+                        if detailed {
+                            // SAFETY: out and detail are separate aligned writable objects.
+                            assert_eq!(unsafe { $hill(1.0, 0.1, 0.001, 1.0, &raw mut out, &raw mut d) }, 0);
+                            assert_eq!(d, ZERO_DETAIL);
+                            out = M;
+                        }
                     }
-                    // SAFETY: out and detail are separate aligned writable objects.
-                    assert_eq!(unsafe { $hill(1.0, 0.1, 0.001, 1.0, &raw mut out, &raw mut d) }, 0);
-                    assert_eq!(d, ZERO_DETAIL);
+                }
+
+                #[cfg(feature = "std")]
+                #[test]
+                fn independent_thread_details() {
+                    std::thread::scope(|scope| {
+                        for (a, e, out_null, code, field) in [
+                            (<$t>::NAN, 0.0, false, 257, "a"),
+                            (1.0, 1.0, false, 513, "e"),
+                            (1.0, 0.0, true, 1283, "out"),
+                            (1.0, 0.0, false, 769, "mu_body"),
+                        ] {
+                            scope.spawn(move || {
+                                let mut d = dirty_detail();
+                                let mut out = 7.0;
+                                let ptr = if out_null { null_mut() } else { &raw mut out };
+                                assert_eq!(
+                                    // SAFETY: output and detail are separate valid objects, or output is null.
+                                    unsafe { $hill(a, e, -1.0, 1.0, ptr, &raw mut d) },
+                                    code
+                                );
+                                assert_eq!(d.code, code);
+                                check_text(&d.field, field);
+                            });
+                        }
+                    });
                 }
 
                 #[test]
@@ -959,7 +993,7 @@ mod tests {
         let (value, tail) = bytes.split_at(text.len());
         assert_eq!(core::str::from_utf8(value), Ok(text));
         assert!(tail.iter().all(|b| *b == 0));
-        assert!(!tail.is_empty());
+        assert_ne!(tail, []);
     }
 
     fn check_detail(d: &RmNbodyErrorDetail, code: i32, field: &str, reason: &str) {
@@ -1079,32 +1113,6 @@ mod tests {
         );
         assert_eq!(finish(result, &raw mut d), 4);
         check_detail(&d, 4, "", "the library had an internal error");
-    }
-
-    #[cfg(feature = "std")]
-    #[test]
-    fn independent_thread_details() {
-        std::thread::scope(|scope| {
-            for (a, e, out_null, code, field) in [
-                (f64::NAN, 0.0, false, 257, "a"),
-                (1.0, 1.0, false, 513, "e"),
-                (1.0, 0.0, true, 1283, "out"),
-                (1.0, 0.0, false, 769, "mu_body"),
-            ] {
-                scope.spawn(move || {
-                    let mut d = dirty_detail();
-                    let mut out = 7.0;
-                    let ptr = if out_null { null_mut() } else { &raw mut out };
-                    // SAFETY: output and detail are separate valid objects, or output is null.
-                    assert_eq!(
-                        unsafe { rm_nbody_hill_radius(a, e, -1.0, 1.0, ptr, &raw mut d) },
-                        code
-                    );
-                    assert_eq!(d.code, code);
-                    check_text(&d.field, field);
-                });
-            }
-        });
     }
 
     #[test]

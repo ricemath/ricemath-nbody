@@ -2,3 +2,4 @@ I will inspect the C boundary and its tests, then add tests for caller-owned err
 I will implement the detail layout, fault conversion and final write without stored state.
 I will limit implementation changes to capi/src/lib.rs and the AGENTS.md appendix, and run the required checks.
 Added tests first; the base fails because the new detail type is absent. Implemented fault conversion and final writes; checking focused tests next.
+Focused tests passed in 0.01s. The host no-default-features check lacks a panic runtime on the base; adding hosted runtime linkage while preserving the freestanding handler. Fixing two clippy test findings.
