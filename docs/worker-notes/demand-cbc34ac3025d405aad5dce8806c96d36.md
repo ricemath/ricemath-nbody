@@ -4,3 +4,4 @@ Reuse existing Go helpers and table-driven tests; change only task files and thi
 Run focused race tests and the declared project gate before handoff.
 Existing files total 698 lines; checked shared replay helpers. Consolidating specialized replay validation and retaining fixture/error coverage within 400 lines.
 Reused replayRows for Kepler and shared ordered validators/transform plumbing. Generated Wisdom-Holman rows remain; focused tests next.
+Focused race replays passed before further consolidation. All specialized replays now use replayRows; checking tighter shared X bounds next.

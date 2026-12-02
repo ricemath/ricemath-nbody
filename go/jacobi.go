@@ -21,15 +21,8 @@ func checkJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
 }
 
 func jacobiResult[T Float](mass T, out [][3]T) error {
-	if !isFinite(mass) {
+	if !isFinite(mass) || checkVectors("", out, len(out)) != nil {
 		return &NoValueError{"the coordinate transform exceeds the range of the type"}
-	}
-	for _, v := range out {
-		for _, x := range v {
-			if !isFinite(x) {
-				return &NoValueError{"the coordinate transform exceeds the range of the type"}
-			}
-		}
 	}
 	return nil
 }
@@ -66,19 +59,17 @@ func jacobiInverse[T Float](mu []T, x, out [][3]T) error {
 }
 
 // ToJacobi writes rho_k=x_k-sum_(j<k)(mu_j*x_j)/M_(k-1), and rho_0=sum(mu*x)/M.
-// mu=G*m uses L^3/t^2; positions use L and velocities L/t, retained by outputs.
-// InvalidInputError checks mu (including positive first mass), pos, vel, out_pos,
-// out_vel in order. NoValueError denotes nonfinite arithmetic; outputs may be partial.
-// Inputs and outputs must use separate storage; output contents are ignored.
+// Units: mu L^3/t^2, pos/outPos L, vel/outVel L/t; slices must be separate.
+// InvalidInputError checks mu (first positive), pos, vel, out_pos, out_vel in order.
+// NoValueError means nonfinite arithmetic and may leave partial outputs.
 func ToJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
 	return transformJacobi(mu, pos, vel, outPos, outVel, jacobiForward[T])
 }
 
 // FromJacobi recovers x using R_k=R_(k-1)+(mu_k/M_k)*rho_k in body order.
-// mu=G*m uses L^3/t^2; positions use L and velocities L/t, retained by outputs.
-// InvalidInputError checks mu (including positive first mass), pos, vel, out_pos,
-// out_vel in order. NoValueError denotes nonfinite arithmetic; outputs may be partial.
-// Inputs and outputs must use separate storage; output contents are ignored.
+// Units: mu L^3/t^2, pos/outPos L, vel/outVel L/t; slices must be separate.
+// InvalidInputError checks mu (first positive), pos, vel, out_pos, out_vel in order.
+// NoValueError means nonfinite arithmetic and may leave partial outputs.
 func FromJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T) error {
 	return transformJacobi(mu, pos, vel, outPos, outVel, jacobiInverse[T])
 }
@@ -145,7 +136,7 @@ func checkKepler[T Float](gm T, pos, vel [3]T, dt T) error {
 // r=f*r0+g*v0, v=fd*r0+gd*v0. gm uses L^3/t^2, pos L, vel L/t and signed dt t.
 // InvalidInputError checks positive finite gm, finite nonzero pos, finite vel, then dt.
 // NoValueError denotes failure of 50 Newton updates or nonfinite arithmetic/results.
-// Zero dt preserves input bits after validation. Stumpff uses a series for |z|<0.1.
+// Zero dt preserves input bits after validation.
 func KeplerDrift[T Float](gm T, pos, vel [3]T, dt T) ([2][3]T, error) {
 	if err := checkKepler(gm, pos, vel, dt); err != nil {
 		return [2][3]T{}, err
@@ -227,9 +218,8 @@ func wisdomDrift[T Float](mu []T, jpos, jvel [][3]T, dt T) error {
 // Body i uses gm=mu[0]*M_i/M_(i-1); coordinate zero drifts linearly.
 // mu uses L^3/t^2, pos/jpos L, vel/jvel L/t, acc L/t^2 and dt t; no softening.
 // InvalidInputError checks mu, pos, vel, acc length, dt, jpos/jvel lengths, then
-// positive central mass. Initial validation leaves state untouched. NoValueError
-// covers inner failures and may leave partial state. Zero time/steps checks forces
-// and preserves pos/vel. Scratch contents are ignored; all slices need separate storage.
+// positive central mass; errors preserve state. NoValueError may leave partial state.
+// Zero time/steps checks forces and preserves pos/vel. All slices need separate storage.
 func WisdomHolman[T Float](mu []T, pos, vel, acc, jpos, jvel [][3]T, dt T, steps uint32) error {
 	if err := checkWisdom(mu, pos, vel, acc, jpos, jvel, dt); err != nil {
 		return err

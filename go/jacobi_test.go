@@ -58,27 +58,6 @@ func TestKeplerDriftReplay(t *testing.T) {
 	t.Run("float32", testKeplerReplay[float32])
 }
 
-func jacobiNumbers[T Float](t *testing.T, text string) []T {
-	t.Helper()
-	values := numbers(t, text)
-	out := make([]T, len(values))
-	for i, v := range values {
-		out[i] = T(v)
-	}
-	return out
-}
-
-func jacobiVectors[T Float](t *testing.T, text string) [][3]T {
-	t.Helper()
-	a := jacobiNumbers[T](t, text)
-	require(t, len(a)%3 == 0, text)
-	out := make([][3]T, len(a)/3)
-	for i := range out {
-		copy(out[i][:], a[3*i:3*i+3])
-	}
-	return out
-}
-
 func wisdomError[T Float](label string) error {
 	mu := []T{1, 0.001}
 	p, v := [][3]T{{}, {1, 0, 0}}, [][3]T{{}, {0, 1, 0}}
@@ -123,48 +102,39 @@ func wisdomError[T Float](label string) error {
 	return WisdomHolman(mu, p, v, a, jp, jv, dt, 1)
 }
 
-func wisdomBounds[T Float](t *testing.T, row []string, got []T, unit float64) float64 {
-	t.Helper()
-	o, x := numbers(t, row[8]), numbers(t, row[11])
-	scale, k := number(t, row[9]), number(t, row[10])
-	require(t, len(got) == len(o) && len(x) == len(o), row[1])
-	worst := 0.0
-	for i, y := range got {
-		require(t, math.Abs(float64(y)-o[i]) <= k*unit, []any{row[1], i, y, o[i], k * unit})
-		require(t, math.Abs(float64(y)-x[i]) <= 0.05*scale+k*unit, row[1])
-		worst = math.Max(worst, math.Abs(float64(y)-o[i])/unit)
-	}
-	return worst
-}
-
-// Given generated systems, when WisdomHolman runs, then O/X, reversal and two-body equivalence hold.
+// Given generated systems, when WisdomHolman runs, then O/X and typed errors match Rust.
 func testWisdomReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "wisdom_holman_f32.tsv", "wisdom_holman.tsv")
-	all := jacobiData(t, name)
-	require(t, slices.Equal(all.Columns, []string{"function", "case", "mu", "pos", "vel", "dt", "steps", "error", "o", "scale", "k", "x"}), all.Columns)
-	r := report{}
-	for _, row := range all.Rows {
-		r.rows++
-		require(t, row[0] == "wisdom_holman", row)
-		if row[7] != "-" {
-			r.errorRows++
-			require(t, errorMatches(row[7], wisdomError[T](row[1])), row[1])
-			continue
+	table := jacobiData(t, name)
+	var all []replayCase[T]
+	for _, row := range table.Rows {
+		mu, p, v := numbers(t, row[2]), numbers(t, row[3]), numbers(t, row[4])
+		bodies := make([][7]float64, len(mu))
+		for i, m := range mu {
+			bodies[i] = [7]float64{m, p[3*i], p[3*i+1], p[3*i+2], v[3*i], v[3*i+1], v[3*i+2]}
 		}
-		mu, p, v := jacobiNumbers[T](t, row[2]), jacobiVectors[T](t, row[3]), jacobiVectors[T](t, row[4])
-		a, jp, jv := slices.Clone(p), slices.Clone(p), slices.Clone(p)
-		dt := T(number(t, row[5]))
-		steps, err := strconv.ParseUint(row[6], 10, 32)
-		require(t, err == nil, err)
-		require(t, WisdomHolman(mu, p, v, a, jp, jv, dt, uint32(steps)) == nil, row[1])
-		unit := float64(epsilon[T]()) * number(t, row[9])
-		r.worst = math.Max(r.worst, wisdomBounds(t, row, flat(p, v), unit))
-		r.xRows++
-
+		o, x := numbers(t, row[8]), numbers(t, row[11])
+		require(t, len(o) == len(x) && (row[7] != "-" || len(o) == 6*len(mu)), row)
+		for i := range max(1, len(o)) {
+			c := replayCase[T]{function: row[0], label: row[1], bodies: bodies, args: []float64{number(t, row[5]), number(t, row[6])}, want: row[7], index: i, scale: number(t, row[9]), k: number(t, row[10]), hasX: row[11] != "-"}
+			if len(o) > 0 {
+				c.oracle, c.x = o[i], x[i]
+			}
+			all = append(all, c)
+		}
 	}
-	t.Logf("%s: %+v", name, r)
-	require(t, r.rows == 35 && r.errorRows == 15 && r.xRows == 20, r)
+	r, failures := replayRows(all, "wisdom_holman", func(c replayCase[T]) ([]T, error) {
+		if c.want != "-" {
+			return nil, wisdomError[T](c.label)
+		}
+		p, v := c.pos(), c.vel()
+		err := WisdomHolman(c.mu(), p, v, c.work(), c.work(), c.work(), c.arg(0), c.steps(1))
+		return flat(p, v), err
+	})
+	require(t, failures == "", failures)
+	require(t, len(table.Rows) == 35 && r.errorRows == 15 && r.xRows == r.rows-15, r)
+	t.Logf("%s: %d cases, %+v", name, len(table.Rows), r)
 }
 
 func TestWisdomHolmanReplay(t *testing.T) {
