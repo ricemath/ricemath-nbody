@@ -53,8 +53,7 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
 
 def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     """Measure the float model against a 60-digit composition."""
-    soft, dt, steps = args
-    soft, dt = gf.rnd(soft, g.typ), gf.rnd(dt, g.typ)
+    soft, dt, steps = (gf.rnd(args[0], g.typ), gf.rnd(args[1], g.typ), args[2])
     mu, pos, vel = gf.system_in(name, g.typ)
     exact = weights(order)
     results = []
