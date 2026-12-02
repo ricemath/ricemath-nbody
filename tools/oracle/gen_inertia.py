@@ -161,10 +161,10 @@ def rows(ar: Ar) -> list[str]:
                     worst = mp.mpf(0)
                     for o, s, m, scale in zip(oracle, independent, model, scales, strict=True):
                         assert abs(o - s) <= mp.mpf("1e-30") * scale, (function, o, s)
-                        error = abs(mp.mpf(float(m)) - o)
-                        assert scale != 0 or error == 0, (function, bodies, oracle, model)
+                        model_error = abs(mp.mpf(float(m)) - o)
+                        assert scale != 0 or model_error == 0, (function, bodies, oracle, model)
                         if scale:
-                            worst = max(worst, error / (scale * np.finfo(type(ar.c(0))).eps))
+                            worst = max(worst, model_error / (scale * np.finfo(type(ar.c(0))).eps))
                     k = 16
                     while k < 4 * worst:
                         k *= 2
