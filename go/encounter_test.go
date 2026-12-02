@@ -274,7 +274,7 @@ func testEncounterErrors[T Float](t *testing.T) {
 		_, err := encounterCase(replayCase[T]{function: tc.f, args: tc.args})
 		require(t, errorMatches("InvalidInput:"+tc.name, err), err)
 	}
-	huge := choose(is32[T](), T(math.MaxFloat32), T(math.MaxFloat64))
+	huge := T(choose(is32[T](), float64(math.MaxFloat32), math.MaxFloat64))
 	_, _, _, err := ClosestPair([][3]T{{huge, 0, 0}, {-huge, 0, 0}})
 	var noValue *NoValueError
 	require(t, errors.As(err, &noValue), err)
