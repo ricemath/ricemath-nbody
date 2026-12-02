@@ -35,6 +35,13 @@ func invariantValues[T Float](name string, mu []T, pos, vel [][3]T) ([]T, error)
 	}
 }
 
+func invariantResult[T Float](t *testing.T, name string, mu []T, pos, vel [][3]T) []T {
+	t.Helper()
+	values, err := invariantValues(name, mu, pos, vel)
+	require(t, err == nil, err)
+	return values
+}
+
 // Given generated fixtures, when replayed, then all 222 rows meet O/X bounds and typed errors.
 func testInvariantsReplay[T Float](t *testing.T) {
 	t.Helper()
@@ -49,9 +56,17 @@ func testInvariantsReplay[T Float](t *testing.T) {
 	}
 }
 
-func TestMomentumAngularMomentumCenterOfMassToCenterOfMassFrameReplay(t *testing.T) {
-	t.Run("float64", testInvariantsReplay[float64])
-	t.Run("float32", testInvariantsReplay[float32])
+func TestMomentumAngularMomentumCenterOfMassToCenterOfMassFrameMomentOfInertiaMomentOfInertiaRateInertiaTensor(t *testing.T) {
+	for name, suites := range map[string][]func(*testing.T){
+		"float64": {testInvariantsReplay[float64], testInertiaOracle[float64], testInertiaProperties[float64]},
+		"float32": {testInvariantsReplay[float32], testInertiaOracle[float32], testInertiaProperties[float32]},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, suite := range suites {
+				suite(t)
+			}
+		})
+	}
 }
 
 func inertiaVectors[T Float](t *testing.T, text string) [][3]T {
@@ -67,8 +82,7 @@ func inertiaVectors[T Float](t *testing.T, text string) [][3]T {
 
 func checkTensor[T Float](t *testing.T, mu []T, pos [][3]T, values []T, factor float64) {
 	t.Helper()
-	i, err := MomentOfInertia(mu, pos)
-	require(t, err == nil, err)
+	i := invariantResult(t, "moment_of_inertia", mu, pos, pos)[0]
 	bound := 16 * factor * math.Abs(float64(i))
 	trace := float64(T(values[0]+values[4]) + values[8])
 	require(t, math.Abs(trace-2*float64(i)) <= bound, "tensor trace")
@@ -129,20 +143,13 @@ func testInertiaOracle[T Float](t *testing.T) {
 	require(t, r.rows == 63 && r.errorRows > 0 && r.xRows > 0, r)
 }
 
-func TestMomentOfInertiaMomentOfInertiaRateInertiaTensorOracleBothTypes(t *testing.T) {
-	t.Run("float64", testInertiaOracle[float64])
-	t.Run("float32", testInertiaOracle[float32])
-}
-
 func testInertiaProperties[T Float](t *testing.T) {
 	t.Helper()
 	mu := []T{1, 2, 1, 0}
 	pos := [][3]T{{-2, 1, 0.5}, {1, -1, 2}, {0, 3, -1}, {8, 8, 8}}
 	vel := [][3]T{{0.5, -1, 0}, {1, 0.5, -0.5}, {-1, 0, 1}, {4, 4, 4}}
-	i, err := MomentOfInertia(mu, pos)
-	require(t, err == nil, err)
-	rate, err := MomentOfInertiaRate(mu, pos, vel)
-	require(t, err == nil, err)
+	i := invariantResult(t, "moment_of_inertia", mu, pos, pos)[0]
+	rate := invariantResult(t, "moment_of_inertia_rate", mu, pos, vel)[0]
 	for _, tau := range []T{0.25, 1, 2} {
 		advanced := func(sign T) [][3]T {
 			out := slices.Clone(pos)
@@ -151,10 +158,8 @@ func testInertiaProperties[T Float](t *testing.T) {
 			}
 			return out
 		}
-		plus, err := MomentOfInertia(mu, advanced(1))
-		require(t, err == nil, err)
-		minus, err := MomentOfInertia(mu, advanced(-1))
-		require(t, err == nil, err)
+		plus := invariantResult(t, "moment_of_inertia", mu, advanced(1), vel)[0]
+		minus := invariantResult(t, "moment_of_inertia", mu, advanced(-1), vel)[0]
 		bound := 64 * float64(epsilon[T]()) * (math.Abs(float64(plus)) + math.Abs(float64(minus)) + math.Abs(float64(rate)))
 		require(t, math.Abs((float64(plus)-float64(minus))/(2*float64(tau))-float64(rate)) <= bound, "inertia derivative")
 	}
@@ -165,18 +170,12 @@ func testInertiaProperties[T Float](t *testing.T) {
 	translated, err := MomentOfInertia(mu, shifted)
 	require(t, err == nil && math.Abs(float64(translated)-float64(i)) <= 16*float64(epsilon[T]())*float64(i), "translation")
 	for _, name := range []string{"moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor"} {
-		values, err := invariantValues(name, []T{2}, [][3]T{{3, -4, 5}}, [][3]T{{1, 2, 3}})
-		require(t, err == nil, err)
+		values := invariantResult(t, name, []T{2}, [][3]T{{3, -4, 5}}, [][3]T{{1, 2, 3}})
 		for _, value := range values {
 			require(t, math.Float64bits(float64(value)) == math.Float64bits(0), "single body inertia")
 		}
 	}
 	testInvariantValidation[T](t)
-}
-
-func TestMomentOfInertiaInertiaTensorPropertiesAndValidationBothTypes(t *testing.T) {
-	t.Run("float64", testInertiaProperties[float64])
-	t.Run("float32", testInertiaProperties[float32])
 }
 
 // Given invalid inputs, when evaluated, then argument order matches Rust and frame errors preserve state.
@@ -213,8 +212,7 @@ func TestToCenterOfMassFrameHasZeroMomentumAndCenter(t *testing.T) {
 	mu, pos, vel := invariantSystem[float64]()
 	require(t, ToCenterOfMassFrame(mu, pos, vel) == nil, "frame")
 	for _, name := range []string{"momentum", "center_of_mass"} {
-		values, err := invariantValues(name, mu, pos, vel)
-		require(t, err == nil, err)
+		values := invariantResult(t, name, mu, pos, vel)
 		for _, v := range values {
 			require(t, math.Abs(v) <= 1e-14, v)
 		}
@@ -223,50 +221,44 @@ func TestToCenterOfMassFrameHasZeroMomentumAndCenter(t *testing.T) {
 
 func TestMomentumCenterOfMassTranslationPreservesVelocityBits(t *testing.T) {
 	mu, pos, vel := invariantSystem[float64]()
-	p, err := Momentum(mu, vel)
-	require(t, err == nil, err)
-	c, err := CenterOfMass(mu, pos, vel)
-	require(t, err == nil, err)
-	for i := range pos {
-		pos[i] = Add(pos[i], [3]float64{64, -32, 8})
-	}
-	moved, err := CenterOfMass(mu, pos, vel)
-	require(t, err == nil, err)
-	translated, err := Momentum(mu, vel)
-	require(t, err == nil, err)
-	for j := range 3 {
-		require(t, math.Float64bits(p[j]) == math.Float64bits(translated[j]), "momentum bits")
-		require(t, math.Float64bits(c[1][j]) == math.Float64bits(moved[1][j]), "bulk velocity bits")
+	for _, name := range []string{"momentum", "center_of_mass"} {
+		before := invariantResult(t, name, mu, pos, vel)
+		shifted := slices.Clone(pos)
+		for i := range shifted {
+			shifted[i] = Add(shifted[i], [3]float64{64, -32, 8})
+		}
+		after := invariantResult(t, name, mu, shifted, vel)
+		for j := len(before) - 3; j < len(before); j++ {
+			require(t, math.Float64bits(before[j]) == math.Float64bits(after[j]), name)
+		}
 	}
 }
 
 func TestMomentumAngularMomentumLeapfrogConservation(t *testing.T) {
 	mu, pos, vel := invariantSystem[float64]()
-	p, err := Momentum(mu, vel)
-	require(t, err == nil, err)
-	l, err := AngularMomentum(mu, pos, vel)
-	require(t, err == nil, err)
-	var ps, ls [3]float64
-	for i, m := range mu {
-		for j := range 3 {
-			ps[j] += math.Abs(m * vel[i][j])
-			a, b := (j+1)%3, (j+2)%3
-			ls[j] += m * (math.Abs(pos[i][a]*vel[i][b]) + math.Abs(pos[i][b]*vel[i][a]))
+	for _, name := range []string{"momentum", "angular_momentum"} {
+		p, v := slices.Clone(pos), slices.Clone(vel)
+		before := invariantResult(t, name, mu, p, v)
+		var scale [3]float64
+		for i, m := range mu {
+			for j := range 3 {
+				term := math.Abs(m * v[i][j])
+				if name == "angular_momentum" {
+					a, b := (j+1)%3, (j+2)%3
+					term = m * (math.Abs(p[i][a]*v[i][b]) + math.Abs(p[i][b]*v[i][a]))
+				}
+				scale[j] += term
+			}
 		}
-	}
-	acc := make([][3]float64, len(mu))
-	require(t, Accelerations(mu, pos, 0, acc) == nil, "force")
-	Kick(vel, acc, 0.005)
-	Drift(pos, vel, 0.01)
-	require(t, Accelerations(mu, pos, 0, acc) == nil, "force")
-	Kick(vel, acc, 0.005)
-	afterP, err := Momentum(mu, vel)
-	require(t, err == nil, err)
-	afterL, err := AngularMomentum(mu, pos, vel)
-	require(t, err == nil, err)
-	for j := range 3 {
-		require(t, math.Abs(afterP[j]-p[j]) <= 1e-13*ps[j], "momentum conservation")
-		require(t, math.Abs(afterL[j]-l[j]) <= 1e-13*ls[j], "angular momentum conservation")
+		acc := make([][3]float64, len(mu))
+		require(t, Accelerations(mu, p, 0, acc) == nil, "force")
+		Kick(v, acc, 0.005)
+		Drift(p, v, 0.01)
+		require(t, Accelerations(mu, p, 0, acc) == nil, "force")
+		Kick(v, acc, 0.005)
+		for j, after := range invariantResult(t, name, mu, p, v) {
+			require(t, math.Abs(after-before[j]) <= 1e-13*scale[j], name)
+		}
 	}
 }
 
