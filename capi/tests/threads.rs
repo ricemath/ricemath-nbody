@@ -2,7 +2,6 @@
 use ricemath_nbody::Float;
 use ricemath_nbody_capi::*;
 use std::io::Write;
-
 const SYSTEMS: &str = include_str!("../../tests/fixtures/systems.tsv");
 const FUNCTIONS: &[&str] = &[
     "accelerations",
@@ -11,7 +10,6 @@ const FUNCTIONS: &[&str] = &[
     "closest_pair",
     "hill_radius",
 ];
-
 struct Case {
     function: String,
     label: String,
@@ -109,7 +107,6 @@ macro_rules! runner {
 runner!(run64, f64, rm_nbody_accelerations, rm_nbody_energy, rm_nbody_leapfrog_kdk, rm_nbody_closest_pair, rm_nbody_hill_radius);
 #[rustfmt::skip]
 runner!(run32, f32, rm_nbody_accelerations_f32, rm_nbody_energy_f32, rm_nbody_leapfrog_kdk_f32, rm_nbody_closest_pair_f32, rm_nbody_hill_radius_f32);
-
 /// Given both precisions and error cases, when four threads replay three rounds from
 /// different offsets, then every code, result bit and error detail equals the serial call.
 #[test]
