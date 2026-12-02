@@ -57,10 +57,8 @@ func checkFinite[T Float](name string, v T) error {
 }
 
 func checkMu[T Float](mu []T) error {
-	if len(mu) == 0 {
-		return &InvalidInputError{"mu", "must hold at least one body"}
-	}
-	return inputError("mu", "each value must be finite and at least 0", slices.ContainsFunc(mu, func(m T) bool { return !isFinite(m) || m < 0 }))
+	reason := choose(len(mu) == 0, "must hold at least one body", "each value must be finite and at least 0")
+	return inputError("mu", reason, len(mu) == 0 || slices.ContainsFunc(mu, func(m T) bool { return !isFinite(m) || m < 0 }))
 }
 
 func checkVectors[T Float](name string, v [][3]T, n int) error {
@@ -75,8 +73,5 @@ func checkLen(name string, length, n int) error {
 }
 
 func checkSoftening[T Float](v T) error {
-	if err := checkFinite("softening", v); err != nil {
-		return err
-	}
-	return inputError("softening", "must be at least 0", v < 0)
+	return inputError("softening", choose(isFinite(v), "must be at least 0", "must be finite"), !isFinite(v) || v < 0)
 }

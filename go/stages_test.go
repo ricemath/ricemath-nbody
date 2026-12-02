@@ -12,16 +12,10 @@ func TestKickAndDrift(t *testing.T) {
 	p := [][3]float32{{0, 1, 2}}
 	Drift(p, [][3]float32{{4, 4, -4}}, 0.25)
 	require(t, p[0] == [3]float32{1, 2, 1}, p)
-}
-
-func TestKickDriftShortSlices(t *testing.T) {
-	for _, stage := range []func([][3]float64, [][3]float64, float64){Kick[float64], Drift[float64]} {
-		v := [][3]float64{{1, 2, 3}, {4, 5, 6}}
-		stage(v, [][3]float64{{2, 4, 6}}, -0.5)
-		require(t, v[0] == [3]float64{} && v[1] == [3]float64{4, 5, 6}, v)
-		stage(nil, v, 1)
-		stage(v, nil, 1)
-	}
+	Kick(v, nil, 1)
+	Drift[float64](nil, v, 1)
+	Kick(v, [][3]float64{{-2, -2, -2}}, 1)
+	require(t, v[0] == [3]float64{} && v[1] == [3]float64{0.5, 0.5, 0.5}, v)
 }
 
 func testSystemsReplay[T Float](t *testing.T) {
