@@ -5,7 +5,7 @@ use ricemath_nbody::composition::{suzuki4, triple_jump6, yoshida4};
 use ricemath_nbody::jacobi::wisdom_holman;
 use ricemath_nbody::leapfrog::{leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated};
 use ricemath_nbody::{Error, energy};
-use std::f64::consts::PI;
+use core::f64::consts::PI;
 
 type Vecs = Vec<[f64; 3]>;
 
@@ -195,7 +195,10 @@ fn suzuki4_energy_long_run() {
     bounded_ratio("suzuki4", &e);
     let coarse = max(&two_body_errors(Method::Suzuki4, 200, 10));
     let fine = max(&two_body_errors(Method::Suzuki4, 400, 10));
-    eprintln!("suzuki4: order-4 error ratio on halving dt = {:.3} (need 8)", coarse / fine);
+    eprintln!(
+        "suzuki4: order-4 error ratio on halving dt = {:.3} (need 8)",
+        coarse / fine
+    );
 }
 
 #[test]
@@ -216,6 +219,9 @@ fn wisdom_holman_energy_long_run() {
 fn compensated_leapfrog_not_worse_than_plain() {
     let plain = max(&two_body_errors(Method::Kdk, 200, ORBITS));
     let comp = max(&two_body_errors(Method::Compensated, 200, ORBITS));
-    eprintln!("leapfrog_kdk_compensated / leapfrog_kdk max error = {:.4}", comp / plain);
+    eprintln!(
+        "leapfrog_kdk_compensated / leapfrog_kdk max error = {:.4}",
+        comp / plain
+    );
     assert!(comp <= 1.5 * plain, "compensated {comp} vs plain {plain}");
 }
