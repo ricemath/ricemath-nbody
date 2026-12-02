@@ -139,9 +139,9 @@ def generate(typ: object, date: str) -> None:
               "# Bound: |y-o| <= k eps scale, scale=max(1, input/output coordinates); "
               "k=max(64,8*float-model-error/(eps*scale)). No Rust calls.\n"
               "# Each state is body-major x,y,z,vx,vy,vz; error cases mutate the baseline in tests.\n"
-              "case\tmu\tpos\tvel\tdt\tsteps\terror\to\tscale\tk\tx\n")
+              "function\tcase\tmu\tpos\tvel\tdt\tsteps\terror\to\tscale\tk\tx\n")
     (ROOT / f"tests/data/wisdom_holman{suffix}.tsv").write_text(
-        header + "\n".join("\t".join(row) for row in rows) + "\n")
+        header + "\n".join("wisdom_holman\t" + "\t".join(row) for row in rows) + "\n")
 
 
 if __name__ == "__main__":
