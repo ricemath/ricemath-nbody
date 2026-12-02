@@ -610,7 +610,7 @@ mod tests {
 
                 #[test]
                 fn caller_owned_details() {
-                    let mut d = dirty_detail();
+                    let mut d;
                     let mut acc = [MV; 3];
                     let mut out = M;
                     for detailed in [true, false] {
@@ -1101,6 +1101,34 @@ mod tests {
             check_text(&d.field, want);
             check_text(&d.reason, text);
         }
+    }
+
+    #[test]
+    fn reason_text_boundary() {
+        const LONG: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        let want = LONG.get(..127).unwrap_or("");
+        check_text(
+            &Fault {
+                code: 1,
+                field: "",
+                reason: LONG,
+            }
+            .detail()
+            .reason,
+            want,
+        );
+        const MULTIBYTE: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé";
+        let want = MULTIBYTE.get(..126).unwrap_or("");
+        check_text(
+            &Fault {
+                code: 1,
+                field: "",
+                reason: MULTIBYTE,
+            }
+            .detail()
+            .reason,
+            want,
+        );
     }
 
     #[cfg(feature = "std")]
