@@ -1,0 +1,59 @@
+package nbody
+
+import (
+	"math"
+	"testing"
+)
+
+func gravityCase[T Float](c replayCase[T]) ([]T, error) {
+	if c.function == "energy" {
+		e, err := Energy(c.mu(), c.pos(), c.vel(), c.arg(0))
+		return []T{e}, err
+	}
+	a := c.work()
+	err := Accelerations(c.mu(), c.pos(), c.arg(0), a)
+	out := make([]T, 0, 3*len(a))
+	for _, v := range a {
+		out = append(out, v[:]...)
+	}
+	return out, err
+}
+
+// Given the generated cases, when replayed, then O/X bounds and typed errors hold.
+func testGravityReplay[T Float](t *testing.T) {
+	t.Helper()
+	for name, counts := range map[string][2]int{"accelerations": {99, 9}, "energy": {22, 10}} {
+		r := replay(t, name, gravityCase[T])
+		require(t, r.rows == counts[0] && r.errorRows == counts[1] && r.xRows > 0, r)
+	}
+}
+
+func TestAccelerationsEnergyReplay(t *testing.T) {
+	t.Run("float64", testGravityReplay[float64])
+	t.Run("float32", testGravityReplay[float32])
+}
+
+func TestAccelerationsThirdLaw(t *testing.T) {
+	mu, p := []float64{3, 4, 5}, [][3]float64{{1, 3, 0.5}, {-2, -1, 0}, {1, -1, -0.25}}
+	a := make([][3]float64, 3)
+	require(t, Accelerations(mu, p, 0, a) == nil, "force")
+	for j := range 3 {
+		sum, size := 0.0, 0.0
+		for i, m := range mu {
+			sum += m * a[i][j]
+			size += math.Abs(m * a[i][j])
+		}
+		require(t, math.Abs(sum) <= 8*epsilon[float64]()*size, sum)
+	}
+}
+
+func TestAccelerationsEnergySofteningCircular(t *testing.T) {
+	mu := []float64{1, 1}
+	p := [][3]float64{{}, {1e-3, 0, 0}}
+	hard, soft := make([][3]float64, 2), make([][3]float64, 2)
+	require(t, Accelerations(mu, p, 0, hard) == nil, "hard force")
+	require(t, Accelerations(mu, p, 1e-2, soft) == nil, "soft force")
+	require(t, soft[0][0] > 0 && soft[0][0] < 0.01*hard[0][0], soft)
+	e, err := Energy(mu, [][3]float64{{-1, 0, 0}, {1, 0, 0}}, [][3]float64{{0, -0.5, 0}, {0, 0.5, 0}}, 0)
+	require(t, err == nil && math.Abs(e+0.25) <= 4*epsilon[float64](), e)
+}
