@@ -1106,29 +1106,12 @@ mod tests {
     #[test]
     fn reason_text_boundary() {
         const LONG: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
-        let want = LONG.get(..127).unwrap_or("");
-        check_text(
-            &Fault {
-                code: 1,
-                field: "",
-                reason: LONG,
-            }
-            .detail()
-            .reason,
-            want,
-        );
         const MULTIBYTE: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé";
-        let want = MULTIBYTE.get(..126).unwrap_or("");
-        check_text(
-            &Fault {
-                code: 1,
-                field: "",
-                reason: MULTIBYTE,
-            }
-            .detail()
-            .reason,
-            want,
-        );
+        for (text, len) in [(LONG, 127), (MULTIBYTE, 126)] {
+            let mut reason = [0; 128];
+            copy_text(text, &mut reason);
+            check_text(&reason, text.get(..len).unwrap_or(""));
+        }
     }
 
     #[cfg(feature = "std")]
