@@ -481,7 +481,7 @@ mod tests {
                 #[test]
                 fn same_bits_as_core() {
                     for s in [0.0, 0.1] {
-                        let (mut o, mut v3, mut w3) = (M, MV, MV);
+                        let mut o = M;
                         assert_eq!(
                             c!($en(
                                 MU.as_ptr(),
@@ -517,6 +517,13 @@ mod tests {
                             Ok(o.to_bits()),
                             core_fns::virial_ratio(&MU, &POS, &VEL, s).map(<$t>::to_bits)
                         );
+                    }
+                }
+
+                #[test]
+                fn field_and_invariants_same_bits() {
+                    for s in [0.0, 0.1] {
+                        let (mut v3, mut w3) = (MV, MV);
                         let mut acc = [MV; 3];
                         assert_eq!(
                             c!($acc(
@@ -568,6 +575,10 @@ mod tests {
                             .map(|[a, b]| [bits(a), bits(b)]);
                         assert_eq!(Ok([bits(v3), bits(w3)]), want);
                     }
+                }
+
+                #[test]
+                fn frame_and_timescales_same_bits() {
                     let (mut pos, mut vel) = (POS, VEL);
                     assert_eq!(
                         c!($tocom(
