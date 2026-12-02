@@ -1,0 +1,28 @@
+name: pair_elements
+module: timescales
+status: implemented
+row: NBODY-PAIR-ELEMENTS-AND-MIN-PAIR-PERIOD
+functions: [pair_semi_major_axis, pair_eccentricity, min_pair_period]
+signatures: |
+  pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error>
+  pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error>
+  pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error>
+summary: "Signed two-body semi-major axis, eccentricity and shortest bound pair period."
+fixture: ../data/pair_elements.tsv pair_semi_major_axis
+formula: "w = 2/r - v.v/m; a = 1/w; e = norm(((v.v-m/r)r-(r.v)v)/m); P = TAU a sqrt(a/m)"
+range_note: "Finite positive pair mass and finite vectors, nonzero dr; system masses nonnegative. NoValue for zero reciprocal axis, unrepresentable radius or nonfinite arithmetic; no bound system pair gives NoValue."
+citations:
+  - source: "Newtonian two-body energy and eccentricity vector; no source text read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "60-digit stated operations, checked independently by energy and angular momentum; f64/f32 generated rows, named errors and k eps scale bounds in generated_rows."
+    test: tests/pair_elements.rs
+  - route: X
+    what: "numpy float64 loop; x column checked in generated_rows."
+    test: tests/pair_elements.rs
+  - route: P
+    what: "drift_and_scaling: circular a=r and e near zero; Kepler drift preserves a/e within 256 eps max(1,abs(a)); dr x4 and dv /2 give a x4, period x8 and fixed e. multiple_pairs_and_validation checks minimum and body order."
+    test: tests/pair_elements.rs
+types: [f32, f64]
