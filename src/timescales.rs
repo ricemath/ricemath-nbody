@@ -40,7 +40,7 @@
 
 use crate::error::{Error, check_mu, check_softening, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::vector::{dot, sub};
+use crate::vector::{dot, norm, scale, sub};
 
 /// The smallest pair time `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
 ///
@@ -274,5 +274,101 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
         Ok(value)
     } else {
         Err(no_value("the result is not finite"))
+    }
+}
+
+/// The signed two-body semi-major axis, `1 / (2/r - v²/mu_pair)`.
+/// # Usage
+/// Supply finite `mu_pair = G(m_i + m_j) > 0`, nonzero `dr` in `L` and `dv` in `L/t`.
+/// The result is in `L`, positive for bound orbits and negative for unbound orbits.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu_pair`, `dr`, then `dv` in that order.
+/// [`Error::NoValue`] for zero reciprocal axis or unrepresentable intermediate or result.
+/// # Examples
+/// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is one.
+/// # See also
+/// [`pair_eccentricity`] measures orbit shape; [`min_pair_period`] finds an orbit time scale.
+pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
+    let r = check_pair(mu_pair, dr, dv)?;
+    let w = finite_value(T::TWO / r - dot(dv, dv) / mu_pair)?;
+    finite_value(T::ONE / w)
+}
+
+/// The norm of the two-body eccentricity vector.
+/// # Usage
+/// Inputs and units follow [`pair_semi_major_axis`]. The result is dimensionless:
+/// near zero for circles, below one for ellipses, above one for hyperbolas, one for radial orbits.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu_pair`, `dr`, then `dv` in that order.
+/// [`Error::NoValue`] for unrepresentable radius, intermediate arithmetic or result.
+/// # Examples
+/// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is zero.
+/// # See also
+/// [`pair_semi_major_axis`] measures orbit size; [`min_pair_period`] finds a bound orbit scale.
+pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
+    let r = check_pair(mu_pair, dr, dv)?;
+    let speed2 = finite_value(dot(dv, dv))?;
+    let projection = finite_value(dot(dr, dv))?;
+    let numerator = sub(scale(speed2 - mu_pair / r, dr), scale(projection, dv));
+    // Divide components directly: taking a reciprocal first can overflow for small mu.
+    let [x, y, z] = numerator;
+    finite_value(norm([x / mu_pair, y / mu_pair, z / mu_pair]))
+}
+
+/// The shortest Kepler period among bound pairs with positive total mass.
+/// # Usage
+/// Supply finite nonnegative `mu = G m`, positions in `L` and velocities in `L/t`.
+/// Slices must share a nonzero length. Zero-mass pairs are skipped.
+/// Visit `(i, j > i)` in order; for `w = 2/r - v²/m > 0`, use `TAU * a * sqrt(a/m)`.
+/// This isolated two-body diagnostic returns time units with `a = 1/w`.
+/// # Errors
+/// [`Error::InvalidInput`] for invalid `mu`, `pos`, then `vel` in that order.
+/// [`Error::NoValue`] for no bound pair, zero radius or unrepresentable arithmetic or minimum.
+/// # Examples
+/// A unit circular pair with total `mu = 1` has period `TAU`.
+/// # See also
+/// [`pair_semi_major_axis`] and [`pair_eccentricity`] describe one pair.
+pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
+    check_mu(mu)?;
+    check_vectors("pos", pos, mu.len())?;
+    check_vectors("vel", vel, mu.len())?;
+    let mut best: Option<T> = None;
+    for (i, ((&mi, &pi), &vi)) in mu.iter().zip(pos).zip(vel).enumerate() {
+        for ((&mj, &pj), &vj) in mu.iter().zip(pos).zip(vel).skip(i + 1) {
+            let m = finite_value(mi + mj)?;
+            if m > T::ZERO {
+                let dr = sub(pj, pi);
+                let dv = sub(vj, vi);
+                let r = pair_radius(dr)?;
+                let w = finite_value(T::TWO / r - dot(dv, dv) / m)?;
+                if w > T::ZERO {
+                    let a = T::ONE / w;
+                    let period = T::TAU * a * (a / m).sqrt();
+                    best = Some(best.map_or(period, |b| b.min(period)));
+                }
+            }
+        }
+    }
+    finite_value(best.ok_or_else(|| no_value("no bound pair has positive total mass"))?)
+}
+
+fn check_pair<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
+    if !(mu_pair.is_finite() && mu_pair > T::ZERO) {
+        return Err(invalid("mu_pair", "must be finite and above 0"));
+    }
+    check_vectors("dr", &[dr], 1)?;
+    if !dr.iter().any(|&x| x != T::ZERO) {
+        return Err(invalid("dr", "must be finite and nonzero"));
+    }
+    check_vectors("dv", &[dv], 1)?;
+    pair_radius(dr)
+}
+
+fn pair_radius<T: Float>(dr: [T; 3]) -> Result<T, Error> {
+    let r = norm(dr);
+    if r.is_finite() && r > T::ZERO {
+        Ok(r)
+    } else {
+        Err(no_value("the pair radius is not finite and above 0"))
     }
 }

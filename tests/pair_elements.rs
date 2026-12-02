@@ -1,0 +1,143 @@
+//! Pair element oracle replay and independent properties.
+use ricemath_nbody::jacobi::kepler_drift;
+use ricemath_nbody::timescales::{min_pair_period, pair_eccentricity, pair_semi_major_axis};
+use ricemath_nbody::vector::scale;
+use ricemath_nbody::{Error, Float};
+
+fn numbers<T: Float>(s: &str) -> Vec<T> {
+    s.split(',')
+        .map(|x| T::from_f64(x.parse().unwrap()))
+        .collect()
+}
+
+fn vectors<T: Float>(s: &str) -> Vec<[T; 3]> {
+    s.split(';')
+        .map(|v| numbers(v).try_into().unwrap())
+        .collect()
+}
+
+fn replay<T: Float>(text: &str) {
+    properties::<T>();
+    assert!(text.lines().count() >= 30);
+    for line in text.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row.len(), 10);
+        let mu = numbers::<T>(row[2]);
+        let p = vectors(row[3]);
+        let v = vectors(row[4]);
+        let got = match row[0] {
+            "pair_semi_major_axis" => pair_semi_major_axis(mu[0], p[0], v[0]),
+            "pair_eccentricity" => pair_eccentricity(mu[0], p[0], v[0]),
+            "min_pair_period" => min_pair_period(&mu, &p, &v),
+            other => panic!("unknown function {other}"),
+        };
+        if row[5] == "-" {
+            let y = got.unwrap().to_f64();
+            let [o, s, k, x] = [6, 7, 8, 9].map(|i| row[i].parse::<f64>().unwrap());
+            let bound = k * T::EPSILON.to_f64() * s;
+            assert!((y - o).abs() <= bound, "{line}: {y} vs {o}, bound {bound}");
+            assert!((y - x).abs() <= bound + 0.05 * s);
+        } else {
+            assert_error(got, row[5].strip_prefix("InvalidInput:").unwrap_or(row[5]));
+        }
+    }
+}
+
+/// Given generated rows, when evaluated in both types, then O bounds, X and errors hold.
+#[test]
+fn generated_rows() {
+    replay::<f64>(include_str!("data/pair_elements.tsv"));
+    replay::<f32>(include_str!("data/pair_elements_f32.tsv"));
+}
+
+fn close<T: Float>(got: T, expected: T, scale: T) {
+    assert!((got - expected).abs() <= T::from(256) * T::EPSILON * scale);
+}
+
+fn properties<T: Float>() {
+    let r = [T::ONE, T::ZERO, T::ZERO];
+    let mu = [T::ONE, T::ZERO];
+    let zero = [T::ZERO; 3];
+    for speed in [1.0, 1.2, 1.4, 1.7] {
+        let v = [T::ZERO, T::from_f64(speed), T::ZERO];
+        let a = pair_semi_major_axis(T::ONE, r, v).unwrap();
+        let e = pair_eccentricity(T::ONE, r, v).unwrap();
+        if speed.to_bits() == 1.0_f64.to_bits() {
+            close(a, T::ONE, T::ONE);
+            close(e, T::ZERO, T::ONE);
+        }
+        let scaled = [scale(T::from(4), r), scale(T::HALF, v)];
+        let backward = kepler_drift(T::ONE, r, v, T::from_f64(-0.1)).unwrap();
+        let forward = kepler_drift(T::ONE, r, v, T::from_f64(0.1)).unwrap();
+        for ([q, w], factor) in [(backward, T::ONE), (forward, T::ONE), (scaled, T::from(4))] {
+            let axis = pair_semi_major_axis(T::ONE, q, w).unwrap();
+            close(axis / factor, a, a.abs() / factor);
+            close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
+        }
+        if a > T::ZERO {
+            let p = min_pair_period(&mu, &[zero, r], &[zero, v]).unwrap();
+            let [q, w] = scaled;
+            let big = min_pair_period(&mu, &[zero, q], &[zero, w]).unwrap();
+            close(big, T::from(8) * p, p);
+        }
+    }
+    let v = [T::ZERO, T::ONE, T::ZERO];
+    let huge = [T::MAX, T::ZERO, T::ZERO];
+    for mu in [[T::ZERO; 2], [T::ONE, T::ZERO]] {
+        assert_error(min_pair_period(&mu, &[zero; 2], &[zero; 2]), "NoValue");
+    }
+    // A radial pair at rest is bound with eccentricity one.
+    assert!(min_pair_period(&[T::ONE, T::ZERO], &[zero, r], &[zero; 2]).unwrap() > T::ZERO);
+    assert!((pair_eccentricity(T::ONE, r, zero).unwrap() - T::ONE).abs() <= T::EPSILON);
+    // Skip the coincident zero-mass pair while both particles orbit the primary.
+    let period =
+        min_pair_period(&[T::ONE, T::ZERO, T::ZERO], &[zero, r, r], &[zero, v, v]).unwrap();
+    assert!((period - T::TAU).abs() <= T::from(4) * T::EPSILON);
+    for (mu, pos, vel) in [
+        ([T::MAX; 2], [zero, r], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, huge], [zero, v]),
+        ([T::ONE, T::ZERO], [zero, r], [zero, huge]),
+    ] {
+        assert_error(min_pair_period(&mu, &pos, &vel), "NoValue");
+    }
+    for f in [pair_semi_major_axis::<T>, pair_eccentricity::<T>] {
+        assert_error(f(T::ZERO, zero, [T::NAN; 3]), "mu_pair");
+        assert_error(f(T::ONE, zero, [T::NAN; 3]), "dr");
+        for mass in [T::ZERO, -T::ONE, T::NAN, T::MAX + T::MAX] {
+            assert_error(f(mass, r, v), "mu_pair");
+        }
+    }
+}
+
+/// Given multiple bound pairs, when searched, then the shortest period wins regardless of body order.
+#[test]
+fn multiple_pairs_and_validation() {
+    let mu = [1.0_f64, 0.0, 0.0];
+    let p = [[0.0; 3], [4.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    let v = [[0.0; 3], [0.0, 0.5, 0.0], [0.0, 1.0, 0.0]];
+    let period = min_pair_period(&mu, &p, &v).unwrap();
+    assert!((period - core::f64::consts::TAU).abs() <= 4.0 * f64::EPSILON);
+    for order in [[2, 0, 1], [1, 2, 0]] {
+        let mu = order.map(|i| mu[i]);
+        let p = order.map(|i| p[i]);
+        let v = order.map(|i| v[i]);
+        let actual = min_pair_period(&mu, &p, &v).unwrap();
+        assert_eq!(period.to_bits(), actual.to_bits());
+    }
+    for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
+        for radius in [1e-200, 1e200] {
+            assert_error(f(1.0, [radius, 0.0, 0.0], [0.0; 3]), "NoValue");
+        }
+    }
+    assert_error(min_pair_period::<f64>(&[], &[], &[]), "mu");
+    assert_error(min_pair_period(&mu, &p[..2], &v), "pos");
+    assert_error(min_pair_period(&mu, &p, &v[..2]), "vel");
+}
+
+fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
+    match result.unwrap_err() {
+        Error::InvalidInput { name, .. } => assert_eq!(name, expected),
+        Error::NoValue { .. } => assert_eq!(expected, "NoValue"),
+        other => panic!("unexpected error: {other}"),
+    }
+}

@@ -1,0 +1,132 @@
+"""Generate pair elements with independent O/S/X routes; never call the crate."""
+
+import argparse
+import importlib
+import pathlib
+import sys
+from importlib.metadata import version
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+if TYPE_CHECKING:
+    from formulas import Ar
+
+# The oracle dependencies are optional and live in a separate environment.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+fm = importlib.import_module("formulas")
+mp = fm.mp
+
+FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
+
+
+def elements(ar: "Ar", m: object, r: list, v: list) -> tuple:
+    """Evaluate O or the rounded model; check O against independent S identities."""
+    mass = ar.c(m)
+    radius = ar.sqrt(fm.dot(r, r))
+    w = ar.c(2) / radius - fm.dot(v, v) / mass
+    projection = fm.dot(r, v)
+    factor = fm.dot(v, v) - mass / radius
+    evec = [(factor * x - projection * y) / mass for x, y in zip(r, v, strict=True)]
+    e = ar.sqrt(fm.dot(evec, evec))
+    a = ar.c(1) / w if w != 0 else None
+    if ar is fm.MP:
+        energy = mp.fsum(x * x for x in v) / 2 - mass / mp.sqrt(mp.fsum(x * x for x in r))
+        h = fm.cross(r, v)
+        es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / mass**2))
+        if not (mp.almosteq(e, es, abs_eps=mp.mpf("1e-28"))
+                and (a is None or mp.almosteq(a, -mass / (2 * energy)))):
+            message = "O/S elements mismatch"
+            raise ValueError(message)
+    tau = 2 * mp.pi if ar is fm.MP else ar.c(2 * np.pi)
+    period = tau * a * ar.sqrt(a / mass) if w > 0 and a is not None else None
+    return a, e, period
+
+
+def numpy_value(index: int, mu: list, r: list, v: list) -> np.float64 | None:
+    """Independent float64 energy and cross-product route X."""
+    mass64 = np.sum(np.asarray(mu, dtype=np.float64))
+    r64, dv64 = np.asarray(r, dtype=np.float64), np.asarray(v, dtype=np.float64)
+    radius = np.linalg.norm(r64)
+    energy = np.dot(dv64, dv64) / 2 - mass64 / radius
+    ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
+    ax = -mass64 / (2 * energy) if energy != 0 else None
+    px = (2 * np.pi * ax * np.sqrt(ax / mass64)
+          if energy < 0 and ax is not None else None)
+    return (ax, ex, px)[index]
+
+
+def value_row(kind: type, ar: "Ar", case: tuple, index: int, function: str) -> str:
+    """Assemble one generated row without coupling validation routes."""
+    name, mass, pos, vel = case
+    masses = [1, 1e-9] if name == "mass_ratio_1e9" and index == 2 else [mass, 0]
+    mu = [kind(x) for x in (masses if index == 2 else [mass])]
+    p = [[kind(x) for x in row] for row in ([[0, 0, 0], pos] if index == 2 else [pos])]
+    v = [[kind(x) for x in row] for row in ([[0, 0, 0], vel] if index == 2 else [vel])]
+    r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
+    dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
+    total = mp.fsum(mp.mpf(float(x)) for x in mu)
+    oracle = elements(fm.MP, total, [mp.mpf(float(x)) for x in r],
+                      [mp.mpf(float(x)) for x in dv])[index]
+    error, output = "NoValue", ["-", "-", "-", "-"]
+    if oracle is not None:
+        y = elements(ar, kind(sum(mu)), r, dv)[index]
+        error = "-"
+        x = numpy_value(index, mu, r, dv)
+        if y is None or x is None:
+            message = "finite O value has no model or X value"
+            raise ValueError(message)
+        scale = max(1, abs(oracle))
+        ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps) * scale)
+        k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
+        output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
+    inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
+              for rows in ([mu], p, v)]
+    fields = [function, name, *inputs, error, *output]
+    return "\t".join(fields)+"\n"
+
+
+def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
+    """Write one type's generated reference and error rows."""
+    header = (f"# gen_pair_elements.py v1; Python {sys.version.split()[0]}; "
+              f"mpmath {version('mpmath')}; numpy {np.__version__}; scipy {version('scipy')}; "
+              f"date {date}; precision 60\n"
+              "# O: stated order; S: energy/angular momentum (generator only); X: numpy float64.\n"
+              "# scale=max(1,abs(o)); k=next power of two >= max(4,4*model_error/(eps*scale)).\n")
+    lines = [header, "function\tcase\tmu\tpos\tvel\terror\to\tscale\tk\tx\n"]
+    cases = [("circular", 1, [1, 0, 0], [0, 1, 0]),
+             ("e05", 1, [1, 0, 0], [0, np.sqrt(1.5), 0]),
+             ("e099", 1, [1, 0, 0], [0, np.sqrt(1.99), 0]),
+             ("hyperbolic", 1, [1, 0, 0], [0, 2, 0]),
+             ("near_parabolic", 1, [1, 0, 0], [0, np.sqrt(2)*(1-1e-5), 0]),
+             ("radial", 1, [2, 0, 0], [0.5, 0, 0]),
+             ("three_dimensional", 3, [1, 2, 3], [-0.2, 0.3, 0.1]),
+             ("mass_ratio_1e9", 1+1e-9, [1, 0, 0], [0, 1, 0]),
+             ("parabolic", 0.5, [1, 0, 0], [0, 1, 0])]
+    ar = fm.F32 if kind == np.float32 else fm.F64
+    for name, mass, pos, vel in cases:
+        for index, function in enumerate(FUNCTIONS):
+            lines.append(value_row(kind, ar, (name, mass, pos, vel), index, function))
+    for function in FUNCTIONS:
+        system = function == "min_pair_period"
+        for name, mu, p, v, arg in [
+            ("bad_mu", "nan", "1,0,0", "0,1,0", "mu" if system else "mu_pair"),
+            ("bad_pos", "1", "nan,0,0", "0,1,0", "pos" if system else "dr"),
+            ("bad_vel", "1", "1,0,0", "inf,0,0", "vel" if system else "dv"),
+        ]:
+            lines.append(f"{function}\t{name}\t{mu}\t{p}\t{v}\tInvalidInput:{arg}\t-\t-\t-\t-\n")
+        if not system:
+            lines.append(f"{function}\tzero_position\t1\t0,0,0\t0,1,0\tInvalidInput:dr\t-\t-\t-\t-\n")
+    lines.append("min_pair_period\tsingle\t1\t0,0,0\t0,0,0\tNoValue\t-\t-\t-\t-\n")
+    suffix = "_f32" if kind == np.float32 else ""
+    path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"pair_elements{suffix}.tsv"
+    path.write_text("".join(lines), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", required=True)
+    args = parser.parse_args()
+    with mp.workdps(60):
+        for kind in (np.float64, np.float32):
+            write_rows(kind, args.date)
