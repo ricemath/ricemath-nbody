@@ -55,11 +55,15 @@ func cosh[T Float](x T) T     { return T(math.Cosh(float64(x))) }
 func tanh[T Float](x T) T     { return T(math.Tanh(float64(x))) }
 func asinh[T Float](x T) T    { return T(math.Asinh(float64(x))) }
 func atanh[T Float](x T) T    { return T(math.Atanh(float64(x))) }
-func checkFinite[T Float](name string, v T) error {
-	if !isFinite(v) {
-		return &InvalidInputError{name, "must be finite"}
+func inputError(name, reason string, bad bool) error {
+	if bad {
+		return &InvalidInputError{name, reason}
 	}
 	return nil
+}
+
+func checkFinite[T Float](name string, v T) error {
+	return inputError(name, "must be finite", !isFinite(v))
 }
 
 func checkMu[T Float](mu []T) error {
@@ -89,18 +93,12 @@ func checkVectors[T Float](name string, v [][3]T, n int) error {
 }
 
 func checkLen(name string, length, n int) error {
-	if length != n {
-		return &InvalidInputError{name, "must have one entry for each body"}
-	}
-	return nil
+	return inputError(name, "must have one entry for each body", length != n)
 }
 
 func checkSoftening[T Float](v T) error {
 	if err := checkFinite("softening", v); err != nil {
 		return err
 	}
-	if v < 0 {
-		return &InvalidInputError{"softening", "must be at least 0"}
-	}
-	return nil
+	return inputError("softening", "must be at least 0", v < 0)
 }
