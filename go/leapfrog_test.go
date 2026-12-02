@@ -28,7 +28,6 @@ func TestLeapfrogKdkLeapfrogDkdReplay(t *testing.T) {
 	t.Run("float32", testLeapfrogReplay[float32])
 }
 
-// Given additional generated tables, when parsed, then each component retains its own bound.
 func extraCases[T Float](t *testing.T, name string) []replayCase[T] {
 	t.Helper()
 	rows := table(t, "../data/"+name, "function case args system index error o scale k x").Rows
