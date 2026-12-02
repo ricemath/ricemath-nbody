@@ -250,7 +250,7 @@ macro_rules! go {
             let (e, code) = match d {
                 None if matches!($c.probe, Probe::Null(..) | Probe::Overlap(..)) => (None, 0),
                 None => ($core.map($put).err(), 0),
-                // SAFETY: valid arrays and outputs of the stated lengths; `d` is a valid struct or null.
+                // SAFETY: valid buffers, or null/overlap rejected before slicing; detail is separate or null.
                 Some(d) => (None, unsafe { $cf($(Argument::alter($a, args.next().copied().unwrap_or(""), &$c.probe, storage.as_mut_ptr()),)* d) }),
             };
             let mut snapshot = bits(&[$($snap),*]);
