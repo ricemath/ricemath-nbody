@@ -447,8 +447,8 @@ impl<T> Argument for *const T {
         match probe {
             Probe::Null(field, _) if field == name => core::ptr::null(),
             Probe::Overlap(a, b, offset) if a == name || b == name => {
-                // Offset is in bodies of the current precision; 24 bytes also overlaps f32.
-                storage.cast::<u8>().wrapping_add(if b == name { *offset * 24 } else { 0 }).cast()
+                // The later argument is a vector array: advance by one body.
+                storage.cast::<u8>().wrapping_add(if b == name { *offset * size_of::<T>() } else { 0 }).cast()
             }
             _ => self,
         }
@@ -544,7 +544,8 @@ fn input_checks(c: &Case, names: &[&str]) -> Vec<String> {
 #[test]
 fn c_input_checks() -> Result<(), String> {
     let mut calls = 0;
-    for run in [run_f64 as Run, run_f32 as Run] {
+    let runs: [Run; 2] = [run_f64, run_f32];
+    for run in runs {
         for function in FUNCTIONS {
             let c = Case { probe: Probe::Survey, runner: run, function: (*function).to_string(),
                 label: String::new(), args: vec![0.01, 0.001, 1.0, 1.0], error: "-".to_string(), bodies: bodies("planets")? };

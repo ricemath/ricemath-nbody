@@ -80,10 +80,12 @@ runner!(run32, f32, rm_nbody_accelerations_f32, rm_nbody_energy_f32, rm_nbody_le
 /// different offsets, then every code, result bit and error detail equals the serial call.
 #[test]
 fn concurrent_calls_match_serial() -> Result<(), std::io::Error> {
-    for (text, run) in [
-        (include_str!("../../tests/fixtures/cases.tsv"), run64 as fn(&Case) -> ResultBits),
-        (include_str!("../../tests/fixtures/cases_f32.tsv"), run32 as fn(&Case) -> ResultBits),
-    ] {
+    type Run = fn(&Case) -> ResultBits;
+    let runs: [(&str, Run); 2] = [
+        (include_str!("../../tests/fixtures/cases.tsv"), run64),
+        (include_str!("../../tests/fixtures/cases_f32.tsv"), run32),
+    ];
+    for (text, run) in runs {
         let cases = read(text);
         assert_eq!(cases.len(), 91);
         for system in ["coincident", "negmu", "nanpos"] { assert!(cases.iter().any(|c| c.system == system)); }
