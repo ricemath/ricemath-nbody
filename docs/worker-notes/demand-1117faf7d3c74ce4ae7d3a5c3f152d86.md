@@ -4,3 +4,4 @@ Validate two-body equivalence, reversibility, energy behavior and input errors.
 Run the focused Rust tests and project gate; retain generated provenance.
 Failing two-body test confirmed missing API; implemented allocation-free splitting with existing maps and Kepler drift.
 Added independent O/X generator, both precision replays, error cases and energy/reversal properties; generating data next.
+Focused tests now exercise both generated precisions, all error rows, two-body equivalence and energy/reversal; checking lint and full gate.

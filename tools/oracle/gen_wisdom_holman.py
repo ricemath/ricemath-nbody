@@ -24,7 +24,7 @@ fm = kd.fm
 mp.mp.dps = 60
 
 
-def mapping(mu: list, p: list, v: list, dt: object, steps: int, typ: object) -> list:
+def mapping(mu: list, p: list, v: list, dt: object, steps: int, *, typ: object) -> list:
     """Evaluate the split map at 60 digits or in the formulas.py float arithmetic."""
     ar = fm.MP if typ is mp else (fm.F32 if typ is np.float32 else fm.F64)
     state = fm.to_jacobi(ar, mu, p, v)
@@ -110,8 +110,8 @@ def generate(typ: object, date: str) -> None:
             o = mapping(list(map(mp.mpf, map(float, mu))),
                         [[mp.mpf(float(x)) for x in s] for s in p],
                         [[mp.mpf(float(x)) for x in s] for s in v],
-                        mp.mpf(float(dt)), steps, mp)
-            model = mapping(mu, p, v, dt, steps, typ)
+                        mp.mpf(float(dt)), steps, typ=mp)
+            model = mapping(mu, p, v, dt, steps, typ=typ)
             scale = max(1., *map(abs, map(float, o)), *map(abs, np.ravel(p)),
                         *map(abs, np.ravel(v)))
             k = max(64., 8*max(float(abs(mp.mpf(float(y))-z))
@@ -138,7 +138,7 @@ def generate(typ: object, date: str) -> None:
               "# O: 60 digits; X: Cartesian DOP853 rtol=1e-13 atol=1e-15.\n"
               "# Bound: |y-o| <= k eps scale, scale=max(1, input/output coordinates); "
               "k=max(64,8*float-model-error/(eps*scale)). No Rust calls.\n"
-              "# Each state is body-major x,y,z,vx,vy,vz; error cases mutate the baseline in tests.\n"
+              "# States: body-major x,y,z,vx,vy,vz; error cases mutate the test baseline.\n"
               "function\tcase\tmu\tpos\tvel\tdt\tsteps\terror\to\tscale\tk\tx\n")
     (ROOT / f"tests/data/wisdom_holman{suffix}.tsv").write_text(
         header + "\n".join("wisdom_holman\t" + "\t".join(row) for row in rows) + "\n")
