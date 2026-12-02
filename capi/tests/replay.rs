@@ -193,11 +193,33 @@ fn filled(byte: u8, word: u32) -> RmNbodyErrorDetail {
 }
 
 fn same_detail(a: &RmNbodyErrorDetail, b: &RmNbodyErrorDetail) -> bool {
-    (a.code, a.set, a.expected, a.found, a.index) == (b.code, b.set, b.expected, b.found, b.index)
-        && a.expected_value.to_bits() == b.expected_value.to_bits()
-        && a.found_value.to_bits() == b.found_value.to_bits()
-        && a.field == b.field
-        && a.reason == b.reason
+    format!(
+        "{:?}",
+        (
+            a.code,
+            a.set,
+            a.expected,
+            a.found,
+            a.index,
+            a.expected_value.to_bits(),
+            a.found_value.to_bits(),
+            a.field,
+            a.reason
+        )
+    ) == format!(
+        "{:?}",
+        (
+            b.code,
+            b.set,
+            b.expected,
+            b.found,
+            b.index,
+            b.expected_value.to_bits(),
+            b.found_value.to_bits(),
+            b.field,
+            b.reason
+        )
+    )
 }
 
 /// Runs the core (`None`) or the C function (`Some(detail)`, maybe null) on fresh copies of
@@ -246,194 +268,304 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
     bad
 }
 
-/// One case through the core and the C function (one closure runs either, on fresh copies of
-/// the inputs): the argument shapes.
+/// Builds the closure that runs the core (`None`) or the C function (`Some(detail)`) on fresh
+/// copies `$vars` of the inputs and outputs, then checks it.
+#[rustfmt::skip]
+macro_rules! go {
+    ($c:expr, $names:expr, [$($v:ident),*] = $init:expr, $core:expr, $put:expr, $cf:ident($($a:expr),*), [$($snap:expr),*]) => {{
+        let go = |d: Option<*mut RmNbodyErrorDetail>| {
+            let ($(mut $v,)*) = $init;
+            let (e, code) = match d {
+                None => (take($core, $put), 0),
+                // SAFETY: valid arrays and outputs of the stated lengths; `d` is a valid struct or null.
+                Some(d) => (None, unsafe { $cf($($a,)* d) }),
+            };
+            (e, code, bits(&[$($snap),*]))
+        };
+        check(&$c.error, $names, &go)
+    }};
+}
+
+/// One case through the core and the C function: the argument shapes.
+#[rustfmt::skip]
 macro_rules! shape {
     (acc, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"];
         let (mu, pos, s) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.arg::<$t>(0));
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut a = $c.work::<$t>(mu.len());
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos, s, &mut a), |_| ()), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len(), d) }),
-            };
-            (e, code, bits(&[flat(&a)]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &[
+                "mu",
+                "mu_len",
+                "pos",
+                "pos_len",
+                "softening",
+                "acc",
+                "acc_len"
+            ],
+            [a] = ($c.work::<$t>(mu.len()),),
+            $core::<$t>(&mu, &pos, s, &mut a),
+            |_| (),
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                pos.as_ptr(),
+                pos.len(),
+                s,
+                a.as_mut_ptr(),
+                a.len()
+            ),
+            [flat(&a)]
+        )
     }};
     (scalar, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let s = $c.arg::<$t>(0);
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = mark::<$t>();
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos, &vel, s), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o, d) }),
-            };
-            (e, code, bits(&[vec![o]]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &[
+                "mu",
+                "mu_len",
+                "pos",
+                "pos_len",
+                "vel",
+                "vel_len",
+                "softening",
+                "out"
+            ],
+            [o] = (mark::<$t>(),),
+            $core::<$t>(&mu, &pos, &vel, s),
+            |x| o = x,
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                pos.as_ptr(),
+                pos.len(),
+                vel.as_ptr(),
+                vel.len(),
+                s,
+                &raw mut o
+            ),
+            [vec![o]]
+        )
     }};
     (momentum, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "vel", "vel_len", "out"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = [mark::<$t>(); 3];
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &vel), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o, d) }),
-            };
-            (e, code, bits(&[o.to_vec()]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["mu", "mu_len", "vel", "vel_len", "out"],
+            [o] = ([mark::<$t>(); 3],),
+            $core::<$t>(&mu, &vel),
+            |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o),
+            [o.to_vec()]
+        )
     }};
     (angular, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = [mark::<$t>(); 3];
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos, &vel), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o, d) }),
-            };
-            (e, code, bits(&[o.to_vec()]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"],
+            [o] = ([mark::<$t>(); 3],),
+            $core::<$t>(&mu, &pos, &vel),
+            |x| o = x,
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                pos.as_ptr(),
+                pos.len(),
+                vel.as_ptr(),
+                vel.len(),
+                &raw mut o
+            ),
+            [o.to_vec()]
+        )
     }};
     (com, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = [[mark::<$t>(); 3]; 2];
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos, &vel), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1], d) }),
-            };
-            (e, code, bits(&[flat(&o)]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &[
+                "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"
+            ],
+            [o] = ([[mark::<$t>(); 3]; 2],),
+            $core::<$t>(&mu, &pos, &vel),
+            |x| o = x,
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                pos.as_ptr(),
+                pos.len(),
+                vel.as_ptr(),
+                vel.len(),
+                &raw mut o[0],
+                &raw mut o[1]
+            ),
+            [flat(&o)]
+        )
     }};
     (frame, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let (mut p, mut v) = (pos.clone(), vel.clone());
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &mut p, &mut v), |()| ()), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), d) }),
-            };
-            (e, code, bits(&[flat(&p), flat(&v)]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"],
+            [p, v] = (pos.clone(), vel.clone()),
+            $core::<$t>(&mu, &mut p, &mut v),
+            |()| (),
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                p.as_mut_ptr(),
+                p.len(),
+                v.as_mut_ptr(),
+                v.len()
+            ),
+            [flat(&p), flat(&v)]
+        )
     }};
     (fall, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "out"];
-        let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = mark::<$t>();
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o, d) }),
-            };
-            (e, code, bits(&[vec![o]]))
-        };
-        check(&$c.error, N, &go)
+        let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
+        go!(
+            $c,
+            &["mu", "mu_len", "pos", "pos_len", "out"],
+            [o] = (mark::<$t>(),),
+            $core::<$t>(&mu, &pos),
+            |x| o = x,
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o),
+            [vec![o]]
+        )
     }};
     (crossing, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["pos", "pos_len", "vel", "vel_len", "out"];
-        let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = mark::<$t>();
-            let (e, code) = match d {
-                None => (take($core::<$t>(&pos, &vel), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o, d) }),
-            };
-            (e, code, bits(&[vec![o]]))
-        };
-        check(&$c.error, N, &go)
+        let (pos, vel) = ($c.pos::<$t>(), $c.vel::<$t>());
+        go!(
+            $c,
+            &["pos", "pos_len", "vel", "vel_len", "out"],
+            [o] = (mark::<$t>(),),
+            $core::<$t>(&pos, &vel),
+            |x| o = x,
+            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o),
+            [vec![o]]
+        )
     }};
     (hill, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["a", "e", "mu_body", "mu_central", "out"];
         let (a, e) = ($c.arg::<$t>(0), $c.arg::<$t>(1));
         let (mb, mc) = ($c.arg::<$t>(2), $c.arg::<$t>(3));
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = mark::<$t>();
-            let (e, code) = match d {
-                None => (take($core::<$t>(a, e, mb, mc), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(a, e, mb, mc, &raw mut o, d) }),
-            };
-            (e, code, bits(&[vec![o]]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["a", "e", "mu_body", "mu_central", "out"],
+            [o] = (mark::<$t>(),),
+            $core::<$t>(a, e, mb, mc),
+            |x| o = x,
+            $cf(a, e, mb, mc, &raw mut o),
+            [vec![o]]
+        )
     }};
     (integrator, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let (s, dt, n) = ($c.arg::<$t>(0), $c.arg::<$t>(1), $c.steps(2));
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let (mut p, mut v, mut a) = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len()));
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| ()), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n, d) }),
-            };
-            (e, code, bits(&[flat(&p), flat(&v), flat(&a)]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &[
+                "mu",
+                "mu_len",
+                "pos",
+                "pos_len",
+                "vel",
+                "vel_len",
+                "acc",
+                "acc_len",
+                "softening",
+                "dt",
+                "steps"
+            ],
+            [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len())),
+            $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n),
+            |()| (),
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                p.as_mut_ptr(),
+                p.len(),
+                v.as_mut_ptr(),
+                v.len(),
+                a.as_mut_ptr(),
+                a.len(),
+                s,
+                dt,
+                n
+            ),
+            [flat(&p), flat(&v), flat(&a)]
+        )
     }};
     (jacobi, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"];
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let (mut p, mut v) = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]);
-            let (e, code) = match d {
-                None => (take($core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| ()), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), d) }),
-            };
-            (e, code, bits(&[flat(&p), flat(&v)]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &[
+                "mu",
+                "mu_len",
+                "pos",
+                "pos_len",
+                "vel",
+                "vel_len",
+                "out_pos",
+                "out_pos_len",
+                "out_vel",
+                "out_vel_len"
+            ],
+            [p, v] = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]),
+            $core::<$t>(&mu, &pos, &vel, &mut p, &mut v),
+            |()| (),
+            $cf(
+                mu.as_ptr(),
+                mu.len(),
+                pos.as_ptr(),
+                pos.len(),
+                vel.as_ptr(),
+                vel.len(),
+                p.as_mut_ptr(),
+                p.len(),
+                v.as_mut_ptr(),
+                v.len()
+            ),
+            [flat(&p), flat(&v)]
+        )
     }};
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["pos", "pos_len", "out_i", "out_j", "out_distance"];
         let pos = $c.pos::<$t>();
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let (mut i, mut j, mut o) = (123_usize, 123_usize, mark::<$t>());
-            let (e, code) = match d {
-                None => (take($core::<$t>(&pos), |x| (i, j, o) = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o, d) }),
-            };
-            (e, code, bits(&[vec![index::<$t>(i), index::<$t>(j), o]]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["pos", "pos_len", "out_i", "out_j", "out_distance"],
+            [i, j, o] = (123_usize, 123_usize, mark::<$t>()),
+            $core::<$t>(&pos),
+            |x| (i, j, o) = x,
+            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o),
+            [vec![index::<$t>(i), index::<$t>(j), o]]
+        )
     }};
     (linear, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
-        const N: &[&str] = &["r1", "v1", "r2", "v2", "dt", "out"];
-        let (r1, v1, r2, v2) = ($c.vec3::<$t>(0), $c.vec3::<$t>(3), $c.vec3::<$t>(6), $c.vec3::<$t>(9));
+        let (r1, v1, r2, v2) = (
+            $c.vec3::<$t>(0),
+            $c.vec3::<$t>(3),
+            $c.vec3::<$t>(6),
+            $c.vec3::<$t>(9),
+        );
         let dt = $c.arg::<$t>(12);
-        let go = |d: Option<*mut RmNbodyErrorDetail>| {
-            let mut o = [mark::<$t>(); 2];
-            let (e, code) = match d {
-                None => (take($core::<$t>(r1, v1, r2, v2, dt), |x| o = x), 0),
-                // SAFETY: valid arrays or outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o, d) }),
-            };
-            (e, code, bits(&[o.to_vec()]))
-        };
-        check(&$c.error, N, &go)
+        go!(
+            $c,
+            &["r1", "v1", "r2", "v2", "dt", "out"],
+            [o] = ([mark::<$t>(); 2],),
+            $core::<$t>(r1, v1, r2, v2, dt),
+            |x| o = x,
+            $cf(
+                &raw const r1,
+                &raw const v1,
+                &raw const r2,
+                &raw const v2,
+                dt,
+                &raw mut o
+            ),
+            [o.to_vec()]
+        )
     }};
 }
 
@@ -472,28 +604,12 @@ table! {
     "virial_ratio" => scalar, virial_ratio, rm_nbody_virial_ratio, rm_nbody_virial_ratio_f32;
 }
 
-/// Per function: cases and error cases (the same in both files).
-const COUNTS: [(&str, usize, usize); 19] = [
-    ("accelerations", 21, 9),
-    ("energy", 22, 10),
-    ("momentum", 12, 4),
-    ("angular_momentum", 14, 6),
-    ("center_of_mass", 14, 7),
-    ("to_center_of_mass_frame", 14, 7),
-    ("leapfrog_kdk", 24, 12),
-    ("leapfrog_dkd", 24, 12),
-    ("yoshida4", 24, 12),
-    ("triple_jump6", 24, 12),
-    ("triple_jump8", 24, 12),
-    ("to_jacobi", 15, 8),
-    ("from_jacobi", 15, 8),
-    ("closest_pair", 10, 3),
-    ("linear_closest_approach", 15, 6),
-    ("min_free_fall_time", 15, 6),
-    ("min_crossing_time", 15, 8),
-    ("hill_radius", 14, 7),
-    ("virial_ratio", 29, 12),
-];
+/// Per function: name, cases and error cases (the same in both files).
+const COUNTS: &str = "accelerations 21 9;energy 22 10;momentum 12 4;angular_momentum 14 6;\
+    center_of_mass 14 7;to_center_of_mass_frame 14 7;leapfrog_kdk 24 12;leapfrog_dkd 24 12;\
+    yoshida4 24 12;triple_jump6 24 12;triple_jump8 24 12;to_jacobi 15 8;from_jacobi 15 8;\
+    closest_pair 10 3;linear_closest_approach 15 6;min_free_fall_time 15 6;\
+    min_crossing_time 15 8;hill_radius 14 7;virial_ratio 29 12";
 
 /// Given every case of both fixture files, when the C function and the core function run on
 /// the same inputs, then bits, codes and error details are equal.
@@ -527,8 +643,12 @@ fn replay_through_c() -> Result<(), String> {
                 cases.len()
             ));
         }
-        if counts != COUNTS {
-            diffs.push(format!("{name}: counts per function {counts:?}"));
+        let listed: Vec<String> = counts
+            .iter()
+            .map(|(f, n, e)| format!("{f} {n} {e}"))
+            .collect();
+        if listed.join(";") != COUNTS {
+            diffs.push(format!("{name}: counts per function {listed:?}"));
         }
     }
     if diffs.is_empty() {
