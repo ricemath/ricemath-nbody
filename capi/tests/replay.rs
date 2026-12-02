@@ -167,8 +167,7 @@ fn filled(byte: u8, word: u32) -> RmNbodyErrorDetail {
     }
 }
 
-/// Runs the core (`None`) or the C function (`Some(detail)`, maybe null) on fresh copies of
-/// the inputs; gives the core error, the C code and the bits of the outputs and arrays.
+/// Runs the core (`None`) or the C function (`Some(detail)`): error, C code, bits of the data.
 type Go<'a> = &'a dyn Fn(Option<*mut RmNbodyErrorDetail>) -> (Option<Error>, i32, Vec<u64>);
 
 /// Compares the core with the C function: bits, code, detail, the call with a null detail and
@@ -213,8 +212,7 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
     bad
 }
 
-/// Builds the closure that runs the core (`None`) or the C function (`Some(detail)`) on fresh
-/// copies `$vars` of the inputs and outputs, then checks it.
+/// Runs the core and the C function on fresh copies `$v` of the data, then checks them.
 #[rustfmt::skip]
 macro_rules! go {
     ($c:expr, $names:expr, [$($v:ident),*] = $init:expr, $core:expr, $put:expr, $cf:ident($($a:expr),*), [$($snap:expr),*]) => {{
@@ -348,8 +346,7 @@ const COUNTS: &str = "accelerations 21 9;energy 22 10;momentum 12 4;angular_mome
     closest_pair 10 3;linear_closest_approach 15 6;min_free_fall_time 15 6;\
     min_crossing_time 15 8;hill_radius 14 7;virial_ratio 29 12";
 
-/// Given every case of both fixture files, when the C function and the core function run on
-/// the same inputs, then bits, codes and error details are equal.
+/// Given every fixture case, when C and core run on the same inputs, then they agree.
 #[test]
 fn replay_through_c() -> Result<(), String> {
     let mut diffs: Vec<String> = Vec::new();
