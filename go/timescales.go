@@ -16,21 +16,13 @@ func MinFreeFallTime[T Float](mu []T, pos [][3]T) (T, error) {
 	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu))); err != nil {
 		return 0, err
 	}
-	best := T(math.Inf(1))
-	for i, mi := range mu {
-		for j := i + 1; j < len(mu); j++ {
-			m := mi + mu[j]
-			if m > 0 {
-				r := Norm(Sub(pos[j], pos[i]))
-				v := r * sqrt(r/m)
-				if isNaN(v) {
-					return 0, &NoValueError{"the pair free-fall time is not finite"}
-				}
-				best = fmin(best, v)
-			}
+	return minimumPair(len(mu), func(i, j int) (T, error) {
+		if m := mu[i] + mu[j]; m > 0 {
+			r := Norm(Sub(pos[j], pos[i]))
+			return r * sqrt(r/m), nil
 		}
-	}
-	return finiteScale(best)
+		return T(math.Inf(1)), nil
+	})
 }
 
 // MinCrossingTime returns min sqrt(dr.dr/dv.dv) in t for moving pairs.
@@ -43,22 +35,14 @@ func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 	if err := firstInputError(checkVectors("pos", pos, len(pos)), checkVectors("vel", vel, len(pos))); err != nil {
 		return 0, err
 	}
-	best := T(math.Inf(1))
-	for i := range pos {
-		for j := i + 1; j < len(pos); j++ {
-			dv := Sub(vel[j], vel[i])
-			w := Dot(dv, dv)
-			if w > 0 {
-				dr := Sub(pos[j], pos[i])
-				v := sqrt(Dot(dr, dr) / w)
-				if isNaN(v) {
-					return 0, &NoValueError{"the pair crossing time is not finite"}
-				}
-				best = fmin(best, v)
-			}
+	return minimumPair(len(pos), func(i, j int) (T, error) {
+		dv := Sub(vel[j], vel[i])
+		if w := Dot(dv, dv); w > 0 {
+			dr := Sub(pos[j], pos[i])
+			return sqrt(Dot(dr, dr) / w), nil
 		}
-	}
-	return finiteScale(best)
+		return T(math.Inf(1)), nil
+	})
 }
 
 // HillRadius returns (a*(1-e))*cbrt(muBody/(3*muCentral)) in L at periapsis.
@@ -66,17 +50,13 @@ func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 // InvalidInputError checks finite a>0, 0<=e<1, mu_body>=0, mu_central>0 in order.
 // NoValueError denotes a nonfinite radius.
 func HillRadius[T Float](a, e, muBody, muCentral T) (T, error) {
-	if !isFinite(a) || a <= 0 {
-		return 0, &InvalidInputError{"a", "must be finite and above 0"}
-	}
-	if !isFinite(e) || e < 0 || e >= 1 {
-		return 0, &InvalidInputError{"e", "must be finite, at least 0 and below 1"}
-	}
-	if !isFinite(muBody) || muBody < 0 {
-		return 0, &InvalidInputError{"mu_body", "must be finite and at least 0"}
-	}
-	if !isFinite(muCentral) || muCentral <= 0 {
-		return 0, &InvalidInputError{"mu_central", "must be finite and above 0"}
+	if err := firstInputError(
+		inputError("a", "must be finite and above 0", !isFinite(a) || a <= 0),
+		inputError("e", "must be finite, at least 0 and below 1", !isFinite(e) || e < 0 || e >= 1),
+		inputError("mu_body", "must be finite and at least 0", !isFinite(muBody) || muBody < 0),
+		inputError("mu_central", "must be finite and above 0", !isFinite(muCentral) || muCentral <= 0),
+	); err != nil {
+		return 0, err
 	}
 	q := muBody / T(3*muCentral)
 	return finiteScale(T(a*T(1-e)) * cbrt(q))
@@ -119,16 +99,7 @@ func pairRadius[T Float](dr [3]T) (T, error) {
 }
 
 func checkPair[T Float](mu T, dr, dv [3]T) (T, error) {
-	if !isFinite(mu) || mu <= 0 {
-		return 0, &InvalidInputError{"mu_pair", "must be finite and above 0"}
-	}
-	if err := checkVectors("dr", [][3]T{dr}, 1); err != nil {
-		return 0, err
-	}
-	if dr == [3]T{} {
-		return 0, &InvalidInputError{"dr", "must be finite and nonzero"}
-	}
-	if err := checkVectors("dv", [][3]T{dv}, 1); err != nil {
+	if err := firstInputError(inputError("mu_pair", "must be finite and above 0", !isFinite(mu) || mu <= 0), checkVectors("dr", [][3]T{dr}, 1), inputError("dr", "must be finite and nonzero", dr == [3]T{}), checkVectors("dv", [][3]T{dv}, 1)); err != nil {
 		return 0, err
 	}
 	return pairRadius(dr)
@@ -174,29 +145,38 @@ func MinPairPeriod[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu))); err != nil {
 		return 0, err
 	}
+	return minimumPair(len(mu), func(i, j int) (T, error) {
+		m, err := finiteScale(mu[i] + mu[j])
+		if err != nil || m == 0 {
+			return T(math.Inf(1)), err
+		}
+		dr, dv := Sub(pos[j], pos[i]), Sub(vel[j], vel[i])
+		r, err := pairRadius(dr)
+		if err != nil {
+			return 0, err
+		}
+		w, err := finiteScale(2/r - Dot(dv, dv)/m)
+		if err != nil || w <= 0 {
+			return T(math.Inf(1)), err
+		}
+		a := 1 / w
+		return T(T(2*math.Pi)*a) * sqrt(a/m), nil
+	})
+}
+
+// Pair order and NaN rejection are shared by all minimum time scales.
+func minimumPair[T Float](n int, pair func(int, int) (T, error)) (T, error) {
 	best := T(math.Inf(1))
-	for i, mi := range mu {
-		for j := i + 1; j < len(mu); j++ {
-			m, err := finiteScale(mi + mu[j])
+	for i := range n {
+		for j := i + 1; j < n; j++ {
+			v, err := pair(i, j)
 			if err != nil {
 				return 0, err
 			}
-			if m > 0 {
-				dr, dv := Sub(pos[j], pos[i]), Sub(vel[j], vel[i])
-				r, err := pairRadius(dr)
-				if err != nil {
-					return 0, err
-				}
-				w, err := finiteScale(2/r - Dot(dv, dv)/m)
-				if err != nil {
-					return 0, err
-				}
-				if w > 0 {
-					a := 1 / w
-					period := T(T(2*math.Pi)*a) * sqrt(a/m)
-					best = fmin(best, period)
-				}
+			if isNaN(v) {
+				return 0, &NoValueError{"the pair time is not finite"}
 			}
+			best = fmin(best, v)
 		}
 	}
 	return finiteScale(best)
