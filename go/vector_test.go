@@ -29,15 +29,10 @@ func replayInvariant[T Float](c replayCase[T]) ([]T, error) {
 	return sum[:], nil
 }
 
-func testVectorReplay[T Float](t *testing.T) {
-	t.Helper()
-	r := replay(t, "momentum", replayInvariant[T])
-	require(t, r.rows == 28 && r.errorRows == 4 && r.xRows == 24, r)
-}
-
 func TestVectorReplay(t *testing.T) {
-	testVectorReplay[float64](t)
-	testVectorReplay[float32](t)
+	for _, r := range []report{replay(t, "momentum", replayInvariant[float64]), replay(t, "momentum", replayInvariant[float32])} {
+		require(t, r.rows == 28 && r.errorRows == 4 && r.xRows == 24, r)
+	}
 }
 
 func TestReplayRejectsWrongResults(t *testing.T) {

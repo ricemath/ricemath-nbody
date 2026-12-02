@@ -7,8 +7,7 @@ import (
 )
 
 // abs/copysign are exact; round/sqrt are correctly rounded, including float32.
-// Other wrappers use Go algorithms rather than libm, rounding float64 results
-// to T for float32. Agreement is governed by the unchanged fixture tolerances.
+// Other wrappers use Go algorithms rather than libm, rounding float64 to float32; fixture tolerances govern agreement.
 func is32[T Float]() bool { return T(1+0x1p-24) == T(1) }
 
 func choose[T any](condition bool, yes, no T) T {

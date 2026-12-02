@@ -29,8 +29,7 @@ func testSystemsReplay[T Float](t *testing.T) {
 		h := fromF64[T](-0.25)
 		Kick(v, p, h)
 		Drift(p, c.vel(), h)
-		got := flat(p, v)
-		for i, x := range got {
+		for i, x := range flat(p, v) {
 			expected := want[i] + T(h*want[i/6*6+(i%6+3)%6])
 			require(t, math.Float64bits(float64(x)) == math.Float64bits(float64(expected)) || (isNaN(x) && isNaN(expected)), name)
 		}
