@@ -46,11 +46,13 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 // Given the document, when read, then it names every Go function.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	doc := readText(t, "../docs/go.md")
-	names := []string{"Kick", "Drift", "Add", "Sub", "Scale", "Dot", "Cross", "Norm", "Accelerations", "Energy", "Momentum", "AngularMomentum", "CenterOfMass", "ToCenterOfMassFrame",
+	names := []string{
+		"Kick", "Drift", "Add", "Sub", "Scale", "Dot", "Cross", "Norm", "Accelerations", "Energy", "Momentum", "AngularMomentum", "CenterOfMass", "ToCenterOfMassFrame",
 		"MomentOfInertia", "MomentOfInertiaRate", "InertiaTensor", "Yoshida4", "TripleJump6", "TripleJump8", "Suzuki4", "Suzuki6",
 		"ClosestPair", "LinearClosestApproach", "LinearCollisionTime", "MergePair", "ChangeoverWeight", "ChangeoverWeightDerivative", "MutualHillRadius",
 		"ToJacobi", "FromJacobi", "KeplerDrift", "WisdomHolman", "LeapfrogKdk", "LeapfrogDkd", "LeapfrogKdkCompensated",
-		"MinFreeFallTime", "MinCrossingTime", "HillRadius", "VirialRatio", "PairSemiMajorAxis", "PairEccentricity", "MinPairPeriod"}
+		"MinFreeFallTime", "MinCrossingTime", "HillRadius", "VirialRatio", "PairSemiMajorAxis", "PairEccentricity", "MinPairPeriod",
+	}
 	require(t, len(names) == 43, len(names))
 	for _, n := range names {
 		require(t, regexp.MustCompile("`"+n+"`").MatchString(doc), "document lacks "+n)
