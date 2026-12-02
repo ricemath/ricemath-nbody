@@ -400,10 +400,8 @@ pub fn wisdom_holman<T: Float>(
     check_len("jvel", jvel.len(), n)?;
     let central = *mu
         .first()
-        .ok_or_else(|| invalid("mu", "must not be empty"))?;
-    if central <= T::ZERO {
-        return Err(invalid("mu", "the first value must be above 0"));
-    }
+        .filter(|&&m| m > T::ZERO)
+        .ok_or_else(|| invalid("mu", "the first value must be above 0"))?;
     let inner_error = |_| no_value("Wisdom-Holman inner evaluation failed");
     crate::gravity::accelerations(mu, pos, T::ZERO, acc).map_err(inner_error)?;
     if steps == 0 || dt == T::ZERO {
