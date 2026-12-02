@@ -1,18 +1,12 @@
 """Generate pair elements with independent O/S/X routes; never call the crate."""
 
-from __future__ import annotations
-
 import argparse
 import importlib
 import pathlib
 import sys
 from importlib.metadata import version
-from typing import TYPE_CHECKING
 
 import numpy as np
-
-if TYPE_CHECKING:
-    from formulas import Ar
 
 # The oracle dependencies are optional and live in a separate environment.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -23,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
 
 
-def elements(ar: Ar, m: object, r: list, v: list) -> tuple:
+def elements(ar, m: object, r: list, v: list) -> tuple:
     """Evaluate O or the rounded model; check O against independent S identities."""
     mass = ar.c(m)
     radius = ar.sqrt(fm.dot(r, r))
@@ -48,13 +42,10 @@ def elements(ar: Ar, m: object, r: list, v: list) -> tuple:
     return a, e, period
 
 
-def numpy_value(index: int, mu: list, p: list, v: list):
+def numpy_value(index: int, mu: list, r: list, v: list):
     """Independent float64 energy and cross-product route X."""
-    # X uses float64 energy and cross products, independent of O's order.
     mass64 = np.sum(np.asarray(mu, dtype=np.float64))
-    pos64, vel64 = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
-    r64 = pos64[-1] - pos64[0] if index == 2 else pos64[0]
-    dv64 = vel64[-1] - vel64[0] if index == 2 else vel64[0]
+    r64, dv64 = np.asarray(r, dtype=np.float64), np.asarray(v, dtype=np.float64)
     radius = np.linalg.norm(r64)
     energy = np.dot(dv64, dv64) / 2 - mass64 / radius
     ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
@@ -109,7 +100,7 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
             if oracle is not None:
                 y = elements(ar, kind(sum(mu)), r, dv)[index]
                 error = "-"
-                output = output_fields(oracle, y, numpy_value(index, mu, p, v), kind)
+                output = output_fields(oracle, y, numpy_value(index, mu, r, dv), kind)
             inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
                       for rows in ([mu], p, v)]
             fields = [function, name, *inputs, error, *output]
