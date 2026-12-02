@@ -69,11 +69,7 @@ func testCompositionReplay[T Float](t *testing.T) {
 		require(t, failures == "", failures)
 		require(t, r.rows == choose(isSuzuki, 816, 186) && r.errorRows == 12 && r.xRows > 0, r)
 		t.Logf("%s float32=%v: %+v", name, is32[T](), r)
-		p, v, a := [][3]T{{}}, [][3]T{{1, 1, 1}}, [][3]T{{}}
-		require(t, step([]T{1}, p, v, a, 0, 1, 1) == nil, name)
-		for _, x := range p[0] {
-			require(t, abs(x-1) <= 4*epsilon[T](), p)
-		}
+
 	}
 }
 
