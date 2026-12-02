@@ -17,6 +17,8 @@ fn vectors<T: Float>(s: &str) -> Vec<[T; 3]> {
 }
 
 fn replay<T: Float>(text: &str) {
+    properties::<T>();
+    edge_cases::<T>();
     assert!(text.lines().count() >= 30);
     for line in text.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
@@ -66,41 +68,20 @@ fn properties<T: Float>() {
             close(e, T::ZERO, T::ONE);
         }
         let scaled = [scale(T::from(4), r), scale(T::HALF, v)];
-        for ([q, w], factor) in [
-            (
-                kepler_drift(T::ONE, r, v, T::from_f64(-0.1)).unwrap(),
-                T::ONE,
-            ),
-            (
-                kepler_drift(T::ONE, r, v, T::from_f64(0.1)).unwrap(),
-                T::ONE,
-            ),
-            (scaled, T::from(4)),
-        ] {
-            close(
-                pair_semi_major_axis(T::ONE, q, w).unwrap() / factor,
-                a,
-                a.abs() / factor,
-            );
+        let backward = kepler_drift(T::ONE, r, v, T::from_f64(-0.1)).unwrap();
+        let forward = kepler_drift(T::ONE, r, v, T::from_f64(0.1)).unwrap();
+        for ([q, w], factor) in [(backward, T::ONE), (forward, T::ONE), (scaled, T::from(4))] {
+            let axis = pair_semi_major_axis(T::ONE, q, w).unwrap();
+            close(axis / factor, a, a.abs() / factor);
             close(pair_eccentricity(T::ONE, q, w).unwrap(), e, T::ONE);
         }
         if a > T::ZERO {
             let p = min_pair_period(&mu, &[zero, r], &[zero, v]).unwrap();
             let [q, w] = scaled;
-            close(
-                min_pair_period(&mu, &[zero, q], &[zero, w]).unwrap(),
-                T::from(8) * p,
-                p,
-            );
+            let big = min_pair_period(&mu, &[zero, q], &[zero, w]).unwrap();
+            close(big, T::from(8) * p, p);
         }
     }
-}
-
-/// Given orbital states, when drifted or scaled, then Kepler invariants and scaling hold.
-#[test]
-fn drift_and_scaling() {
-    properties::<f64>();
-    properties::<f32>();
 }
 
 /// Given multiple bound pairs, when searched, then the shortest period wins regardless of body order.
@@ -120,6 +101,11 @@ fn multiple_pairs_and_validation() {
             min_pair_period(&mu, &p, &v).unwrap().to_bits()
         );
     }
+    for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
+        for radius in [1e-200, 1e200] {
+            assert_error(f(1.0, [radius, 0.0, 0.0], [0.0; 3]), "NoValue");
+        }
+    }
     assert_error(min_pair_period::<f64>(&[], &[], &[]), "mu");
     assert_error(min_pair_period(&mu, &p[..2], &v), "pos");
     assert_error(min_pair_period(&mu, &p, &v[..2]), "vel");
@@ -130,18 +116,6 @@ fn assert_error<T: Float>(result: Result<T, Error>, expected: &str) {
         Error::InvalidInput { name, .. } => assert_eq!(name, expected),
         Error::NoValue { .. } => assert_eq!(expected, "NoValue"),
         other => panic!("unexpected error: {other}"),
-    }
-}
-
-/// Given degenerate or extreme systems, when evaluated, then named errors remain distinct.
-#[test]
-fn degenerate_systems() {
-    edge_cases::<f64>();
-    edge_cases::<f32>();
-    for f in [pair_semi_major_axis::<f64>, pair_eccentricity::<f64>] {
-        for radius in [1e-200, 1e200] {
-            assert_error(f(1.0, [radius, 0.0, 0.0], [0.0; 3]), "NoValue");
-        }
     }
 }
 
