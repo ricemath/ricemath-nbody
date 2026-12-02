@@ -115,3 +115,12 @@ or the lint tables.
 | `tools/lint/` | Lint standard v1 (do not edit) |
 | `spec/` | One spec per function module |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+
+The last argument of each fallible C function is caller-owned `detail`; null is allowed.
+`rm_nbody_error_kind`, `rm_nbody_error_kind_name` and `rm_nbody_version` omit it.
+Helpers return the small `Fault`; exports call `finish` after panic handling.
+Order: null checks, overlap checks, slices, core call, successful outputs, detail, return.
+The code identifies the C argument; `field` names the core field.
+Each call in progress uses its own detail struct; no error state is stored.
