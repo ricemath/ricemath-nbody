@@ -53,16 +53,11 @@ def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> lis
 
 def independent(mu: list, p: list, v: list, duration: float) -> list:
     """Route X integrates the Cartesian equations with independent vector forces."""
-    masses = np.array(mu, dtype=float)
     n = len(mu)
 
     def rhs(_time: float, state: np.ndarray) -> np.ndarray:
         pos, vel = state[:3*n].reshape(n, 3), state[3*n:].reshape(n, 3)
-        delta = pos[None, :, :] - pos[:, None, :]
-        distance = np.sum(delta*delta, axis=2)
-        np.fill_diagonal(distance, np.inf)
-        force = np.sum(delta*(masses[None, :]/distance**1.5)[:, :, None], axis=1)
-        return np.concatenate((vel.ravel(), force.ravel()))
+        return np.concatenate((vel.ravel(), fm.x_accelerations(mu, pos, 0.).ravel()))
 
     initial = np.array([*np.ravel(p), *np.ravel(v)], dtype=float)
     sol = kd.solve_ivp(rhs, (0, duration), initial, method="DOP853", rtol=1e-13, atol=1e-15)
@@ -98,7 +93,7 @@ def encode(values: list) -> str:
 
 def generate(typ: type[np.float32] | type[np.float64], date: str) -> None:
     """Emit complete states, measured float bounds and named input failures."""
-    eps = float(np.finfo(typ).eps)
+    eps = float(np.finfo(typ(0)).eps)
     rows = []
     for name, masses, positions, velocities in systems():
         mu = list(map(typ, masses))
