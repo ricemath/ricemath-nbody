@@ -96,10 +96,13 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
 
 impl Case {
     fn mu<T: Float>(&self) -> Vec<T> {
-        self.sized("mu", self.bodies
-            .iter()
-            .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
-            .collect())
+        self.sized(
+            "mu",
+            self.bodies
+                .iter()
+                .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
+                .collect(),
+        )
     }
     fn vectors<T: Float>(&self, at: usize, short: &str) -> Vec<[T; 3]> {
         let keep = self.bodies.len() - usize::from(self.label == short && !self.bodies.is_empty());
@@ -110,7 +113,10 @@ impl Case {
             }
             v
         };
-        self.sized(if at == 1 { "pos" } else { "vel" }, self.bodies.iter().take(keep).map(part).collect())
+        self.sized(
+            if at == 1 { "pos" } else { "vel" },
+            self.bodies.iter().take(keep).map(part).collect(),
+        )
     }
     fn pos<T: Float>(&self) -> Vec<[T; 3]> {
         self.vectors(1, "short_pos")
@@ -121,7 +127,10 @@ impl Case {
     /// An output array of the marker; one entry too few for `short_acc` and `short_out`.
     fn work<T: Float>(&self, bodies: usize, name: &str) -> Vec<[T; 3]> {
         let short = self.label == "short_acc" || self.label == "short_out";
-        self.sized(name, vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)])
+        self.sized(
+            name,
+            vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)],
+        )
     }
     fn arg<T: Float>(&self, i: usize) -> T {
         T::from_f64(self.args.get(i).copied().unwrap_or(f64::NAN))
@@ -448,7 +457,14 @@ impl<T> Argument for *const T {
             Probe::Null(field, _) if field == name => core::ptr::null(),
             Probe::Overlap(a, b, offset) if a == name || b == name => {
                 // The later argument is a vector array: advance by one body.
-                storage.cast::<u8>().wrapping_add(if b == name { *offset * size_of::<T>() } else { 0 }).cast()
+                storage
+                    .cast::<u8>()
+                    .wrapping_add(if b == name {
+                        *offset * size_of::<T>()
+                    } else {
+                        0
+                    })
+                    .cast()
             }
             _ => self,
         }
@@ -462,7 +478,9 @@ impl<T> Argument for *mut T {
 impl Argument for usize {
     fn alter(self, name: &str, probe: &Probe, _: *mut u64) -> Self {
         if let Probe::Null(field, true) = probe {
-            if name.strip_suffix("_len") == Some(field.as_str()) { return 0; }
+            if name.strip_suffix("_len") == Some(field.as_str()) {
+                return 0;
+            }
         }
         self
     }
@@ -480,23 +498,35 @@ fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
     let (_, code, after) = go(Some(&raw mut detail));
     let (kind, field, reason) = match probe {
         Probe::Null(field, _) => (3, field.as_str(), "the pointer is null"),
-        Probe::Overlap(_, field, _) => (1, field.as_str(), "the array overlaps another array argument"),
+        Probe::Overlap(_, field, _) => (
+            1,
+            field.as_str(),
+            "the array overlaps another array argument",
+        ),
         Probe::Length(..) => (0, "", ""),
         _ => unreachable!(),
     };
     let expected = if kind == 0 {
-        e.as_ref().map_or_else(|| filled(0, 0), |e| fault_of(e, names).detail())
+        e.as_ref()
+            .map_or_else(|| filled(0, 0), |e| fault_of(e, names).detail())
     } else {
         let k = names.iter().position(|n| *n == field).unwrap_or(usize::MAX);
         let mut value = filled(0, 0);
         value.code = kind + 256 * (i32::try_from(k).unwrap_or(-1) + 1);
-        for (out, byte) in value.field.iter_mut().zip(field.bytes()) { *out = i8::from_ne_bytes([byte]); }
-        for (out, byte) in value.reason.iter_mut().zip(reason.bytes()) { *out = i8::from_ne_bytes([byte]); }
+        for (out, byte) in value.field.iter_mut().zip(field.bytes()) {
+            *out = i8::from_ne_bytes([byte]);
+        }
+        for (out, byte) in value.reason.iter_mut().zip(reason.bytes()) {
+            *out = i8::from_ne_bytes([byte]);
+        }
         value
     };
     assert_eq!(code, expected.code, "{probe:?}");
     assert_eq!(detail, expected, "{probe:?}");
-    assert_eq!(rm_nbody_error_kind(code), if kind == 0 { code & 255 } else { kind });
+    assert_eq!(
+        rm_nbody_error_kind(code),
+        if kind == 0 { code & 255 } else { kind }
+    );
     assert_eq!(after, before, "arrays or output changed: {probe:?}");
     let (_, without, again) = go(Some(core::ptr::null_mut()));
     assert_eq!(without, code, "null detail: {probe:?}");
@@ -506,26 +536,48 @@ fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
 
 fn input_checks(c: &Case, names: &[&str]) -> Vec<String> {
     let mut probes = Vec::new();
-    let pointers: Vec<&str> = names.iter().copied().filter(|n|
-        !n.ends_with("_len") && !["softening", "dt", "steps", "a", "e", "mu_body", "mu_central"].contains(n)
-    ).collect();
+    let pointers: Vec<&str> = names
+        .iter()
+        .copied()
+        .filter(|n| {
+            !n.ends_with("_len")
+                && ![
+                    "softening",
+                    "dt",
+                    "steps",
+                    "a",
+                    "e",
+                    "mu_body",
+                    "mu_central",
+                ]
+                .contains(n)
+        })
+        .collect();
     for name in &pointers {
-        for zero in [false, true] { probes.push(Probe::Null((*name).to_string(), zero)); }
+        for zero in [false, true] {
+            probes.push(Probe::Null((*name).to_string(), zero));
+        }
         if names.contains(&format!("{name}_len").as_str()) {
-            for len in [3, 5] { probes.push(Probe::Length((*name).to_string(), len)); }
+            for len in [3, 5] {
+                probes.push(Probe::Length((*name).to_string(), len));
+            }
         }
     }
     let changed: &[&str] = match c.function.as_str() {
         "accelerations" => &["acc"],
         "to_center_of_mass_frame" => &["pos", "vel"],
-        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "triple_jump6" | "triple_jump8" => &["pos", "vel", "acc"],
+        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "triple_jump6" | "triple_jump8" => {
+            &["pos", "vel", "acc"]
+        }
         "to_jacobi" | "from_jacobi" => &["out_pos", "out_vel"],
         _ => &[],
     };
     for (i, a) in pointers.iter().enumerate() {
         for b in pointers.iter().skip(i + 1) {
             if changed.contains(a) || changed.contains(b) {
-                for offset in [0, 1] { probes.push(Probe::Overlap((*a).to_string(), (*b).to_string(), offset)); }
+                for offset in [0, 1] {
+                    probes.push(Probe::Overlap((*a).to_string(), (*b).to_string(), offset));
+                }
             }
         }
     }
@@ -547,10 +599,19 @@ fn c_input_checks() -> Result<(), String> {
     let runs: [Run; 2] = [run_f64, run_f32];
     for run in runs {
         for function in FUNCTIONS {
-            let c = Case { probe: Probe::Survey, runner: run, function: (*function).to_string(),
-                label: String::new(), args: vec![0.01, 0.001, 1.0, 1.0], error: "-".to_string(), bodies: bodies("planets")? };
+            let c = Case {
+                probe: Probe::Survey,
+                runner: run,
+                function: (*function).to_string(),
+                label: String::new(),
+                args: vec![0.01, 0.001, 1.0, 1.0],
+                error: "-".to_string(),
+                bodies: bodies("planets")?,
+            };
             assert_eq!(c.bodies.len(), 4);
-            let count = run(&c).and_then(|v| v.first().and_then(|n| n.parse::<usize>().ok())).ok_or("missing count")?;
+            let count = run(&c)
+                .and_then(|v| v.first().and_then(|n| n.parse::<usize>().ok()))
+                .ok_or("missing count")?;
             calls += count;
         }
     }
