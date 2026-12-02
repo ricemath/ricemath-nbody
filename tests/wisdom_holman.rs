@@ -1,0 +1,141 @@
+//! Given/When/Then properties and generated Wisdom-Holman reference replay.
+use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
+use ricemath_nbody::{Error, Float, energy, leapfrog_kdk};
+
+fn numbers<T: Float>(text: &str) -> Vec<T> {
+    text.split(',')
+        .map(|x| T::from_f64(x.parse().unwrap()))
+        .collect()
+}
+
+fn vectors<T: Float>(text: &str) -> Vec<[T; 3]> {
+    numbers::<T>(text)
+        .chunks_exact(3)
+        .map(|s| [s[0], s[1], s[2]])
+        .collect()
+}
+
+fn error_case<T: Float>(case: &str) -> Error {
+    let mut mu = vec![T::ONE, T::from_f64(0.001)];
+    let mut p = vec![[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
+    let mut v = vec![[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
+    let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
+    let mut dt = T::from_f64(0.01);
+    match case {
+        "empty" => mu.clear(),
+        "negative_mu" => mu[1] = -T::ONE,
+        "nan_mu" => mu[1] = T::from_f64(f64::NAN),
+        "central_zero" => mu[0] = T::ZERO,
+        "short_pos" => p.truncate(1),
+        "nan_pos" => p[0][0] = T::from_f64(f64::NAN),
+        "short_vel" => v.truncate(1),
+        "nan_vel" => v[0][0] = T::from_f64(f64::NAN),
+        "short_acc" => a.truncate(1),
+        "nan_dt" => dt = T::from_f64(f64::NAN),
+        "short_jpos" => jp.truncate(1),
+        "short_jvel" => jv.truncate(1),
+        "collision" => p[1] = p[0],
+        "inner_zero" => {
+            mu.push(T::ZERO);
+            p.push([T::ONE / T::TWO, T::ZERO, T::ZERO]);
+            mu[1] = T::ONE;
+            for scratch in [&mut v, &mut a, &mut jp, &mut jv] {
+                scratch.push([T::ZERO; 3]);
+            }
+        }
+        "overflow" => {
+            let huge = if size_of::<T>() == 4 { 3e38 } else { 1e308 };
+            mu.fill(T::from_f64(huge));
+        }
+        _ => panic!("unknown case {case}"),
+    }
+    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).unwrap_err()
+}
+
+fn replay<T: Float>(data: &str) {
+    let mut counts = (0, 0);
+    for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row[0], "wisdom_holman");
+        let row = &row[1..];
+        if row[6] != "-" {
+            let actual = match error_case::<T>(row[0]) {
+                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
+                Error::NoValue { .. } => "NoValue".to_owned(),
+                other => other.to_string(),
+            };
+            assert_eq!(actual, row[6], "{}", row[0]);
+            counts.1 += 1;
+            continue;
+        }
+        let mu = numbers::<T>(row[1]);
+        let (mut p, mut v) = (vectors::<T>(row[2]), vectors::<T>(row[3]));
+        let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
+        let eps_scale = T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap();
+        let dt = T::from_f64(row[4].parse().unwrap());
+        let steps = row[5].parse().unwrap();
+        let relative = |x: &[[T; 3]]| core::array::from_fn(|i| x[1][i] - x[0][i]);
+        let expected = (mu.len() == 2 && steps == 1)
+            .then(|| kepler_drift(mu[0] + mu[1], relative(&p), relative(&v), dt).unwrap());
+        wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
+        if let Some(expected) = expected {
+            let actual = [relative(&p), relative(&v)];
+            for (y, e) in actual.iter().flatten().zip(expected.iter().flatten()) {
+                assert!((*y - *e).abs().to_f64() <= 64.0 * eps_scale);
+            }
+        }
+        let bound = row[9].parse::<f64>().unwrap() * eps_scale;
+        let actual = p.iter().zip(&v).flat_map(|(p, v)| p.iter().chain(v));
+        let o = numbers::<f64>(row[7]);
+        let x = numbers::<f64>(row[10]);
+        assert_eq!(p.len() * 6, o.len());
+        for ((y, o), x) in actual.zip(o).zip(x) {
+            assert!((y.to_f64() - o).abs() <= bound, "{}: {y:?} vs {o}", row[0]);
+            assert!((y.to_f64() - x).abs() <= 0.05 * row[8].parse::<f64>().unwrap() + bound);
+        }
+        if steps == 1 {
+            wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -dt, 1).unwrap();
+            let original = numbers::<T>(row[2]).into_iter().chain(numbers::<T>(row[3]));
+            for (y, o) in p.iter().chain(&v).flatten().zip(original) {
+                assert!((*y - o).abs().to_f64() <= 1000.0 * eps_scale);
+            }
+        }
+        counts.0 += 1;
+    }
+    assert_eq!(counts, (20, 15));
+}
+
+/// Given generated rows, when the map runs, then all O bounds, X checks and errors hold.
+#[test]
+fn generated_f64_and_f32_rows() {
+    replay::<f64>(include_str!("data/wisdom_holman.tsv"));
+    replay::<f32>(include_str!("data/wisdom_holman_f32.tsv"));
+}
+
+/// Given three bodies, when 1000 steps run, then energy error beats leapfrog and stays below 1e-6.
+#[test]
+fn energy_error_below_leapfrog() {
+    let data = include_str!("data/wisdom_holman.tsv");
+    let line = data
+        .lines()
+        .find(|s| s.starts_with("wisdom_holman\tgiants_"))
+        .unwrap();
+    let row: Vec<_> = line.split('\t').collect();
+    let mu = numbers::<f64>(row[2]);
+    let (mut p, mut v) = (vectors::<f64>(row[3]), vectors::<f64>(row[4]));
+    let (mut lp, mut lv) = (p.clone(), v.clone());
+    let (mut a, mut jp, mut jv) = ([[0.0; 3]; 3], [[0.0; 3]; 3], [[0.0; 3]; 3]);
+    let dt = 2.0 * core::f64::consts::PI / 100.0;
+    let e0 = energy(&mu, &p, &v, 0.0).unwrap();
+    let (mut max_error, mut lf_error) = (0.0_f64, 0.0_f64);
+    for _ in 0..1000 {
+        wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).unwrap();
+        max_error = max_error.max((energy(&mu, &p, &v, 0.0).unwrap() - e0).abs());
+        leapfrog_kdk(&mu, &mut lp, &mut lv, &mut a, 0.0, dt, 1).unwrap();
+        lf_error = lf_error.max((energy(&mu, &lp, &lv, 0.0).unwrap() - e0).abs());
+    }
+    assert!(
+        max_error < 1e-6 && max_error < lf_error,
+        "{max_error} vs {lf_error}"
+    );
+}
