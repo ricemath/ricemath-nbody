@@ -48,7 +48,7 @@ def elements(ar: Ar, m: object, r: list, v: list) -> tuple:
     return a, e, period
 
 
-def numpy_value(index: int, mu: list, p: list, v: list) -> object:
+def numpy_value(index: int, mu: list, p: list, v: list):
     """Independent float64 energy and cross-product route X."""
     # X uses float64 energy and cross products, independent of O's order.
     mass64 = np.sum(np.asarray(mu, dtype=np.float64))
@@ -64,7 +64,7 @@ def numpy_value(index: int, mu: list, p: list, v: list) -> object:
     return (ax, ex, px)[index]
 
 
-def output_fields(oracle: object, y: object, x: object, kind: type) -> list[str]:
+def output_fields(oracle, y, x, kind: type) -> list[str]:
     """Derive N13 tolerance from the rounded model, independent of Rust results."""
     if y is None or x is None:
         message = "finite O value has no model or X value"
@@ -116,13 +116,14 @@ def write_rows(kind: type[np.float32 | np.float64], date: str) -> None:
             lines.append("\t".join(fields)+"\n")
     for function in FUNCTIONS:
         system = function == "min_pair_period"
-        errors = [("bad_mu", "nan", "1,0,0", "0,1,0", "mu" if system else "mu_pair"),
-                  ("bad_pos", "1", "nan,0,0", "0,1,0", "pos" if system else "dr"),
-                  ("bad_vel", "1", "1,0,0", "inf,0,0", "vel" if system else "dv")]
-        if not system:
-            errors.append(("zero_position", "1", "0,0,0", "0,1,0", "dr"))
-        for name, mu, p, v, arg in errors:
+        for name, mu, p, v, arg in [
+            ("bad_mu", "nan", "1,0,0", "0,1,0", "mu" if system else "mu_pair"),
+            ("bad_pos", "1", "nan,0,0", "0,1,0", "pos" if system else "dr"),
+            ("bad_vel", "1", "1,0,0", "inf,0,0", "vel" if system else "dv"),
+        ]:
             lines.append(f"{function}\t{name}\t{mu}\t{p}\t{v}\tInvalidInput:{arg}\t-\t-\t-\t-\n")
+        if not system:
+            lines.append(f"{function}\tzero_position\t1\t0,0,0\t0,1,0\tInvalidInput:dr\t-\t-\t-\t-\n")
     lines.append("min_pair_period\tsingle\t1\t0,0,0\t0,0,0\tNoValue\t-\t-\t-\t-\n")
     suffix = "_f32" if kind == np.float32 else ""
     path = ROOT / "tests" / "data" / f"pair_elements{suffix}.tsv"
