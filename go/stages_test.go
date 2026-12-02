@@ -52,7 +52,7 @@ func testSystemsReplay[T Float](t *testing.T) {
 				source = c.pos()[body][component]
 			}
 			expected := want[i] + T(h*source)
-			if math.Float64bits(float64(x)) != math.Float64bits(float64(expected)) && !(isNaN(x) && isNaN(expected)) {
+			if math.Float64bits(float64(x)) != math.Float64bits(float64(expected)) && (!isNaN(x) || !isNaN(expected)) {
 				t.Fatalf("%s component %d: %v != %v", name, i, x, expected)
 			}
 		}
@@ -113,7 +113,7 @@ func testFloatHelpers[T Float](t *testing.T) {
 		for _, v := range []float64{math.Copysign(0, -1), -0.5, 0.5, 1e-30, math.Inf(1), math.NaN()} {
 			x := fromF64[T](v)
 			got, want := tc.goFn(x), fromF64[T](tc.reference(float64(x)))
-			if math.Float64bits(float64(got)) != math.Float64bits(float64(want)) && !(isNaN(got) && isNaN(want)) {
+			if math.Float64bits(float64(got)) != math.Float64bits(float64(want)) && (!isNaN(got) || !isNaN(want)) {
 				t.Fatalf("wrapper: %v != %v", got, want)
 			}
 		}

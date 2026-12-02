@@ -22,6 +22,7 @@ func fmin[T Float](x, y T) T {
 	}
 	return y
 }
+
 func fmax[T Float](x, y T) T {
 	if x > y {
 		return x
