@@ -3,6 +3,7 @@ package nbody
 import (
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,7 +26,7 @@ func compositionCase[T Float](step compositionStep[T], c replayCase[T]) ([]T, er
 func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 	t.Helper()
 	path := "../tests/data/" + choose(is32[T](), "suzuki_f32.tsv", "suzuki.tsv")
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	require(t, err == nil, err)
 	sys := make(map[string][][7]float64)
 	for _, line := range strings.Split(string(data), "\n") {
