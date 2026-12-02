@@ -4,3 +4,4 @@ Keep changes within the named task files and verify the focused test and project
 Confirmed the failing test reports all three missing APIs; using N9 sums and a second centered pass, with independent pair-form oracle validation.
 Implemented the public APIs and documented their operation order; oracle generator now checks centered O against independent pair-form S and computes N13 tolerances.
 Focused tests pass for both types, all error rows, tensor trace, exact shifts, and the straight-line derivative; generator O/S checks pass. Running lint and the full gate next.
+Gate reached clippy; fixed test-only lint findings and added explicit validation-order checks, including zero mass with invalid vectors. Re-running the gate.
