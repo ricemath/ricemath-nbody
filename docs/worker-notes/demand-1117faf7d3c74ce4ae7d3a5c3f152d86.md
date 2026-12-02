@@ -6,3 +6,4 @@ Failing two-body test confirmed missing API; implemented allocation-free splitti
 Added independent O/X generator, both precision replays, error cases and energy/reversal properties; generating data next.
 Focused tests now exercise both generated precisions, all error rows, two-body equivalence and energy/reversal; checking lint and full gate.
 Fixed f32 overflow test setup to use finite type-specific masses; all three focused tests pass in 0.25 seconds. Generator lint is clean.
+Full project gate reached GATE GREEN, including no_std and microcontroller build. Added f32 and zero-step/validation edge tests; final generator replay pending.
