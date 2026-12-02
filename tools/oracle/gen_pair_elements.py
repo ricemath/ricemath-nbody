@@ -3,41 +3,41 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import pathlib
 import sys
+from importlib.metadata import version
+from typing import Any
 
-import mpmath
 import numpy as np
-import scipy
-from mpmath import mp
+
+# The oracle dependencies are optional and live in a separate environment.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+fm = importlib.import_module("formulas")
+mp = fm.mp
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FUNCTIONS = ("pair_semi_major_axis", "pair_eccentricity", "min_pair_period")
 
 
-def dot(a: list, b: list) -> object:
-    """Use the vector helper's left-associated operation order."""
-    return (a[0] * b[0] + a[1] * b[1]) + a[2] * b[2]
-
-
-def elements(m: object, r: list, v: list, sqrt: object) -> tuple:
-    """Evaluate the stated O operations, also used with numpy scalar rounding."""
-    radius = sqrt(dot(r, r))
-    w = type(m)(2) / radius - dot(v, v) / m
-    projection = dot(r, v)
-    factor = dot(v, v) - m / radius
+def elements(ar: Any, m: Any, r: list, v: list) -> tuple:
+    """Evaluate O or the rounded model using the shared oracle arithmetic."""
+    radius = ar.sqrt(fm.dot(r, r))
+    w = ar.c(2) / radius - fm.dot(v, v) / m
+    projection = fm.dot(r, v)
+    factor = fm.dot(v, v) - m / radius
     evec = [(factor * x - projection * y) / m for x, y in zip(r, v, strict=True)]
-    return w, sqrt(dot(evec, evec))
+    return w, ar.sqrt(fm.dot(evec, evec))
 
 
 def reference(m: list, p: list, v: list) -> tuple:
     """Return O and S using independent energy and angular momentum identities."""
     total = sum(m)
-    r = [b - a for a, b in zip(p[0], p[-1], strict=True)] if len(m) > 1 else p[0]
-    dv = [b - a for a, b in zip(v[0], v[-1], strict=True)] if len(m) > 1 else v[0]
-    w, e = elements(total, r, dv, mp.sqrt)
+    r = fm.sub(p[-1], p[0]) if len(m) > 1 else p[0]
+    dv = fm.sub(v[-1], v[0]) if len(m) > 1 else v[0]
+    w, e = elements(fm.MP, total, r, dv)
     energy = mp.fsum(x * x for x in dv) / 2 - total / mp.sqrt(mp.fsum(x * x for x in r))
-    h = [r[1]*dv[2]-r[2]*dv[1], r[2]*dv[0]-r[0]*dv[2], r[0]*dv[1]-r[1]*dv[0]]
+    h = fm.cross(r, dv)
     es = mp.sqrt(max(0, 1 + 2 * energy * mp.fsum(x*x for x in h) / total**2))
     if not mp.almosteq(e, es, abs_eps=mp.mpf("1e-28")):
         message = "O/S eccentricity mismatch"
@@ -51,42 +51,10 @@ def reference(m: list, p: list, v: list) -> tuple:
     return a, e, 2 * mp.pi * a * mp.sqrt(a / total) if w > 0 else None
 
 
-def model(m: list, p: list, v: list, kind: object) -> tuple:
-    """Round every operation to the chosen float type, independent of Rust."""
-    total = kind(sum(m))
-    r = list(np.subtract(p[-1], p[0])) if len(m) > 1 else p[0]
-    dv = list(np.subtract(v[-1], v[0])) if len(m) > 1 else v[0]
-    w, e = elements(total, r, dv, np.sqrt)
-    if w == 0:
-        return None, e, None
-    a = kind(1) / w
-    return a, e, kind(2 * np.pi) * a * np.sqrt(a / total) if w > 0 else None
-
-
-def encode(v: list) -> str:
-    """Serialize rounded inputs, including intentional nonfinite error inputs."""
-    return ",".join(str(float(x)) for x in v)
-
-
-def independent_x(m: list, p: list, v: list) -> tuple:
-    """Compute float64 references using energy and a velocity/angular-momentum cross product."""
-    total = np.sum(np.asarray(m, dtype=np.float64))
-    pos, vel = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
-    r = pos[-1] - pos[0] if len(m) > 1 else pos[0]
-    dv = vel[-1] - vel[0] if len(m) > 1 else vel[0]
-    radius = np.linalg.norm(r)
-    energy = np.dot(dv, dv) / 2 - total / radius
-    e = np.linalg.norm(np.cross(dv, np.cross(r, dv)) / total - r / radius)
-    if energy == 0:
-        return None, e, None
-    a = -total / (2 * energy)
-    return a, e, 2 * np.pi * a * np.sqrt(a / total) if energy < 0 else None
-
-
-def write_rows(kind: object, date: str) -> None:
+def write_rows(kind: type[np.float32] | type[np.float64], date: str) -> None:
     """Write one type's generated reference and error rows."""
     header = (f"# gen_pair_elements.py v1; Python {sys.version.split()[0]}; "
-              f"mpmath {mpmath.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
+              f"mpmath {version('mpmath')}; numpy {np.__version__}; scipy {version('scipy')}; "
               f"date {date}; precision 60\n"
               "# O: stated order; S: energy/angular momentum (generator only); X: numpy float64.\n"
               "# scale=max(1,abs(o)); k=next power of two >= max(4,4*model_error/(eps*scale)).\n")
@@ -100,6 +68,7 @@ def write_rows(kind: object, date: str) -> None:
              ("three_dimensional", 3, [1, 2, 3], [-0.2, 0.3, 0.1]),
              ("mass_ratio_1e9", 1+1e-9, [1, 0, 0], [0, 1, 0]),
              ("parabolic", 0.5, [1, 0, 0], [0, 1, 0])]
+    ar = fm.F32 if kind == np.float32 else fm.F64
     for name, mass, pos, vel in cases:
         for index, function in enumerate(FUNCTIONS):
             masses = [1, 1e-9] if name == "mass_ratio_1e9" and index == 2 else [mass, 0]
@@ -111,15 +80,32 @@ def write_rows(kind: object, date: str) -> None:
                                [[mp.mpf(float(x)) for x in row] for row in v])[index]
             error, output = "NoValue", ["-", "-", "-", "-"]
             if oracle is not None:
-                y = model(mu, p, v, kind)[index]
-                x = independent_x(mu, p, v)[index]
+                total = kind(sum(mu))
+                r = fm.sub(p[-1], p[0]) if index == 2 else p[0]
+                dv = fm.sub(v[-1], v[0]) if index == 2 else v[0]
+                w, e = elements(ar, total, r, dv)
+                a = kind(1) / w if w != 0 else None
+                period = kind(2 * np.pi) * a * np.sqrt(a / total) if w > 0 else None
+                y = (a, e, period)[index]
+                # X uses float64 energy and cross products, independent of O's order.
+                mass64 = np.sum(np.asarray(mu, dtype=np.float64))
+                pos64, vel64 = np.asarray(p, dtype=np.float64), np.asarray(v, dtype=np.float64)
+                r64 = pos64[-1] - pos64[0] if index == 2 else pos64[0]
+                dv64 = vel64[-1] - vel64[0] if index == 2 else vel64[0]
+                radius = np.linalg.norm(r64)
+                energy = np.dot(dv64, dv64) / 2 - mass64 / radius
+                ex = np.linalg.norm(np.cross(dv64, np.cross(r64, dv64)) / mass64 - r64 / radius)
+                ax = -mass64 / (2 * energy) if energy != 0 else None
+                px = 2 * np.pi * ax * np.sqrt(ax / mass64) if energy < 0 else None
+                x = (ax, ex, px)[index]
                 scale = max(1, abs(oracle))
                 ratio = abs(mp.mpf(float(y))-oracle) / (float(np.finfo(kind).eps)*scale)
                 k = 2 ** int(mp.ceil(mp.log(max(4, 4*ratio), 2)))
                 error = "-"
                 output = [mp.nstr(oracle, 40), mp.nstr(scale, 40), str(k), str(float(x))]
-            fields = [function, name, encode(mu), ";".join(map(encode, p)),
-                      ";".join(map(encode, v)), error, *output]
+            inputs = [";".join(",".join(str(float(x)) for x in row) for row in rows)
+                      for rows in ([mu], p, v)]
+            fields = [function, name, *inputs, error, *output]
             lines.append("\t".join(fields)+"\n")
     for function in FUNCTIONS:
         system = function == "min_pair_period"
@@ -136,15 +122,10 @@ def write_rows(kind: object, date: str) -> None:
     path.write_text("".join(lines), encoding="utf-8")
 
 
-def main() -> None:
-    """Generate both precisions with an explicit reproducibility date."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.dps = 60
-    for kind in (np.float64, np.float32):
-        write_rows(kind, args.date)
-
-
-if __name__ == "__main__":
-    main()
+    with mp.workdps(60):
+        for kind in (np.float64, np.float32):
+            write_rows(kind, args.date)
