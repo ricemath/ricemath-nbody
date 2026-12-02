@@ -125,6 +125,12 @@ Before publication, replace `version` with the local `path` as above.
 - Report `worst` values measure error in units of `eps * scale`, not relative error. Each fixture accepts `k * eps * scale` with its own scale and tolerance factor.
 - These checks measure agreement with the specified operations. Long-run energy conservation and speed are not measured; high-order steps can have large rounding errors in sensitive systems (see PLAN.md).
 
+## C library
+
+The C library `capi/` exposes every function to C with the bits of the Rust result,
+on caller-owned arrays, also without `std`. It uses `unsafe` only at the C boundary;
+the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Check citations and licence
 
 The [specifications](spec/) record these citations and read states;
