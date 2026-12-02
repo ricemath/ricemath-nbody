@@ -8,13 +8,13 @@ import importlib
 import pathlib
 import platform
 import sys
-from functools import cache
+from functools import cache, partial
+from typing import TYPE_CHECKING
 
-import mpmath
 import numpy as np
-import scipy
-from mpmath import mp, mpf
-from scipy.integrate import solve_ivp
+
+if TYPE_CHECKING:
+    from gen_fixtures import Gen
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -22,9 +22,11 @@ sys.path.insert(0, str(HERE))
 gf = importlib.import_module("gen_fixtures")
 fm = importlib.import_module("formulas")
 SYSTEMS = copy.deepcopy(gf.SYSTEMS)
+mp = fm.mp
+mpf = fm.mpf
 
 
-def weights(order: int) -> list[mpf]:
+def weights(order: int) -> list:
     """Build exact fractal weights at the current mpmath precision."""
     result = [mpf(1)]
     for lower in range(2, order, 2):
@@ -32,14 +34,6 @@ def weights(order: int) -> list[mpf]:
         result = [a * b for a in (p, p, 1 - 4 * p, p, p) for b in result]
     return result
 
-
-def period(mu: list, pos: list, soft: float) -> float:
-    """Use the shortest softened circular pair period, or unit time for a free body."""
-    periods = [2 * np.pi * ((sum((a - b) ** 2 for a, b in zip(pos[i], pos[j],
-               strict=True)) + soft**2) ** 1.5 / (mu[i] + mu[j])) ** 0.5
-               for i in range(len(mu)) for j in range(i + 1, len(mu))
-               if mu[i] + mu[j] > 0]
-    return min(periods, default=1.0)
 
 
 @cache
@@ -54,7 +48,7 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
         return np.concatenate([y[3 * n:], fm.x_accelerations(
             mu, y[:3 * n].reshape(n, 3), soft).ravel()])
 
-    sol = solve_ivp(rhs, (0, time), np.array(pos + vel).ravel(), method="DOP853",
+    sol = fm.solve_ivp(rhs, (0, time), np.array(pos + vel).ravel(), method="DOP853",
                     rtol=1e-13, atol=1e-15)
     if not sol.success:
         return None
@@ -62,7 +56,7 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
     return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
 
 
-def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
+def add_case(g: Gen, order: int, name: str, args: tuple) -> None:
     """Measure the float model against a 60-digit composition."""
     soft, dt, steps = args
     soft, dt = gf.rnd(soft, g.typ), gf.rnd(dt, g.typ)
@@ -70,13 +64,14 @@ def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     exact = weights(order)
     rounded = [float(w) for w in exact]
 
-    def run(ar: fm.Ar, w: list) -> list:
+    results = []
+    for ar, w in ((fm.MP, exact), (g.ar, rounded)):
         mmu, p, v = (gf.conv(ar, a) for a in (mu, pos, vel))
-        if dt != 0 and steps != 0:
-            fm.compose(ar, w, mmu, p, v, ar.c(soft), ar.c(dt), steps)
-        return gf.flat(p, v)
-
-    oracle = run(fm.MP, exact)
+        with np.errstate(all="ignore"):
+            if dt != 0 and steps != 0:
+                fm.compose(ar, w, mmu, p, v, ar.c(soft), ar.c(dt), steps)
+        results.append((p, v))
+    oracle = gf.flat(*results[0])
     rscale = max([abs(x) for b in pos for x in b] +
                  [abs(x) for i, x in enumerate(oracle) if i % 6 < 3])
     vscale = max([abs(x) for b in vel for x in b] +
@@ -84,7 +79,7 @@ def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     scale = [mpf(x) for _ in mu for x in [rscale] * 3 + [vscale] * 3]
     g.values(f"suzuki{order}", f"{name}_s{soft}_h{dt}_n{steps}",
              f"{soft!r},{dt!r},{steps}", name, oracle, scale,
-             lambda: run(g.ar, rounded), None, cross_check(name, g.typ, soft, dt * steps),
+             partial(gf.flat, *results[1]), None, cross_check(name, g.typ, soft, dt * steps),
              0.05)
 
 
@@ -97,23 +92,29 @@ def generate(typ: str, date: str) -> None:
     for order in (4, 6):
         for name, soft in cases:
             mu, pos, _ = gf.system_in(name, typ)
+            # Shortest softened circular pair period, or unit time for a free body.
+            period = min((2 * np.pi * ((sum((a - b) ** 2 for a, b in
+                         zip(pos[i], pos[j], strict=True)) + soft**2) ** 1.5 /
+                         (mu[i] + mu[j])) ** 0.5
+                         for i in range(len(mu)) for j in range(i + 1, len(mu))
+                         if mu[i] + mu[j] > 0), default=1.0)
             for divisor in (50, 200):
                 for steps in (1, 10, 100):
-                    add_case(g, order, name, (soft, period(mu, pos, soft) / divisor, steps))
-        for args in [(0.0, -0.01, 10), (0.0, 0.0, 10), (0.0, 0.01, 0)]:
+                    add_case(g, order, name, (soft, period / divisor, steps))
+        for args in ((0.0, -0.01, 10), (0.0, 0.0, 10), (0.0, 0.01, 0)):
             add_case(g, order, "kepler", args)
         add_case(g, order, "coincident", (0.1, 0.001, 10))
         fn = f"suzuki{order}"
         gf.common_errors(g, fn, with_vel=True, with_acc=True, args="0.0,0.01,1")
-        for case, args, error in [("bad_soft", "-1.0,0.01,1", "InvalidInput:softening"),
+        for case, args, error in (("bad_soft", "-1.0,0.01,1", "InvalidInput:softening"),
                                   ("nan_soft", "nan,0.01,1", "InvalidInput:softening"),
                                   ("nan_dt", "0.0,nan,1", "InvalidInput:dt"),
-                                  ("inf_dt", "0.0,inf,1", "InvalidInput:dt")]:
+                                  ("inf_dt", "0.0,inf,1", "InvalidInput:dt")):
             g.error(fn, case, args, "kepler", error)
         g.error(fn, "coincident", "0.0,0.01,1", "coincident", "NoValue")
     header = [f"# generator: tools/oracle/gen_suzuki.py 1.0; date {date}",
-              (f"# python {platform.python_version()}; mpmath {mpmath.__version__}; "
-              f"numpy {np.__version__}; scipy {scipy.__version__}"),
+              (f"# python {platform.python_version()}; mpmath {fm.mpmath.__version__}; "
+              f"numpy {np.__version__}; scipy {gf.scipy.__version__}"),
               f"# type {typ}; O: mpmath {mp.dps} digits, exact fractal weights, rounded inputs",
               "# bound: |y-o| <= k eps scale; eps=2^-52 (f64), 2^-23 (f32)",
               "# scale: maximum absolute position/velocity component at start and end",
@@ -127,7 +128,7 @@ def generate(typ: str, date: str) -> None:
                   for w in weights(order)) for order in (4, 6))
     for name, bodies in SYSTEMS.items():
         header.append(f"# system\t{name}\t" + ",".join(
-            repr(x) for m, p, v in bodies for x in [m, *p, *v]))
+            repr(x) for m, p, v in bodies for x in (m, *p, *v)))
     suffix = "_f32" if typ == "f32" else ""
     path = ROOT / "tests" / "data" / f"suzuki{suffix}.tsv"
     path.write_text("\n".join(header + ["\t".join(gf.COLUMNS)] +
@@ -135,8 +136,7 @@ def generate(typ: str, date: str) -> None:
     print(f"{path.name}: {len(g.rows)} rows")
 
 
-def main() -> None:
-    """Generate both precisions with an explicit reproducible date."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -144,6 +144,3 @@ def main() -> None:
     for typ in ("f64", "f32"):
         generate(typ, args.date)
 
-
-if __name__ == "__main__":
-    main()
