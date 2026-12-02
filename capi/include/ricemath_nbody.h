@@ -75,19 +75,19 @@ int32_t rm_nbody_hill_radius_f32(float a, float e, float mu_body, float mu_centr
 /* virial_ratio. */
 int32_t rm_nbody_virial_ratio(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double softening, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_virial_ratio_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float softening, float *out, rm_nbody_error_detail *detail);
-/* leapfrog_kdk. */
+/* Advances the system with `leapfrog_kdk`; array lengths count bodies. */
 int32_t rm_nbody_leapfrog_kdk(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
-/* leapfrog_dkd. */
+/* Advances the system with `leapfrog_dkd`; array lengths count bodies. */
 int32_t rm_nbody_leapfrog_dkd(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
-/* yoshida4. */
+/* Advances the system with `yoshida4`; array lengths count bodies. */
 int32_t rm_nbody_yoshida4(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
-/* triple_jump6. */
+/* Advances the system with `triple_jump6`; array lengths count bodies. */
 int32_t rm_nbody_triple_jump6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
-/* triple_jump8. */
+/* Advances the system with `triple_jump8`; array lengths count bodies. */
 int32_t rm_nbody_triple_jump8(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
-/* to_jacobi. */
+/* Converts coordinates with `to_jacobi`; array lengths count bodies. */
 int32_t rm_nbody_to_jacobi(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out_pos, size_t out_pos_len, double *out_vel, size_t out_vel_len, rm_nbody_error_detail *detail);
-/* from_jacobi. */
+/* Converts coordinates with `from_jacobi`; array lengths count bodies. */
 int32_t rm_nbody_from_jacobi(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out_pos, size_t out_pos_len, double *out_vel, size_t out_vel_len, rm_nbody_error_detail *detail);
 /* Finds the first closest pair; `pos_len` counts bodies, outputs are two indices and a distance. */
 int32_t rm_nbody_closest_pair(const double *pos, size_t pos_len, size_t *out_i, size_t *out_j, double *out_distance, rm_nbody_error_detail *detail);

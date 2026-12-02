@@ -68,6 +68,11 @@ def generate(text: str) -> str:
     """Read constants, the detail layout, macro shapes, and exports in source order."""
     lines = [PREAMBLE]
     constants = re.findall(r"^pub const (RM_NBODY_\w+): (i32|u32) = (\d+);$", text, re.MULTILINE)
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("pub const RM_NBODY_") and not re.fullmatch(
+                r"pub const RM_NBODY_\w+: (i32|u32) = \d+;", line):
+            msg = f"capi/src/lib.rs:{number}: unsupported constant: {line}"
+            raise ValueError(msg)
     for name, kind, value in constants:
         lines.append(f"#define {name} {value}{'u' if kind == 'u32' else ''}")
     detail = re.search(r"pub struct RmNbodyErrorDetail \{(.*?)^\}", text, re.DOTALL | re.MULTILINE)
@@ -82,7 +87,7 @@ def generate(text: str) -> str:
     lines.append("} rm_nbody_error_detail;")
     shapes = dict(re.findall(r"^macro_rules! (\w+) \{(.*?)^\}", text, re.DOTALL | re.MULTILINE))
     kinds = dict(re.findall(r"\(\$t:ty, (\w)\) => \{ (.*?) \};", shapes["cty"]))
-    events = re.compile(r"^(\w+)!\((rm_nbody_.*)\);$|^#\[unsafe\(no_mangle\)\]", re.MULTILINE)
+    events = re.compile(r"^(\w+)!\((rm_nbody_.*)$|^#\[unsafe\(no_mangle\)\]", re.MULTILINE)
     for event in events.finditer(text):
         try:
             lines.extend(export(text, event, shapes, kinds))
@@ -104,7 +109,10 @@ def export(text: str, event: re.Match[str], shapes: dict[str, str],
             raise ValueError(msg)
         name, args, result = signature.groups()
         return [f"/* {name.removeprefix('rm_nbody_')}. */", declaration(name, args, result)]
-    name, scalar, rest = body.split(",", 2)
+    if not body.endswith(");"):
+        msg = "unrecognized export invocation"
+        raise ValueError(msg)
+    name, scalar, rest = body[:-2].split(",", 2)
     scalar = scalar.strip()
     signature = SIGNATURE.search(shapes[shape])
     if signature is None:
@@ -122,7 +130,10 @@ def export(text: str, event: re.Match[str], shapes: dict[str, str],
     args = args.replace("$t", scalar)
     args = re.sub(r"V<(f64|f32)>", r"*const [\1; 3]", args)
     args = re.sub(r"W<(f64|f32)>", r"*mut [\1; 3]", args)
+    sentence = re.search(r'concat!\("(.*?)", stringify!\(\$core\), "(.*?)"\)', shapes[shape])
     comment = doc[1] if doc else name.removeprefix("rm_nbody_") + "."
+    if sentence:
+        comment = sentence[1] + rest.strip() + sentence[2]
     return ([] if name.endswith("_f32") else [f"/* {comment} */"]) + [
         declaration(name, args, result)]
 
