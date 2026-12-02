@@ -8,15 +8,9 @@ import (
 
 func TestAddSubScaleDotCrossNorm(t *testing.T) {
 	a, b := [3]float64{1, 2, 3}, [3]float64{-2, 0.5, 4}
-	if Add(a, b) != [3]float64{-1, 2.5, 7} || Sub(a, b) != [3]float64{3, 1.5, -1} || Scale(2, a) != [3]float64{2, 4, 6} {
-		t.Fatal("vector helpers")
-	}
-	if Dot(a, b) != 11 || Cross(a, b) != [3]float64{6.5, -10, 4.5} || Norm([3]float32{3, 4, 0}) != 5 {
-		t.Fatal("products")
-	}
-	if !math.IsInf(Norm([3]float64{math.MaxFloat64, 0, 0}), 1) || !math.IsNaN(Dot([3]float64{math.NaN(), 0, 0}, b)) {
-		t.Fatal("unchecked arithmetic")
-	}
+	require(t, Add(a, b) == [3]float64{-1, 2.5, 7} && Sub(a, b) == [3]float64{3, 1.5, -1} && Scale(2, a) == [3]float64{2, 4, 6}, "vector helpers")
+	require(t, Dot(a, b) == 11 && Cross(a, b) == [3]float64{6.5, -10, 4.5} && Norm([3]float32{3, 4, 0}) == 5, "products")
+	require(t, math.IsInf(Norm([3]float64{math.MaxFloat64, 0, 0}), 1) && math.IsNaN(Dot([3]float64{math.NaN(), 0, 0}, b)), "unchecked arithmetic")
 }
 
 // replayInvariant assembles reference quantities from this row's vector helpers;
@@ -49,9 +43,7 @@ func testVectorReplay[T Float](t *testing.T) {
 	t.Helper()
 	for _, name := range []string{"momentum", "angular_momentum"} {
 		r := replay(t, name, replayInvariant[T])
-		if r.rows == 0 || r.errorRows == 0 || r.xRows == 0 {
-			t.Fatalf("incomplete report %+v", r)
-		}
+		require(t, r.rows > 0 && r.errorRows > 0 && r.xRows > 0, r)
 	}
 }
 
@@ -70,23 +62,17 @@ func TestReplayRejectsWrongResults(t *testing.T) {
 			}
 			return v, err
 		})
-		if r.rows == 0 || !strings.HasPrefix(failures, "failed rows") {
-			t.Fatal("perturbation accepted", r, failures)
-		}
+		require(t, r.rows > 0 && strings.HasPrefix(failures, "failed rows"), failures)
 		t.Logf("rejected factor %.17g: %+v", factor, r)
 	}
 	_, missing := replayRows(all, "Add", replayInvariant[float64])
-	if !strings.HasPrefix(missing, "failed rows") {
-		t.Fatal("missing function accepted")
-	}
+	require(t, strings.HasPrefix(missing, "failed rows"), missing)
 	for _, f := range []func(replayCase[float64]) ([]float64, error){
 		func(replayCase[float64]) ([]float64, error) { return nil, nil },
 		func(replayCase[float64]) ([]float64, error) { return []float64{math.NaN(), math.Inf(1), 0}, nil },
 		func(replayCase[float64]) ([]float64, error) { return nil, &NoValueError{"wrong error"} },
 	} {
 		_, failures := replayRows(all, "momentum", f)
-		if !strings.HasPrefix(failures, "failed rows") {
-			t.Fatal("bad result accepted")
-		}
+		require(t, strings.HasPrefix(failures, "failed rows"), failures)
 	}
 }
