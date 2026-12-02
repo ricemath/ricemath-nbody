@@ -44,8 +44,10 @@ def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
 
     sol = fm.solve_ivp(rhs, (0, time), np.array(pos + vel).ravel(), method="DOP853",
                     rtol=1e-13, atol=1e-15)
+    if not sol.success:
+        return None
     y = sol.y[:, -1]
-    return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3)) if sol.success else None
+    return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
 
 
 def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:

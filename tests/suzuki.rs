@@ -53,7 +53,7 @@ fn replay<T: Float>(data: &str) {
             output = p
                 .into_iter()
                 .zip(v)
-                .flat_map(|(p, v)| [p, v].concat())
+                .flat_map(|(p, v)| p.into_iter().chain(v))
                 .collect();
             previous = key;
         }
@@ -62,7 +62,7 @@ fn replay<T: Float>(data: &str) {
             counts[1] += 1;
             match &result {
                 Err(Error::InvalidInput { name, .. }) => {
-                    assert_eq!(error, format!("InvalidInput:{name}"))
+                    assert_eq!(error, format!("InvalidInput:{name}"));
                 }
                 Err(Error::NoValue { .. }) => assert_eq!(error, "NoValue"),
                 other => panic!("{case} expected {error}, got {other:?}"),
