@@ -52,6 +52,15 @@
 //! `triple_jump6` and `triple_jump8`; `args` = `softening,dt,steps`; result vector per body
 //! `[x, y, z, vx, vy, vz]`. The fixture header repeats the weights.
 
+//! Suzuki fractal compositions use `p = 1 / (4 - 4^(1/(2k+1)))` to raise
+//! order `2k` by the five stages `(p, p, 1-4p, p, p)`. The flattened DKD weights
+//! below are the nearest f64 values to the 60-digit weights (5 and 25 forces).
+//! ```text
+//! suzuki4: 0.4144907717943757, 0.4144907717943757, -0.657963087177503, 0.4144907717943757, 0.4144907717943757
+//! suzuki6: 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, -0.20403859967471177, -0.20403859967471177, 0.3238910877657558, -0.20403859967471177, -0.20403859967471177, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, 0.15463234286727187, -0.2454635437358147, 0.15463234286727187, 0.15463234286727187
+//! ```
+//!
+
 use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
 use crate::gravity::accelerations;
@@ -101,6 +110,17 @@ const W8: [f64; 27] = [
     1.771_633_385_195_536_1,
     -2.232_118_194_704_368,
     1.771_633_385_195_536_1,
+];
+
+// Each unique flattened weight is rounded once from the 60-digit value.
+const S4_P: f64 = 0.414_490_771_794_375_7;
+const S4: [f64; 5] = [S4_P, S4_P, -0.657_963_087_177_503, S4_P, S4_P];
+const A: f64 = 0.154_632_342_867_271_87;
+const B: f64 = -0.245_463_543_735_814_7;
+const C: f64 = -0.204_038_599_674_711_77;
+const D: f64 = 0.323_891_087_765_755_8;
+const S6: [f64; 25] = [
+    A, A, B, A, A, A, A, B, A, A, C, C, D, C, C, A, A, B, A, A, A, A, B, A, A,
 ];
 
 /// Checks inputs, then applies DKD compositions with merged inner drifts.
@@ -295,4 +315,56 @@ pub fn triple_jump8<T: Float>(
     steps: u32,
 ) -> Result<(), Error> {
     compose(mu, pos, vel, acc, softening, dt, steps, &W8)
+}
+
+/// Advances by the order-4 Suzuki fractal composition of the DKD leapfrog.
+/// # Usage
+/// Uses 5 force evaluations per step with negative substeps and merged drifts.
+/// Units, scratch memory, input checks, zero steps and negative `dt` follow [`yoshida4`].
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid arguments, in [`yoshida4`] order.
+/// Returns [`Error::NoValue`] on failed forces; state and scratch may be partially advanced.
+/// # Examples
+/// ```
+/// use ricemath_nbody::composition::suzuki4;
+/// suzuki4(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
+///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
+/// ```
+/// # See also
+/// [`yoshida4`] for fourth order with three force evaluations.
+pub fn suzuki4<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    compose(mu, pos, vel, acc, softening, dt, steps, &S4)
+}
+
+/// Advances by the order-6 Suzuki fractal composition of the DKD leapfrog.
+/// # Usage
+/// Uses 25 force evaluations per step. Arguments and units follow [`suzuki4`].
+/// # Errors
+/// The validation order, errors and partial updates follow [`suzuki4`].
+/// # Examples
+/// ```
+/// use ricemath_nbody::composition::suzuki6;
+/// suzuki6(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
+///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
+/// ```
+/// # See also
+/// [`suzuki4`] for fourth order with five force evaluations.
+pub fn suzuki6<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    compose(mu, pos, vel, acc, softening, dt, steps, &S6)
 }

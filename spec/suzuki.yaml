@@ -1,0 +1,27 @@
+name: suzuki
+module: composition
+status: implemented
+row: NBODY-SUZUKI-FRACTAL-COMPOSITIONS
+functions: [suzuki4, suzuki6]
+signatures: |
+  pub fn suzuki4<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+  pub fn suzuki6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+summary: "Fourth- and sixth-order Suzuki fractal compositions with 5 and 25 DKD stages"
+fixture: ../data/suzuki.tsv suzuki4
+formula: "Raise order 2k to 2k+2 with (p,p,1-4p,p,p), p=1/(4-4^(1/(2k+1))); flatten weights and merge inner drifts. Constants are f64 rounded from 60-digit values."
+range_note: "Same validation order and in-place failure behavior as yoshida4; zero dt or steps validates only, negative dt reverses time; acc is scratch."
+citations:
+  - source: "Suzuki fractal relation stated mathematically; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "60-digit fractal composition, rounded inputs, both precisions; power-of-two k from formulas.py float model"
+    test: tests/suzuki.rs
+  - route: X
+    what: "scipy solve_ivp DOP853 rtol=1e-13; coarse plausibility with |x-o| <= 0.05 scale"
+    test: tests/suzuki.rs
+  - route: P
+    what: "Free drift weight sum within 4 eps, fourth/sixth-order energy convergence within factor two, forward/backward return"
+    test: tests/suzuki.rs
+types: [f32, f64]
