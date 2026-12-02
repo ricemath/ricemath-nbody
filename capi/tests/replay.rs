@@ -18,7 +18,10 @@ const SYSTEMS: &str = include_str!("../../tests/fixtures/systems.tsv");
 const COLUMNS: &str = "function\tcase\targs\tsystem\tindex\terror\to\tscale\tk\tx";
 
 /// One case: the consecutive rows of one function and case name.
+#[derive(Clone)]
 struct Case {
+    probe: Probe,
+    runner: Run,
     function: String,
     label: String,
     args: Vec<f64>,
@@ -79,6 +82,8 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
             bodies(system)?
         };
         cases.push(Case {
+            probe: Probe::Replay,
+            runner: run_f64,
             function: (*function).to_string(),
             label: (*label).to_string(),
             args: parsed,
@@ -90,11 +95,24 @@ fn read(name: &str, text: &str) -> Result<(Vec<Case>, usize), String> {
 }
 
 impl Case {
+    fn sized<T: Clone>(&self, name: &str, mut values: Vec<T>) -> Vec<T> {
+        if let Probe::Length(field, len) = &self.probe {
+            if *field == name {
+                if let Some(first) = values.first().cloned() {
+                    values.resize(*len, first);
+                }
+            }
+        }
+        values
+    }
     fn mu<T: Float>(&self) -> Vec<T> {
-        self.bodies
-            .iter()
-            .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
-            .collect()
+        self.sized(
+            "mu",
+            self.bodies
+                .iter()
+                .map(|b| T::from_f64(b.first().copied().unwrap_or(0.0)))
+                .collect(),
+        )
     }
     fn vectors<T: Float>(&self, at: usize, short: &str) -> Vec<[T; 3]> {
         let keep = self.bodies.len() - usize::from(self.label == short && !self.bodies.is_empty());
@@ -105,7 +123,10 @@ impl Case {
             }
             v
         };
-        self.bodies.iter().take(keep).map(part).collect()
+        self.sized(
+            if at == 1 { "pos" } else { "vel" },
+            self.bodies.iter().take(keep).map(part).collect(),
+        )
     }
     fn pos<T: Float>(&self) -> Vec<[T; 3]> {
         self.vectors(1, "short_pos")
@@ -114,9 +135,12 @@ impl Case {
         self.vectors(4, "short_vel")
     }
     /// An output array of the marker; one entry too few for `short_acc` and `short_out`.
-    fn work<T: Float>(&self, bodies: usize) -> Vec<[T; 3]> {
+    fn work<T: Float>(&self, bodies: usize, name: &str) -> Vec<[T; 3]> {
         let short = self.label == "short_acc" || self.label == "short_out";
-        vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)]
+        self.sized(
+            name,
+            vec![[mark(); 3]; bodies - usize::from(short && bodies > 0)],
+        )
     }
     fn arg<T: Float>(&self, i: usize) -> T {
         T::from_f64(self.args.get(i).copied().unwrap_or(f64::NAN))
@@ -216,16 +240,28 @@ fn check(error_column: &str, names: &[&str], go: Go<'_>) -> Vec<String> {
 #[rustfmt::skip]
 macro_rules! go {
     ($c:expr, $names:expr, [$($v:ident),*] = $init:expr, $core:expr, $put:expr, $cf:ident($($a:expr),*), [$($snap:expr),*]) => {{
+        if matches!($c.probe, Probe::Survey) {
+            input_checks($c, $names)
+        } else {
         let go = |d: Option<*mut RmNbodyErrorDetail>| {
             let ($(mut $v,)*) = $init;
+            let mut storage = [0_u64; 32];
+            let mut args = $names.iter();
             let (e, code) = match d {
+                None if matches!($c.probe, Probe::Null(..) | Probe::Overlap(..)) => (None, 0),
                 None => ($core.map($put).err(), 0),
-                // SAFETY: valid arrays and outputs of the stated lengths; `d` is a valid struct or null.
-                Some(d) => (None, unsafe { $cf($($a,)* d) }),
+                // SAFETY: valid buffers, or null/overlap rejected before slicing; detail is separate or null.
+                Some(d) => (None, unsafe { $cf($(Argument::alter($a, args.next().copied().unwrap_or(""), &$c.probe, storage.as_mut_ptr()),)* d) }),
             };
-            (e, code, bits(&[$($snap),*]))
+            let mut snapshot = bits(&[$($snap),*]);
+            snapshot.extend(storage);
+            (e, code, snapshot)
         };
-        check(&$c.error, $names, &go)
+        match $c.probe {
+            Probe::Replay => check(&$c.error, $names, &go),
+            _ => check_probe(&$c.probe, $names, &go),
+        }
+        }
     }};
 }
 
@@ -235,44 +271,44 @@ macro_rules! shape {
     (acc, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let s = $c.arg::<$t>(0);
         let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"], [a] = ($c.work::<$t>(mu.len()),), $core::<$t>(&mu, &pos, s, &mut a), |_| (),
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len()), [flat(&a)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"], [a] = ($c.work::<$t>($c.bodies.len(), "acc"),), $core::<$t>(&mu, &pos, s, &mut a), |_| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), s, a.as_mut_ptr(), a.len()), [mu.clone(), flat(&pos), flat(&a)])
     }};
     (scalar, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let s = $c.arg::<$t>(0);
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos, &vel, s), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o), [vec![o]])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), s, &raw mut o), [mu.clone(), flat(&pos), flat(&vel), vec![o]])
     }};
     (momentum, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, vel) = ($c.mu::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
+            $cf(mu.as_ptr(), mu.len(), vel.as_ptr(), vel.len(), &raw mut o), [mu.clone(), flat(&vel), o.to_vec()])
     }};
     (angular, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"], [o] = ([mark::<$t>(); 3],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [o.to_vec()])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [mu.clone(), flat(&pos), flat(&vel), o.to_vec()])
     }};
     (com, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_vel"], [o] = ([[mark::<$t>(); 3]; 2],), $core::<$t>(&mu, &pos, &vel), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1]), [flat(&o)])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o[0], &raw mut o[1]), [mu.clone(), flat(&pos), flat(&vel), flat(&o)])
     }};
     (frame, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len"], [p, v] = (pos.clone(), vel.clone()), $core::<$t>(&mu, &mut p, &mut v), |()| (),
-            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&p), flat(&v)])
     }};
     (fall, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos) = ($c.mu::<$t>(), $c.pos::<$t>());
         go!($c, &["mu", "mu_len", "pos", "pos_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&mu, &pos), |x| o = x,
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o), [vec![o]])
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), &raw mut o), [mu.clone(), flat(&pos), vec![o]])
     }};
     (crossing, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (pos, vel) = ($c.pos::<$t>(), $c.vel::<$t>());
         go!($c, &["pos", "pos_len", "vel", "vel_len", "out"], [o] = (mark::<$t>(),), $core::<$t>(&pos, &vel), |x| o = x,
-            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [vec![o]])
+            $cf(pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), &raw mut o), [flat(&pos), flat(&vel), vec![o]])
     }};
     (hill, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (a, e) = ($c.arg::<$t>(0), $c.arg::<$t>(1));
@@ -283,24 +319,24 @@ macro_rules! shape {
     (integrator, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
         let (s, dt, n) = ($c.arg::<$t>(0), $c.arg::<$t>(1), $c.steps(2));
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"], [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>(mu.len())), $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| (),
-            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n), [flat(&p), flat(&v), flat(&a)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"], [p, v, a] = (pos.clone(), vel.clone(), $c.work::<$t>($c.bodies.len(), "acc")), $core::<$t>(&mu, &mut p, &mut v, &mut a, s, dt, n), |()| (),
+            $cf(mu.as_ptr(), mu.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len(), a.as_mut_ptr(), a.len(), s, dt, n), [mu.clone(), flat(&p), flat(&v), flat(&a)])
     }};
     (jacobi, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (mu, pos, vel) = ($c.mu::<$t>(), $c.pos::<$t>(), $c.vel::<$t>());
-        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>(mu.len()), vec![[mark::<$t>(); 3]; mu.len()]), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
-            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [flat(&p), flat(&v)])
+        go!($c, &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out_pos", "out_pos_len", "out_vel", "out_vel_len"], [p, v] = ($c.work::<$t>($c.bodies.len(), "out_pos"), $c.work::<$t>($c.bodies.len(), "out_vel")), $core::<$t>(&mu, &pos, &vel, &mut p, &mut v), |()| (),
+            $cf(mu.as_ptr(), mu.len(), pos.as_ptr(), pos.len(), vel.as_ptr(), vel.len(), p.as_mut_ptr(), p.len(), v.as_mut_ptr(), v.len()), [mu.clone(), flat(&pos), flat(&vel), flat(&p), flat(&v)])
     }};
     (pair, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let pos = $c.pos::<$t>();
         go!($c, &["pos", "pos_len", "out_i", "out_j", "out_distance"], [i, j, o] = (123_usize, 123_usize, mark::<$t>()), $core::<$t>(&pos), |x| (i, j, o) = x,
-            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o), [vec![index::<$t>(i), index::<$t>(j), o]])
+            $cf(pos.as_ptr(), pos.len(), &raw mut i, &raw mut j, &raw mut o), [flat(&pos), vec![index::<$t>(i), index::<$t>(j), o]])
     }};
     (linear, $t:ty, $c:expr, $core:ident, $cf:ident) => {{
         let (r1, v1, r2, v2) = ($c.vec3::<$t>(0), $c.vec3::<$t>(3), $c.vec3::<$t>(6), $c.vec3::<$t>(9));
         let dt = $c.arg::<$t>(12);
         go!($c, &["r1", "v1", "r2", "v2", "dt", "out"], [o] = ([mark::<$t>(); 2],), $core::<$t>(r1, v1, r2, v2, dt), |x| o = x,
-            $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o), [o.to_vec()])
+            $cf(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut o), [r1.to_vec(), v1.to_vec(), r2.to_vec(), v2.to_vec(), o.to_vec()])
     }};
 }
 
@@ -397,4 +433,177 @@ fn replay_through_c() -> Result<(), String> {
         diffs.len(),
         shown.join("\n")
     ))
+}
+
+#[derive(Clone, Debug)]
+enum Probe {
+    Replay,
+    Survey,
+    Null(&'static str, bool),
+    Length(&'static str, usize),
+    Overlap(&'static str, &'static str, usize),
+}
+
+/// Alters C arguments only; the core receives independently resized safe slices.
+trait Argument: Sized {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self;
+}
+impl<T> Argument for *const T {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self {
+        match probe {
+            Probe::Null(field, _) if *field == name => core::ptr::null(),
+            Probe::Overlap(a, b, offset) if *a == name || *b == name => {
+                // The later argument is a vector array: advance by one body.
+                storage
+                    .cast::<u8>()
+                    .wrapping_add(if *b == name {
+                        *offset * size_of::<T>()
+                    } else {
+                        0
+                    })
+                    .cast()
+            }
+            _ => self,
+        }
+    }
+}
+impl<T> Argument for *mut T {
+    fn alter(self, name: &str, probe: &Probe, storage: *mut u64) -> Self {
+        self.cast_const().alter(name, probe, storage).cast_mut()
+    }
+}
+impl Argument for usize {
+    fn alter(self, name: &str, probe: &Probe, _: *mut u64) -> Self {
+        if let Probe::Null(field, true) = probe {
+            if name.strip_suffix("_len") == Some(*field) {
+                return 0;
+            }
+        }
+        self
+    }
+}
+macro_rules! unchanged_argument {
+    ($($t:ty),*) => {$(impl Argument for $t {
+        fn alter(self, _: &str, _: &Probe, _: *mut u64) -> Self { self }
+    })*};
+}
+unchanged_argument!(f32, f64, u32);
+fn check_probe(probe: &Probe, names: &[&str], go: Go<'_>) -> Vec<String> {
+    let (e, _, before) = go(None);
+    let mut detail = filled(3, 9);
+    let (_, code, after) = go(Some(&raw mut detail));
+    let (kind, field, reason) = match probe {
+        Probe::Null(field, _) => (3, *field, "the pointer is null"),
+        Probe::Overlap(_, field, _) => (1, *field, "the array overlaps another array argument"),
+        Probe::Length(..) => (0, "", ""),
+        _ => return vec!["unexpected probe".to_string()],
+    };
+    let expected = if kind == 0 {
+        e.as_ref()
+            .map_or_else(|| filled(0, 0), |e| fault_of(e, names).detail())
+    } else {
+        let mut value = fault_of(
+            &Error::InvalidInput {
+                name: field,
+                reason,
+            },
+            names,
+        )
+        .detail();
+        value.code += kind - 1;
+        value
+    };
+    assert_eq!(code, expected.code, "{probe:?}");
+    assert_eq!(detail, expected, "{probe:?}");
+    assert_eq!(
+        rm_nbody_error_kind(code),
+        if kind == 0 { code & 255 } else { kind }
+    );
+    assert_eq!(after, before, "arrays or output changed: {probe:?}");
+    let (_, without, again) = go(Some(core::ptr::null_mut()));
+    assert_eq!(without, code, "null detail: {probe:?}");
+    assert_eq!(again, after, "null detail arrays: {probe:?}");
+    Vec::new()
+}
+fn input_checks(c: &Case, names: &[&'static str]) -> Vec<String> {
+    let mut probes = Vec::new();
+    let pointers: Vec<&str> = names
+        .iter()
+        .copied()
+        .filter(|n| {
+            !n.ends_with("_len")
+                && ![
+                    "softening",
+                    "dt",
+                    "steps",
+                    "a",
+                    "e",
+                    "mu_body",
+                    "mu_central",
+                ]
+                .contains(n)
+        })
+        .collect();
+    for name in &pointers {
+        for zero in [false, true] {
+            probes.push(Probe::Null(name, zero));
+        }
+        if names.contains(&format!("{name}_len").as_str()) {
+            for len in [3, 5] {
+                probes.push(Probe::Length(name, len));
+            }
+        }
+    }
+    let changed: &[&str] = match c.function.as_str() {
+        "accelerations" => &["acc"],
+        "to_center_of_mass_frame" => &["pos", "vel"],
+        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "triple_jump6" | "triple_jump8" => {
+            &["pos", "vel", "acc"]
+        }
+        "to_jacobi" | "from_jacobi" => &["out_pos", "out_vel"],
+        _ => &[],
+    };
+    for (i, a) in pointers.iter().enumerate() {
+        for b in pointers.iter().skip(i + 1) {
+            if changed.contains(a) || changed.contains(b) {
+                for offset in [0, 1] {
+                    probes.push(Probe::Overlap(a, b, offset));
+                }
+            }
+        }
+    }
+    let count = vec![(probes.len() * 2).to_string()];
+    for probe in probes {
+        let mut case = c.clone();
+        case.probe = probe;
+        let bad = (c.runner)(&case).unwrap_or_default();
+        assert!(bad.is_empty(), "{}: {bad:?}", c.function);
+    }
+    count
+}
+/// Given planets, when each C pointer, length and mutable overlap is checked, then
+/// codes, detail, arrays and output markers follow the C contract for both types.
+#[test]
+fn c_input_checks() -> Result<(), String> {
+    let mut calls = 0;
+    let runs: [Run; 2] = [run_f64, run_f32];
+    for run in runs {
+        for function in FUNCTIONS {
+            let c = Case {
+                probe: Probe::Survey,
+                runner: run,
+                function: (*function).to_string(),
+                label: String::new(),
+                args: vec![0.01, 0.001, 1.0, 1.0],
+                error: "-".to_string(),
+                bodies: bodies("planets")?,
+            };
+            assert_eq!(c.bodies.len(), 4);
+            let count = run(&c)
+                .and_then(|v| v.first().and_then(|n| n.parse::<usize>().ok()))
+                .ok_or("missing count")?;
+            calls += count;
+        }
+    }
+    writeln!(std::io::stderr(), "C input checks: {calls} calls").map_err(|e| e.to_string())
 }
