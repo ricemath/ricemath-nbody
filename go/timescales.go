@@ -10,8 +10,7 @@ func finiteScale[T Float](v T) (T, error) {
 }
 
 // MinFreeFallTime returns min r*sqrt(r/(mu_i+mu_j)) in t for positive-mass pairs.
-// mu=G*m uses L^3/t^2 and pos L. InvalidInputError checks mu then pos.
-// NoValueError denotes no positive-mass pair, a NaN pair time, or a nonfinite minimum.
+// mu=G*m: L^3/t^2; pos: L. InvalidInputError checks mu then pos; NoValueError: no positive-mass pair, NaN time, nonfinite minimum.
 func MinFreeFallTime[T Float](mu []T, pos [][3]T) (T, error) {
 	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu))); err != nil {
 		return 0, err
@@ -26,8 +25,7 @@ func MinFreeFallTime[T Float](mu []T, pos [][3]T) (T, error) {
 }
 
 // MinCrossingTime returns min sqrt(dr.dr/dv.dv) in t for moving pairs.
-// pos uses L and vel L/t. InvalidInputError checks nonempty finite pos, then vel.
-// NoValueError denotes no moving pair, a NaN pair time, or a nonfinite minimum.
+// pos: L; vel: L/t. InvalidInputError checks nonempty finite pos then vel; NoValueError: no moving pair, NaN time, nonfinite minimum.
 func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 	if len(pos) == 0 {
 		return 0, &InvalidInputError{"pos", "must hold at least one body"}
@@ -47,8 +45,7 @@ func MinCrossingTime[T Float](pos, vel [][3]T) (T, error) {
 
 // HillRadius returns (a*(1-e))*cbrt(muBody/(3*muCentral)) in L at periapsis.
 // a uses L, e is dimensionless, and both mu values use L^3/t^2.
-// InvalidInputError checks finite a>0, 0<=e<1, mu_body>=0, mu_central>0 in order.
-// NoValueError denotes a nonfinite radius.
+// InvalidInputError checks finite a>0, 0<=e<1, mu_body>=0, mu_central>0 in order; NoValueError: nonfinite radius.
 func HillRadius[T Float](a, e, muBody, muCentral T) (T, error) {
 	if err := firstInputError(
 		inputError("a", "must be finite and above 0", !isFinite(a) || a <= 0),
@@ -63,9 +60,8 @@ func HillRadius[T Float](a, e, muBody, muCentral T) (T, error) {
 }
 
 // VirialRatio returns dimensionless 2K/|W| = sum(mu*v.v)/sum(mu_i*mu_j/r_soft).
-// mu uses L^3/t^2, pos and softening L, vel L/t. InvalidInputError checks
-// mu, pos, vel, softening in order. NoValueError denotes zero squared distance,
-// nonpositive potential sum, or a nonfinite ratio. Bulk motion contributes to K.
+// mu: L^3/t^2; pos, softening: L; vel: L/t. Bulk motion contributes to K.
+// InvalidInputError checks mu, pos, vel, softening; NoValueError: zero distance, nonpositive potential, nonfinite ratio.
 func VirialRatio[T Float](mu []T, pos, vel [][3]T, softening T) (T, error) {
 	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)), checkSoftening(softening)); err != nil {
 		return 0, err
@@ -106,9 +102,8 @@ func checkPair[T Float](mu T, dr, dv [3]T) (T, error) {
 }
 
 // PairSemiMajorAxis returns signed 1/(2/r-dv.dv/muPair) in L.
-// muPair uses L^3/t^2, dr L, dv L/t. InvalidInputError checks positive finite
-// mu_pair, finite nonzero dr, then finite dv. NoValueError denotes a zero
-// reciprocal axis or nonfinite radius, intermediate, or result.
+// muPair: L^3/t^2; dr: L; dv: L/t. InvalidInputError checks positive finite mu_pair, finite nonzero dr, finite dv.
+// NoValueError: zero reciprocal axis or nonfinite radius, intermediate, result.
 func PairSemiMajorAxis[T Float](muPair T, dr, dv [3]T) (T, error) {
 	r, err := checkPair(muPair, dr, dv)
 	if err != nil {
@@ -122,8 +117,7 @@ func PairSemiMajorAxis[T Float](muPair T, dr, dv [3]T) (T, error) {
 }
 
 // PairEccentricity returns |((dv.dv-muPair/r)*dr-(dr.dv)*dv)/muPair|, dimensionless.
-// Input units and InvalidInputError checks follow PairSemiMajorAxis.
-// NoValueError denotes a nonfinite radius, intermediate, or result.
+// Units/input checks follow PairSemiMajorAxis; NoValueError: nonfinite radius, intermediate, result.
 func PairEccentricity[T Float](muPair T, dr, dv [3]T) (T, error) {
 	r, err := checkPair(muPair, dr, dv)
 	if err != nil {
@@ -138,9 +132,8 @@ func PairEccentricity[T Float](muPair T, dr, dv [3]T) (T, error) {
 }
 
 // MinPairPeriod returns min 2*pi*a*sqrt(a/m) in t over bound positive-mass pairs.
-// m=mu_i+mu_j, a=1/(2/r-dv.dv/m); mu uses L^3/t^2, pos L, vel L/t.
-// InvalidInputError checks mu, pos, vel in order. NoValueError denotes no bound
-// pair, zero radius, nonfinite pair mass or reciprocal axis, or nonfinite minimum.
+// m=mu_i+mu_j, a=1/(2/r-dv.dv/m); mu: L^3/t^2; pos: L; vel: L/t.
+// InvalidInputError checks mu, pos, vel; NoValueError: no bound pair, zero radius, nonfinite mass, reciprocal axis, minimum.
 func MinPairPeriod[T Float](mu []T, pos, vel [][3]T) (T, error) {
 	if err := firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu))); err != nil {
 		return 0, err
