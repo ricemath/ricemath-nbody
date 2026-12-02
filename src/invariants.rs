@@ -241,31 +241,13 @@ pub fn to_center_of_mass_frame<T: Float>(
 /// # See also
 /// [`moment_of_inertia_rate`], [`inertia_tensor`].
 pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
-    let center = inertia_center(mu, pos)?;
+    let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut result = T::ZERO;
     for (&m, &r) in mu.iter().zip(pos) {
         let d = sub(r, center);
         result = result + m * dot(d, d);
     }
     Ok(result)
-}
-
-/// Validates inputs and computes the position center with the N9 operation order.
-fn inertia_center<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[T; 3], Error> {
-    check_mu(mu)?;
-    check_vectors("pos", pos, mu.len())?;
-    let mut total = T::ZERO;
-    for &m in mu {
-        total = total + m;
-    }
-    if total == T::ZERO {
-        return Err(no_value("the total mass is zero"));
-    }
-    let mut sum = [T::ZERO; 3];
-    for (&m, &r) in mu.iter().zip(pos) {
-        sum = add(sum, scale(m, r));
-    }
-    Ok(sum.map(|x| x / total))
 }
 
 /// `G` times the time derivative of the scalar moment about the center of mass.
@@ -318,7 +300,7 @@ pub fn moment_of_inertia_rate<T: Float>(
 /// # See also
 /// [`moment_of_inertia`], [`moment_of_inertia_rate`].
 pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3], Error> {
-    let center = inertia_center(mu, pos)?;
+    let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut tensor = [[T::ZERO; 3]; 3];
     for (&m, &r) in mu.iter().zip(pos) {
         let d = sub(r, center);
