@@ -1,6 +1,8 @@
 package nbody
 
 import (
+	"io/fs"
+	"math"
 	"os"
 	"regexp"
 	"strings"
@@ -85,7 +87,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	seen := make(map[string]bool)
 	for _, module := range []string{"composition", "encounter", "gravity", "invariants", "jacobi", "leapfrog", "timescales", "vector", "stages"} {
-		data, err := os.ReadFile("../src/" + module + ".rs")
+		data, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
 		require(t, err == nil, err)
 		source := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
@@ -98,5 +100,164 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	require(t, len(seen) == 43 && len(ports) == len(seen), len(seen))
 	for name := range ports {
 		require(t, seen[name], name)
+	}
+}
+
+func scaleClose[T Float](t *testing.T, got, want, scale T) {
+	t.Helper()
+	require(t, abs(got-want) <= 256*epsilon[T]()*abs(scale), []T{got, want})
+}
+
+func testTimescaleProperties[T Float](t *testing.T) {
+	t.Helper()
+	mu := []T{1, 1, 3}
+	p := [][3]T{{-1, 0, 0}, {1, 0, 0}, {0, 3, 1}}
+	q := make([][3]T, 3)
+	for i, x := range p {
+		q[i] = Scale(T(4), x)
+	}
+	a, err := MinFreeFallTime(mu, p)
+	require(t, err == nil, err)
+	b, err := MinFreeFallTime(mu, q)
+	require(t, err == nil, err)
+	scaleClose(t, b, 8*a, a)
+	ratio, err := VirialRatio([]T{1, 1}, p[:2], [][3]T{{0, -0.5, 0}, {0, 0.5, 0}}, 0)
+	require(t, err == nil, err)
+	scaleClose(t, ratio, T(1), T(1))
+	radius, err := HillRadius(T(3), T(0.5), T(2), T(7))
+	require(t, err == nil, err)
+	for _, c := range []struct{ a, m, factor T }{{24, 2, 8}, {3, 16, 2}} {
+		r, err := HillRadius(c.a, T(0.5), c.m, T(7))
+		require(t, err == nil, err)
+		scaleClose(t, r, c.factor*radius, radius)
+	}
+	one := [][3]T{{}}
+	nan := T(math.NaN())
+	_, err = MinFreeFallTime([]T{1}, one)
+	require(t, errorMatches("NoValue", err), err)
+	_, err = MinCrossingTime(one, one)
+	require(t, errorMatches("NoValue", err), err)
+	_, err = HillRadius(T(1), T(1), T(1), T(1))
+	require(t, errorMatches("InvalidInput:e", err), err)
+	_, err = MinCrossingTime[T](nil, nil)
+	require(t, errorMatches("InvalidInput:pos", err), err)
+	_, err = MinCrossingTime([][3]T{{nan, 0, 0}}, nil)
+	require(t, errorMatches("InvalidInput:pos", err), err)
+	_, err = MinFreeFallTime[T](nil, nil)
+	require(t, errorMatches("InvalidInput:mu", err), err)
+	_, err = VirialRatio([]T{1}, one, nil, -1)
+	require(t, errorMatches("InvalidInput:vel", err), err)
+	_, err = HillRadius(nan, nan, T(-1), T(0))
+	require(t, errorMatches("InvalidInput:a", err), err)
+}
+
+// Given scaled systems and invalid boundaries, when evaluated, then physical scaling and validation order hold.
+func TestMinFreeFallTimeHillRadiusVirialRatioProperties(t *testing.T) {
+	t.Run("float64", testTimescaleProperties[float64])
+	t.Run("float32", testTimescaleProperties[float32])
+}
+
+func testPairProperties[T Float](t *testing.T) {
+	t.Helper()
+	r, zero := [3]T{1, 0, 0}, [3]T{}
+	for _, speed := range []T{1, 1.2, 1.4, 1.7} {
+		v := [3]T{0, speed, 0}
+		a, err := PairSemiMajorAxis(T(1), r, v)
+		require(t, err == nil, err)
+		e, err := PairEccentricity(T(1), r, v)
+		require(t, err == nil, err)
+		if speed == 1 {
+			scaleClose(t, a, T(1), T(1))
+			scaleClose(t, e, T(0), T(1))
+		}
+		for _, dt := range []T{-0.1, 0.1, 0} {
+			state, err := KeplerDrift(T(1), r, v, dt)
+			require(t, err == nil, err)
+			factor := T(1)
+			if dt == 0 {
+				state = [2][3]T{Scale(T(4), r), Scale(T(0.5), v)}
+				factor = 4
+			}
+			axis, err := PairSemiMajorAxis(T(1), state[0], state[1])
+			require(t, err == nil, err)
+			scaleClose(t, axis/factor, a, abs(a)/factor)
+			eccentricity, err := PairEccentricity(T(1), state[0], state[1])
+			require(t, err == nil, err)
+			scaleClose(t, eccentricity, e, T(1))
+		}
+		if a > 0 {
+			period, err := MinPairPeriod([]T{1, 0}, [][3]T{zero, r}, [][3]T{zero, v})
+			require(t, err == nil, err)
+			big, err := MinPairPeriod([]T{1, 0}, [][3]T{zero, Scale(T(4), r)}, [][3]T{zero, Scale(T(0.5), v)})
+			require(t, err == nil, err)
+			scaleClose(t, big, 8*period, period)
+		}
+	}
+	v := [3]T{0, 1, 0}
+	huge := T(choose(is32[T](), math.MaxFloat32, math.MaxFloat64))
+	bad := [3]T{huge, 0, 0}
+	for _, mu := range [][]T{{0, 0}, {1, 0}} {
+		_, err := MinPairPeriod(mu, [][3]T{zero, zero}, [][3]T{zero, zero})
+		require(t, errorMatches("NoValue", err), err)
+	}
+	period, err := MinPairPeriod([]T{1, 0}, [][3]T{zero, r}, [][3]T{zero, zero})
+	require(t, err == nil && period > 0, err)
+	e, err := PairEccentricity(T(1), r, zero)
+	require(t, err == nil, err)
+	scaleClose(t, e, T(1), T(1))
+	for _, c := range []struct {
+		mu   []T
+		p, v [][3]T
+	}{{[]T{huge, huge}, [][3]T{zero, r}, [][3]T{zero, v}}, {[]T{1, 0}, [][3]T{zero, bad}, [][3]T{zero, v}}, {[]T{1, 0}, [][3]T{zero, r}, [][3]T{zero, bad}}} {
+		_, err := MinPairPeriod(c.mu, c.p, c.v)
+		require(t, errorMatches("NoValue", err), err)
+	}
+	for _, f := range []func(T, [3]T, [3]T) (T, error){PairSemiMajorAxis[T], PairEccentricity[T]} {
+		_, err := f(T(0), zero, [3]T{T(math.NaN()), 0, 0})
+		require(t, errorMatches("InvalidInput:mu_pair", err), err)
+		_, err = f(T(1), zero, [3]T{T(math.NaN()), 0, 0})
+		require(t, errorMatches("InvalidInput:dr", err), err)
+		for _, m := range []T{0, -1, T(math.NaN()), T(math.Inf(1))} {
+			_, err := f(m, r, v)
+			require(t, errorMatches("InvalidInput:mu_pair", err), err)
+		}
+	}
+}
+
+// Given bound and unbound pairs, when scaled or propagated, then orbital elements and periods obey Kepler relations.
+func TestPairEccentricityMinPairPeriodProperties(t *testing.T) {
+	t.Run("float64", testPairProperties[float64])
+	t.Run("float32", testPairProperties[float32])
+}
+
+// Given multiple pairs in different orders, when searched, then the shortest bound period wins.
+func TestMinPairPeriodMultiplePairsAndValidation(t *testing.T) {
+	mu := []float64{1, 0, 0}
+	p := [][3]float64{{}, {4, 0, 0}, {1, 0, 0}}
+	v := [][3]float64{{}, {0, 0.5, 0}, {0, 1, 0}}
+	period, err := MinPairPeriod(mu, p, v)
+	require(t, err == nil, err)
+	scaleClose(t, period, 2*math.Pi, 1.0)
+	for _, order := range [][3]int{{2, 0, 1}, {1, 2, 0}} {
+		masses := []float64{mu[order[0]], mu[order[1]], mu[order[2]]}
+		pos := [][3]float64{p[order[0]], p[order[1]], p[order[2]]}
+		vel := [][3]float64{v[order[0]], v[order[1]], v[order[2]]}
+		actual, err := MinPairPeriod(masses, pos, vel)
+		require(t, err == nil, err)
+		requireBits(t, []float64{actual}, []float64{period})
+	}
+	for _, f := range []func(float64, [3]float64, [3]float64) (float64, error){PairSemiMajorAxis[float64], PairEccentricity[float64]} {
+		for _, radius := range []float64{1e-200, 1e200} {
+			_, err := f(1, [3]float64{radius, 0, 0}, [3]float64{})
+			require(t, errorMatches("NoValue", err), err)
+		}
+	}
+	for _, c := range []struct {
+		mu   []float64
+		p, v [][3]float64
+		name string
+	}{{nil, nil, nil, "mu"}, {mu, p[:2], v, "pos"}, {mu, p, v[:2], "vel"}} {
+		_, err := MinPairPeriod(c.mu, c.p, c.v)
+		require(t, errorMatches("InvalidInput:"+c.name, err), err)
 	}
 }
