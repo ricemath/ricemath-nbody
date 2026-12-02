@@ -5,3 +5,4 @@ Run focused race tests and the declared project gate before handoff.
 Existing files total 698 lines; checked shared replay helpers. Consolidating specialized replay validation and retaining fixture/error coverage within 400 lines.
 Reused replayRows for Kepler and shared ordered validators/transform plumbing. Generated Wisdom-Holman rows remain; focused tests next.
 Focused race replays passed before further consolidation. All specialized replays now use replayRows; checking tighter shared X bounds next.
+All generated O/X replays pass through shared replayRows. Replaced duplicate error mutations with a table; final budget and gate checks next.

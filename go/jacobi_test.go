@@ -63,6 +63,14 @@ func wisdomError[T Float](label string) error {
 	p, v := [][3]T{{}, {1, 0, 0}}, [][3]T{{}, {0, 1, 0}}
 	a, jp, jv := slices.Clone(p), slices.Clone(p), slices.Clone(p)
 	dt := T(0.01)
+	for name, target := range map[string]*[][3]T{"pos": &p, "vel": &v, "acc": &a, "jpos": &jp, "jvel": &jv} {
+		if label == "short_"+name {
+			*target = (*target)[:1]
+		}
+		if label == "nan_"+name {
+			(*target)[0][0] = T(math.NaN())
+		}
+	}
 	switch label {
 	case "empty":
 		mu = nil
@@ -72,22 +80,8 @@ func wisdomError[T Float](label string) error {
 		mu[1] = T(math.NaN())
 	case "central_zero":
 		mu[0] = 0
-	case "short_pos":
-		p = p[:1]
-	case "nan_pos":
-		p[0][0] = T(math.NaN())
-	case "short_vel":
-		v = v[:1]
-	case "nan_vel":
-		v[0][0] = T(math.NaN())
-	case "short_acc":
-		a = a[:1]
 	case "nan_dt":
 		dt = T(math.NaN())
-	case "short_jpos":
-		jp = jp[:1]
-	case "short_jvel":
-		jv = jv[:1]
 	case "collision":
 		p[1] = p[0]
 	case "inner_zero":
