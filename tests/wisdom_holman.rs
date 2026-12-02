@@ -3,41 +3,6 @@ use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
 
 use ricemath_nbody::{Error, Float, energy, leapfrog_kdk};
 
-fn kepler_and_reversal<T: Float>() {
-    let mu = [T::ONE, T::from_f64(0.001)];
-    let initial_p = [[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
-    let initial_v = [[T::ZERO; 3], [T::ZERO, T::from_f64(1.1), T::ZERO]];
-    let (mut p, mut v) = (initial_p, initial_v);
-    let dt = T::from_f64(0.1);
-    let expected = kepler_drift(mu[0] + mu[1], p[1], v[1], dt).unwrap();
-    let (mut a, mut jp, mut jv) = (p, p, p);
-    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).unwrap();
-    for ((x, y), e) in p[1]
-        .into_iter()
-        .chain(v[1])
-        .zip(p[0].into_iter().chain(v[0]))
-        .zip(expected.into_iter().flatten())
-    {
-        assert!((x - y - e).abs().to_f64() < 64.0 * T::EPSILON.to_f64() * 1.1);
-    }
-    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -dt, 1).unwrap();
-    for (x, y) in p
-        .into_iter()
-        .chain(v)
-        .flatten()
-        .zip(initial_p.into_iter().chain(initial_v).flatten())
-    {
-        assert!((x - y).abs().to_f64() < 1000.0 * T::EPSILON.to_f64() * 1.1);
-    }
-}
-
-/// Given either precision, when a two-body step runs, then Kepler equivalence and reversal hold.
-#[test]
-fn two_body_kepler_and_reversal() {
-    kepler_and_reversal::<f64>();
-    kepler_and_reversal::<f32>();
-}
-
 fn numbers<T: Float>(text: &str) -> Vec<T> {
     text.split(',')
         .map(|x| T::from_f64(x.parse().unwrap()))
@@ -114,25 +79,41 @@ fn replay<T: Float>(data: &str) {
         let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
         let dt = T::from_f64(row[4].parse().unwrap());
         let steps = row[5].parse().unwrap();
+        let relative = |x: &[[T; 3]]| core::array::from_fn(|i| x[1][i] - x[0][i]);
+        let expected = (mu.len() == 2 && steps == 1)
+            .then(|| kepler_drift(mu[0] + mu[1], relative(&p), relative(&v), dt).unwrap());
         wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
+        if let Some(expected) = expected {
+            for (y, e) in [relative(&p), relative(&v)]
+                .into_iter()
+                .flatten()
+                .zip(expected.into_iter().flatten())
+            {
+                assert!(
+                    (y - e).abs().to_f64()
+                        <= 64.0 * T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap()
+                );
+            }
+        }
         let bound =
             row[8].parse::<f64>().unwrap() * row[9].parse::<f64>().unwrap() * T::EPSILON.to_f64();
-        let actual: Vec<_> = p
-            .into_iter()
-            .zip(v)
-            .flat_map(|(p, v)| p.into_iter().chain(v))
-            .collect();
+        let actual = p.iter().zip(&v).flat_map(|(p, v)| p.iter().chain(v));
         let o = numbers::<f64>(row[7]);
         let x = numbers::<f64>(row[10]);
-        assert_eq!(actual.len(), o.len());
-        for ((y, o), x) in actual.into_iter().zip(o).zip(x) {
-            assert!(
-                (y.to_f64() - o).abs() <= bound,
-                "{}: {} vs {o}; bound {bound}",
-                row[0],
-                y.to_f64()
-            );
+        assert_eq!(p.len() * 6, o.len());
+        for ((y, o), x) in actual.zip(o).zip(x) {
+            assert!((y.to_f64() - o).abs() <= bound, "{}: {y:?} vs {o}", row[0]);
             assert!((y.to_f64() - x).abs() <= 0.05 * row[8].parse::<f64>().unwrap() + bound);
+        }
+        if steps == 1 {
+            wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -dt, 1).unwrap();
+            let original = numbers::<T>(row[2]).into_iter().chain(numbers::<T>(row[3]));
+            for (y, o) in p.iter().chain(&v).flatten().zip(original) {
+                assert!(
+                    (*y - o).abs().to_f64()
+                        <= 1000.0 * T::EPSILON.to_f64() * row[8].parse::<f64>().unwrap()
+                );
+            }
         }
         counts.0 += 1;
     }
@@ -146,23 +127,18 @@ fn generated_f64_and_f32_rows() {
     replay::<f32>(include_str!("data/wisdom_holman_f32.tsv"));
 }
 
-fn giants() -> ([f64; 3], [[f64; 3]; 3], [[f64; 3]; 3]) {
-    (
-        [1.0, 0.001, 0.0003],
-        [[0.0; 3], [1.0, 0.0, 0.0], [1.84, 0.0, 0.0]],
-        [
-            [0.0; 3],
-            [0.0, 1.001_f64.sqrt(), 0.0],
-            [0.0, (1.0003_f64 / 1.84).sqrt(), 0.0],
-        ],
-    )
-}
-
 /// Given three bodies, when 1000 steps run, then energy error beats leapfrog and stays below 1e-6.
 #[test]
-fn energy_error_and_time_reversal() {
-    let (mu, initial_p, initial_v) = giants();
-    let (mut p, mut v) = (initial_p, initial_v);
+fn energy_error_below_leapfrog() {
+    let row: Vec<_> = include_str!("data/wisdom_holman.tsv")
+        .lines()
+        .find(|line| line.starts_with("wisdom_holman\tgiants_"))
+        .unwrap()
+        .split('\t')
+        .collect();
+    let mu = numbers::<f64>(row[2]);
+    let (mut p, mut v) = (vectors::<f64>(row[3]), vectors::<f64>(row[4]));
+    let (mut lp, mut lv) = (p.clone(), v.clone());
     let (mut a, mut jp, mut jv) = ([[0.0; 3]; 3], [[0.0; 3]; 3], [[0.0; 3]; 3]);
     let dt = 2.0 * core::f64::consts::PI / 100.0;
     let e0 = energy(&mu, &p, &v, 0.0).unwrap();
@@ -171,7 +147,6 @@ fn energy_error_and_time_reversal() {
         wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).unwrap();
         max_error = max_error.max((energy(&mu, &p, &v, 0.0).unwrap() - e0).abs());
     }
-    let (mut lp, mut lv) = (initial_p, initial_v);
     let mut lf_error = 0.0_f64;
     for _ in 0..1000 {
         leapfrog_kdk(&mu, &mut lp, &mut lv, &mut a, 0.0, dt, 1).unwrap();
@@ -181,15 +156,4 @@ fn energy_error_and_time_reversal() {
         max_error < 1e-6 && max_error < lf_error,
         "{max_error} vs {lf_error}"
     );
-    let (mut p, mut v) = (initial_p, initial_v);
-    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 10).unwrap();
-    wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, -dt, 10).unwrap();
-    for (x, y) in p
-        .into_iter()
-        .chain(v)
-        .flatten()
-        .zip(initial_p.into_iter().chain(initial_v).flatten())
-    {
-        assert!((x - y).abs() < 1e3 * f64::EPSILON * 1.84);
-    }
 }
