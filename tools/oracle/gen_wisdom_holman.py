@@ -6,12 +6,10 @@ import argparse
 import importlib.util
 import math
 import platform
+from itertools import chain
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy.integrate import solve_ivp
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -20,8 +18,7 @@ assert SPEC is not None
 assert SPEC.loader is not None
 kd = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(kd)
-fm = kd.fm
-mp.mp.dps = 60
+fm, mp = kd.fm, kd.mp
 
 
 def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> list:
@@ -51,7 +48,7 @@ def mapping(mu: list, states: tuple, dt: object, steps: int, typ: object) -> lis
                 for i in range(1, len(mu)):
                     out = kd.universal([gm[i], *jp[i], *jv[i], dt], typ)
                     jp[i], jv[i] = out[:3], out[3:]
-    return [x for s in fm.from_jacobi(ar, mu, jp, jv) for x in s]
+    return list(chain.from_iterable(fm.from_jacobi(ar, mu, jp, jv)))
 
 
 def independent(mu: list, p: list, v: list, duration: float) -> list:
@@ -68,7 +65,7 @@ def independent(mu: list, p: list, v: list, duration: float) -> list:
         return np.concatenate((vel.ravel(), force.ravel()))
 
     initial = np.array([*np.ravel(p), *np.ravel(v)], dtype=float)
-    sol = solve_ivp(rhs, (0, duration), initial, method="DOP853", rtol=1e-13, atol=1e-15)
+    sol = kd.solve_ivp(rhs, (0, duration), initial, method="DOP853", rtol=1e-13, atol=1e-15)
     assert sol.success
     final = sol.y[:, -1]
     return np.concatenate((final[:3*n].reshape(n, 3),
@@ -78,12 +75,12 @@ def independent(mu: list, p: list, v: list, duration: float) -> list:
 def systems() -> list:
     """Construct deterministic hierarchical systems from orbital scales."""
     out = []
-    for name, masses, radii in [
+    for name, masses, radii in (
         ("giants", [1, 0.001, 0.0003], [1, 1.84]),
         ("five_planets", [1, 1e-5, 2e-5, 3e-5, 4e-5, 5e-5], [1, 1.7, 2.8, 4.5, 7]),
         ("binary_particle", [1, 0.1, 0], [1, 8]),
         ("one_planet", [1, 0.001], [1]),
-    ]:
+    ):
         p, v = [[0., 0., 0.]], [[0., 0., 0.]]
         for i, radius in enumerate(radii):
             angle = i*0.7
@@ -99,14 +96,14 @@ def encode(values: list) -> str:
     return ",".join(str(float(x)) for x in np.ravel(values))
 
 
-def generate(typ: object, date: str) -> None:
+def generate(typ: type[np.float32] | type[np.float64], date: str) -> None:
     """Emit complete states, measured float bounds and named input failures."""
     eps = float(np.finfo(typ).eps)
     rows = []
     for name, masses, positions, velocities in systems():
         mu = list(map(typ, masses))
         p, v = [list(map(typ, s)) for s in positions], [list(map(typ, s)) for s in velocities]
-        for denominator, steps in [(20, 1), (50, 10), (100, 1000), (20, 0), (-50, 10)]:
+        for denominator, steps in ((20, 1), (50, 10), (100, 1000), (20, 0), (-50, 10)):
             dt = typ(2*math.pi/math.sqrt(1+masses[1])/denominator)
             o = mapping(list(map(mp.mpf, map(float, mu))),
                         ([[mp.mpf(float(x)) for x in s] for s in p],
@@ -118,13 +115,13 @@ def generate(typ: object, date: str) -> None:
             k = max(64., 8*max(float(abs(mp.mpf(float(y))-z))
                               for y, z in zip(model, o, strict=True))/(eps*scale))
             x = independent(mu, p, v, float(dt)*steps) if steps else [
-                float(z) for pp, vv in zip(p, v, strict=True) for z in [*pp, *vv]]
+                float(z) for pp, vv in zip(p, v, strict=True) for z in (*pp, *vv)]
             discrepancy = max(abs(float(y)-z) for y, z in zip(o, x, strict=True))/scale
             assert discrepancy < 0.05, (name, discrepancy)
             rows.append([f"{name}_{denominator}_{steps}", encode(mu), encode(p), encode(v),
                          str(float(dt)), str(steps), "-", encode(o), str(scale), str(k), encode(x)])
         print(f"{typ.__name__}: {name} complete", flush=True)
-    for case, error in [
+    for case, error in (
         ("empty", "InvalidInput:mu"), ("negative_mu", "InvalidInput:mu"),
         ("nan_mu", "InvalidInput:mu"), ("central_zero", "InvalidInput:mu"),
         ("short_pos", "InvalidInput:pos"), ("nan_pos", "InvalidInput:pos"),
@@ -132,11 +129,11 @@ def generate(typ: object, date: str) -> None:
         ("short_acc", "InvalidInput:acc"), ("nan_dt", "InvalidInput:dt"),
         ("short_jpos", "InvalidInput:jpos"), ("short_jvel", "InvalidInput:jvel"),
         ("collision", "NoValue"), ("inner_zero", "NoValue"), ("overflow", "NoValue"),
-    ]:
+    ):
         rows.append([case, "-", "-", "-", "-", "-", error, "-", "-", "-", "-"])
     suffix = "_f32" if typ is np.float32 else ""
     header = (f"# gen_wisdom_holman.py v1; date {date}; Python {platform.python_version()}; "
-              f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}\n"
+              f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {kd.scipy.__version__}\n"
               "# O: 60 digits; X: Cartesian DOP853 rtol=1e-13 atol=1e-15.\n"
               "# Bound: |y-o| <= k eps scale, scale=max(1, input/output coordinates); "
               "k=max(64,8*float-model-error/(eps*scale)). No Rust calls.\n"
