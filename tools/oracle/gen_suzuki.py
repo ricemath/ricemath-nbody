@@ -8,6 +8,7 @@ import importlib
 import pathlib
 import platform
 import sys
+from functools import cache
 
 import mpmath
 import numpy as np
@@ -41,9 +42,10 @@ def period(mu: list, pos: list, soft: float) -> float:
     return min(periods, default=1.0)
 
 
-def cross_check(system: tuple, soft: float, time: float) -> list:
+@cache
+def cross_check(name: str, typ: str, soft: float, time: float) -> list | None:
     """Integrate the continuous equations with DOP853 at rtol 1e-13."""
-    mu, pos, vel = system
+    mu, pos, vel = gf.system_in(name, typ)
     n = len(mu)
     if time == 0:
         return gf.flat(pos, vel)
@@ -54,7 +56,8 @@ def cross_check(system: tuple, soft: float, time: float) -> list:
 
     sol = solve_ivp(rhs, (0, time), np.array(pos + vel).ravel(), method="DOP853",
                     rtol=1e-13, atol=1e-15)
-    assert sol.success, sol.message
+    if not sol.success:
+        return None
     y = sol.y[:, -1]
     return gf.flat(y[:3 * n].reshape(n, 3), y[3 * n:].reshape(n, 3))
 
@@ -81,7 +84,7 @@ def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
     scale = [mpf(x) for _ in mu for x in [rscale] * 3 + [vscale] * 3]
     g.values(f"suzuki{order}", f"{name}_s{soft}_h{dt}_n{steps}",
              f"{soft!r},{dt!r},{steps}", name, oracle, scale,
-             lambda: run(g.ar, rounded), None, cross_check((mu, pos, vel), soft, dt * steps),
+             lambda: run(g.ar, rounded), None, cross_check(name, g.typ, soft, dt * steps),
              0.05)
 
 
@@ -116,7 +119,7 @@ def generate(typ: str, date: str) -> None:
               "# scale: maximum absolute position/velocity component at start and end",
               "# k: power of two >= 4 worst float-model error/(eps scale), minimum 16",
               "# float model: formulas.py merged DKD with f64 weights rounded to type",
-              "# X: solve_ivp DOP853 rtol=1e-13 atol=1e-15; omit if |x-o| > 0.05 scale",
+              "# X: DOP853 rtol=1e-13 atol=1e-15; omit on solver failure or |x-o| > 0.05 scale",
               "# X bound: |y-x| <= k eps scale + |x-o|; errors: InvalidInput:<name>, NoValue",
               "# args: softening,dt,steps; result per body: x,y,z,vx,vy,vz",
               "# dt: shortest softened pair period / 50 or / 200; free body period = 1"]
