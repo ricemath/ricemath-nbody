@@ -595,7 +595,8 @@ mod tests {
 
     macro_rules! tests_for {
         ($m:ident, $t:ty, $u:ty, $acc:ident, $en:ident, $mom:ident, $am:ident, $com:ident, $tocom:ident,
-         $ff:ident, $cr:ident, $hill:ident, $vir:ident) => {
+         $ff:ident, $cr:ident, $hill:ident, $vir:ident,
+         $kdk:ident, $dkd:ident, $y4:ident, $j6:ident, $j8:ident, $to:ident, $from:ident, $pair:ident, $linear:ident) => {
             mod $m {
                 use super::*;
                 const MU: [$t; 3] = [1.0, 0.1, 0.01];
@@ -606,6 +607,90 @@ mod tests {
 
                 fn bits(v: [$t; 3]) -> [$u; 3] {
                     v.map(<$t>::to_bits)
+                }
+
+
+                #[test]
+                fn integrators_same_bits() {
+                    for (c_fn, core_fn) in [($kdk, core_fns::leapfrog_kdk::<$t>),
+                        ($dkd, core_fns::leapfrog_dkd::<$t>), ($y4, core_fns::yoshida4::<$t>),
+                        ($j6, core_fns::triple_jump6::<$t>), ($j8, core_fns::triple_jump8::<$t>)] {
+                        for steps in [0, 1, 10] {
+                            let (mut p, mut v, mut a) = (POS, VEL, [MV; 3]);
+                            let (mut wp, mut wv, mut wa) = (p, v, a);
+                            assert_eq!(c!(c_fn(MU.as_ptr(), 3, p.as_mut_ptr(), 3, v.as_mut_ptr(), 3,
+                                a.as_mut_ptr(), 3, 0.01, 0.01, steps)), 0);
+                            assert_eq!(core_fn(&MU, &mut wp, &mut wv, &mut wa, 0.01, 0.01, steps), Ok(()));
+                            assert_eq!((p.map(bits), v.map(bits), a.map(bits)), (wp.map(bits), wv.map(bits), wa.map(bits)));
+                        }
+                    }
+                }
+
+                #[test]
+                fn jacobi_and_encounters_same_bits() {
+                    for (c_fn, core_fn) in [($to, core_fns::to_jacobi::<$t>), ($from, core_fns::from_jacobi::<$t>)] {
+                        let (mut p, mut v, mut wp, mut wv) = ([MV; 3], [MV; 3], [MV; 3], [MV; 3]);
+                        assert_eq!(c!(c_fn(MU.as_ptr(), 3, POS.as_ptr(), 3, VEL.as_ptr(), 3,
+                            p.as_mut_ptr(), 3, v.as_mut_ptr(), 3)), 0);
+                        assert_eq!(core_fn(&MU, &POS, &VEL, &mut wp, &mut wv), Ok(()));
+                        assert_eq!((p.map(bits), v.map(bits)), (wp.map(bits), wv.map(bits)));
+                    }
+                    let (mut i, mut j, mut d) = (99, 99, M);
+                    assert_eq!(c!($pair(POS.as_ptr(), 3, &raw mut i, &raw mut j, &raw mut d)), 0);
+                    assert_eq!(Ok((i, j, d.to_bits())), core_fns::closest_pair(&POS).map(|(i,j,d)| (i,j,d.to_bits())));
+                    for (r1, v1, r2, v2, dt) in [([0.0; 3], [0.0; 3], [2.0,1.0,0.0], [-1.0,0.0,0.0], 4.0),
+                        ([0.0; 3], [1.0,0.0,0.0], [3.0,1.0,0.0], [0.0; 3], 10.0)] {
+                        let mut out = [M; 2];
+                        assert_eq!(c!($linear(&raw const r1, &raw const v1, &raw const r2, &raw const v2, dt, &raw mut out)), 0);
+                        assert_eq!(Ok(out.map(<$t>::to_bits)), core_fns::linear_closest_approach(r1,v1,r2,v2,dt).map(|a| a.map(<$t>::to_bits)));
+                    }
+                }
+
+                #[test]
+                fn integrator_encounter_doc_examples() {
+                    let (mut p, mut v, mut a) = ([[0.0; 3]], [[2.0,0.0,0.0]], [[M; 3]]);
+                    assert_eq!(c!($kdk([1.0].as_ptr(), 1, p.as_mut_ptr(), 1, v.as_mut_ptr(), 1, a.as_mut_ptr(), 1, 0.0, 0.5, 2)), 0);
+                    assert_eq!(p.map(bits), [[2.0,0.0,0.0]].map(bits));
+                    let (mut i, mut j, mut d) = (99,99,M);
+                    assert_eq!(c!($pair([[0.0; 3], [3.0,4.0,0.0]].as_ptr(), 2, &raw mut i, &raw mut j, &raw mut d)), 0);
+                    assert_eq!((i,j,d.to_bits()), (0,1,<$t>::to_bits(5.0)));
+                    let mut out = [M; 2];
+                    assert_eq!(c!($linear(&[0.0; 3], &[0.0; 3], &[2.0,1.0,0.0], &[-1.0,0.0,0.0], 4.0, &raw mut out)), 0);
+                    assert_eq!(out.map(<$t>::to_bits), [2.0,1.0].map(<$t>::to_bits));
+                }
+
+                #[test]
+                fn new_errors_and_details() {
+                    for detailed in [true, false] {
+                        let mut detail = dirty_detail();
+                        let dp = if detailed { &raw mut detail } else { null_mut() };
+                        let (mut p, mut v, mut a) = (POS, VEL, [MV; 3]);
+                        // SAFETY: arrays are valid, detail is separate or null.
+                        assert_eq!(unsafe { $y4(MU.as_ptr(),3,p.as_mut_ptr(),3,v.as_mut_ptr(),3,a.as_mut_ptr(),3,0.01,<$t>::NAN,1,dp) },2561);
+                        if detailed { check_detail(&detail,2561,"dt","must be finite"); }
+                        assert_eq!((p.map(bits),v.map(bits),a.map(bits)),(POS.map(bits),VEL.map(bits),[MV; 3].map(bits)));
+                        let (mut i,mut j,mut d) = (99,99,M);
+                        // SAFETY: valid input and separate scalar outputs and detail.
+                        assert_eq!(unsafe { $pair(POS.as_ptr(),1,&raw mut i,&raw mut j,&raw mut d,dp) },257);
+                        if detailed { check_detail(&detail,257,"pos","must hold at least two bodies"); }
+                        // SAFETY: null out_j is rejected before any output is written.
+                        assert_eq!(unsafe { $pair(POS.as_ptr(),3,&raw mut i,null_mut(),&raw mut d,dp) },1027);
+                        if detailed { check_detail(&detail,1027,"out_j","the pointer is null"); }
+                        assert_eq!((i,j,d.to_bits()),(99,99,M.to_bits()));
+                    }
+                    let (mut p,mut v,mut a) = (POS,VEL,[MV; 3]);
+                    assert_eq!(c!($y4(MU.as_ptr(),3,p.as_mut_ptr(),3,v.as_mut_ptr(),3,a.as_mut_ptr(),2,0.01,0.01,1)),1793);
+                    assert_eq!(c!($y4(MU.as_ptr(),3,p.as_mut_ptr(),3,v.as_mut_ptr(),3,null_mut(),3,0.01,0.01,1)),1795);
+                    let ptr = p.as_mut_ptr();
+                    assert_eq!(c!($y4(MU.as_ptr(),3,ptr,3,ptr,3,a.as_mut_ptr(),3,0.01,0.01,1)),1281);
+                    assert_eq!((p.map(bits),v.map(bits),a.map(bits)),(POS.map(bits),VEL.map(bits),[MV; 3].map(bits)));
+                    assert_eq!(c!($to(MU.as_ptr(),3,POS.as_ptr(),3,VEL.as_ptr(),3,p.as_mut_ptr(),3,v.as_mut_ptr(),2)),2305);
+                    assert_eq!(c!($from(MU.as_ptr(),3,ptr,3,VEL.as_ptr(),3,ptr,3,v.as_mut_ptr(),3)),1793);
+                    assert_eq!((p.map(bits),v.map(bits)),(POS.map(bits),VEL.map(bits)));
+                    let mut out = [M; 2];
+                    assert_eq!(c!($linear(&MV,&MV,&MV,&MV,-1.0,&raw mut out)),1281);
+                    assert_eq!(c!($linear(&MV,&MV,null(),&MV,1.0,&raw mut out)),771);
+                    assert_eq!(out.map(<$t>::to_bits), [M; 2].map(<$t>::to_bits));
                 }
 
                 #[test]
@@ -956,7 +1041,16 @@ mod tests {
         rm_nbody_min_free_fall_time,
         rm_nbody_min_crossing_time,
         rm_nbody_hill_radius,
-        rm_nbody_virial_ratio
+        rm_nbody_virial_ratio,
+        rm_nbody_leapfrog_kdk,
+        rm_nbody_leapfrog_dkd,
+        rm_nbody_yoshida4,
+        rm_nbody_triple_jump6,
+        rm_nbody_triple_jump8,
+        rm_nbody_to_jacobi,
+        rm_nbody_from_jacobi,
+        rm_nbody_closest_pair,
+        rm_nbody_linear_closest_approach
     );
     tests_for!(
         f32_tests,
@@ -971,7 +1065,16 @@ mod tests {
         rm_nbody_min_free_fall_time_f32,
         rm_nbody_min_crossing_time_f32,
         rm_nbody_hill_radius_f32,
-        rm_nbody_virial_ratio_f32
+        rm_nbody_virial_ratio_f32,
+        rm_nbody_leapfrog_kdk_f32,
+        rm_nbody_leapfrog_dkd_f32,
+        rm_nbody_yoshida4_f32,
+        rm_nbody_triple_jump6_f32,
+        rm_nbody_triple_jump8_f32,
+        rm_nbody_to_jacobi_f32,
+        rm_nbody_from_jacobi_f32,
+        rm_nbody_closest_pair_f32,
+        rm_nbody_linear_closest_approach_f32
     );
 
     fn dirty_detail() -> RmNbodyErrorDetail {
