@@ -232,3 +232,18 @@ sub run {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Replay - Test helper for exact native fixture replay through the Perl public API
+
+=head1 DESCRIPTION
+
+C<run> reads the native result stream and reports row counts, missing functions,
+status translations, and the first ten differences in status, kind, field or bits.
+C<c_status> translates logical argument positions into C parameter positions,
+counting length parameters, for the three native calls that use logical positions.
+
+=cut
