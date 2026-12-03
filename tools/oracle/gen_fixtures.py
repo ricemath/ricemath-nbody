@@ -253,7 +253,8 @@ def gen_gravity(g: Gen) -> None:
                     d2 = fm.dot(d, d) + ms * ms
                     si += mmu[j] * mpmath.sqrt(fm.dot(d, d)) / (d2 * mpmath.sqrt(d2))
             scale += [si] * 3
-        g.values(Case("accelerations", case, text(sf), name), Routes([x for a in acc for x in a], scale,
+        g.values(Case("accelerations", case, text(sf), name),
+                 Routes([x for a in acc for x in a], scale,
                  lambda mu=mu, pos=pos, sf=sf: [x for a in fm.accelerations(
                      ar, conv(ar, mu), conv(ar, pos), ar.c(sf)) for x in a],
                  lambda mmu=mmu, mpos=mpos, ms=ms: [x for a in fm.s_accelerations(
@@ -262,7 +263,8 @@ def gen_gravity(g: Gen) -> None:
         e = fm.energy(fm.MP, mmu, mpos, mvel, ms)
         kin = sum(m * fm.dot(v, v) for m, v in zip(mmu, mvel, strict=True)) / 2
         sc = kin + (kin - e)
-        g.values(Case("energy", case, text(sf), name), Routes([e], [sc],
+        g.values(Case("energy", case, text(sf), name),
+                 Routes([e], [sc],
                  lambda mu=mu, pos=pos, vel=vel, sf=sf: [fm.energy(
                      ar, conv(ar, mu), conv(ar, pos), conv(ar, vel), ar.c(sf))],
                  lambda mmu=mmu, mpos=mpos, mvel=mvel, ms=ms: [fm.s_energy(mmu, mpos, mvel, ms)],
@@ -339,7 +341,8 @@ def gen_integrators(g: Gen, w: dict) -> None:
 
             xf = fm.x_flow(mu, pos, vel, sf, h * steps)
             x = None if xf is None else list(xf.ravel())
-            g.values(Case(fn, case, args, name), Routes(o, scale, model, s, x, X_DROP_FLOW))
+            g.values(Case(fn, case, args, name),
+                 Routes(o, scale, model, s, x, X_DROP_FLOW))
         common_errors(g, fn, with_vel=True, with_acc=True, args="0.0,0.01,10")
         g.error(fn, "bad_softening", "-1.0,0.01,10", "kepler", "InvalidInput:softening")
         g.error(fn, "nan_softening", "nan,0.01,10", "kepler", "InvalidInput:softening")
@@ -357,7 +360,8 @@ def gen_invariants(g: Gen) -> None:
         mu, pos, vel = system_in(name, g.typ)
         mmu, mpos, mvel = conv(fm.MP, mu), conv(fm.MP, pos), conv(fm.MP, vel)
         sc_p = [sum(abs(m * v[c]) for m, v in zip(mmu, mvel, strict=True)) for c in range(3)]
-        g.values(Case("momentum", sysname, "-", name), Routes(fm.momentum(fm.MP, mmu, mvel), sc_p,
+        g.values(Case("momentum", sysname, "-", name),
+                 Routes(fm.momentum(fm.MP, mmu, mvel), sc_p,
                  lambda mu=mu, vel=vel: fm.momentum(ar, conv(ar, mu), conv(ar, vel)),
                  lambda mmu=mmu, mvel=mvel: fm.s_momentum(mmu, mvel),
                  fm.x_vector("momentum", [mu, vel]), X_DROP_CLOSED))
@@ -404,7 +408,8 @@ def gen_invariants(g: Gen) -> None:
 
         cmx = fm.x_vector("center_of_mass", [mu, pos, vel])
         xt = [x - cmx[i % 6] for b in range(len(mu)) for i, x in enumerate([*pos[b], *vel[b]])]
-        g.values(Case("to_center_of_mass_frame", sysname, "-", name), Routes(flat(p2, v2), sc_t, model, s,
+        g.values(Case("to_center_of_mass_frame", sysname, "-", name),
+                 Routes(flat(p2, v2), sc_t, model, s,
                  xt, X_DROP_CLOSED))
     for fn, wv in [("momentum", True), ("angular_momentum", True), ("center_of_mass", True),
                    ("to_center_of_mass_frame", True)]:
@@ -423,7 +428,8 @@ def gen_encounter(g: Gen) -> None:
         dd = [(float(np.linalg.norm(d[j] - d[i])), i, j)
               for i in range(len(pos)) for j in range(i + 1, len(pos))]
         xd = min(dd)
-        g.values(Case("closest_pair", sysname, "-", name), Routes(o, [mpf(0), mpf(0), abs(o[2])],
+        g.values(Case("closest_pair", sysname, "-", name),
+                 Routes(o, [mpf(0), mpf(0), abs(o[2])],
                  lambda pos=pos: fm.closest_pair(ar, conv(ar, pos)),
                  lambda mpos=mpos: fm.s_closest_pair(mpos), [xd[1], xd[2], xd[0]],
                  X_DROP_CLOSED))
@@ -457,7 +463,8 @@ def gen_encounter(g: Gen) -> None:
         w = float(xdv @ xdv)
         xt = 0.0 if w == 0 else min(max(-float(xdr @ xdv) / w, 0.0), vals[12])
         xd = float(np.linalg.norm(xdr + xt * xdv))
-        g.values(Case("linear_closest_approach", case, ",".join(text(x) for x in vals), "-"), Routes(o,
+        g.values(Case("linear_closest_approach", case, ",".join(text(x) for x in vals), "-"),
+                 Routes(o,
                  [st, sd],
                  lambda vals=vals: fm.linear_closest_approach(
                      ar, (conv(ar, vals[0:3]), conv(ar, vals[3:6])),
@@ -495,7 +502,8 @@ def gen_jacobi(g: Gen) -> None:
                 mat[k, k] = 1.0
             sol = np.linalg.solve if inv else (lambda m_, y_: m_ @ y_)
             xp, xv = sol(mat, np.array(pos)), sol(mat, np.array(vel))
-            g.values(Case(fn, sysname, "-", name), Routes(o, scale,
+            g.values(Case(fn, sysname, "-", name),
+                 Routes(o, scale,
                      lambda mu=mu, pos=pos, vel=vel, f=f: [x for b in f(
                          ar, conv(ar, mu), conv(ar, pos), conv(ar, vel)) for x in b],
                      lambda mmu=mmu, mpos=mpos, mvel=mvel, inv=inv: [
@@ -524,7 +532,8 @@ def gen_timescales(g: Gen) -> None:
             xs = [float(np.linalg.norm(np.array(pos[j]) - np.array(pos[i]))) ** 1.5
                   / math.sqrt(mu[i] + mu[j]) for i in range(len(mu))
                   for j in range(i + 1, len(mu)) if mu[i] + mu[j] > 0]
-            g.values(Case("min_free_fall_time", sysname, "-", name), Routes([o], [abs(o)],
+            g.values(Case("min_free_fall_time", sysname, "-", name),
+                 Routes([o], [abs(o)],
                      lambda mu=mu, pos=pos: [fm.min_free_fall_time(
                          ar, conv(ar, mu), conv(ar, pos))],
                      lambda mmu=mmu, m=m: [fm.s_min_free_fall_time(mmu, m)], [min(xs)],
@@ -538,7 +547,8 @@ def gen_timescales(g: Gen) -> None:
                         / np.linalg.norm(np.array(vel[j]) - np.array(vel[i])))
                   for i in range(len(mu)) for j in range(i + 1, len(mu))
                   if np.linalg.norm(np.array(vel[j]) - np.array(vel[i])) > 0]
-            g.values(Case("min_crossing_time", sysname, "-", name), Routes([o], [abs(o)],
+            g.values(Case("min_crossing_time", sysname, "-", name),
+                 Routes([o], [abs(o)],
                      lambda pos=pos, vel=vel: [fm.min_crossing_time(
                          ar, conv(ar, pos), conv(ar, vel))],
                      lambda mpos=mpos, mvel=mvel: [fm.s_min_crossing_time(mpos, mvel)],
@@ -555,7 +565,8 @@ def gen_timescales(g: Gen) -> None:
             o = fm.virial_ratio(fm.MP, mmu, mpos, mvel, mpf(sf))
             xe = fm.x_energy(mu, pos, vel, sf)
             xk = 0.5 * sum(m * float(np.dot(v, v)) for m, v in zip(mu, vel, strict=True))
-            g.values(Case("virial_ratio", f"{sysname}_s{soft}", text(sf), name), Routes([o], [abs(o)],
+            g.values(Case("virial_ratio", f"{sysname}_s{soft}", text(sf), name),
+                 Routes([o], [abs(o)],
                      lambda mu=mu, pos=pos, vel=vel, sf=sf: [fm.virial_ratio(
                          ar, conv(ar, mu), conv(ar, pos), conv(ar, vel), ar.c(sf))],
                      lambda mmu=mmu, mpos=mpos, mvel=mvel, sf=sf: [
@@ -575,7 +586,8 @@ def gen_timescales(g: Gen) -> None:
         vals = [rnd(x, g.typ) for x in (a, e, mb, mc)]
         mv = [mpf(x) for x in vals]
         o = fm.hill_radius(fm.MP, *mv)
-        g.values(Case("hill_radius", f"h{i}", ",".join(text(x) for x in vals), "-"), Routes([o], [abs(o)],
+        g.values(Case("hill_radius", f"h{i}", ",".join(text(x) for x in vals), "-"),
+                 Routes([o], [abs(o)],
                  lambda vals=vals: [fm.hill_radius(ar, *conv(ar, vals))],
                  lambda mv=mv: [fm.s_hill_radius(*mv)],
                  [vals[0] * (1 - vals[1]) * (vals[2] / (3 * vals[3])) ** (1 / 3)], X_DROP_CLOSED))
