@@ -7,7 +7,7 @@ and work arrays are updated in place, including the state retained after errors.
 
 import ctypes as ct
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ._native import LIB
 
@@ -113,7 +113,7 @@ SHAPES = {
 PROTOTYPES = {}
 
 
-def _array(value: object, kind: str, scalar: type[ct.c_double] | type[ct.c_float]) -> ct.Array:
+def _array(value: Sequence, kind: str, scalar: type[ct.c_double] | type[ct.c_float]) -> ct.Array:
     """Copy a sequence into a correctly shaped ctypes buffer."""
     if kind == "m":
         return (scalar * len(value))(*value)
@@ -202,7 +202,7 @@ def _result(
         return out[0]
     if count in {2, 3}:
         return list(out)
-    return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
+    return [out[i : i + 3] for i in range(0, count, 3)] if count else None
 
 
 def _outputs(base: str, count: int, scalar: type[ct.c_double] | type[ct.c_float]) -> tuple:
@@ -234,12 +234,12 @@ def _factory(
     name: str, shape: str, count: int, scalar: type[ct.c_double] | type[ct.c_float]
 ) -> Callable[..., object]:
     """Install an explicit ABI prototype and a signature preserving core names."""
-    fields = [tuple(field.split(":")) for field in shape.split()]
+    fields = [(key, kind) for key, kind in (field.split(":") for field in shape.split())]
     params = [key for key, _ in fields]
     if name.startswith("leapfrog_kdk_compensated"):
         params[4:6] = ["corr"]
     signature = inspect.Signature(
-        inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params]
     )
     base = name.removesuffix("_f32")
     types, names = _prototype(name, fields, count, scalar)
@@ -250,7 +250,7 @@ def _factory(
 
     def call(*args: object, **kwargs: object) -> object:
         """Call the C function with private buffers and a private error detail."""
-        values = dict(signature.bind(*args, **kwargs).arguments)
+        values = signature.bind(*args, **kwargs).arguments.copy()
         if "corr" in values:
             values["pos_c"], values["vel_c"] = values.pop("corr")
         if base in {"kick", "drift"}:
