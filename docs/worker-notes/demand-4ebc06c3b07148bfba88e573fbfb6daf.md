@@ -11,3 +11,4 @@ Offline caches lack compatible numerical wheels. Preparing isolated validation d
 Strict formulas Ruff and repository lint checker pass. Isolated oracle generation is running with installed validation dependencies; next compare every generated data row and run the full gate.
 All four Rust lint regression tests pass. Oracle generation continues; discovered git show output truncation in the shell wrapper, switching baseline comparisons to git cat-file.
 Generator completed and manifest integrity passes. Compared against the fixed starting commit: oracle outputs, inputs, error expectations, scales and tolerances unchanged; regenerated route-X values reflect the Python environment. Gate is running; Clippy and lint stages pass.
+Regeneration changed only metadata and independent route-X approximations (432 f64 rows, 415 f32 rows); all 3,276 oracle outputs and tolerance bounds remain exact matches to the starting commit. Full gate continues.
