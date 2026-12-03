@@ -4,21 +4,60 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | Implemented |
-| 2 | Remaining numbered calls | Implemented |
+| 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | done |
+| 2 | Remaining numbered calls | done |
 | 3 | JavaScript wrapper | done |
-| 4 | Gate integration, types check and fixture replay | Implemented |
-| 5 | Wrapper documentation and example | Pending |
+| 4 | Gate integration, types check and fixture replay | done |
+| 5 | Wrapper documentation and example | done |
 
-The module is not published. Build it from the repository root:
+## Build
+
+The module is not published. The owner installs the target once:
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+Build from the repository root:
 
 ```sh
 cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm
 ```
 
 The artifact is `target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm`.
-It requires no imports. The native Rust interface also exposes `call<T: Float>`
+The native Rust interface also exposes `call<T: Float>`
 for testing against direct core calls.
+
+## Use from Node
+
+Use Node 22 or later. From the repository root, load the built bytes:
+
+```js
+import { readFileSync } from "node:fs";
+import { load } from "./wasm/js/nbody.js";
+
+const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
+console.log(m.f64.norm([3, 4, 0]));
+```
+
+Save this in an `.mjs` file at the repository root, or pass it on standard input
+to `node --input-type=module`. Use `m.f64` or `m.f32` for the named members
+listed below. See [Example](#example) for a runnable script and its output.
+
+## Rules
+
+- Use one module instance per thread. Each instance owns a single argument list,
+  result list and error record; finish each call before starting another.
+- The WebAssembly import list is empty (`[]`); no host functions, WASI or imported
+  memory are required. `load` instantiates the module with `{}` and does no fetching.
+- `f32` rounds floating inputs to f32 inside the module, computes in f32, then
+  widens results to JavaScript numbers (f64). Counts remain integers.
+- A flat argument list may contain at most 16,777,216 values, including counts
+  and scalars. Larger lists fail with status 100 (`bad_call`). This is a value
+  count, not a body count; available linear memory can impose a lower limit.
+- A panic traps as a `WebAssembly.RuntimeError`; it is not a caught `NbodyError`.
+- The JavaScript package is private (`"private": true`) and is not published.
+  Use the wrapper and built module from this checkout; no npm install is needed.
 
 ## Module ABI
 
