@@ -23,7 +23,10 @@
 extern crate std;
 
 use core::ffi::c_char;
-use ricemath_nbody::{Error, Float};
+use ricemath_nbody::composition::{suzuki4, suzuki6};
+use ricemath_nbody::{
+    Error, Float, leapfrog_dkd, leapfrog_kdk, triple_jump6, triple_jump8, yoshida4,
+};
 
 // The core functions return errors and do not panic, and a static library is the last Rust
 // artifact of a firmware image, so it holds the handler.
@@ -506,7 +509,7 @@ macro_rules! integrator {
                 let vel = unsafe { slm(vel, vel_len) };
                 // SAFETY: non-null writable array, with all overlaps checked.
                 let acc = unsafe { slm(acc, acc_len) };
-                run(|| ricemath_nbody::$core(mu, pos, vel, acc, softening, dt, steps),
+                run(|| $core(mu, pos, vel, acc, softening, dt, steps),
                     &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"])
             })();
             finish(result, detail)
@@ -628,6 +631,210 @@ macro_rules! cty {
     ($t:ty, q) => { *mut [$t; 2] };
 }
 
+unsafe fn add_impl<T: Float>(a: V<T>, b: V<T>, out: W<T>) -> R {
+    nn(a, 0, "a")?;
+    nn(b, 1, "b")?;
+    nn(out, 2, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let b = unsafe { b.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::add(a, b)) };
+    Ok(())
+}
+
+unsafe fn sub_impl<T: Float>(a: V<T>, b: V<T>, out: W<T>) -> R {
+    nn(a, 0, "a")?;
+    nn(b, 1, "b")?;
+    nn(out, 2, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let b = unsafe { b.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::sub(a, b)) };
+    Ok(())
+}
+
+unsafe fn scale_impl<T: Float>(s: T, a: V<T>, out: W<T>) -> R {
+    nn(a, 1, "a")?;
+    nn(out, 2, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::scale(s, a)) };
+    Ok(())
+}
+
+unsafe fn dot_impl<T: Float>(a: V<T>, b: V<T>, out: *mut T) -> R {
+    nn(a, 0, "a")?;
+    nn(b, 1, "b")?;
+    nn(out, 2, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let b = unsafe { b.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::dot(a, b)) };
+    Ok(())
+}
+
+unsafe fn cross_impl<T: Float>(a: V<T>, b: V<T>, out: W<T>) -> R {
+    nn(a, 0, "a")?;
+    nn(b, 1, "b")?;
+    nn(out, 2, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let b = unsafe { b.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::cross(a, b)) };
+    Ok(())
+}
+
+unsafe fn norm_impl<T: Float>(a: V<T>, out: *mut T) -> R {
+    nn(a, 0, "a")?;
+    nn(out, 1, "out")?;
+    // SAFETY: non-null input is valid for one vector, copied before output writes.
+    let a = unsafe { a.read() };
+    // SAFETY: non-null output is valid for one result.
+    unsafe { put(out, ricemath_nbody::vector::norm(a)) };
+    Ok(())
+}
+
+unsafe fn kick_impl<T: Float>(vel: W<T>, vel_len: usize, acc: V<T>, acc_len: usize, h: T) -> R {
+    nn(vel, 0, "vel")?;
+    nn(acc, 2, "acc")?;
+    ov(vel, vel_len, acc, acc_len, 2, "acc")?;
+    // SAFETY: valid non-null arrays, with mutable overlap rejected.
+    let vel = unsafe { slm(vel, vel_len) };
+    // SAFETY: valid non-null input, with mutable overlap rejected.
+    let acc = unsafe { sl(acc, acc_len) };
+    ricemath_nbody::stages::kick(vel, acc, h);
+    Ok(())
+}
+
+unsafe fn drift_impl<T: Float>(pos: W<T>, pos_len: usize, vel: V<T>, vel_len: usize, h: T) -> R {
+    nn(pos, 0, "pos")?;
+    nn(vel, 2, "vel")?;
+    ov(pos, pos_len, vel, vel_len, 2, "vel")?;
+    // SAFETY: valid non-null arrays, with mutable overlap rejected.
+    let pos = unsafe { slm(pos, pos_len) };
+    // SAFETY: valid non-null input, with mutable overlap rejected.
+    let vel = unsafe { sl(vel, vel_len) };
+    ricemath_nbody::stages::drift(pos, vel, h);
+    Ok(())
+}
+
+unsafe fn changeover_weight_impl<T: Float>(r: T, r_crit: T, out: *mut T) -> R {
+    nn(out, 2, "out")?;
+    let value = run(
+        || ricemath_nbody::encounter::changeover_weight(r, r_crit),
+        &["r", "r_crit"],
+    )?;
+    // SAFETY: non-null output is valid for one scalar.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn changeover_weight_derivative_impl<T: Float>(r: T, r_crit: T, out: *mut T) -> R {
+    nn(out, 2, "out")?;
+    let value = run(
+        || ricemath_nbody::encounter::changeover_weight_derivative(r, r_crit),
+        &["r", "r_crit"],
+    )?;
+    // SAFETY: non-null output is valid for one scalar.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn mutual_hill_radius_impl<T: Float>(
+    a1: T,
+    a2: T,
+    mu1: T,
+    mu2: T,
+    mu_central: T,
+    out: *mut T,
+) -> R {
+    nn(out, 5, "out")?;
+    let value = run(
+        || ricemath_nbody::encounter::mutual_hill_radius(a1, a2, mu1, mu2, mu_central),
+        &["a1", "a2", "mu1", "mu2", "mu_central"],
+    )?;
+    // SAFETY: non-null output is valid for one scalar.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn linear_collision_time_impl<T: Float>(
+    r1: V<T>,
+    v1: V<T>,
+    r2: V<T>,
+    v2: V<T>,
+    radius_sum: T,
+    dt: T,
+    out_present: *mut usize,
+    out: *mut T,
+) -> R {
+    nn(r1, 0, "r1")?;
+    nn(v1, 1, "v1")?;
+    nn(r2, 2, "r2")?;
+    nn(v2, 3, "v2")?;
+    nn(out_present, 6, "out_present")?;
+    nn(out, 7, "out")?;
+    // SAFETY: valid non-null input vector, read by value.
+    let r1 = unsafe { r1.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let v1 = unsafe { v1.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let r2 = unsafe { r2.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let v2 = unsafe { v2.read() };
+    let value = run(
+        || ricemath_nbody::encounter::linear_collision_time(r1, v1, r2, v2, radius_sum, dt),
+        &["r1", "v1", "r2", "v2", "radius_sum", "dt"],
+    )?;
+    // SAFETY: valid non-null scalar outputs; input copies have ended their borrows.
+    unsafe { put(out_present, usize::from(value.is_some())) };
+    // SAFETY: valid non-null scalar output.
+    unsafe { put(out, value.unwrap_or(T::ZERO)) };
+    Ok(())
+}
+
+unsafe fn merge_pair_impl<T: Float>(
+    mu1: T,
+    r1: V<T>,
+    v1: V<T>,
+    mu2: T,
+    r2: V<T>,
+    v2: V<T>,
+    out: *mut T,
+) -> R {
+    nn(r1, 1, "r1")?;
+    nn(v1, 2, "v1")?;
+    nn(r2, 4, "r2")?;
+    nn(v2, 5, "v2")?;
+    nn(out, 6, "out")?;
+    // SAFETY: valid non-null input vector, read by value.
+    let r1 = unsafe { r1.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let v1 = unsafe { v1.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let r2 = unsafe { r2.read() };
+    // SAFETY: valid non-null input vector, read by value.
+    let v2 = unsafe { v2.read() };
+    let (mu, pos, vel) = run(
+        || ricemath_nbody::encounter::merge_pair(mu1, r1, v1, mu2, r2, v2),
+        &["mu1", "r1", "v1", "mu2", "r2", "v2"],
+    )?;
+    let [px, py, pz] = pos;
+    let [vx, vy, vz] = vel;
+    // SAFETY: non-null output is aligned and valid for seven contiguous values.
+    unsafe { put(out.cast::<[T; 7]>(), [mu, px, py, pz, vx, vy, vz]) };
+    Ok(())
+}
+
 /// One export: the C name, the float type, the implementation and the typed arguments.
 macro_rules! export {
     ($name:ident, $t:ty, $imp:ident, $($arg:ident: $k:tt),* $(; $doc:literal)?) => {
@@ -689,6 +896,37 @@ jacobi!(rm_nbody_to_jacobi_f32, f32, to_jacobi);
 jacobi!(rm_nbody_from_jacobi_f32, f32, from_jacobi);
 export!(rm_nbody_closest_pair_f32, f32, closest_pair_impl, pos: v, pos_len: l, out_i: u, out_j: u, out_distance: o; "Finds the first closest pair; `pos_len` counts bodies, outputs are two indices and a distance.");
 export!(rm_nbody_linear_closest_approach_f32, f32, linear_closest_approach_impl, r1: v, v1: v, r2: v, v2: v, dt: s, out: q; "Finds straight-line closest approach; each input has three values, out has two: time and distance. Input vectors may overlap.");
+
+export!(rm_nbody_add, f64, add_impl, a: v, b: v, out: w);
+export!(rm_nbody_add_f32, f32, add_impl, a: v, b: v, out: w);
+export!(rm_nbody_sub, f64, sub_impl, a: v, b: v, out: w);
+export!(rm_nbody_sub_f32, f32, sub_impl, a: v, b: v, out: w);
+export!(rm_nbody_scale, f64, scale_impl, s: s, a: v, out: w);
+export!(rm_nbody_scale_f32, f32, scale_impl, s: s, a: v, out: w);
+export!(rm_nbody_dot, f64, dot_impl, a: v, b: v, out: o);
+export!(rm_nbody_dot_f32, f32, dot_impl, a: v, b: v, out: o);
+export!(rm_nbody_cross, f64, cross_impl, a: v, b: v, out: w);
+export!(rm_nbody_cross_f32, f32, cross_impl, a: v, b: v, out: w);
+export!(rm_nbody_norm, f64, norm_impl, a: v, out: o);
+export!(rm_nbody_norm_f32, f32, norm_impl, a: v, out: o);
+export!(rm_nbody_kick, f64, kick_impl, vel: w, vel_len: l, acc: v, acc_len: l, h: s);
+export!(rm_nbody_kick_f32, f32, kick_impl, vel: w, vel_len: l, acc: v, acc_len: l, h: s);
+export!(rm_nbody_drift, f64, drift_impl, pos: w, pos_len: l, vel: v, vel_len: l, h: s);
+export!(rm_nbody_drift_f32, f32, drift_impl, pos: w, pos_len: l, vel: v, vel_len: l, h: s);
+export!(rm_nbody_changeover_weight, f64, changeover_weight_impl, r: s, r_crit: s, out: o);
+export!(rm_nbody_changeover_weight_f32, f32, changeover_weight_impl, r: s, r_crit: s, out: o);
+export!(rm_nbody_changeover_weight_derivative, f64, changeover_weight_derivative_impl, r: s, r_crit: s, out: o);
+export!(rm_nbody_changeover_weight_derivative_f32, f32, changeover_weight_derivative_impl, r: s, r_crit: s, out: o);
+export!(rm_nbody_mutual_hill_radius, f64, mutual_hill_radius_impl, a1: s, a2: s, mu1: s, mu2: s, mu_central: s, out: o);
+export!(rm_nbody_mutual_hill_radius_f32, f32, mutual_hill_radius_impl, a1: s, a2: s, mu1: s, mu2: s, mu_central: s, out: o);
+export!(rm_nbody_linear_collision_time, f64, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
+export!(rm_nbody_linear_collision_time_f32, f32, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
+export!(rm_nbody_merge_pair, f64, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o; "Merge two bodies; out holds seven values: combined mu, position and velocity.");
+export!(rm_nbody_merge_pair_f32, f32, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o; "Merge two bodies; out holds seven values: combined mu, position and velocity.");
+integrator!(rm_nbody_suzuki4, f64, suzuki4);
+integrator!(rm_nbody_suzuki4_f32, f32, suzuki4);
+integrator!(rm_nbody_suzuki6, f64, suzuki6);
+integrator!(rm_nbody_suzuki6_f32, f32, suzuki6);
 
 /// The kind of a code: the low 8 bits.
 #[unsafe(no_mangle)]

@@ -102,6 +102,51 @@ int32_t rm_nbody_to_jacobi_f32(const float *mu, size_t mu_len, const float *pos,
 int32_t rm_nbody_from_jacobi_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out_pos, size_t out_pos_len, float *out_vel, size_t out_vel_len, rm_nbody_error_detail *detail);
 int32_t rm_nbody_closest_pair_f32(const float *pos, size_t pos_len, size_t *out_i, size_t *out_j, float *out_distance, rm_nbody_error_detail *detail);
 int32_t rm_nbody_linear_closest_approach_f32(const float *r1, const float *v1, const float *r2, const float *v2, float dt, float *out, rm_nbody_error_detail *detail);
+/* add. */
+int32_t rm_nbody_add(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_add_f32(const float *a, const float *b, float *out, rm_nbody_error_detail *detail);
+/* sub. */
+int32_t rm_nbody_sub(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_sub_f32(const float *a, const float *b, float *out, rm_nbody_error_detail *detail);
+/* scale. */
+int32_t rm_nbody_scale(double s, const double *a, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_scale_f32(float s, const float *a, float *out, rm_nbody_error_detail *detail);
+/* dot. */
+int32_t rm_nbody_dot(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_dot_f32(const float *a, const float *b, float *out, rm_nbody_error_detail *detail);
+/* cross. */
+int32_t rm_nbody_cross(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_cross_f32(const float *a, const float *b, float *out, rm_nbody_error_detail *detail);
+/* norm. */
+int32_t rm_nbody_norm(const double *a, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_norm_f32(const float *a, float *out, rm_nbody_error_detail *detail);
+/* kick. */
+int32_t rm_nbody_kick(double *vel, size_t vel_len, const double *acc, size_t acc_len, double h, rm_nbody_error_detail *detail);
+int32_t rm_nbody_kick_f32(float *vel, size_t vel_len, const float *acc, size_t acc_len, float h, rm_nbody_error_detail *detail);
+/* drift. */
+int32_t rm_nbody_drift(double *pos, size_t pos_len, const double *vel, size_t vel_len, double h, rm_nbody_error_detail *detail);
+int32_t rm_nbody_drift_f32(float *pos, size_t pos_len, const float *vel, size_t vel_len, float h, rm_nbody_error_detail *detail);
+/* changeover_weight. */
+int32_t rm_nbody_changeover_weight(double r, double r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_f32(float r, float r_crit, float *out, rm_nbody_error_detail *detail);
+/* changeover_weight_derivative. */
+int32_t rm_nbody_changeover_weight_derivative(double r, double r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_derivative_f32(float r, float r_crit, float *out, rm_nbody_error_detail *detail);
+/* mutual_hill_radius. */
+int32_t rm_nbody_mutual_hill_radius(double a1, double a2, double mu1, double mu2, double mu_central, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_mutual_hill_radius_f32(float a1, float a2, float mu1, float mu2, float mu_central, float *out, rm_nbody_error_detail *detail);
+/* linear_collision_time. */
+int32_t rm_nbody_linear_collision_time(const double *r1, const double *v1, const double *r2, const double *v2, double radius_sum, double dt, size_t *out_present, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_linear_collision_time_f32(const float *r1, const float *v1, const float *r2, const float *v2, float radius_sum, float dt, size_t *out_present, float *out, rm_nbody_error_detail *detail);
+/* Merge two bodies; out holds seven values: combined mu, position and velocity. */
+int32_t rm_nbody_merge_pair(double mu1, const double *r1, const double *v1, double mu2, const double *r2, const double *v2, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_merge_pair_f32(float mu1, const float *r1, const float *v1, float mu2, const float *r2, const float *v2, float *out, rm_nbody_error_detail *detail);
+/* Advances the system with `suzuki4`; array lengths count bodies. */
+int32_t rm_nbody_suzuki4(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_suzuki4_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
+/* Advances the system with `suzuki6`; array lengths count bodies. */
+int32_t rm_nbody_suzuki6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_suzuki6_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 /* error_kind. */
 int32_t rm_nbody_error_kind(int32_t code);
 /* error_kind_name. */

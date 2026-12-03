@@ -1,0 +1,29 @@
+"""Load the C library; function bindings belong to the continuation."""
+
+import ctypes as ct
+import os
+import sys
+from pathlib import Path
+
+
+class LibraryNotFoundError(OSError):
+    """The configured or repository library could not be loaded."""
+
+
+def load() -> ct.CDLL:
+    """Load the explicit path, or the platform library under the repository root."""
+    suffix = ".dylib" if sys.platform == "darwin" else ".dll" if sys.platform == "win32" else ".so"
+    filename = ("" if sys.platform == "win32" else "lib") + "ricemath_nbody_capi" + suffix
+    fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
+    configured = os.environ.get("RICEMATH_NBODY_LIB")
+    try:
+        library = ct.CDLL(str(configured or fallback))
+    except OSError as exc:
+        message = f"RICEMATH_NBODY_LIB={configured!r}; repository library {fallback}: {exc}"
+        raise LibraryNotFoundError(message) from exc
+    library.rm_nbody_version.argtypes = []
+    library.rm_nbody_version.restype = ct.c_char_p
+    return library
+
+
+LIB = load()
