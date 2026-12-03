@@ -228,32 +228,28 @@ name), `input` (detail field), and `reason`. Frozen `STATUS` contains the six C 
 plus `BAD_CALL: 100`. An unknown name throws status 100 before any export call.
 The raw ABI exposes the remaining detail fields.
 
-After building, run this example from the repository root using
-`node --input-type=module` with the JavaScript on standard input:
+## Example
 
-```js
-import { readFileSync } from "node:fs";
-import assert from "node:assert/strict";
-import { load, NbodyError } from "./wasm/js/nbody.js";
-const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
-console.log(m.version, m.f64.norm([3, 4, 0]), m.f32.dot([1, 2, 3], [4, 5, 6]));
-// 0.1.0 5 32
-assert.throws(() => m.f64.hillRadius(-1, 0, 1, 1), e =>
-  e instanceof NbodyError && e.status === 257 && e.code === "invalid_input" && e.input === "a");
-assert.throws(() => m.f64.call("missing", []), e => e instanceof NbodyError && e.status === 100);
-const declarations = readFileSync("wasm/js/nbody.d.ts", "utf8");
-const body = declarations.match(/export interface Functions \{([\s\S]*?)\n\}/)[1];
-const names = [...body.matchAll(/^  (\w+)\(/gm)].map(match => match[1]);
-assert.deepEqual(names.sort(), Object.keys(m.f64).sort());
-console.log("error statuses 257 and 100; declaration parity: 44 members");
+Source: [wasm/js/example.mjs](../wasm/js/example.mjs). It calls members from
+gravity, invariants, timescales, encounter and vector modules, using both
+precisions, then prints a core input error. All printed numbers come from the
+module. Run from the repository root after building:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm
 ```
 
-For error checks, call `m.f64.hillRadius(-1, 0, 1, 1)` and
-`m.f64.call("missing", [])` inside try/catch. They throw statuses 257
-(`invalid_input`, input `a`) and 100 (`bad_call`), respectively.
-Declaration parity compares method names in `interface Functions` with
-`Object.keys(m.f64)`: both contain 44 members, including `call`.
+The gate runs this script and compares its output with the following block.
 
+<!-- expected output of wasm/js/example.mjs -->
+```text
+energy -0.05
+angularMomentum 0 0 0.1
+minFreeFallTime 0.9534625892455924
+closestPair 0 1 1
+norm_f32 5
+hillRadius 257 invalid_input a must be finite and above 0
+```
 
 ## Tests and proof of equal bits
 
@@ -271,6 +267,7 @@ these describe unequal slice lengths that the single-count ABI cannot express,
 or inputs constructed only in the Rust tests. Those omissions limit this proof;
 it does not claim to replay those rows. The core Rust tests still check them.
 
-The step prints `types check:` and `wasm replay:` on success. Without Node or
+The replay step prints `types check:` and `wasm replay:` on success. A separate
+example step checks the documented output with `diff -u`. Without Node or
 `wasm32-unknown-unknown`, it prints `SKIPPED:` and the remaining gate checks run.
 No package dependency or fixture regeneration is needed.
