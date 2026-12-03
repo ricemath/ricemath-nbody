@@ -115,7 +115,7 @@ def bits(values: list[float]) -> list[str]:
 def _flat(value: object) -> list[float]:
     if isinstance(value, (list, tuple)):
         return [x for part in value for x in _flat(part)]
-    return [float(value)]
+    return [float(str(value))]
 
 
 def decode(name: str, raw: list[float]) -> dict:
