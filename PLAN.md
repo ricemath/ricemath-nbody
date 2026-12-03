@@ -118,6 +118,7 @@ fixture bound, and the operation order used. The owner then decides on a new gen
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all six rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 19 functions in f64 and f32, error details, generated header, C test, no_std static library, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| NBODY-WASM-1 to -5 | WebAssembly module `wasm/`, all 43 calls in f64 and f32, private JavaScript wrapper, types check, native-bit fixture replay, docs/wasm.md and checked Node example | C-LIBRARY-1 to -7 |
 
 Each function row edits only its own module file and spec file and creates its own test file (disjoint
 files), so the six function rows run in parallel without conflicts. A row may call the seed modules

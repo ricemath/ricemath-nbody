@@ -4,21 +4,60 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | Implemented |
-| 2 | Remaining numbered calls | Implemented |
+| 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | done |
+| 2 | Remaining numbered calls | done |
 | 3 | JavaScript wrapper | done |
-| 4 | Gate integration, types check and fixture replay | Implemented |
-| 5 | Wrapper documentation and example | Pending |
+| 4 | Gate integration, types check and fixture replay | done |
+| 5 | Wrapper documentation and example | done |
 
-The module is not published. Build it from the repository root:
+## Build
+
+The module is not published. The owner installs the target once:
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+Build from the repository root:
 
 ```sh
 cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm
 ```
 
 The artifact is `target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm`.
-It requires no imports. The native Rust interface also exposes `call<T: Float>`
+The native Rust interface also exposes `call<T: Float>`
 for testing against direct core calls.
+
+## Use from Node
+
+Use Node 22 or later. From the repository root, load the built bytes:
+
+```js
+import { readFileSync } from "node:fs";
+import { load } from "./wasm/js/nbody.js";
+
+const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
+console.log(m.f64.norm([3, 4, 0]));
+```
+
+Save this in an `.mjs` file at the repository root, or pass it on standard input
+to `node --input-type=module`. Use `m.f64` or `m.f32` for the named members
+listed below. See [Example](#example) for a runnable script and its output.
+
+## Rules
+
+- Use one module instance per thread. Each instance owns a single argument list,
+  result list and error record; finish each call before starting another.
+- The WebAssembly import list is empty (`[]`); no host functions, WASI or imported
+  memory are required. `load` instantiates the module with `{}` and does no fetching.
+- `f32` rounds floating inputs to f32 inside the module, computes in f32, then
+  widens results to JavaScript numbers (f64). Counts remain integers.
+- A flat argument list may contain at most 16,777,216 values, including counts
+  and scalars. Larger lists fail with status 100 (`bad_call`). This is a value
+  count, not a body count; available linear memory can impose a lower limit.
+- A panic traps as a `WebAssembly.RuntimeError`; it is not a caught `NbodyError`.
+- The JavaScript package is private (`"private": true`) and is not published.
+  Use the wrapper and built module from this checkout; no npm install is needed.
 
 ## Module ABI
 
@@ -189,32 +228,28 @@ name), `input` (detail field), and `reason`. Frozen `STATUS` contains the six C 
 plus `BAD_CALL: 100`. An unknown name throws status 100 before any export call.
 The raw ABI exposes the remaining detail fields.
 
-After building, run this example from the repository root using
-`node --input-type=module` with the JavaScript on standard input:
+## Example
 
-```js
-import { readFileSync } from "node:fs";
-import assert from "node:assert/strict";
-import { load, NbodyError } from "./wasm/js/nbody.js";
-const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
-console.log(m.version, m.f64.norm([3, 4, 0]), m.f32.dot([1, 2, 3], [4, 5, 6]));
-// 0.1.0 5 32
-assert.throws(() => m.f64.hillRadius(-1, 0, 1, 1), e =>
-  e instanceof NbodyError && e.status === 257 && e.code === "invalid_input" && e.input === "a");
-assert.throws(() => m.f64.call("missing", []), e => e instanceof NbodyError && e.status === 100);
-const declarations = readFileSync("wasm/js/nbody.d.ts", "utf8");
-const body = declarations.match(/export interface Functions \{([\s\S]*?)\n\}/)[1];
-const names = [...body.matchAll(/^  (\w+)\(/gm)].map(match => match[1]);
-assert.deepEqual(names.sort(), Object.keys(m.f64).sort());
-console.log("error statuses 257 and 100; declaration parity: 44 members");
+Source: [wasm/js/example.mjs](../wasm/js/example.mjs). It calls members from
+gravity, invariants, timescales, encounter and vector modules, using both
+precisions, then prints a core input error. All printed numbers come from the
+module. Run from the repository root after building:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm
 ```
 
-For error checks, call `m.f64.hillRadius(-1, 0, 1, 1)` and
-`m.f64.call("missing", [])` inside try/catch. They throw statuses 257
-(`invalid_input`, input `a`) and 100 (`bad_call`), respectively.
-Declaration parity compares method names in `interface Functions` with
-`Object.keys(m.f64)`: both contain 44 members, including `call`.
+The gate runs this script and compares its output with the following block.
 
+<!-- expected output of wasm/js/example.mjs -->
+```text
+energy -0.05
+angularMomentum 0 0 0.1
+minFreeFallTime 0.9534625892455924
+closestPair 0 1 1
+norm_f32 5
+hillRadius 257 invalid_input a must be finite and above 0
+```
 
 ## Tests and proof of equal bits
 
@@ -232,6 +267,7 @@ these describe unequal slice lengths that the single-count ABI cannot express,
 or inputs constructed only in the Rust tests. Those omissions limit this proof;
 it does not claim to replay those rows. The core Rust tests still check them.
 
-The step prints `types check:` and `wasm replay:` on success. Without Node or
+The replay step prints `types check:` and `wasm replay:` on success. A separate
+example step checks the documented output with `diff -u`. Without Node or
 `wasm32-unknown-unknown`, it prints `SKIPPED:` and the remaining gate checks run.
 No package dependency or fixture regeneration is needed.
