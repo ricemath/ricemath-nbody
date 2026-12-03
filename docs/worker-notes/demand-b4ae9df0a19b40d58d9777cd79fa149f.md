@@ -12,3 +12,4 @@ Latest replay-only run: 2 passed, 2 failed in 1.13 s; both failures are the abse
 Gate passed no_std host tests and C smoke checks, then proceeded through target builds. The owner scope question is still pending; I will preserve the explicit tests-only boundary.
 Gate stopped before Python because staticcheck could not write its cache outside the sandbox. I will rerun with XDG_CACHE_HOME inside target; this changes only the command environment, not repository configuration.
 The gate rerun uses a writable cache and retains the standard gate command. Waiting for its final status; focused failures remain the missing Python API, not bit differences or status translation.
+Gate rerun has reached Go validation with the writable cache. The reviewable test changes cover all catalog entries, reject missing bindings, compare exact available results, translate 18 logical-status rows, and verify unset-variable failure.
