@@ -462,12 +462,11 @@ def s_leapfrog(kind: str, bodies: Bodies, run: Run) -> None:
                 vel[b] = [vel[b][c] + dt * am[b][c] for c in range(3)]
 
 
-def s_compose(weights: Sequence[mpf], mu: Sequence, pos: list, vel: list, soft: mpf,
-              dt: mpf, steps: int) -> None:
-    """The composition as separate DKD leapfrog sub-steps (drifts not merged)."""
-    for _ in range(steps):
+def s_compose(weights: Sequence[mpf], bodies: Bodies, run: Run) -> None:
+    """Compose separate DKD leapfrog sub-steps (drifts not merged)."""
+    for _ in range(run.steps):
         for w in weights:
-            s_leapfrog("dkd", mu, pos, vel, soft, w * dt, 1)
+            s_leapfrog("dkd", bodies, Run(run.soft, w * run.dt, 1))
 
 
 def s_momentum(mu: Sequence, vel: Sequence) -> list:
@@ -661,7 +660,7 @@ def order_check(weights: Sequence[mpf], order: int) -> float:
         pos = [[mpf(0)] * 3, [mpf(1), mpf(0), mpf(0)]]
         vel = [[mpf(0)] * 3, [mpf(0), mpf(1), mpf(0)]]
         steps = int(2 / h)
-        s_compose(weights, [mpf(1), mpf(0)], pos, vel, mpf(0), h, steps)
+        s_compose(weights, Bodies([mpf(1), mpf(0)], pos, vel), Run(mpf(0), h, steps))
         errs.append(mpmath.hypot(pos[1][0] - mpmath.cos(2), pos[1][1] - mpmath.sin(2)))
     return float(errs[0] / errs[1] / 2**order)
 
@@ -677,23 +676,21 @@ def weights(order: int) -> list:
     return w
 
 
-def run_integrator(ar: Ar, name: str, w: dict, mu: Sequence, pos: list, vel: list, soft: object,
-                   dt: object, steps: int) -> None:
+def run_integrator(ar: Ar, name: str, w: dict, bodies: Bodies, run: Run) -> None:
     """Dispatch to the stated operations of one integrator."""
     if name == "leapfrog_kdk":
-        leapfrog_kdk(ar, mu, pos, vel, soft, dt, steps)
+        leapfrog_kdk(ar, bodies, run)
     elif name == "leapfrog_dkd":
-        leapfrog_dkd(ar, mu, pos, vel, soft, dt, steps)
+        leapfrog_dkd(ar, bodies, run)
     else:
-        compose(ar, w[name], mu, pos, vel, soft, dt, steps)
+        compose(ar, w[name], bodies, run)
 
 
-def s_run_integrator(name: str, w: dict, mu: Sequence, pos: list, vel: list, soft: mpf,
-                     dt: mpf, steps: int) -> None:
-    """Route S of one integrator."""
+def s_run_integrator(name: str, w: dict, bodies: Bodies, run: Run) -> None:
+    """Run route S of one integrator."""
     if name == "leapfrog_kdk":
-        s_leapfrog("kdk", mu, pos, vel, soft, dt, steps)
+        s_leapfrog("kdk", bodies, run)
     elif name == "leapfrog_dkd":
-        s_leapfrog("dkd", mu, pos, vel, soft, dt, steps)
+        s_leapfrog("dkd", bodies, run)
     else:
-        s_compose([mpf(x) for x in w[name]], mu, pos, vel, soft, dt, steps)
+        s_compose([mpf(x) for x in w[name]], bodies, run)
