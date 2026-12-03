@@ -14,3 +14,6 @@ Gate has passed fixture integrity, spec consistency, formatting, Clippy, and lan
 Rust workspace tests and doctests passed; the gate is now compiling and testing no_std mode. No protected production files have been changed.
 Gate passed no_std host tests, Rust documentation, microcontroller builds, and C smoke checks. It has reached the Go binding checks.
 Gate is checking the Go bindings after passing the Rust and C stages. The only focused Perl failure remains the 18 native status-code mismatches.
+Final gate result: exit 1 at Go staticcheck because /home/kevin/.cache/staticcheck is read-only; GATE GREEN was not reached.
+Final focused result: 8265 replay lines, all result bits and detail fields equal, 18 compensated-leapfrog status mismatches, full prove 3.48 seconds. Missing-variable failure and Perl lint checks verified.
+Stopped for the owner decision recorded in NEEDS_OWNER.json: the required status correction is outside the authorized Perl paths. No production code, fixtures, gate, plan, dependencies, or Git metadata changed.
