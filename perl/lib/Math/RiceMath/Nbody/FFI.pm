@@ -73,8 +73,4 @@ Math::RiceMath::Nbody::FFI - internal FFI::Platypus plumbing
 Internal. Finds the C library (C<RICEMATH_NBODY_LIB>, else C<target/release>) and declares
 the detail record.
 
-=head1 LICENSE
-
-MIT OR Apache-2.0
-
 =cut

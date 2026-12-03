@@ -53,8 +53,4 @@ its message. Methods: C<throw>, C<new>, C<class_for_kind>, and one accessor per 
 (C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<message>,
 C<expected>, C<found>, C<index>, C<expected_value>, C<found_value>).
 
-=head1 LICENSE
-
-MIT OR Apache-2.0
-
 =cut
