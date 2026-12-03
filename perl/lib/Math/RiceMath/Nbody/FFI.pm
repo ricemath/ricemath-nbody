@@ -5,20 +5,21 @@ use warnings;
 
 our $VERSION = '0.1.0';
 
-use File::Basename ();
-use File::Spec     ();
+use File::Basename               ();
+use File::Spec                   ();
 use Math::RiceMath::Nbody::Error ();
 
 my $declared;
 
 # Loaded on first use, so that the module compiles without FFI::Platypus.
 sub _declare {
-    return if $declared++;
+    return if $declared;
     require FFI::Platypus;
     FFI::Platypus->VERSION('2.00');
     require FFI::Platypus::Record;
     {
 
+        ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs its own layout class
         package Math::RiceMath::Nbody::Detail;
         FFI::Platypus::Record->import;
         Math::RiceMath::Nbody::Detail::record_layout_1(
@@ -33,6 +34,7 @@ sub _declare {
             'string(128)' => 'reason',
         );
     }
+    $declared = 1;
     return;
 }
 
@@ -50,7 +52,9 @@ sub ffi {
     return $ffi if $ffi;
     _declare();
     my $path = library_path();
-    -f $path or Math::RiceMath::Nbody::Error::LibraryNotFound->throw( message => "library not found: set RICEMATH_NBODY_LIB or build target/release (looked at $path)" );
+    -f $path
+        or Math::RiceMath::Nbody::Error::LibraryNotFound->throw( message =>
+            "library not found: set RICEMATH_NBODY_LIB or build target/release (looked at $path)" );
     return $ffi = FFI::Platypus->new( api => 2, lib => $path );
 }
 
@@ -58,12 +62,20 @@ sub ffi {
 sub call {
     my ( $name, $types, $args ) = @_;
     my $key = join ' ', $name, @{$types};
-    $function{$key} ||= ffi()->function( $name => [ @{$types}, 'record(Math::RiceMath::Nbody::Detail)*' ] => 'int' );
+    $function{$key} ||= ffi()
+        ->function( $name => [ @{$types}, 'record(Math::RiceMath::Nbody::Detail)*' ] => 'int' );
     return $function{$key}->call( @{$args} );
 }
 
-sub kind      { return ffi()->function( rm_nbody_error_kind      => ['int'] => 'int' )->call( $_[0] ) }
-sub kind_name { return ffi()->function( rm_nbody_error_kind_name => ['int'] => 'string' )->call( $_[0] ) }
+sub kind {
+    my ($code) = @_;
+    return ffi()->function( rm_nbody_error_kind => ['int'] => 'int' )->call($code);
+}
+
+sub kind_name {
+    my ($code) = @_;
+    return ffi()->function( rm_nbody_error_kind_name => ['int'] => 'string' )->call($code);
+}
 
 1;
 
