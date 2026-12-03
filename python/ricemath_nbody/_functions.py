@@ -67,16 +67,11 @@ def factory(name: str, parameters: str) -> Callable[..., object]:
     base = name.removesuffix("_f32")
     declaration = next(d for n, d, _ in PROTOTYPES if n == name)
     scalar = ct.c_float if name.endswith("_f32") else ct.c_double
-    mutable = (
-        {"vel"}
-        if base == "kick"
-        else {"pos"}
-        if base == "drift"
-        else {"acc"}
-        if base == "accelerations"
-        else {"pos", "vel", "acc"}
+    mutable = {"kick": {"vel"}, "drift": {"pos"}, "accelerations": {"acc"}}.get(
+        base,
+        {"pos", "vel", "acc"}
         if base in ("yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6")
-        else set()
+        else set(),
     )
 
     def invoke(*args: object, **kwargs: object) -> object:
@@ -90,27 +85,12 @@ def factory(name: str, parameters: str) -> Callable[..., object]:
             elif parameter.endswith("_len"):
                 call.append(len(values[parameter[:-4]]))
             elif parameter.startswith("out"):
-                count = (
-                    3
-                    if parameter in ("out_pos", "out_vel")
-                    or base in ("add", "sub", "scale", "cross")
-                    else 2
-                    if base == "linear_closest_approach"
-                    else 1
-                )
+                count = output_count(base, parameter)
                 buffer = ((ct.c_size_t if kind == "j" else scalar) * count)()
                 outputs[parameter] = buffer
                 call.append(buffer)
             elif kind == "p":
-                value = values[parameter]
-                body_array = parameter in ("pos", "vel", "acc")
-                flat = [x for row in value for x in row] if body_array else list(value)
-                if (body_array and any(len(row) != 3 for row in value)) or (
-                    not body_array and parameter != "mu" and len(flat) != 3
-                ):
-                    message = f"{parameter} must contain three components per vector"
-                    raise ValueError(message)
-                buffer = (scalar * max(1, len(flat)))(*flat)
+                buffer = input_buffer(parameter, values[parameter], scalar)
                 buffers[parameter] = buffer
                 call.append(buffer)
             else:
@@ -124,20 +104,7 @@ def factory(name: str, parameters: str) -> Callable[..., object]:
             for i, row in enumerate(values[parameter]):
                 row[:] = buffers[parameter][3 * i : 3 * i + 3]
         check(code, detail)
-        if base == "closest_pair":
-            return ClosestPair(*(outputs[p][0] for p in ("out_i", "out_j", "out_distance")))
-        if base == "linear_closest_approach":
-            return ClosestApproach(*outputs["out"])
-        if base == "merge_pair":
-            return MergedPair(
-                outputs["out_mu"][0], tuple(outputs["out_pos"]), tuple(outputs["out_vel"])
-            )
-        if base == "linear_collision_time":
-            return outputs["out"][0] if outputs["out_present"][0] else None
-        if outputs:
-            output = outputs["out"]
-            return output[0] if len(output) == 1 else tuple(output)
-        return None
+        return result(base, outputs)
 
     invoke.__name__ = name
     invoke.__doc__ = (
@@ -145,3 +112,40 @@ def factory(name: str, parameters: str) -> Callable[..., object]:
     )
     invoke.__signature__ = signature
     return invoke
+
+
+def result(base: str, outputs: dict) -> object:
+    """Convert output buffers to immutable Python results."""
+    if base == "closest_pair":
+        return ClosestPair(*(outputs[p][0] for p in ("out_i", "out_j", "out_distance")))
+    if base == "linear_closest_approach":
+        return ClosestApproach(*outputs["out"])
+    if base == "merge_pair":
+        return MergedPair(
+            outputs["out_mu"][0], tuple(outputs["out_pos"]), tuple(outputs["out_vel"])
+        )
+    if base == "linear_collision_time":
+        return outputs["out"][0] if outputs["out_present"][0] else None
+    if outputs:
+        output = outputs["out"]
+        return output[0] if len(output) == 1 else tuple(output)
+    return None
+
+
+def output_count(base: str, parameter: str) -> int:
+    """Size of a fixed output buffer."""
+    if parameter in ("out_pos", "out_vel") or base in ("add", "sub", "scale", "cross"):
+        return 3
+    return 2 if base == "linear_closest_approach" else 1
+
+
+def input_buffer(parameter: str, value: object, scalar: type) -> object:
+    """Validate fixed vector shapes before ctypes receives their pointers."""
+    body_array = parameter in ("pos", "vel", "acc")
+    flat = [x for row in value for x in row] if body_array else list(value)
+    if (body_array and any(len(row) != 3 for row in value)) or (
+        not body_array and parameter != "mu" and len(flat) != 3
+    ):
+        message = f"{parameter} must contain three components per vector"
+        raise ValueError(message)
+    return (scalar * max(1, len(flat)))(*flat)
