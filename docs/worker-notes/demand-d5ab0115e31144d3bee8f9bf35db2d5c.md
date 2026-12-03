@@ -10,3 +10,4 @@ Missing RICEMATH_NBODY_RESULTS fails with its required name. Refactored helper t
 All existing Perl tests pass. Full prove takes 3.48 seconds and fails only the new strict replay assertion (18 status mismatches). Both new files pass perlcritic.
 The strict comparison remains intact. A protected wasm status-mapping change is needed; preparing an owner decision after the gate completes.
 Recorded NEEDS_OWNER.json with two ways to handle the protected native status mapping. Recommended a separate prerequisite; no comparison is relaxed.
+Gate has passed fixture integrity, spec consistency, formatting, Clippy, and language lint checks so far; Rust tests are running.
