@@ -132,6 +132,7 @@ on caller-owned arrays, also without `std`. It uses `unsafe` only at the C bound
 the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
 
 A pure Go port of every function is in `go/` (package `nbody`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 
 ## JavaScript and WebAssembly
 
@@ -142,7 +143,6 @@ The package is private and not published; build and run it locally as shown in [
 
 The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
 and returns the bits of the Rust core. It is not published; see [docs/python.md](docs/python.md).
-Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 
 ## Check citations and licence
 
