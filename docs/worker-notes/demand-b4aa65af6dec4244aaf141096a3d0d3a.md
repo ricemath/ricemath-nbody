@@ -2,3 +2,4 @@ Inspect repository rules and the two Python lint targets.
 Refactor lint sites without changing arithmetic or generated fixture bytes.
 Shrink only the relevant Python baseline entries and update the generator digest.
 Run focused validation and the declared project gate.
+Confirmed all 36 strict Ruff findings; the CodeGraph index has no symbols, so direct source reads are necessary. The Rust baseline has no entries for these Python files and will remain unchanged.
