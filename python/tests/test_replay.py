@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 import ricemath_nbody as nb
 from ricemath_nbody._functions import SHAPES
+from test_part2 import _flat
 
 ENV = "RICEMATH_NBODY_RESULTS"
 SHOW = 10
@@ -111,12 +112,6 @@ def numbers(field: str) -> list[float]:
 def bits(values: list[float]) -> list[str]:
     """Return the 16-digit hex bit patterns of values."""
     return [struct.pack(">d", v).hex() for v in values]
-
-
-def _flat(value: object) -> list[float]:
-    if isinstance(value, (list, tuple)):
-        return [x for part in value for x in _flat(part)]
-    return [float(value)]
 
 
 def decode(name: str, raw: list[float]) -> dict:
