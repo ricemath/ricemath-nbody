@@ -68,7 +68,7 @@ def arguments(name: str, values: list[float]) -> dict:
             size = count if p == "mu" else 3 * count
             flat, values = values[:size], values[size:]
             result[p] = flat if p == "mu" else [flat[i : i + 3] for i in range(0, size, 3)]
-            if name == "accelerations":
+            if name == "accelerations" and p == "pos":
                 result["acc"] = [[0.0] * 3 for _ in range(count)]
                 break
     else:

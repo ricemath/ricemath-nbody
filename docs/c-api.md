@@ -212,5 +212,5 @@ while dot and norm use a scalar `out`.
 `mutual_hill_radius(a1, a2, mu1, mu2, mu_central)` write one scalar `out`.
 `linear_collision_time(r1, v1, r2, v2, radius_sum, dt)` writes `size_t out_present`
 (0 or 1) followed by scalar `out` (zero when absent).
-`merge_pair(mu1, r1, v1, mu2, r2, v2)` writes scalar `out_mu`, then three-component
-`out_pos` and `out_vel`. All these exports finish with caller-owned `detail`.
+`merge_pair(mu1, r1, v1, mu2, r2, v2)` writes seven components to `out`: combined mu,
+then three-component position and velocity. All these exports finish with caller-owned `detail`.

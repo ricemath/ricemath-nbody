@@ -796,10 +796,9 @@ unsafe fn linear_collision_time_impl<T: Float>(
         &["r1", "v1", "r2", "v2", "radius_sum", "dt"],
     )?;
     // SAFETY: valid non-null scalar outputs; input copies have ended their borrows.
-    unsafe {
-        put(out_present, usize::from(value.is_some()));
-        put(out, value.unwrap_or(T::ZERO));
-    }
+    unsafe { put(out_present, usize::from(value.is_some())) };
+    // SAFETY: valid non-null scalar output.
+    unsafe { put(out, value.unwrap_or(T::ZERO)) };
     Ok(())
 }
 
@@ -810,17 +809,13 @@ unsafe fn merge_pair_impl<T: Float>(
     mu2: T,
     r2: V<T>,
     v2: V<T>,
-    out_mu: *mut T,
-    out_pos: W<T>,
-    out_vel: W<T>,
+    out: *mut T,
 ) -> R {
     nn(r1, 1, "r1")?;
     nn(v1, 2, "v1")?;
     nn(r2, 4, "r2")?;
     nn(v2, 5, "v2")?;
-    nn(out_mu, 6, "out_mu")?;
-    nn(out_pos, 7, "out_pos")?;
-    nn(out_vel, 8, "out_vel")?;
+    nn(out, 6, "out")?;
     // SAFETY: valid non-null input vector, read by value.
     let r1 = unsafe { r1.read() };
     // SAFETY: valid non-null input vector, read by value.
@@ -834,11 +829,9 @@ unsafe fn merge_pair_impl<T: Float>(
         &["mu1", "r1", "v1", "mu2", "r2", "v2"],
     )?;
     // SAFETY: valid non-null outputs; all input vectors were copied before writes.
-    unsafe {
-        put(out_mu, mu);
-        put(out_pos, pos);
-        put(out_vel, vel);
-    }
+    let [px, py, pz] = pos;
+    let [vx, vy, vz] = vel;
+    unsafe { put(out.cast::<[T; 7]>(), [mu, px, py, pz, vx, vy, vz]) };
     Ok(())
 }
 
@@ -928,8 +921,8 @@ export!(rm_nbody_mutual_hill_radius, f64, mutual_hill_radius_impl, a1: s, a2: s,
 export!(rm_nbody_mutual_hill_radius_f32, f32, mutual_hill_radius_impl, a1: s, a2: s, mu1: s, mu2: s, mu_central: s, out: o);
 export!(rm_nbody_linear_collision_time, f64, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
 export!(rm_nbody_linear_collision_time_f32, f32, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
-export!(rm_nbody_merge_pair, f64, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out_mu: o, out_pos: w, out_vel: w);
-export!(rm_nbody_merge_pair_f32, f32, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out_mu: o, out_pos: w, out_vel: w);
+export!(rm_nbody_merge_pair, f64, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o);
+export!(rm_nbody_merge_pair_f32, f32, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o);
 integrator!(rm_nbody_suzuki4, f64, suzuki4);
 integrator!(rm_nbody_suzuki4_f32, f32, suzuki4);
 integrator!(rm_nbody_suzuki6, f64, suzuki6);
