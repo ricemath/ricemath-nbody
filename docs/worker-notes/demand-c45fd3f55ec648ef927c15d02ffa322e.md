@@ -15,3 +15,4 @@ The unchanged gate is rerunning with writable checkout-local caches. All request
 The gate rerun has passed Rust and no_std tests again with the writable cache environment; monitoring the remaining language gates.
 Writable caches resolved the environment failure: Go static analysis reports zero issues. The gate has reached Go race-detector tests and benchmarks.
 Go race-detector tests and one-iteration benchmarks passed. The gate is compiling cross-platform Go targets with the fresh writable caches before the remaining binding checks.
+Cross-platform Go compilation is still running without reported errors; the implementation and focused Perl validation remain complete.
