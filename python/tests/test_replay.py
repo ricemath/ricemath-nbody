@@ -1,9 +1,8 @@
-"""Given the fixture result lines of the Rust core, the package gives the same bits and errors.
+"""Replay native `fixture_results` rows with equal bits, status and detail fields.
 
-The pytest step writes the lines with the native example `fixture_results` and passes the
-file in `RICEMATH_NBODY_RESULTS`. A line is `R`, type, function, case, arguments, results,
-status and detail field (tab separated; numbers are 16 hex digits of the f64 bits, `-` for
-none); the last line is `END <count>`. The helpers below are used again by the thread test.
+RICEMATH_NBODY_RESULTS names the TSV: R, type, function, case, argument bits,
+result bits, status, detail. Numbers use f64 hex bits; the last line is END <count>.
+The decoding and comparison helpers are reusable by the thread test.
 """
 
 import os
@@ -22,24 +21,17 @@ SHOW = 10
 # Part-two wire layouts use the existing decoder. Other entries give the wire order;
 # SHAPES supplies parameter kinds and the positions of integer arguments.
 TABLE: dict[str, str | None] = {
+    **{
+        name: " ".join(field.split(":")[0] for field in shape.split())
+        for name, (shape, _) in SHAPES.items()
+        if all(field.endswith((":s", ":x")) for field in shape.split())
+    },
     **dict.fromkeys(NAMES),
     "accelerations": "n softening mu pos",
     "energy": "n softening mu pos vel",
     "closest_pair": "n pos",
-    "linear_closest_approach": "r1 v1 r2 v2 dt",
     "kick": "n h vel acc",
     "drift": "n h pos vel",
-    "add": "a b",
-    "sub": "a b",
-    "scale": "s a",
-    "dot": "a b",
-    "cross": "a b",
-    "norm": "a",
-    "linear_collision_time": "r1 v1 r2 v2 radius_sum dt",
-    "merge_pair": "mu1 r1 v1 mu2 r2 v2",
-    "changeover_weight": "r r_crit",
-    "changeover_weight_derivative": "r r_crit",
-    "mutual_hill_radius": "a1 a2 mu1 mu2 mu_central",
     "suzuki4": "n softening dt steps mu pos vel acc",
     "suzuki6": "n softening dt steps mu pos vel acc",
     "yoshida4": "n softening dt steps mu pos vel acc",
@@ -106,9 +98,13 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     _, precision, name, _, arguments, _, _, _ = row
     function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
+    failure = None
     try:
         result = function(**args)
     except nb.NbodyError as error:
+        failure = error
+    if failure is not None:
+        error = failure
         assert error.detail.code == error.status
         assert error.detail.field.decode() == error.name
         return error.status, error.name or "-", []
@@ -154,12 +150,11 @@ def c_status(name: str, status: int, detail: str) -> int:
         return status
     logical = LOGICAL_ARGUMENTS[name].split()
     assert logical[(status >> 8) - 1] == detail
-    parameters = []
-    for field in SHAPES[name][0].split():
-        key, kind = field.split(":")
-        parameters.append(key)
-        if kind in {"m", "v", "w"}:
-            parameters.append(key + "_len")
+    parameters = [
+        parameter
+        for key, kind in (field.split(":") for field in SHAPES[name][0].split())
+        for parameter in ([key, key + "_len"] if kind in {"m", "v", "w"} else [key])
+    ]
     return (status & 255) + 256 * (parameters.index(detail) + 1)
 
 
@@ -178,10 +173,7 @@ def test_every_function_covered() -> None:
     rows, end = read_lines(results_path())
     assert end is not None, "the last line is not END <count>"
     assert end == len(rows), f"END says {end} rows, the file has {len(rows)}"
-    missing = sorted({row[2] for row in rows} - TABLE.keys())
-    assert not missing, f"no table entry for {missing}"
-    absent = sorted(TABLE.keys() - {row[2] for row in rows})
-    assert not absent, f"no native row for {absent}"
+    assert {row[2] for row in rows} == TABLE.keys(), "native functions differ from table"
     missing = [
         name + suffix
         for name in TABLE
