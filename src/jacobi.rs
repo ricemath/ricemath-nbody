@@ -450,6 +450,13 @@ mod mutation_tests {
         assert!(Float::abs(chi - 1.0) <= 8.0 * f64::EPSILON);
     }
 
+    /// Given a wide hyperbolic orbit, when solving, then a finite anomaly lies below one.
+    #[test]
+    fn hyperbolic_seed_stays_in_range() {
+        let chi = universal_anomaly(100.0_f64, 0.0, 1.0, -1.0, 100.0).unwrap();
+        assert!(chi > 0.0 && chi < 1.0);
+    }
+
     /// Given a nonfinite Newton update, when solving, then it cannot be accepted as a root.
     #[test]
     fn nonfinite_anomaly_is_rejected() {
