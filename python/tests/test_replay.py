@@ -149,19 +149,21 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     _, precision, name, _, arguments, _, _, _ = row
     function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
-    failure = None
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        failure = error
-    if failure is not None:
-        assert failure.detail.code == failure.status
-        assert failure.detail.field.decode() == failure.name
-        return failure.status, failure.name or "-", []
+        return checked_error(error)
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
     return 0, "-", bits(_flat(result))
+
+
+def checked_error(error: nb.NbodyError) -> tuple[int, str, list[str]]:
+    """Require agreement between exception attributes and the caller-owned C record."""
+    assert error.detail.code == error.status
+    assert error.detail.field.decode() == error.name
+    return error.status, error.name or "-", []
 
 
 def compare_line(row: list[str]) -> str | None:
@@ -216,7 +218,7 @@ def test_fixture_rows_replay() -> None:
 
 
 def test_every_function_covered() -> None:
-    """Every function of the file has a table entry; the `R` count equals `END`."""
+    """Every function has a table entry and both bindings; the `R` count equals `END`."""
     rows, end = read_lines(results_path())
     assert end is not None, "the last line is not END <count>"
     assert end == len(rows), f"END says {end} rows, the file has {len(rows)}"
@@ -224,10 +226,6 @@ def test_every_function_covered() -> None:
     assert not missing, f"no table entry for {missing}"
     absent = sorted(TABLE.keys() - {row[2] for row in rows})
     assert not absent, f"no native row for {absent}"
-
-
-def test_table_matches_package() -> None:
-    """Every catalog function has a callable in both precisions."""
     missing = [
         name + suffix
         for name in TABLE
