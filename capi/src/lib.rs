@@ -1832,7 +1832,14 @@ unsafe fn kepler_drift_impl<T: Float>(gm: T, pos: V<T>, vel: V<T>, dt: T, out: *
     Ok(())
 }
 
-unsafe fn wisdom_holman_impl<T: Float>(
+/// Preserve the flat C workspace argument lists in both integration helpers.
+macro_rules! work_impl {
+    ($name:ident, ($($args:tt)*), $body:block) => {
+        unsafe fn $name<T: Float>($($args)*) -> R $body
+    };
+}
+
+work_impl!(wisdom_holman_impl, (
     mu: *const T,
     mu_len: usize,
     pos: W<T>,
@@ -1847,7 +1854,7 @@ unsafe fn wisdom_holman_impl<T: Float>(
     jvel_len: usize,
     dt: T,
     steps: u32,
-) -> R {
+), {
     nn(mu, 0, "mu")?;
     nn(pos, 2, "pos")?;
     nn(vel, 4, "vel")?;
@@ -1888,9 +1895,9 @@ unsafe fn wisdom_holman_impl<T: Float>(
             "jpos_len", "jvel", "jvel_len", "dt", "steps",
         ],
     )
-}
+});
 
-unsafe fn leapfrog_kdk_compensated_impl<T: Float>(
+work_impl!(leapfrog_kdk_compensated_impl, (
     mu: *const T,
     mu_len: usize,
     pos: W<T>,
@@ -1906,7 +1913,7 @@ unsafe fn leapfrog_kdk_compensated_impl<T: Float>(
     softening: T,
     dt: T,
     steps: u32,
-) -> R {
+), {
     nn(mu, 0, "mu")?;
     nn(pos, 2, "pos")?;
     nn(vel, 4, "vel")?;
@@ -1971,22 +1978,22 @@ unsafe fn leapfrog_kdk_compensated_impl<T: Float>(
             "steps",
         ],
     )
-}
+});
 
 export!(rm_nbody_moment_of_inertia, f64, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
 export!(rm_nbody_moment_of_inertia_f32, f32, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
 export!(rm_nbody_moment_of_inertia_rate, f64, moment_of_inertia_rate_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
 export!(rm_nbody_moment_of_inertia_rate_f32, f32, moment_of_inertia_rate_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
-export!(rm_nbody_inertia_tensor, f64, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "inertia_tensor: out holds 9 contiguous values.");
-export!(rm_nbody_inertia_tensor_f32, f32, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "inertia_tensor: out holds 9 contiguous values.");
+export!(rm_nbody_inertia_tensor, f64, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "`inertia_tensor`: out holds 9 contiguous values.");
+export!(rm_nbody_inertia_tensor_f32, f32, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "`inertia_tensor`: out holds 9 contiguous values.");
 export!(rm_nbody_pair_semi_major_axis, f64, pair_semi_major_axis_impl, mu_pair: s, dr: v, dv: v, out: o);
 export!(rm_nbody_pair_semi_major_axis_f32, f32, pair_semi_major_axis_impl, mu_pair: s, dr: v, dv: v, out: o);
 export!(rm_nbody_pair_eccentricity, f64, pair_eccentricity_impl, mu_pair: s, dr: v, dv: v, out: o);
 export!(rm_nbody_pair_eccentricity_f32, f32, pair_eccentricity_impl, mu_pair: s, dr: v, dv: v, out: o);
 export!(rm_nbody_min_pair_period, f64, min_pair_period_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
 export!(rm_nbody_min_pair_period_f32, f32, min_pair_period_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
-export!(rm_nbody_kepler_drift, f64, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "kepler_drift: out holds 6 contiguous values.");
-export!(rm_nbody_kepler_drift_f32, f32, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "kepler_drift: out holds 6 contiguous values.");
+export!(rm_nbody_kepler_drift, f64, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "`kepler_drift`: out holds 6 contiguous values.");
+export!(rm_nbody_kepler_drift_f32, f32, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "`kepler_drift`: out holds 6 contiguous values.");
 export!(rm_nbody_wisdom_holman, f64, wisdom_holman_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, jpos: w, jpos_len: l, jvel: w, jvel_len: l, dt: s, steps: c);
 export!(rm_nbody_wisdom_holman_f32, f32, wisdom_holman_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, jpos: w, jpos_len: l, jvel: w, jvel_len: l, dt: s, steps: c);
 export!(rm_nbody_leapfrog_kdk_compensated, f64, leapfrog_kdk_compensated_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, pos_c: w, pos_c_len: l, vel_c: w, vel_c_len: l, softening: s, dt: s, steps: c);

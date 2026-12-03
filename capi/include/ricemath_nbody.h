@@ -159,7 +159,7 @@ int32_t rm_nbody_moment_of_inertia_f32(const float *mu, size_t mu_len, const flo
 /* moment_of_inertia_rate. */
 int32_t rm_nbody_moment_of_inertia_rate(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_moment_of_inertia_rate_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out, rm_nbody_error_detail *detail);
-/* inertia_tensor: out holds 9 contiguous values. */
+/* `inertia_tensor`: out holds 9 contiguous values. */
 int32_t rm_nbody_inertia_tensor(const double *mu, size_t mu_len, const double *pos, size_t pos_len, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_inertia_tensor_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, float *out, rm_nbody_error_detail *detail);
 /* pair_semi_major_axis. */
@@ -171,7 +171,7 @@ int32_t rm_nbody_pair_eccentricity_f32(float mu_pair, const float *dr, const flo
 /* min_pair_period. */
 int32_t rm_nbody_min_pair_period(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_min_pair_period_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out, rm_nbody_error_detail *detail);
-/* kepler_drift: out holds 6 contiguous values. */
+/* `kepler_drift`: out holds 6 contiguous values. */
 int32_t rm_nbody_kepler_drift(double gm, const double *pos, const double *vel, double dt, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_kepler_drift_f32(float gm, const float *pos, const float *vel, float dt, float *out, rm_nbody_error_detail *detail);
 /* wisdom_holman. */

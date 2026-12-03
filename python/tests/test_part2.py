@@ -3,13 +3,7 @@
 import pytest
 import ricemath_nbody as nb
 
-NAMES = (
-    "momentum angular_momentum center_of_mass to_center_of_mass_frame "
-    "moment_of_inertia moment_of_inertia_rate inertia_tensor to_jacobi from_jacobi "
-    "kepler_drift wisdom_holman leapfrog_kdk leapfrog_dkd leapfrog_kdk_compensated "
-    "min_free_fall_time min_crossing_time hill_radius virial_ratio "
-    "pair_semi_major_axis pair_eccentricity min_pair_period"
-).split()
+NAMES = ["momentum", "angular_momentum", "center_of_mass", "to_center_of_mass_frame", "moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor", "to_jacobi", "from_jacobi", "kepler_drift", "wisdom_holman", "leapfrog_kdk", "leapfrog_dkd", "leapfrog_kdk_compensated", "min_free_fall_time", "min_crossing_time", "hill_radius", "virial_ratio", "pair_semi_major_axis", "pair_eccentricity", "min_pair_period"]
 
 
 @pytest.mark.parametrize("name", NAMES)
