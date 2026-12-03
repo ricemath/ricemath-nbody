@@ -7,24 +7,33 @@ our $VERSION = '0.1.0';
 
 use File::Basename ();
 use File::Spec     ();
-use FFI::Platypus 2.00;
 use Math::RiceMath::Nbody::Error ();
 
-{
+my $declared;
 
-    package Math::RiceMath::Nbody::Detail;
-    use FFI::Platypus::Record;
-    record_layout_1(
-        int32        => 'code',
-        uint32       => 'set',
-        uint64       => 'expected',
-        uint64       => 'found',
-        uint64       => 'index',
-        double       => 'expected_value',
-        double       => 'found_value',
-        'string(32)' => 'field',
-        'string(128)' => 'reason',
-    );
+# Loaded on first use, so that the module compiles without FFI::Platypus.
+sub _declare {
+    return if $declared++;
+    require FFI::Platypus;
+    FFI::Platypus->VERSION('2.00');
+    require FFI::Platypus::Record;
+    {
+
+        package Math::RiceMath::Nbody::Detail;
+        FFI::Platypus::Record->import;
+        Math::RiceMath::Nbody::Detail::record_layout_1(
+            int32         => 'code',
+            uint32        => 'set',
+            uint64        => 'expected',
+            uint64        => 'found',
+            uint64        => 'index',
+            double        => 'expected_value',
+            double        => 'found_value',
+            'string(32)'  => 'field',
+            'string(128)' => 'reason',
+        );
+    }
+    return;
 }
 
 sub library_path {
