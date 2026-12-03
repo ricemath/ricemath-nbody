@@ -1,0 +1,8 @@
+NBODY-PERL-2: FFI loader, error classes and 22 functions (stages, vector, encounter, gravity, composition)
+
+Perl binding: FFI.pm (library lookup, detail record), Error.pm (classes per C kind),
+Nbody.pm (public subs from one table, f64 and f32), t/02-part2.t, MANIFEST.
+Not run on this machine: perl, prove, podchecker, perlcritic, perltidy and the gate were
+not available to the session, so the code is untested.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
