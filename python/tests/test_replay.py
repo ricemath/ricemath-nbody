@@ -149,12 +149,15 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     _, precision, name, _, arguments, _, _, _ = row
     function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
+    failure = None
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        assert error.detail.code == error.status
-        assert error.detail.field.decode() == error.name
-        return error.status, error.name or "-", []
+        failure = error
+    if failure is not None:
+        assert failure.detail.code == failure.status
+        assert failure.detail.field.decode() == failure.name
+        return failure.status, failure.name or "-", []
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
