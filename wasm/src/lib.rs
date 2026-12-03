@@ -555,34 +555,36 @@ mod tests {
         )
         .unwrap();
         let mut out = Vec::new();
-        (put3(&mut out, &p), put3(&mut out, &v), put3(&mut out, &a));
+        put3(&mut out, &p);
+        put3(&mut out, &v);
+        put3(&mut out, &a);
         out
     }
 
-    /// Every function of this part: (number, arguments, the core result called directly).
-    fn cases<T: Float>() -> Vec<(u32, Vec<f64>, Vec<f64>)> {
-        let t = T::from_f64;
-        let (a, b) = (t3::<T>(A), t3::<T>(B));
-        let one = |x: T| {
-            let mut o = Vec::new();
-            put(&mut o, &[x]);
-            o
-        };
-        let vec = |x: [T; 3]| {
-            let mut o = Vec::new();
-            put(&mut o, &x);
-            o
-        };
-        let st = |f: fn(&mut [[T; 3]], &[[T; 3]], T), x: &[f64], y: &[f64]| {
-            let mut m = v3::<T>(x);
-            f(&mut m, &v3::<T>(y), t(0.1));
-            let mut o = Vec::new();
-            put3(&mut o, &m);
-            o
-        };
+    type Case = (u32, Vec<f64>, Vec<f64>);
+
+    fn out<T: Float>(x: &[T]) -> Vec<f64> {
         let mut o = Vec::new();
+        put(&mut o, x);
+        o
+    }
+    fn st<T: Float>(f: fn(&mut [[T; 3]], &[[T; 3]], T), x: &[f64], y: &[f64]) -> Vec<f64> {
+        let mut m = v3::<T>(x);
+        f(&mut m, &v3::<T>(y), T::from_f64(0.1));
+        let mut o = Vec::new();
+        put3(&mut o, &m);
+        o
+    }
+
+    /// Every function of this part: (number, arguments, the core result called directly).
+    fn cases<T: Float>() -> Vec<Case> {
+        let t = T::from_f64;
+        let one = |x: T| out(&[x]);
+        let vec = |x: [T; 3]| out(&x);
+        let (a, b) = (t3::<T>(A), t3::<T>(B));
         let mut acc = vec![[T::ZERO; 3]; 2];
         nb::accelerations(&ts::<T>(&MU), &v3::<T>(&POS), t(0.01), &mut acc).unwrap();
+        let mut o = Vec::new();
         put3(&mut o, &acc);
         let e = nb::energy(&ts::<T>(&MU), &v3::<T>(&POS), &v3::<T>(&VEL), t(0.01)).unwrap();
         let cp = nb::closest_pair(&v3::<T>(&POS)).unwrap();
@@ -595,11 +597,8 @@ mod tests {
         let lca = nb::linear_closest_approach(r1, v1, r2, v2, t(0.3)).unwrap();
         let lct = nb::encounter::linear_collision_time(r1, v1, r2, v2, t(5.0), t(0.3)).unwrap();
         let mp = nb::encounter::merge_pair(t(1.0), r1, v1, t(2.0), r2, v2).unwrap();
-        let mut mpv = one(mp.0);
-        put(&mut mpv, &mp.1);
-        put(&mut mpv, &mp.2);
-        let mut lcav = Vec::new();
-        put(&mut lcav, &lca);
+        let mpv = [one(mp.0), out(&mp.1), out(&mp.2)].concat();
+        let lcav = out(&lca);
         let ab = cat(&[&A, &B]);
         let two = [0.3, 2.0];
         let (hr, w, dw) = (
@@ -622,8 +621,8 @@ mod tests {
                 17,
                 cat(&[&[2.0], &POS]),
                 vec![
-                    f64::from(cp.0 as u32),
-                    f64::from(cp.1 as u32),
+                    f64::from(u32::try_from(cp.0).unwrap()),
+                    f64::from(u32::try_from(cp.1).unwrap()),
                     cp.2.to_f64(),
                 ],
             ),
@@ -648,12 +647,12 @@ mod tests {
             (
                 19,
                 cat(&[&[2.0, 0.1], &VEL, &ACC]),
-                st(nb::stages::kick, &VEL, &ACC),
+                st::<T>(nb::stages::kick,&VEL, &ACC),
             ),
             (
                 20,
                 cat(&[&[2.0, 0.1], &POS, &VEL]),
-                st(nb::stages::drift, &POS, &VEL),
+                st::<T>(nb::stages::drift,&POS, &VEL),
             ),
             (21, ab.clone(), vec(add(a, b))),
             (22, ab.clone(), vec(sub(a, b))),
