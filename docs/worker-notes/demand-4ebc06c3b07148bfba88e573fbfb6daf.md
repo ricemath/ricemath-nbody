@@ -7,3 +7,4 @@ System Python lacks oracle dependencies. Checking installed cached environments 
 Cached oracle wheels exist but need a compatible interpreter; locating the preinstalled environment without network or dependency changes. Integrity check remains the sole reproduced failure.
 Declared gate reproduces the two hash failures immediately. Oracle wheels require CPython 3.14; checking preinstalled interpreters before deciding whether regeneration is possible offline.
 Offline uv failed with the launcher cache: mpmath unavailable. Prepared a temporary cache from the installed oracle wheel metadata; no network or shared-cache writes.
+Offline caches lack compatible numerical wheels. Preparing isolated validation dependencies for the required oracle run; source and fixture values remain unchanged pending generation.
