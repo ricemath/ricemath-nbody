@@ -1,7 +1,7 @@
 """Table-driven public calls; mutable body arrays are copied back even on error."""
 
 import ctypes as ct
-from collections.abc import Callable
+from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import dataclass
 from inspect import Parameter, Signature
 
@@ -61,10 +61,16 @@ class MergedPair:
 
 def factory(name: str, parameters: str) -> Callable[..., object]:
     """Make a call with the Rust parameter names and ctypes ABI conversions."""
-    signature = Signature(
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
-    )
     base = name.removesuffix("_f32")
+    annotations = {p: parameter_type(p) for p in parameters.split()}
+    annotations["return"] = return_type(base)
+    signature = Signature(
+        [
+            Parameter(p, Parameter.POSITIONAL_OR_KEYWORD, annotation=annotations[p])
+            for p in parameters.split()
+        ],
+        return_annotation=annotations["return"],
+    )
     declaration = next(d for n, d, _ in PROTOTYPES if n == name)
     scalar = ct.c_float if name.endswith("_f32") else ct.c_double
     mutable = {"kick": {"vel"}, "drift": {"pos"}, "accelerations": {"acc"}}.get(
@@ -110,6 +116,7 @@ def factory(name: str, parameters: str) -> Callable[..., object]:
     invoke.__doc__ = (
         f"Call {base} in {'f32' if name.endswith('_f32') else 'f64'}; body arrays use mutable rows."
     )
+    invoke.__annotations__ = annotations
     invoke.__signature__ = signature
     return invoke
 
@@ -149,3 +156,37 @@ def input_buffer(parameter: str, value: object, scalar: type) -> object:
         message = f"{parameter} must contain three components per vector"
         raise ValueError(message)
     return (scalar * max(1, len(flat)))(*flat)
+
+
+def parameter_type(parameter: str) -> object:
+    """Public annotation for a Rust parameter."""
+    if parameter in ("pos", "vel", "acc"):
+        return MutableSequence[MutableSequence[float]]
+    if parameter in ("a", "b", "r1", "r2", "v1", "v2", "mu"):
+        return Sequence[float]
+    return int if parameter == "steps" else float
+
+
+def return_type(base: str) -> object:
+    """Public result annotation for a table entry."""
+    if base in (
+        "kick",
+        "drift",
+        "accelerations",
+        "yoshida4",
+        "triple_jump6",
+        "triple_jump8",
+        "suzuki4",
+        "suzuki6",
+    ):
+        return None
+    return {
+        "add": tuple[float, ...],
+        "sub": tuple[float, ...],
+        "cross": tuple[float, ...],
+        "scale": tuple[float, ...],
+        "closest_pair": ClosestPair,
+        "linear_closest_approach": ClosestApproach,
+        "merge_pair": MergedPair,
+        "linear_collision_time": float | None,
+    }.get(base, float)
