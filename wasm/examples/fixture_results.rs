@@ -7,7 +7,8 @@
 //!
 //! A row without an error must give `Ok`; a row with an error must give the error of its column.
 //! A `BadCall` is a failure (stderr, exit 1). A row whose lists have a length that the single body
-//! count of the argument list cannot express (a case `short_*`) is not called; stderr names the count.
+//! count of the argument list cannot express (a case `short_*`), or that holds no inputs (the test
+//! code builds it), is not called; stderr names the count.
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::process::ExitCode;
