@@ -131,7 +131,7 @@ sub invoke {
         $error = $@ if !$ok;
     }
     return ( 0, '-', $got ) if !defined $error;
-    croak $error if !blessed($error) || !$error->isa('Math::RiceMath::Nbody::Error');
+    croak $error            if !blessed($error) || !$error->isa('Math::RiceMath::Nbody::Error');
     return ( $error->status, $error->field || '-', undef );
 }
 
