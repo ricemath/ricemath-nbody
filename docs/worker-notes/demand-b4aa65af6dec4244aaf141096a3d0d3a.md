@@ -4,3 +4,4 @@ Shrink only the relevant Python baseline entries and update the generator digest
 Run focused validation and the declared project gate.
 Confirmed all 36 strict Ruff findings; the CodeGraph index has no symbols, so direct source reads are necessary. The Rust baseline has no entries for these Python files and will remain unchanged.
 Refactored generator arguments and route-S checking; replaced the dynamic subprocess call with the shell-free asyncio execution API. Removed all six Python baseline pairs and updated only the generator digest.
+Strict Ruff, fixture digest verification and lint self-tests pass. Added Rust-driven standard-library regression checks for row bounds, route errors and process capture; corrected the new test crate documentation requirement.
