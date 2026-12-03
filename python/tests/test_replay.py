@@ -69,6 +69,12 @@ TABLE: dict[str, str] = {
 }
 # The names of the package parameters that hold the result of an in-place function, in order.
 IN_PLACE = {
+    "accelerations": ["acc"],
+    "kick": ["vel"],
+    "drift": ["pos"],
+    **dict.fromkeys(
+        ["suzuki4", "suzuki6", "yoshida4", "triple_jump6", "triple_jump8"], ["pos", "vel", "acc"]
+    ),
     "to_center_of_mass_frame": ["pos", "vel"],
     "to_jacobi": ["out_pos", "out_vel"],
     "from_jacobi": ["out_pos", "out_vel"],
@@ -156,7 +162,7 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
-    return 0, "-", bits(_flat(result))
+    return 0, "-", bits([] if result is None else _flat(result))
 
 
 def checked_error(error: nb.NbodyError) -> tuple[int, str, list[str]]:
