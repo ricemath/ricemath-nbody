@@ -118,9 +118,14 @@ subtest 'error classes and the fields of the C detail' => sub {
     );
     for my $module ( sort keys %call ) {
         my $error = dies { $call{$module}[0]->() };
-        isa_ok( $error, 'Math::RiceMath::Nbody::Error::InvalidInput', $module );
+        my $kind  = $call{$module}[3] || 1;
+        my $class = $call{$module}[2] || 'InvalidInput';
+        isa_ok( $error, ["Math::RiceMath::Nbody::Error::$class"], $module );
         is( [ $error->status & 255, $error->kind, $error->kind_name, $error->position ],
-            [ 1, 1, 'invalid_input', ( $error->status >> 8 ) - 1 ],
+            [   $kind, $kind,
+                $kind == 3 ? 'null_pointer' : 'invalid_input',
+                ( $error->status >> 8 ) - 1
+            ],
             "$module kind"
         );
         like( "$error", qr/\Q@{[ $error->reason ]}\E/x, "$module message" );

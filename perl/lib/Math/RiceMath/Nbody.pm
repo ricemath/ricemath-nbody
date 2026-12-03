@@ -73,6 +73,23 @@ sub _input {
         push @{ $call->{args} },  $value;
         return;
     }
+    if ( !defined $value ) {
+        push @{ $call->{types} }, 'opaque';
+        push @{ $call->{args} },  undef;
+        if ( $kind ne 'x' ) {
+            push @{ $call->{types} }, 'size_t';
+            push @{ $call->{args} },  0;
+        }
+        return;
+    }
+    Carp::croak('expected an array reference') if ref $value ne 'ARRAY';
+    if ( $kind eq 'x' ) {
+        Carp::croak('expected three vector components') if @{$value} != 3;
+    }
+    elsif ( $kind ne 'm' ) {
+        Carp::croak('expected rows of three components')
+            if grep { ref $_ ne 'ARRAY' || @{$_} != 3 } @{$value};
+    }
     my $slot = _pointer( $call, pack $call->{pack} . q{*}, map { ref $_ ? @{$_} : $_ } @{$value} );
     return if $kind eq 'x';
     push @{ $call->{types} }, 'size_t';
