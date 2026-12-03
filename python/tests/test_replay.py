@@ -92,10 +92,11 @@ def results_path() -> Path:
 def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
     """Return the `R` lines split into 8 fields, and the count of the `END` line (or `None`)."""
     rows, end = [], None
-    for line in path.read_text().splitlines():
+    lines = path.read_text().splitlines()
+    for line in lines:
         if line.startswith("R\t"):
             rows.append(line.split("\t"))
-        elif line.startswith("END "):
+        elif line.startswith("END ") and line == lines[-1]:
             end = int(line.split()[1])
     return rows, end
 
@@ -115,7 +116,7 @@ def bits(values: list[float]) -> list[str]:
 def _flat(value: object) -> list[float]:
     if isinstance(value, (list, tuple)):
         return [x for part in value for x in _flat(part)]
-    return [float(str(value))]
+    return [float(value)]
 
 
 def decode(name: str, raw: list[float]) -> dict:
@@ -228,6 +229,8 @@ def test_every_function_covered() -> None:
     assert end == len(rows), f"END says {end} rows, the file has {len(rows)}"
     missing = sorted({row[2] for row in rows} - TABLE.keys())
     assert not missing, f"no table entry for {missing}"
+    absent = sorted(TABLE.keys() - {row[2] for row in rows})
+    assert not absent, f"no native row for {absent}"
 
 
 def test_table_matches_package() -> None:
