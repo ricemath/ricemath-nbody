@@ -79,7 +79,7 @@ IN_PLACE = {
 
 
 def results_path() -> Path:
-    """The result file of the native run; fails, never skips, when the variable is unset."""
+    """Return the result file of the native run; fail, never skip, when the variable is unset."""
     value = os.environ.get(ENV)
     if not value:
         pytest.fail(f"{ENV} is not set: it must name the fixture_results.tsv of the native run")
@@ -90,7 +90,7 @@ def results_path() -> Path:
 
 
 def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
-    """The `R` lines split into 8 fields, and the count of the `END` line (or `None`)."""
+    """Return the `R` lines split into 8 fields, and the count of the `END` line (or `None`)."""
     rows, end = [], None
     for line in path.read_text().splitlines():
         if line.startswith("R\t"):
@@ -101,14 +101,14 @@ def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
 
 
 def numbers(field: str) -> list[float]:
-    """The values of a hex field."""
+    """Return the values of a hex field."""
     if field == "-":
         return []
     return [struct.unpack(">d", bytes.fromhex(h))[0] for h in field.split(",")]
 
 
 def bits(values: list[float]) -> list[str]:
-    """The 16-digit hex bit patterns of values."""
+    """Return the 16-digit hex bit patterns of values."""
     return [struct.pack(">d", v).hex() for v in values]
 
 
@@ -119,7 +119,7 @@ def _flat(value: object) -> list[float]:
 
 
 def decode(name: str, raw: list[float]) -> dict:
-    """The keyword arguments of the package function for an argument list of a line."""
+    """Return the keyword arguments of the package function for an argument list of a line."""
     values = iter(raw)
     kinds = dict(field.split(":") for field in SHAPES[name][0].split())
     wire = (TABLE[name] or "").split()
@@ -179,7 +179,7 @@ def compare_line(row: list[str]) -> str | None:
 
 
 def replayable(rows: list[list[str]]) -> list[list[str]]:
-    """The lines of the functions that have a package binding."""
+    """Return the lines of the functions that have a package binding."""
     return [row for row in rows if TABLE.get(row[2]) is not None]
 
 
