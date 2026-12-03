@@ -265,7 +265,7 @@ def to_center_of_mass_frame(ar: Ar, mu: Sequence, pos: list, vel: list) -> None:
 
 
 def closest_pair(ar: Ar, pos: Sequence) -> list:
-    """Return the first pair (in pair order) with the smallest squared distance, and its distance."""
+    """Return the first pair (in pair order) with the least squared distance, and its distance."""
     best = None
     n = len(pos)
     for i in range(n):
@@ -275,7 +275,8 @@ def closest_pair(ar: Ar, pos: Sequence) -> list:
             if best is None or d2 < best[2]:
                 best = (i, j, d2)
     if best is None:
-        raise InvalidInputError("pos")
+        name = "pos"
+        raise InvalidInputError(name)
     return [ar.c(best[0]), ar.c(best[1]), ar.sqrt(best[2])]
 
 
@@ -303,9 +304,10 @@ def linear_closest_approach(ar: Ar, path1: tuple, path2: tuple, dt: object) -> l
 
 
 def to_jacobi(_ar: Ar, mu: Sequence, pos: Sequence, vel: Sequence) -> list:
-    """Jacobi coordinates: rho_k = r_k - (center of bodies 0..k-1); rho_0 = center of all."""
+    """Return Jacobi coordinates: rho_k = r_k - (center of bodies 0..k-1); rho_0 = center of all."""
     if not mu[0] > 0:
-        raise InvalidInputError("mu")
+        name = "mu"
+        raise InvalidInputError(name)
     out = []
     for x in (pos, vel):
         s = [mu[0] * x[0][c] for c in range(3)]
@@ -321,9 +323,10 @@ def to_jacobi(_ar: Ar, mu: Sequence, pos: Sequence, vel: Sequence) -> list:
 
 
 def from_jacobi(ar: Ar, mu: Sequence, jpos: Sequence, jvel: Sequence) -> list:
-    """The inverse of to_jacobi, forward with the mass fractions mu_k / M_k."""
+    """Invert to_jacobi, forward with the mass fractions mu_k / M_k."""
     if not mu[0] > 0:
-        raise InvalidInputError("mu")
+        name = "mu"
+        raise InvalidInputError(name)
     out = []
     z = ar.c(0.0)
     for rho in (jpos, jvel):
@@ -383,7 +386,7 @@ def min_crossing_time(ar: Ar, pos: Sequence, vel: Sequence) -> object:
 
 
 def hill_radius(ar: Ar, a: object, e: object, mu_body: object, mu_central: object) -> object:
-    """(a (1 - e)) cbrt(mu_body / (3 mu_central))."""
+    """Return (a (1 - e)) cbrt(mu_body / (3 mu_central))."""
     q = mu_body / (ar.c(3.0) * mu_central)
     return (a * (ar.c(1.0) - e)) * ar.cbrt(q)
 
@@ -475,7 +478,7 @@ def s_momentum(mu: Sequence, vel: Sequence) -> list:
 
 
 def s_angular_momentum(mu: Sequence, pos: Sequence, vel: Sequence) -> list:
-    """The determinant form of each part."""
+    """Return the determinant form of each part."""
     out = []
     for c in range(3):
         a, b = (c + 1) % 3, (c + 2) % 3
@@ -486,7 +489,7 @@ def s_angular_momentum(mu: Sequence, pos: Sequence, vel: Sequence) -> list:
 
 
 def s_center_of_mass(mu: Sequence, pos: Sequence, vel: Sequence) -> list:
-    """The weighted mean with the weights mu_i / M."""
+    """Return the weighted mean with the weights mu_i / M."""
     total = mpmath.fsum(mu)
     if total == 0:
         raise NoValueError
@@ -500,14 +503,15 @@ def s_closest_pair(pos: Sequence) -> list:
     pairs = [(mpmath.norm(mpmath.matrix(sub(pos[j], pos[i]))), i, j)
              for i in range(len(pos)) for j in range(i + 1, len(pos))]
     if not pairs:
-        raise InvalidInputError("pos")
+        name = "pos"
+        raise InvalidInputError(name)
     d, i, j = min(pairs, key=lambda p: (p[0], p[1], p[2]))
     return [mpf(i), mpf(j), d]
 
 
 def s_linear_closest_approach(r1: Sequence, v1: Sequence, r2: Sequence, v2: Sequence,
                               dt: mpf) -> list:
-    """The minimum of |dr + t dv|^2 by its derivative, compared with both ends."""
+    """Return the minimum of |dr + t dv|^2 by its derivative, compared with both ends."""
     dr = sub(r2, r1)
     dv = sub(v2, v1)
     def dist(t: mpf) -> mpf:
