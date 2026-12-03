@@ -31,8 +31,7 @@ use Math::RiceMath::Nbody::Error ();
 sub library_path {
     my $env = $ENV{RICEMATH_NBODY_LIB};
     return $env if defined $env && length $env;
-    my $dir  = File::Basename::dirname(__FILE__);
-    my $root = File::Spec->catdir( $dir, ('..') x 5 );
+    my $root = File::Spec->catdir( File::Basename::dirname(__FILE__), ('..') x 5 );
     my $file = $^O eq 'darwin' ? 'libricemath_nbody_capi.dylib' : 'libricemath_nbody_capi.so';
     return File::Spec->catfile( $root, 'target', 'release', $file );
 }
@@ -47,8 +46,7 @@ sub ffi {
             message => "library not found: set RICEMATH_NBODY_LIB or build target/release (looked at $path)",
         );
     }
-    $ffi = FFI::Platypus->new( api => 2, lib => $path );
-    return $ffi;
+    return $ffi = FFI::Platypus->new( api => 2, lib => $path );
 }
 
 # Returns the code of the C function; the type list ends with the detail pointer.
@@ -75,30 +73,8 @@ Math::RiceMath::Nbody::FFI - internal FFI::Platypus plumbing
 
 =head1 DESCRIPTION
 
-Internal. Finds the C library (C<RICEMATH_NBODY_LIB>, else C<target/release>
-under the repository root), declares the detail record and calls the C functions.
-
-=head1 FUNCTIONS
-
-=over 4
-
-=item library_path
-
-The path of the library that is looked for.
-
-=item ffi
-
-The FFI::Platypus object; dies with C<LibraryNotFound> when the library is missing.
-
-=item call(name, types, args)
-
-Calls a C function; the last C argument is the detail record.
-
-=item kind(code), kind_name(code)
-
-The kind of a status code and its name.
-
-=back
+Internal. Finds the C library (C<RICEMATH_NBODY_LIB>, else C<target/release>), declares
+the detail record, and offers C<library_path>, C<ffi>, C<call>, C<kind>, C<kind_name>.
 
 =head1 LICENSE
 
