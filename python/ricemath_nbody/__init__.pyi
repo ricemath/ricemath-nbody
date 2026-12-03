@@ -1,5 +1,3 @@
-"""Typed public ctypes interface."""
-
 from collections.abc import MutableSequence, Sequence
 
 from ._errors import ErrorKind as ErrorKind
@@ -15,7 +13,30 @@ from ._functions import MergedPair as MergedPair
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
 __version__: str
-__all__: list[str]
+__all__ = [
+    "kick",
+    "drift",
+    "add",
+    "sub",
+    "scale",
+    "dot",
+    "cross",
+    "norm",
+    "closest_pair",
+    "linear_closest_approach",
+    "linear_collision_time",
+    "merge_pair",
+    "changeover_weight",
+    "changeover_weight_derivative",
+    "mutual_hill_radius",
+    "accelerations",
+    "energy",
+    "yoshida4",
+    "triple_jump6",
+    "triple_jump8",
+    "suzuki4",
+    "suzuki6",
+]
 
 def kick(
     vel: MutableSequence[MutableSequence[float]],

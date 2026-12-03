@@ -23,7 +23,10 @@
 extern crate std;
 
 use core::ffi::c_char;
-use ricemath_nbody::{Error, Float};
+use ricemath_nbody::composition::{suzuki4, suzuki6};
+use ricemath_nbody::{
+    Error, Float, leapfrog_dkd, leapfrog_kdk, triple_jump6, triple_jump8, yoshida4,
+};
 
 // The core functions return errors and do not panic, and a static library is the last Rust
 // artifact of a firmware image, so it holds the handler.
@@ -506,7 +509,7 @@ macro_rules! integrator {
                 let vel = unsafe { slm(vel, vel_len) };
                 // SAFETY: non-null writable array, with all overlaps checked.
                 let acc = unsafe { slm(acc, acc_len) };
-                run(|| ricemath_nbody::$core(mu, pos, vel, acc, softening, dt, steps),
+                run(|| $core(mu, pos, vel, acc, softening, dt, steps),
                     &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"])
             })();
             finish(result, detail)
@@ -726,7 +729,10 @@ unsafe fn drift_impl<T: Float>(pos: W<T>, pos_len: usize, vel: V<T>, vel_len: us
 
 unsafe fn changeover_weight_impl<T: Float>(r: T, r_crit: T, out: *mut T) -> R {
     nn(out, 2, "out")?;
-    let value = run(|| ricemath_nbody::encounter::changeover_weight(r, r_crit), &["r", "r_crit"])?;
+    let value = run(
+        || ricemath_nbody::encounter::changeover_weight(r, r_crit),
+        &["r", "r_crit"],
+    )?;
     // SAFETY: non-null output is valid for one scalar.
     unsafe { put(out, value) };
     Ok(())
@@ -734,21 +740,43 @@ unsafe fn changeover_weight_impl<T: Float>(r: T, r_crit: T, out: *mut T) -> R {
 
 unsafe fn changeover_weight_derivative_impl<T: Float>(r: T, r_crit: T, out: *mut T) -> R {
     nn(out, 2, "out")?;
-    let value = run(|| ricemath_nbody::encounter::changeover_weight_derivative(r, r_crit), &["r", "r_crit"])?;
+    let value = run(
+        || ricemath_nbody::encounter::changeover_weight_derivative(r, r_crit),
+        &["r", "r_crit"],
+    )?;
     // SAFETY: non-null output is valid for one scalar.
     unsafe { put(out, value) };
     Ok(())
 }
 
-unsafe fn mutual_hill_radius_impl<T: Float>(a1: T, a2: T, mu1: T, mu2: T, mu_central: T, out: *mut T) -> R {
+unsafe fn mutual_hill_radius_impl<T: Float>(
+    a1: T,
+    a2: T,
+    mu1: T,
+    mu2: T,
+    mu_central: T,
+    out: *mut T,
+) -> R {
     nn(out, 5, "out")?;
-    let value = run(|| ricemath_nbody::encounter::mutual_hill_radius(a1, a2, mu1, mu2, mu_central), &["a1", "a2", "mu1", "mu2", "mu_central"])?;
+    let value = run(
+        || ricemath_nbody::encounter::mutual_hill_radius(a1, a2, mu1, mu2, mu_central),
+        &["a1", "a2", "mu1", "mu2", "mu_central"],
+    )?;
     // SAFETY: non-null output is valid for one scalar.
     unsafe { put(out, value) };
     Ok(())
 }
 
-unsafe fn linear_collision_time_impl<T: Float>(r1: V<T>, v1: V<T>, r2: V<T>, v2: V<T>, radius_sum: T, dt: T, out_present: *mut usize, out: *mut T) -> R {
+unsafe fn linear_collision_time_impl<T: Float>(
+    r1: V<T>,
+    v1: V<T>,
+    r2: V<T>,
+    v2: V<T>,
+    radius_sum: T,
+    dt: T,
+    out_present: *mut usize,
+    out: *mut T,
+) -> R {
     nn(r1, 0, "r1")?;
     nn(v1, 1, "v1")?;
     nn(r2, 2, "r2")?;
@@ -763,13 +791,29 @@ unsafe fn linear_collision_time_impl<T: Float>(r1: V<T>, v1: V<T>, r2: V<T>, v2:
     let r2 = unsafe { r2.read() };
     // SAFETY: valid non-null input vector, read by value.
     let v2 = unsafe { v2.read() };
-    let value = run(|| ricemath_nbody::encounter::linear_collision_time(r1, v1, r2, v2, radius_sum, dt), &["r1", "v1", "r2", "v2", "radius_sum", "dt"])?;
+    let value = run(
+        || ricemath_nbody::encounter::linear_collision_time(r1, v1, r2, v2, radius_sum, dt),
+        &["r1", "v1", "r2", "v2", "radius_sum", "dt"],
+    )?;
     // SAFETY: valid non-null scalar outputs; input copies have ended their borrows.
-    unsafe { put(out_present, usize::from(value.is_some())); put(out, value.unwrap_or(T::ZERO)); }
+    unsafe {
+        put(out_present, usize::from(value.is_some()));
+        put(out, value.unwrap_or(T::ZERO));
+    }
     Ok(())
 }
 
-unsafe fn merge_pair_impl<T: Float>(mu1: T, r1: V<T>, v1: V<T>, mu2: T, r2: V<T>, v2: V<T>, out_mu: *mut T, out_pos: W<T>, out_vel: W<T>) -> R {
+unsafe fn merge_pair_impl<T: Float>(
+    mu1: T,
+    r1: V<T>,
+    v1: V<T>,
+    mu2: T,
+    r2: V<T>,
+    v2: V<T>,
+    out_mu: *mut T,
+    out_pos: W<T>,
+    out_vel: W<T>,
+) -> R {
     nn(r1, 1, "r1")?;
     nn(v1, 2, "v1")?;
     nn(r2, 4, "r2")?;
@@ -785,9 +829,16 @@ unsafe fn merge_pair_impl<T: Float>(mu1: T, r1: V<T>, v1: V<T>, mu2: T, r2: V<T>
     let r2 = unsafe { r2.read() };
     // SAFETY: valid non-null input vector, read by value.
     let v2 = unsafe { v2.read() };
-    let (mu, pos, vel) = run(|| ricemath_nbody::encounter::merge_pair(mu1, r1, v1, mu2, r2, v2), &["mu1", "r1", "v1", "mu2", "r2", "v2"])?;
+    let (mu, pos, vel) = run(
+        || ricemath_nbody::encounter::merge_pair(mu1, r1, v1, mu2, r2, v2),
+        &["mu1", "r1", "v1", "mu2", "r2", "v2"],
+    )?;
     // SAFETY: valid non-null outputs; all input vectors were copied before writes.
-    unsafe { put(out_mu, mu); put(out_pos, pos); put(out_vel, vel); }
+    unsafe {
+        put(out_mu, mu);
+        put(out_pos, pos);
+        put(out_vel, vel);
+    }
     Ok(())
 }
 
