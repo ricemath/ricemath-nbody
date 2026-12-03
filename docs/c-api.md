@@ -71,7 +71,7 @@ The library does not convert units.
 
 ## Functions
 
-The table lists all 34 functions by Rust module. Names omit `rm_nbody_` and the
+The table and additional exports below cover all 34 functions by Rust module. Names omit `rm_nbody_` and the
 optional `_f32`. Body-array lengths are implicit in this table only. Every row
 also takes the final `detail` pointer and returns an `int32_t` status code.
 `out` denotes caller-owned output storage, not a returned pointer.
