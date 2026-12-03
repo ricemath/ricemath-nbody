@@ -2,3 +2,4 @@ I will inspect the existing Python replay work and the fixture result format.
 I will keep comparisons exact, translating logical error arguments to documented C positions where required.
 I will limit changes to the authorized test and any explicitly allowed gate repairs.
 I will run focused Python validation and tools/gate.sh, and record counts and timings here for the launcher commit.
+- 2026-12-03T15:39:18Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: AGENTS.md, docs/worker-notes/demand-b4ae9df0a19b40d58d9777cd79fa149f.md, perl/.perlcriticrc, perl/.perltidyrc, perl/MANIFEST, perl/Makefile.PL, perl/lib/Math/RiceMath/Nbody.pm, perl/t/00-dist.t, tools/gate.sh.
