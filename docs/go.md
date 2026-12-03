@@ -159,10 +159,10 @@ cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/
 
 | Benchmark | ns/op |
 | --- | ---: |
-| AccelerationsGo | 2417 |
-| AccelerationsCgo | 10899 |
-| LeapfrogKdkGo | 19310 |
-| LeapfrogKdkCgo | 16529 |
+| AccelerationsGo | 1989 |
+| AccelerationsCgo | 12730 |
+| LeapfrogKdkGo | 20149 |
+| LeapfrogKdkCgo | 8675 |
 
 These single-iteration measurements include boundary overhead and array restoration; they are a
 smoke comparison, not a stable speed ranking. Choose pure Go by default for portability, the complete
