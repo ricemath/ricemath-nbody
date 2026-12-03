@@ -331,13 +331,19 @@ fn run() -> Result<(String, usize, usize), Vec<String>> {
     if let Some((mu, pos, vel)) = sys.get("single") {
         for number in 19..=26 {
             let args = match number {
-                19 | 20 => [vec![count(mu.len()), mu[0]], pos.clone(), vel.clone()].concat(),
+                19 | 20 => [
+                    vec![count(mu.len()), mu.first().copied().unwrap_or_default()],
+                    pos.clone(),
+                    vel.clone(),
+                ]
+                .concat(),
                 23 => [mu.clone(), pos.clone()].concat(),
                 26 => pos.clone(),
                 _ => [pos.clone(), vel.clone()].concat(),
             };
-            let function = FUNCTION_NAMES[usize::try_from(number).unwrap_or_default()]
-                .to_str()
+            let function = FUNCTION_NAMES
+                .get(usize::try_from(number).unwrap_or_default())
+                .and_then(|name| name.to_str().ok())
                 .unwrap_or_default();
             for f32_form in [false, true] {
                 match result_line(function, "generated_system", "-", f32_form, &args, number) {
