@@ -8,3 +8,4 @@ Cached oracle wheels exist but need a compatible interpreter; locating the prein
 Declared gate reproduces the two hash failures immediately. Oracle wheels require CPython 3.14; checking preinstalled interpreters before deciding whether regeneration is possible offline.
 Offline uv failed with the launcher cache: mpmath unavailable. Prepared a temporary cache from the installed oracle wheel metadata; no network or shared-cache writes.
 Offline caches lack compatible numerical wheels. Preparing isolated validation dependencies for the required oracle run; source and fixture values remain unchanged pending generation.
+Strict formulas Ruff and repository lint checker pass. Isolated oracle generation is running with installed validation dependencies; next compare every generated data row and run the full gate.
