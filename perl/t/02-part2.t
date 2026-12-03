@@ -88,7 +88,8 @@ sub numbers {
 subtest 'the Rust bits for the test inputs' => sub {
     ok( @{$cases}, "results file $RESULTS holds cases" );
     for my $name (@NAMES) {
-        ok( $seen->{"$_ $name"}, "$name $_ has a Rust result" ) for qw(f64 f32);
+        is( scalar @{ $seen->{"$_ $name"} || [] }, 2, "$name $_ has two distinct Rust inputs" )
+            for qw(f64 f32);
     }
     for my $case ( @{$cases} ) {
         my ( $prec, $name, $label, $in, $out ) = @{$case};
@@ -130,7 +131,26 @@ subtest 'error classes and the fields of the C detail' => sub {
         );
         like( "$error", qr/\Q@{[ $error->reason ]}\E/x, "$module message" );
         is( $error->field, $call{$module}[1], "$module field" ) if defined $call{$module}[1];
+        is( $error->set,   0,                 "$module has no numeric context flags" );
+        is( [ map { $error->$_() } qw(expected found index expected_value found_value) ],
+            [ (undef) x 5 ],
+            "$module omits unset numeric context"
+        );
+        unlike( $error->reason, qr/\0/x, "$module reason has no C padding" );
     }
+};
+
+subtest 'short vectors and malformed rows are rejected before FFI' => sub {
+    like(
+        dies { Math::RiceMath::Nbody::norm( [1] ) },
+        qr/three[ ]vector[ ]components/x,
+        'a short fixed vector cannot reach C'
+    );
+    like(
+        dies { Math::RiceMath::Nbody::kick( [ [1] ], [ [ 1, 2, 3 ] ], 1 ) },
+        qr/rows[ ]of[ ]three[ ]components/x,
+        'a short body row cannot reach C'
+    );
 };
 
 subtest 'a missing library throws LibraryNotFound' => sub {
