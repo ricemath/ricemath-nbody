@@ -217,7 +217,7 @@ def test_given_prototypes_when_read_then_match_header_order() -> None:
 
 
 @pytest.mark.parametrize(
-    "precision,name,_case,inputs,expected,_status,_field",
+    ("precision", "name", "_case", "inputs", "expected", "_status", "_field"),
     [
         row
         for row in ROWS

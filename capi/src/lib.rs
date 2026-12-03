@@ -831,6 +831,7 @@ unsafe fn merge_pair_impl<T: Float>(
     // SAFETY: valid non-null outputs; all input vectors were copied before writes.
     let [px, py, pz] = pos;
     let [vx, vy, vz] = vel;
+    // SAFETY: non-null output is aligned and valid for seven contiguous values.
     unsafe { put(out.cast::<[T; 7]>(), [mu, px, py, pz, vx, vy, vz]) };
     Ok(())
 }
