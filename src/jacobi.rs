@@ -457,6 +457,14 @@ mod mutation_tests {
         assert!(chi > 0.0 && chi < 1.0);
     }
 
+    /// Given a parabolic root reached on the last update, when solving, then the budget suffices.
+    #[test]
+    fn parabolic_seed_keeps_the_last_newton_update() {
+        // The exact time for chi=20000 is (chi^3 + 6 chi) / 6.
+        let chi = universal_anomaly(1.0_f64, 0.0, 1.0, 0.0, 4_000_000_060_000.0 / 3.0).unwrap();
+        assert!(Float::abs(chi - 20_000.0) <= 8.0 * f64::EPSILON * 20_000.0);
+    }
+
     /// Given a nonfinite Newton update, when solving, then it cannot be accepted as a root.
     #[test]
     fn nonfinite_anomaly_is_rejected() {
