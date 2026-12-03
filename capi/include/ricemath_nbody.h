@@ -153,6 +153,33 @@ int32_t rm_nbody_error_kind(int32_t code);
 const char *rm_nbody_error_kind_name(int32_t code);
 /* version. */
 const char *rm_nbody_version(void);
+/* moment_of_inertia. */
+int32_t rm_nbody_moment_of_inertia(const double *mu, size_t mu_len, const double *pos, size_t pos_len, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_moment_of_inertia_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, float *out, rm_nbody_error_detail *detail);
+/* moment_of_inertia_rate. */
+int32_t rm_nbody_moment_of_inertia_rate(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_moment_of_inertia_rate_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out, rm_nbody_error_detail *detail);
+/* `inertia_tensor`: out holds 9 contiguous values. */
+int32_t rm_nbody_inertia_tensor(const double *mu, size_t mu_len, const double *pos, size_t pos_len, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_inertia_tensor_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, float *out, rm_nbody_error_detail *detail);
+/* pair_semi_major_axis. */
+int32_t rm_nbody_pair_semi_major_axis(double mu_pair, const double *dr, const double *dv, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_semi_major_axis_f32(float mu_pair, const float *dr, const float *dv, float *out, rm_nbody_error_detail *detail);
+/* pair_eccentricity. */
+int32_t rm_nbody_pair_eccentricity(double mu_pair, const double *dr, const double *dv, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_eccentricity_f32(float mu_pair, const float *dr, const float *dv, float *out, rm_nbody_error_detail *detail);
+/* min_pair_period. */
+int32_t rm_nbody_min_pair_period(const double *mu, size_t mu_len, const double *pos, size_t pos_len, const double *vel, size_t vel_len, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_min_pair_period_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out, rm_nbody_error_detail *detail);
+/* `kepler_drift`: out holds 6 contiguous values. */
+int32_t rm_nbody_kepler_drift(double gm, const double *pos, const double *vel, double dt, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_kepler_drift_f32(float gm, const float *pos, const float *vel, float dt, float *out, rm_nbody_error_detail *detail);
+/* wisdom_holman. */
+int32_t rm_nbody_wisdom_holman(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double *jpos, size_t jpos_len, double *jvel, size_t jvel_len, double dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_wisdom_holman_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *jpos, size_t jpos_len, float *jvel, size_t jvel_len, float dt, uint32_t steps, rm_nbody_error_detail *detail);
+/* leapfrog_kdk_compensated. */
+int32_t rm_nbody_leapfrog_kdk_compensated(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double *pos_c, size_t pos_c_len, double *vel_c, size_t vel_c_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_leapfrog_kdk_compensated_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *pos_c, size_t pos_c_len, float *vel_c, size_t vel_c_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
