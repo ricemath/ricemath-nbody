@@ -10,3 +10,4 @@ Workspace Rust replay and property tests pass, including the new regression chec
 - 2026-12-03T10:43:55Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/worker-notes/demand-b4aa65af6dec4244aaf141096a3d0d3a.md, tests/fixtures/MANIFEST, tests/oracle_lint_refactor.rs, tools/lint/check_lints.py, tools/lint/ruff-baseline.toml, tools/oracle/gen_fixtures.py.
 The gate passed host no_std tests, documentation, microcontroller builds, C smoke tests and generated-header checks. Go checks are now running; no code changes remain pending.
 The gate stopped during Go compilation because the device ran out of space. All preceding checks passed. Inspecting disposable build artifacts in this checkout to free space before retrying.
+The full device is /tmp; the checkout device has 46 GB free. No artifacts were deleted. Retrying the gate with TMPDIR inside target/gate-tmp on the checkout device.
