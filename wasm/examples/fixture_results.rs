@@ -10,6 +10,7 @@
 //! count of the argument list cannot express (a case `short_*`), or that holds no inputs (the test
 //! code builds it), is not called; stderr names the count.
 use std::collections::HashMap;
+use core::fmt::Write as _;
 use std::io::Write as _;
 use std::process::ExitCode;
 
@@ -163,6 +164,11 @@ fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f6
     }
     let base = v.len();
     v.resize(base + zero_lists * 3 * n, 0.0);
+    work_values(case, &mut v, base, n, zero_lists);
+    Ok(Some(v))
+}
+
+fn work_values(case: &str, v: &mut [f64], base: usize, n: usize, zero_lists: usize) {
     // The fixtures `nan_<list>` and `inf_<list>` put NaN or infinity in a work list.
     for (k, name) in ["acc", "pos_c", "vel_c"].iter().enumerate() {
         for (prefix, offset, value) in [("nan_", 1, f64::NAN), ("inf_", 2, f64::INFINITY)] {
@@ -173,7 +179,6 @@ fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f6
             }
         }
     }
-    Ok(Some(v))
 }
 
 fn hex(v: &[f64]) -> String {
@@ -245,11 +250,22 @@ fn row(
         .position(|n| n.to_str() == Ok(function))
         .and_then(|i| u32::try_from(i).ok())
         .ok_or_else(|| format!("no function {function}"))?;
+    result_line(function, case, error, f32_form, &args, number).map(Some)
+}
+
+fn result_line(
+    function: &str,
+    case: &str,
+    error: &str,
+    f32_form: bool,
+    args: &[f64],
+    number: u32,
+) -> Result<String, String> {
     let mut out = Vec::new();
     let got = if f32_form {
-        call::<f32>(number, &args, &mut out)
+        call::<f32>(number, args, &mut out)
     } else {
-        call::<f64>(number, &args, &mut out)
+        call::<f64>(number, args, &mut out)
     };
     let at = format!(
         "{function} {case} ({})",
@@ -283,11 +299,11 @@ fn row(
         }
     };
     let ty = if f32_form { "f32" } else { "f64" };
-    Ok(Some(format!(
+    Ok(format!(
         "R\t{ty}\t{function}\t{case}\t{}\t{}\t{status}\t{detail}",
-        hex(&args),
+        hex(args),
         hex(&out)
-    )))
+    ))
 }
 
 fn run() -> Result<(String, usize, usize), Vec<String>> {
@@ -321,7 +337,7 @@ fn run() -> Result<(String, usize, usize), Vec<String>> {
 fn main() -> ExitCode {
     match run() {
         Ok((mut text, rows, skipped)) => {
-            text.push_str(&format!("END {rows}\n"));
+            let _ = writeln!(text, "END {rows}");
             let mut err = std::io::stderr();
             let _ = writeln!(
                 err,
