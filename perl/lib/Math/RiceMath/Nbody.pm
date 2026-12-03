@@ -170,29 +170,13 @@ return array refs; C<linear_collision_time> returns undef without a collision.
 
 =over 4
 
-=item kick, kick_f32 (vel, acc, h); drift, drift_f32 (pos, vel, h)
+=item stages, vector: kick, kick_f32 (vel, acc, h); drift, drift_f32 (pos, vel, h); add, add_f32, sub, sub_f32, cross, cross_f32, dot, dot_f32 (a, b); scale, scale_f32 (s, a); norm, norm_f32 (a)
 
-=item add, add_f32, sub, sub_f32, cross, cross_f32 (a, b); scale, scale_f32 (s, a)
+=item encounter: closest_pair, closest_pair_f32 (pos); linear_closest_approach, linear_closest_approach_f32 (r1, v1, r2, v2, dt); linear_collision_time, linear_collision_time_f32 (r1, v1, r2, v2, radius_sum, dt); merge_pair, merge_pair_f32 (mu1, r1, v1, mu2, r2, v2); changeover_weight, changeover_weight_f32, changeover_weight_derivative, changeover_weight_derivative_f32 (r, r_crit); mutual_hill_radius, mutual_hill_radius_f32 (a1, a2, mu1, mu2, mu_central)
 
-=item dot, dot_f32 (a, b); norm, norm_f32 (a)
+=item gravity: accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
 
-=item closest_pair, closest_pair_f32 (pos)
-
-=item linear_closest_approach, linear_closest_approach_f32 (r1, v1, r2, v2, dt)
-
-=item linear_collision_time, linear_collision_time_f32 (r1, v1, r2, v2, radius_sum, dt)
-
-=item merge_pair, merge_pair_f32 (mu1, r1, v1, mu2, r2, v2)
-
-=item changeover_weight, changeover_weight_f32, changeover_weight_derivative, changeover_weight_derivative_f32 (r, r_crit)
-
-=item mutual_hill_radius, mutual_hill_radius_f32 (a1, a2, mu1, mu2, mu_central)
-
-=item accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
-
-=item yoshida4, triple_jump6, triple_jump8, suzuki4, suzuki6 (mu, pos, vel, acc, softening, dt, steps)
-
-Twins: yoshida4_f32, triple_jump6_f32, triple_jump8_f32, suzuki4_f32, suzuki6_f32.
+=item composition (mu, pos, vel, acc, softening, dt, steps): yoshida4, yoshida4_f32, triple_jump6, triple_jump6_f32, triple_jump8, triple_jump8_f32, suzuki4, suzuki4_f32, suzuki6, suzuki6_f32
 
 =back
 
