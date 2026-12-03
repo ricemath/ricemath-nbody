@@ -6,3 +6,4 @@ Confirmed all 36 strict Ruff findings; the CodeGraph index has no symbols, so di
 Refactored generator arguments and route-S checking; replaced the dynamic subprocess call with the shell-free asyncio execution API. Removed all six Python baseline pairs and updated only the generator digest.
 Strict Ruff, fixture digest verification and lint self-tests pass. Added Rust-driven standard-library regression checks for row bounds, route errors and process capture; corrected the new test crate documentation requirement.
 Both new regression tests pass in 0.27 seconds. Compared arithmetic AST expressions against the authorized base: unchanged; public API files and fixture data are unchanged. The gate has passed strict lint checks and is running workspace tests.
+Workspace Rust replay and property tests pass, including the new regression checks. C same-bit comparisons pass; the gate continues through the remaining bindings and no_std checks. No generator run was performed.
