@@ -2,6 +2,7 @@ package main;
 
 use strict;
 use warnings;
+use Carp ();
 use Test2::V0;
 
 use Math::RiceMath::Nbody ();
@@ -86,7 +87,9 @@ sub numbers {
 sub load_cases {
     my ( %seen, @cases );
     if ( open my $fh, '<', $RESULTS ) {
-        while ( my $line = <$fh> ) {
+        my @lines = <$fh>;
+        close $fh or Carp::croak("close: $!");
+        for my $line (@lines) {
             chomp $line;
             my ( $tag, $prec, $name, $case, $in, $out, $status ) = split /\t/x, $line;
             next if !$tag || $tag ne 'R' || !$SPEC{$name} || $status ne '0';
@@ -96,7 +99,6 @@ sub load_cases {
             push @{ $seen{"$prec $name"} }, $in;
             push @cases,                    [ $prec, $name, $case, $in, $out ];
         }
-        close $fh or die "close: $!";
     }
     return ( \%seen, \@cases );
 }
