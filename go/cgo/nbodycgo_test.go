@@ -206,12 +206,8 @@ func evaluate[T nbody.Float](c sample[T], a api[T]) ([]T, error) {
 	case "accelerations":
 		err := a.Accelerations(c.mu, p, c.arg(0), w)
 		return flatten(w, nil), err
-	case "energy", "virial_ratio":
-		f := a.Energy
-		if c.row[0] == "virial_ratio" {
-			f = a.VirialRatio
-		}
-		y, err := f(c.mu, p, v, c.arg(0))
+	case "energy", "virial_ratio", "min_free_fall_time", "min_crossing_time", "hill_radius":
+		y, err := scalar(c, a, p, v)
 		return []T{y}, err
 	case "momentum":
 		y, err := a.Momentum(c.mu, v)
@@ -225,15 +221,6 @@ func evaluate[T nbody.Float](c sample[T], a api[T]) ([]T, error) {
 	case "to_center_of_mass_frame":
 		err := a.ToCenterOfMassFrame(c.mu, p, v)
 		return flatten(p, v), err
-	case "min_free_fall_time":
-		y, err := a.MinFreeFallTime(c.mu, p)
-		return []T{y}, err
-	case "min_crossing_time":
-		y, err := a.MinCrossingTime(p, v)
-		return []T{y}, err
-	case "hill_radius":
-		y, err := a.HillRadius(c.arg(0), c.arg(1), c.arg(2), c.arg(3))
-		return []T{y}, err
 	case "closest_pair":
 		i, j, y, err := a.ClosestPair(p)
 		return []T{T(i), T(j), y}, err
@@ -257,6 +244,27 @@ func evaluate[T nbody.Float](c sample[T], a api[T]) ([]T, error) {
 		}
 		err := f(c.mu, p, v, w, c.arg(0), c.arg(1), uint32(c.arg(2)))
 		return flatten(p, v), err
+	}
+}
+
+func scalar[T nbody.Float](c sample[T], a api[T], p, v [][3]T) (T, error) {
+	switch c.row[0] {
+	case "energy", "virial_ratio":
+		f := a.Energy
+		if c.row[0] == "virial_ratio" {
+			f = a.VirialRatio
+		}
+		y, err := f(c.mu, p, v, c.arg(0))
+		return y, err
+	case "min_free_fall_time":
+		y, err := a.MinFreeFallTime(c.mu, p)
+		return y, err
+	case "min_crossing_time":
+		y, err := a.MinCrossingTime(p, v)
+		return y, err
+	default:
+		y, err := a.HillRadius(c.arg(0), c.arg(1), c.arg(2), c.arg(3))
+		return y, err
 	}
 }
 
