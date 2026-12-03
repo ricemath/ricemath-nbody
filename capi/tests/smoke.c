@@ -119,10 +119,11 @@ static void added##S(void) { \
     CHECK(FN(changeover_weight,S)(1,2,out,NULL) == 0); \
     CHECK(FN(changeover_weight_derivative,S)(1,2,out,NULL) == 0); \
     CHECK(FN(mutual_hill_radius,S)(1,2,1,1,1,out,NULL) == 0); \
-    CHECK(FN(linear_collision_time,S)(a,b,b,a,1,2,&present,out,NULL) == 0); \
-    CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,NULL) == 0); \
+    CHECK(FN(linear_collision_time,S)(a,b,b,a,1,2,&present,out,NULL) == 0 && present == 1 && out[0] == 0); \
+    CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,NULL) == 0 && out[0] == 2 && out[1] == (T)0.5f && out[2] == 1); \
     CHECK(FN(suzuki4,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
     CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
+    CHECK(FN(kick,S)(a,1,b,0,1,NULL) == 0 && a[1] == 1); \
     rm_nbody_error_detail detail; \
     CHECK(FN(kick,S)(a,1,a,1,1,&detail) == 769); \
     CHECK(detail.code == 769 && strcmp(detail.field,"acc") == 0 && detail.reason[0] != '\0'); \
