@@ -5,7 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import ricemath_nbody as nb
+from ricemath_nbody._native import load
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,3 +32,9 @@ def test_given_missing_override_when_imported_then_names_both_paths() -> None:
     assert "LibraryNotFoundError" in run.stderr
     assert missing in run.stderr
     assert str(ROOT / "target" / "release") in run.stderr
+
+
+def test_given_no_override_when_loaded_then_repository(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default path loads the built repository library."""
+    monkeypatch.delenv("RICEMATH_NBODY_LIB", raising=False)
+    assert load().rm_nbody_version().decode() == nb.__version__
