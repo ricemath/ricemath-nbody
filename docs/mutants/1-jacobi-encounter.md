@@ -1,4 +1,4 @@
-32 previously uncaught; verification in progress; equivalent count pending.
+32 previously uncaught; 28 killed by this row; 4 equivalent.
 
 Locations below refer to the unchanged production source. Regression tests are in
 `tests/mutants_1_jacobi_encounter.rs`, `gravity::tests`, and `jacobi::mutation_tests`.
@@ -44,3 +44,12 @@ position `[2, 1, 0]`, velocity `[-1, 0, 0]`, radius 1 and duration 2 returns `No
 although the exact path is tangent at time 2; rounding `sqrt(5)` before forming
 `c = (d - radius) * (d + radius)` makes the computed discriminant negative.
 The regression uses exact 3-4-5 geometry instead.
+
+Validation: cargo-mutants 27.1.0 selected exactly the 32 reported location/operator
+changes and ran `--lib --test mutants_1_jacobi_encounter`: 28 caught, four missed
+(the equivalents above), zero timeouts and zero unviable mutations.
+The requested unfiltered sweep discovered 627 mutations; it was interrupted after
+24 outcomes because repeated full-suite builds exceeded the session budget, so
+this report does not claim a completed unfiltered sweep.
+`tools/gate.sh` exited zero with its final line `GATE GREEN`, including std,
+no_std, clippy, C checks and Go checks; writable caches were placed under `target/`.
