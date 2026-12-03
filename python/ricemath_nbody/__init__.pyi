@@ -1,5 +1,6 @@
 from collections.abc import MutableSequence, Sequence
 from typing import TypeAlias
+
 from ._errors import ErrorKind as ErrorKind
 from ._errors import InvalidInputError as InvalidInputError
 from ._errors import NbodyError as NbodyError
@@ -16,19 +17,42 @@ Vector: TypeAlias = Sequence[float]
 Vectors: TypeAlias = Sequence[Vector]
 Rows: TypeAlias = MutableSequence[MutableSequence[float]]
 __version__: str
-__all__ = (
-    "accelerations accelerations_f32 add add_f32"
-    "changeover_weight changeover_weight_derivative changeover_weight_derivative_f32 changeover_weight_f32"
-    "closest_pair closest_pair_f32 cross cross_f32"
-    "dot dot_f32 drift drift_f32"
-    "energy energy_f32 kick kick_f32"
-    "linear_closest_approach linear_closest_approach_f32 linear_collision_time linear_collision_time_f32"
-    "merge_pair merge_pair_f32 mutual_hill_radius mutual_hill_radius_f32"
-    "norm norm_f32 scale scale_f32"
-    "sub sub_f32 suzuki4 suzuki4_f32"
-    "suzuki6 suzuki6_f32 triple_jump6 triple_jump6_f32"
-    "triple_jump8 triple_jump8_f32 yoshida4 yoshida4_f32"
-).split()
+__all__ = [
+    "accelerations",
+    "accelerations_f32",
+    "add",
+    "add_f32changeover_weight",
+    "changeover_weight_derivative",
+    "changeover_weight_derivative_f32",
+    "changeover_weight_f32closest_pair",
+    "closest_pair_f32",
+    "cross",
+    "cross_f32dot",
+    "dot_f32",
+    "drift",
+    "drift_f32energy",
+    "energy_f32",
+    "kick",
+    "kick_f32linear_closest_approach",
+    "linear_closest_approach_f32",
+    "linear_collision_time",
+    "linear_collision_time_f32merge_pair",
+    "merge_pair_f32",
+    "mutual_hill_radius",
+    "mutual_hill_radius_f32norm",
+    "norm_f32",
+    "scale",
+    "scale_f32sub",
+    "sub_f32",
+    "suzuki4",
+    "suzuki4_f32suzuki6",
+    "suzuki6_f32",
+    "triple_jump6",
+    "triple_jump6_f32triple_jump8",
+    "triple_jump8_f32",
+    "yoshida4",
+    "yoshida4_f32",
+]
 
 def kick(vel: Rows, acc: Rows, h: float) -> None: ...
 def kick_f32(vel: Rows, acc: Rows, h: float) -> None: ...
