@@ -48,6 +48,7 @@ my ( $ffi, %function );
 
 sub ffi {
     return $ffi if $ffi;
+    _declare();
     my $path = library_path();
     -f $path or Math::RiceMath::Nbody::Error::LibraryNotFound->throw( message => "library not found: set RICEMATH_NBODY_LIB or build target/release (looked at $path)" );
     return $ffi = FFI::Platypus->new( api => 2, lib => $path );
