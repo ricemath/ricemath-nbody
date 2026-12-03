@@ -31,11 +31,15 @@ open my $run, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $scr
     or croak "run example: $!";
 my @actual = <$run>;
 ok( close($run), 'example exits successfully' );
-my @expected = split /(?<=\n)/x, $expected // q{};
+my @expected      = split /(?<=\n)/x, $expected // q{};
+my $prefix        = defined $expected ? substr( $doc, 0, index( $doc, $expected ) ) : q{};
+my $document_line = 1 + ( $prefix =~ tr/\n/\n/ );
 is( scalar @actual, scalar @expected, 'output line count' );
 
 for my $index ( 0 .. $#expected ) {
-    is( $actual[$index], $expected[$index], 'example output line ' . ( $index + 1 ) );
+    my $line = $document_line + $index;
+    is( $actual[$index], $expected[$index],
+        'example output line ' . ( $index + 1 ) . " (docs/perl.md line $line)" );
 }
 
 # Given the export list, when the API table is checked, then every public name has a row.
