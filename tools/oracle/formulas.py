@@ -16,7 +16,7 @@ relations.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import mpmath
 import numpy as np
@@ -447,7 +447,8 @@ def s_energy(mu: Sequence, pos: Sequence, vel: Sequence, soft: mpf) -> mpf:
 def s_leapfrog(kind: str, bodies: Bodies, run: Run) -> None:
     """Step by velocity Verlet (KDK) or the form x1 = x0 + h v0 + h^2/2 a(mid) (DKD)."""
     mu, pos, vel = bodies.mu, bodies.pos, bodies.vel
-    soft, dt = run.soft, run.dt
+    soft = cast("mpf", run.soft)
+    dt = cast("mpf", run.dt)
     n = len(mu)
     for _ in range(run.steps):
         if kind == "kdk":
