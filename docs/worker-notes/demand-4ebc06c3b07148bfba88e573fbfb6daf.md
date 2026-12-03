@@ -18,3 +18,4 @@ no_std host tests, rustdoc, microcontroller builds, C header generation, 454 C s
 Gate reached Go staticcheck but failed on its read-only home cache, not code. Rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under the task temporary directory.
 - 2026-12-03T10:10:14Z launcher: no commit for 60 s; 603 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-4ebc06c3b07148bfba88e573fbfb6daf.md, tests/fixtures/MANIFEST, tests/fixtures/cases.tsv, tests/fixtures/cases_f32.tsv, tests/fixtures/systems.tsv, wasm/src/lib.rs.
 Gate rerun with isolated cache paths passes workspace tests again; no_std checks continue. No implementation or generated data changes since the successful oracle comparison.
+Isolated cache paths resolved staticcheck; Go linters report zero issues. Remaining gate stages are Go race tests, benchmarks and cross-builds.
