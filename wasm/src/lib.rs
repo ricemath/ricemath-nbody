@@ -1005,12 +1005,17 @@ mod tests {
             let mut long = args;
             long.push(1.0);
             for bad_args in [short, long] {
-                assert_eq!(status(f, &bad_args, false), RM_NBODY_WASM_BAD_CALL, "{f}");
-                assert_eq!(rm_nbody_wasm_result_len(), 0);
+                for rounded in [false, true] {
+                    assert_eq!(status(f, &bad_args, rounded), RM_NBODY_WASM_BAD_CALL, "{f}");
+                    assert_eq!(rm_nbody_wasm_result_len(), 0);
+                }
             }
         }
         for f in [43, 99, u32::MAX] {
-            assert_eq!(status(f, &[], true), RM_NBODY_WASM_BAD_CALL);
+            for rounded in [false, true] {
+                assert_eq!(status(f, &[], rounded), RM_NBODY_WASM_BAD_CALL);
+                assert_eq!(rm_nbody_wasm_result_len(), 0);
+            }
         }
         assert_eq!(
             status(21, &vec![0.0; MAX_VALUES + 1], false),
@@ -1046,12 +1051,14 @@ mod tests {
                 "dt",
             ),
         ] {
-            assert_eq!(status(f, &args, false), code, "{f}");
-            STATE.with_borrow(|s| {
-                assert_eq!(text(&s.detail.field), field);
-                assert_eq!(s.detail.code, code);
-            });
-            assert_eq!(rm_nbody_wasm_result_len(), 0);
+            for rounded in [false, true] {
+                assert_eq!(status(f, &args, rounded), code, "{f}");
+                STATE.with_borrow(|s| {
+                    assert_eq!(text(&s.detail.field), field);
+                    assert_eq!(s.detail.code, code);
+                });
+                assert_eq!(rm_nbody_wasm_result_len(), 0);
+            }
         }
         assert_eq!(status(29, &[0.3, 2.0], false), 0);
         assert_eq!(rm_nbody_wasm_result_len(), 1);
