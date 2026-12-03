@@ -10,3 +10,4 @@ Offline uv failed with the launcher cache: mpmath unavailable. Prepared a tempor
 Offline caches lack compatible numerical wheels. Preparing isolated validation dependencies for the required oracle run; source and fixture values remain unchanged pending generation.
 Strict formulas Ruff and repository lint checker pass. Isolated oracle generation is running with installed validation dependencies; next compare every generated data row and run the full gate.
 All four Rust lint regression tests pass. Oracle generation continues; discovered git show output truncation in the shell wrapper, switching baseline comparisons to git cat-file.
+Generator completed and manifest integrity passes. Compared against the fixed starting commit: oracle outputs, inputs, error expectations, scales and tolerances unchanged; regenerated route-X values reflect the Python environment. Gate is running; Clippy and lint stages pass.
