@@ -38,10 +38,7 @@ my @TABLE = (
 
 # Output buffers: [ pack letter, count ] ; J is size_t, T is the float type.
 my %OUT = (
-    o1   => [ [ T => 1 ] ],
-    o2   => [ [ T => 2 ] ],
-    o3   => [ [ T => 3 ] ],
-    o7   => [ [ T => 7 ] ],
+    o1 => [ [ T => 1 ] ], o2 => [ [ T => 2 ] ], o3 => [ [ T => 3 ] ], o7 => [ [ T => 7 ] ],
     pair => [ [ J => 1 ], [ J => 1 ], [ T => 1 ] ],
     coll => [ [ J => 1 ], [ T => 1 ] ],
 );
@@ -55,8 +52,6 @@ my %SHAPE = (
     coll => sub { $_[0][0][0] ? $_[0][1][0] : undef },
 );
 
-sub _flat { return map { ref $_ ? @{$_} : $_ } @{ $_[0] } }
-
 # Adds a pointer argument over a private buffer; the buffer is kept alive in $call.
 sub _pointer {
     my ( $call, $bytes ) = @_;
@@ -68,16 +63,15 @@ sub _pointer {
 
 sub _input {
     my ( $call, $kind, $value ) = @_;
-    my ( $types, $args ) = @{$call}{qw(types args)};
     if ( $kind eq 's' || $kind eq 'i' ) {
-        push @{$types}, $kind eq 'i' ? 'uint32' : $call->{scalar};
-        push @{$args}, $value;
+        push @{ $call->{types} }, $kind eq 'i' ? 'uint32' : $call->{scalar};
+        push @{ $call->{args} }, $value;
         return;
     }
-    my $slot = _pointer( $call, pack( $call->{pack} . q{*}, _flat($value) ) );
+    my $slot = _pointer( $call, pack $call->{pack} . q{*}, map { ref $_ ? @{$_} : $_ } @{$value} );
     return if $kind eq 'x';
-    push @{$types}, 'size_t';
-    push @{$args}, scalar @{$value};
+    push @{ $call->{types} }, 'size_t';
+    push @{ $call->{args} }, scalar @{$value};
     push @{ $call->{back} }, [ $slot, $value ] if $kind eq 'w';
     return;
 }
@@ -118,13 +112,6 @@ sub _throw {
     return;
 }
 
-sub _decode {
-    my ( $call, $out ) = @_;
-    return if !$out;
-    my @value = map { [ unpack $_->[0] eq 'J' ? 'J*' : $call->{pack} . q{*}, $call->{keep}[ $_->[1] ] ] } @{ $call->{slots} };
-    return $SHAPE{$out}->( \@value );
-}
-
 sub _make {
     my ( $name, $spec, $out, $suffix ) = @_;
     my @kind  = map { [ split /:/ ] } split ' ', $spec;
@@ -140,7 +127,9 @@ sub _make {
         my $code = Math::RiceMath::Nbody::FFI::call( $cname, $call->{types}, $call->{args} );
         _copy_back($call);
         _throw( $name, $code, $detail ) if $code;
-        return _decode( $call, $out );
+        return if !$out;
+        my @value = map { [ unpack $_->[0] eq 'J' ? 'J*' : $call->{pack} . q{*}, $call->{keep}[ $_->[1] ] ] } @{ $call->{slots} };
+        return $SHAPE{$out}->( \@value );
     };
 }
 
@@ -173,7 +162,9 @@ Math::RiceMath::Nbody - Perl binding of the ricemath-nbody C library
 Binds the C library of the C<capi/> crate with FFI::Platypus. Each function has an
 C<_f32> twin. A vector is an array ref of three numbers, a list of bodies an array ref
 of such vectors, C<mu> an array ref. Arrays that the core changes (C<pos>, C<vel>,
-C<acc>) are updated in place, also when an error is thrown.
+C<acc>) are updated in place, also when an error is thrown. C<closest_pair>,
+C<linear_closest_approach> and C<merge_pair> return hash refs; vector functions
+return array refs; C<linear_collision_time> returns undef without a collision.
 
 =head1 FUNCTIONS
 
@@ -181,48 +172,27 @@ C<acc>) are updated in place, also when an error is thrown.
 
 =item kick, kick_f32 (vel, acc, h); drift, drift_f32 (pos, vel, h)
 
-Stages: change C<vel> by C<acc * h>, C<pos> by C<vel * h>.
-
 =item add, add_f32, sub, sub_f32, cross, cross_f32 (a, b); scale, scale_f32 (s, a)
-
-Vector results, array refs.
 
 =item dot, dot_f32 (a, b); norm, norm_f32 (a)
 
-Numbers.
-
 =item closest_pair, closest_pair_f32 (pos)
-
-Hash ref C<i>, C<j>, C<distance>.
 
 =item linear_closest_approach, linear_closest_approach_f32 (r1, v1, r2, v2, dt)
 
-Hash ref C<time>, C<distance>.
-
 =item linear_collision_time, linear_collision_time_f32 (r1, v1, r2, v2, radius_sum, dt)
-
-The time, or undef.
 
 =item merge_pair, merge_pair_f32 (mu1, r1, v1, mu2, r2, v2)
 
-Hash ref C<mu>, C<pos>, C<vel>.
-
 =item changeover_weight, changeover_weight_f32, changeover_weight_derivative, changeover_weight_derivative_f32 (r, r_crit)
-
-Numbers.
 
 =item mutual_hill_radius, mutual_hill_radius_f32 (a1, a2, mu1, mu2, mu_central)
 
-A number.
-
 =item accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
-
-Gravity: writes C<acc>; the total energy.
 
 =item yoshida4, triple_jump6, triple_jump8, suzuki4, suzuki6 (mu, pos, vel, acc, softening, dt, steps)
 
-Composition integrators. Twins: yoshida4_f32, triple_jump6_f32, triple_jump8_f32,
-suzuki4_f32, suzuki6_f32.
+Twins: yoshida4_f32, triple_jump6_f32, triple_jump8_f32, suzuki4_f32, suzuki6_f32.
 
 =back
 
