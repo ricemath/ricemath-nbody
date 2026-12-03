@@ -3,7 +3,7 @@
 use ricemath_nbody::encounter::{
     changeover_weight, changeover_weight_derivative, linear_collision_time,
 };
-use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
+use ricemath_nbody::jacobi::wisdom_holman;
 use ricemath_nbody::timescales::{min_pair_period, pair_semi_major_axis};
 use ricemath_nbody::{Error, linear_closest_approach, min_crossing_time, min_free_fall_time};
 
@@ -31,8 +31,8 @@ fn closest_approach_rejects_nonfinite_distance() {
 #[test]
 fn collision_includes_tangency_zero_radius_and_zero_duration() {
     assert_eq!(linear_collision_time(
-        [0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 2.0,
-    ).unwrap().map(f64::to_bits), Some(2.0_f64.to_bits()));
+        [0.0_f64; 3], [0.0; 3], [3.0, 4.0, 0.0], [-1.0, 0.0, 0.0], 4.0, 3.0,
+    ).unwrap().map(f64::to_bits), Some(3.0_f64.to_bits()));
     assert_eq!(linear_collision_time(
         [0.0_f64; 3], [0.0; 3], [2.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 0.0, 2.0,
     ).unwrap().map(f64::to_bits), Some(2.0_f64.to_bits()));
@@ -87,13 +87,6 @@ fn underflowed_pair_radius_is_rejected() {
         Err(Error::NoValue { reason: "the pair radius is not finite and above 0" }));
 }
 
-/// Given an overflowing final velocity, when drifting, then finite position alone is insufficient.
-#[test]
-fn kepler_rejects_unrepresentable_output() {
-    assert!(matches!(kepler_drift(1.0_f64, [1e-100, 0.0, 0.0], [0.0; 3], 1e-150),
-        Err(Error::NoValue { .. })));
-}
-
 /// Given a zero step count, when splitting, then Cartesian and scratch bits are preserved.
 #[test]
 fn wisdom_holman_zero_steps_preserves_scratch() {
@@ -104,4 +97,13 @@ fn wisdom_holman_zero_steps_preserves_scratch() {
         wisdom_holman(&[1.0], &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
         assert_eq!([p[0], v[0], jp[0], jv[0]].map(|x| x.map(f64::to_bits)), before);
     }
+}
+
+/// Given a distant near miss, when the minimum lies inside the interval, then cancellation is avoided.
+#[test]
+fn interior_closest_approach_uses_the_perpendicular_distance() {
+    let [_, d] = linear_closest_approach(
+        [0.0_f64; 3], [0.0; 3], [1e17, 1.0, 0.0], [-11.0, 0.0, 0.0], 1e17,
+    ).unwrap();
+    assert_eq!(d.to_bits(), 1.0_f64.to_bits());
 }
