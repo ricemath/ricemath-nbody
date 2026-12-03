@@ -1,0 +1,9 @@
+{
+  "name": "@ricemath/nbody",
+  "private": true,
+  "type": "module",
+  "main": "./nbody.js",
+  "types": "./nbody.d.ts",
+  "exports": {".": {"types": "./nbody.d.ts", "import": "./nbody.js"}},
+  "license": "MIT OR Apache-2.0"
+}
