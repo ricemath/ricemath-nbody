@@ -7,7 +7,7 @@
 | 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | Implemented |
 | 2 | Remaining numbered calls | Implemented |
 | 3 | JavaScript wrapper | done |
-| 4 | Gate integration, types check and fixture replay | Pending |
+| 4 | Gate integration, types check and fixture replay | Implemented |
 | 5 | Wrapper documentation and example | Pending |
 
 The module is not published. Build it from the repository root:
@@ -214,3 +214,24 @@ For error checks, call `m.f64.hillRadius(-1, 0, 1, 1)` and
 (`invalid_input`, input `a`) and 100 (`bad_call`), respectively.
 Declaration parity compares method names in `interface Functions` with
 `Object.keys(m.f64)`: both contain 44 members, including `call`.
+
+
+## Tests and proof of equal bits
+
+Run `nice -n 10 tools/gate.sh`. Its WebAssembly step builds the release module,
+checks JavaScript value exports and TypeScript declarations, and compares native
+Rust results with Node results, including f32 rounding, error statuses, detail
+fields and NaN bits. The module must have no imports. Missing function coverage
+and an incorrect `END` count fail the replay. Three named methods are also
+compared with `call`.
+
+The native example includes all 18 fixture tables and the systems table directly.
+It currently emits 8,249 fixture calls and 16 stage/vector calls derived from a
+generated system, covering all 43 function numbers. It reports 136 omitted rows:
+these describe unequal slice lengths that the single-count ABI cannot express,
+or inputs constructed only in the Rust tests. Those omissions limit this proof;
+it does not claim to replay those rows. The core Rust tests still check them.
+
+The step prints `types check:` and `wasm replay:` on success. Without Node or
+`wasm32-unknown-unknown`, it prints `SKIPPED:` and the remaining gate checks run.
+No package dependency or fixture regeneration is needed.
