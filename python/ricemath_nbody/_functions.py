@@ -1,4 +1,4 @@
-"""Typed C prototypes and Python function factory for the part-two functions.
+"""Typed C prototypes and Python function factory for all fixture functions.
 
 Body arrays are sequences of three-value sequences. Mutable arrays must support
 slice assignment. Scalar and fixed-vector results are returned; system outputs
@@ -63,6 +63,28 @@ class UnknownError(NbodyError):
 # m: masses, v: read-only body vectors, w: mutable body vectors, x: fixed vector,
 # s: scalar, i: step count; the result count is zero for in-place operations.
 SHAPES = {
+    "accelerations": ("mu:m pos:v softening:s acc:w", 0),
+    "energy": ("mu:m pos:v vel:v softening:s", 1),
+    "closest_pair": ("pos:v", 3),
+    "linear_closest_approach": ("r1:x v1:x r2:x v2:x dt:s", 2),
+    "kick": ("vel:w acc:v h:s", 0),
+    "drift": ("pos:w vel:v h:s", 0),
+    "add": ("a:x b:x", 3),
+    "sub": ("a:x b:x", 3),
+    "scale": ("s:s a:x", 3),
+    "dot": ("a:x b:x", 1),
+    "cross": ("a:x b:x", 3),
+    "norm": ("a:x", 1),
+    "linear_collision_time": ("r1:x v1:x r2:x v2:x radius_sum:s dt:s", 1),
+    "merge_pair": ("mu1:s r1:x v1:x mu2:s r2:x v2:x", 7),
+    "changeover_weight": ("r:s r_crit:s", 1),
+    "changeover_weight_derivative": ("r:s r_crit:s", 1),
+    "mutual_hill_radius": ("a1:s a2:s mu1:s mu2:s mu_central:s", 1),
+    "suzuki4": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
+    "suzuki6": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
+    "yoshida4": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
+    "triple_jump6": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
+    "triple_jump8": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
     "momentum": ("mu:m vel:v", 3),
     "angular_momentum": ("mu:m pos:v vel:v", 3),
     "center_of_mass": ("mu:m pos:v vel:v", 6),
@@ -144,12 +166,19 @@ def _prototype(name: str, fields: list, count: int, scalar: type) -> tuple:
         if kind in {"m", "v", "w"}:
             types.append(ct.c_size_t)
             names.append(key + "_len")
-    if count:
+    base = name.removesuffix("_f32")
+    if base == "closest_pair":
+        types.extend([ct.POINTER(ct.c_size_t)] * 2 + [ct.POINTER(scalar)])
+    elif base == "linear_collision_time":
+        types.extend([ct.POINTER(ct.c_size_t), ct.POINTER(scalar)])
+    elif base == "linear_closest_approach":
+        types.append(ct.POINTER(scalar * 2))
+    elif count:
         types.extend(
             [ct.POINTER(scalar * 3)] * 2
-            if name.startswith("center_of_mass")
+            if base == "center_of_mass"
             else [ct.POINTER(scalar * 3)]
-            if name.startswith(("momentum", "angular_momentum"))
+            if count == 3
             else [ct.POINTER(scalar)]
         )
     return types, names
@@ -159,7 +188,7 @@ def _result(out: ct.Array, count: int) -> object:
     """Return scalars, vectors or matrices using the core result shape."""
     if count == 1:
         return out[0]
-    if count == 3:
+    if count in {2, 3}:
         return list(out)
     return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
 
@@ -173,6 +202,7 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
     signature = inspect.Signature(
         inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params
     )
+    base = name.removesuffix("_f32")
     types, names = _prototype(name, fields, count, scalar)
     types.append(ct.POINTER(ErrorDetail))
     cfunc = getattr(LIB, "rm_nbody_" + name)
@@ -184,17 +214,29 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
         values = dict(signature.bind(*args, **kwargs).arguments)
         if "corr" in values:
             values["pos_c"], values["vel_c"] = values.pop("corr")
+        if base in {"kick", "drift"}:
+            lengths = [len(values[key]) for key, kind in fields if kind in {"v", "w"}]
+            if len(set(lengths)) != 1:
+                msg = "stage arrays must have equal body counts"
+                raise ValueError(msg)
         cargs, changed = _arguments(fields, values, scalar)
         out = (scalar * max(count, 1))()
+        first, second = ct.c_size_t(), ct.c_size_t()
         if count:
-            if name.startswith("center_of_mass"):
+            if base == "closest_pair":
+                cargs.extend([ct.byref(first), ct.byref(second), out])
+            elif base == "linear_collision_time":
+                cargs.extend([ct.byref(first), out])
+            elif base == "linear_closest_approach":
+                cargs.append(ct.cast(out, ct.POINTER(scalar * 2)))
+            elif base == "center_of_mass":
                 cargs.extend(
                     [
                         ct.cast(out, ct.POINTER(scalar * 3)),
                         ct.cast(ct.byref(out, 3 * ct.sizeof(scalar)), ct.POINTER(scalar * 3)),
                     ]
                 )
-            elif name.startswith(("momentum", "angular_momentum")):
+            elif count == 3:
                 cargs.append(ct.cast(out, ct.POINTER(scalar * 3)))
             else:
                 cargs.append(out)
@@ -205,6 +247,12 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
         if status:
             errors = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
             raise errors.get(status & 255, UnknownError)(status, detail, names)
+        if base == "closest_pair":
+            return first.value, second.value, out[0]
+        if base == "linear_collision_time":
+            return out[0] if first.value else None
+        if base == "merge_pair":
+            return out[0], list(out[1:4]), list(out[4:7])
         return _result(out, count)
 
     call.__name__, call.__doc__, call.__signature__ = (
