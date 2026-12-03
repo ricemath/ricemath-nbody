@@ -21,21 +21,12 @@ for my $name (@FIELDS) {
 @{ __PACKAGE__ . "::${_}::ISA" } = (__PACKAGE__) for values %CLASS_OF_KIND, 'LibraryNotFound';
 use strict 'refs';
 
-sub new {
-    my ( $class, %arg ) = @_;
-    return bless {%arg}, $class;
-}
+sub new { my ( $class, %arg ) = @_; return bless {%arg}, $class }
 
-sub throw {
-    my $class = shift;
-    ## no critic (ErrorHandling::RequireCarping) -- the exception is an object
-    die $class->new(@_);
-}
+## no critic (ErrorHandling::RequireCarping) -- the exception is an object
+sub throw { my $class = shift; die $class->new(@_) }
 
-sub class_for_kind {
-    my ( undef, $kind ) = @_;
-    return __PACKAGE__ . q{::} . ( $CLASS_OF_KIND{ $kind || 0 } || 'UnknownError' );
-}
+sub class_for_kind { return __PACKAGE__ . q{::} . ( $CLASS_OF_KIND{ $_[1] || 0 } || 'UnknownError' ) }
 
 1;
 
