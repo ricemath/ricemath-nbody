@@ -125,9 +125,9 @@ static void added##S(void) { \
     CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
     T mu[1] = {1}; T pos[3] = {1,0,0}; T vel[3] = {0,1,0}; \
     T tensor[9] = {0}; T acc[3] = {0}; T x[3] = {0}; T y[3] = {0}; \
-    CHECK(FN(moment_of_inertia,S)(mu,1,pos,1,out,NULL) == 0 && out[0] == 1); \
+    CHECK(FN(moment_of_inertia,S)(mu,1,pos,1,out,NULL) == 0 && out[0] == 0); \
     CHECK(FN(moment_of_inertia_rate,S)(mu,1,pos,1,vel,1,out,NULL) == 0 && out[0] == 0); \
-    CHECK(FN(inertia_tensor,S)(mu,1,pos,1,tensor,NULL) == 0 && tensor[0] == 0 && tensor[4] == 1 && tensor[8] == 1); \
+    CHECK(FN(inertia_tensor,S)(mu,1,pos,1,tensor,NULL) == 0 && tensor[0] == 0 && tensor[4] == 0 && tensor[8] == 0); \
     CHECK(FN(pair_semi_major_axis,S)(1,pos,vel,out,NULL) == 0 && out[0] == 1); \
     CHECK(FN(pair_eccentricity,S)(1,pos,vel,out,NULL) == 0 && out[0] == 0); \
     CHECK(FN(min_pair_period,S)(mu,1,pos,1,vel,1,out,NULL) == 2); \

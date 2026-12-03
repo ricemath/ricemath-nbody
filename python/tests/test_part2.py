@@ -167,3 +167,30 @@ def test_given_error_when_called_then_call_detail(
     )
     assert error.detail.code == status
     assert error.detail.field.decode() == field
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_given_no_value_when_next_call_succeeds_then_detail_preserved(suffix: str) -> None:
+    """A later successful call cannot overwrite an earlier failure record."""
+    with pytest.raises(nb.NoValueError) as caught:
+        getattr(nb, "min_pair_period" + suffix)([1.0], [[0.0] * 3], [[0.0] * 3])
+    error = caught.value
+    before = bytes(error.detail)
+    assert (error.status, error.name, error.position) == (2, "", None)
+    assert error.reason
+    getattr(nb, "momentum" + suffix)([1.0], [[0.0] * 3])
+    assert bytes(error.detail) == before
+
+
+@pytest.mark.parametrize("steps", [-1, 2**32, 1.5])
+def test_given_invalid_steps_when_called_then_no_integer_wrapping(steps: float) -> None:
+    """Python rejects a step count that the C uint32 ABI cannot represent."""
+    with pytest.raises(ValueError, match="steps must be"):
+        nb.leapfrog_kdk([1.0], [[0.0] * 3], [[0.0] * 3], [[0.0] * 3], 0.0, 0.0, steps)
+
+
+@pytest.mark.parametrize("vector", [[1.0, 0.0], [1.0, 0.0, 0.0, 0.0]])
+def test_given_wrong_vector_size_when_called_then_rejected(vector: list[float]) -> None:
+    """Fixed vector lengths are checked before constructing C input buffers."""
+    with pytest.raises(ValueError, match="exactly three"):
+        nb.kepler_drift(1.0, vector, [0.0] * 3, 0.0)
