@@ -29,9 +29,8 @@ sub call_for {
     my $n = shift @in;
     return ( [ rows( $in, $n ) ] ) if $name eq 'closest_pair';
     if ( $name =~ /^(kick|drift)$/ ) {
-        my $h = shift @in;
-        my @both = ( rows( $in, $n ), rows( $in, $n ) );
-        return ( [ @both, $h ], [ $both[0] ] );
+        my ( $h, $first ) = ( shift @in, rows( $in, $n ) );
+        return ( [ $first, rows( $in, $n ), $h ], [$first] );
     }
     my @scalars = splice @in, 0, $name =~ /^(accelerations|energy)$/ ? 1 : 3;
     my @mu  = splice @in, 0, $n;

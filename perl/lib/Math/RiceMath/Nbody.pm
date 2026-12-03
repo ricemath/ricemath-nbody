@@ -148,11 +148,9 @@ Math::RiceMath::Nbody - Perl binding of the ricemath-nbody C library
 =head1 DESCRIPTION
 
 Binds the C library of the C<capi/> crate with FFI::Platypus. Each function has an
-C<_f32> twin. A vector is an array ref of three numbers, a list of bodies an array ref
-of such vectors, C<mu> an array ref. Arrays that the core changes (C<pos>, C<vel>,
-C<acc>) are updated in place, also when an error is thrown. C<closest_pair>,
-C<linear_closest_approach> and C<merge_pair> return hash refs; vector functions
-return array refs; C<linear_collision_time> returns undef without a collision.
+C<_f32> twin. A vector is an array ref of three numbers; C<pos>, C<vel>, C<acc> are
+updated in place. C<closest_pair>, C<linear_closest_approach> and C<merge_pair> return
+hash refs; C<linear_collision_time> returns undef without a collision.
 
 =head1 FUNCTIONS
 
@@ -170,12 +168,7 @@ return array refs; C<linear_collision_time> returns undef without a collision.
 
 =head1 ERRORS
 
-A non-zero C code throws a subclass of L<Math::RiceMath::Nbody::Error>
-(C<InvalidInput>, C<NoValue>, C<NullPointer>, C<Panic>, C<UnknownError>) with the
+A non-zero C code throws a subclass of L<Math::RiceMath::Nbody::Error> with the
 fields of the C detail. A missing library throws C<LibraryNotFound>.
-
-=head1 LICENSE
-
-MIT OR Apache-2.0
 
 =cut
