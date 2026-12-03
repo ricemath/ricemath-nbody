@@ -12,39 +12,47 @@ use Math::RiceMath::Nbody::FFI   ();
 
 # Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.
 # Out: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
-my $COMP = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+my $COMP  = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
 my @TABLE = (
-    [ kick => 'w:vel v:acc s:h', q{} ],
-    [ drift => 'w:pos v:vel s:h', q{} ],
-    [ add   => 'x:a x:b',         'o3' ],
-    [ sub   => 'x:a x:b',         'o3' ],
-    [ scale => 's:s x:a',         'o3' ],
-    [ dot   => 'x:a x:b',         'o1' ],
-    [ cross => 'x:a x:b',         'o3' ],
-    [ norm  => 'x:a',             'o1' ],
-    [ closest_pair => 'v:pos', 'pair' ],
-    [ linear_closest_approach => 'x:r1 x:v1 x:r2 x:v2 s:dt', 'o2' ],
-    [ linear_collision_time   => 'x:r1 x:v1 x:r2 x:v2 s:radius_sum s:dt', 'coll' ],
-    [ merge_pair => 's:mu1 x:r1 x:v1 s:mu2 x:r2 x:v2', 'o7' ],
-    [ changeover_weight            => 's:r s:r_crit', 'o1' ],
-    [ changeover_weight_derivative => 's:r s:r_crit', 'o1' ],
-    [ mutual_hill_radius => 's:a1 s:a2 s:mu1 s:mu2 s:mu_central', 'o1' ],
-    [ accelerations => 'm:mu v:pos s:softening w:acc', q{} ],
-    [ energy        => 'm:mu v:pos v:vel s:softening', 'o1' ],
+    [ kick                         => 'w:vel v:acc s:h',                       q{} ],
+    [ drift                        => 'w:pos v:vel s:h',                       q{} ],
+    [ add                          => 'x:a x:b',                               'o3' ],
+    [ sub                          => 'x:a x:b',                               'o3' ],
+    [ scale                        => 's:s x:a',                               'o3' ],
+    [ dot                          => 'x:a x:b',                               'o1' ],
+    [ cross                        => 'x:a x:b',                               'o3' ],
+    [ norm                         => 'x:a',                                   'o1' ],
+    [ closest_pair                 => 'v:pos',                                 'pair' ],
+    [ linear_closest_approach      => 'x:r1 x:v1 x:r2 x:v2 s:dt',              'o2' ],
+    [ linear_collision_time        => 'x:r1 x:v1 x:r2 x:v2 s:radius_sum s:dt', 'coll' ],
+    [ merge_pair                   => 's:mu1 x:r1 x:v1 s:mu2 x:r2 x:v2',       'o7' ],
+    [ changeover_weight            => 's:r s:r_crit',                          'o1' ],
+    [ changeover_weight_derivative => 's:r s:r_crit',                          'o1' ],
+    [ mutual_hill_radius           => 's:a1 s:a2 s:mu1 s:mu2 s:mu_central',    'o1' ],
+    [ accelerations                => 'm:mu v:pos s:softening w:acc',          q{} ],
+    [ energy                       => 'm:mu v:pos v:vel s:softening',          'o1' ],
     ( map { [ $_, $COMP, q{} ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
 );
 
 my %OUT = (
-    o1 => [ [ T => 1 ] ], o2 => [ [ T => 2 ] ], o3 => [ [ T => 3 ] ], o7 => [ [ T => 7 ] ],
+    o1   => [ [ T => 1 ] ],
+    o2   => [ [ T => 2 ] ],
+    o3   => [ [ T => 3 ] ],
+    o7   => [ [ T => 7 ] ],
     pair => [ [ J => 1 ], [ J => 1 ], [ T => 1 ] ],
     coll => [ [ J => 1 ], [ T => 1 ] ],
 );
 
 my %SHAPE = (
-    o1   => sub { $_[0][0][0] },
-    o2   => sub { { time => $_[0][0][0], distance => $_[0][0][1] } },
-    o3   => sub { [ @{ $_[0][0] } ] },
-    o7   => sub { { mu => $_[0][0][0], pos => [ @{ $_[0][0] }[ 1 .. 3 ] ], vel => [ @{ $_[0][0] }[ 4 .. 6 ] ] } },
+    o1 => sub { $_[0][0][0] },
+    o2 => sub { { time => $_[0][0][0], distance => $_[0][0][1] } },
+    o3 => sub { [ @{ $_[0][0] } ] },
+    o7 => sub {
+        {   mu  => $_[0][0][0],
+            pos => [ @{ $_[0][0] }[ 1 .. 3 ] ],
+            vel => [ @{ $_[0][0] }[ 4 .. 6 ] ]
+        }
+    },
     pair => sub { { i => $_[0][0][0], j => $_[0][1][0], distance => $_[0][2][0] } },
     coll => sub { $_[0][0][0] ? $_[0][1][0] : undef },
 );
@@ -52,9 +60,9 @@ my %SHAPE = (
 sub _pointer {
     my ( $call, $bytes ) = @_;
     require FFI::Platypus::Buffer;
-    push @{ $call->{keep} }, $bytes;
+    push @{ $call->{keep} },  $bytes;
     push @{ $call->{types} }, 'opaque';
-    push @{ $call->{args} }, FFI::Platypus::Buffer::scalar_to_pointer( $call->{keep}[-1] );
+    push @{ $call->{args} },  FFI::Platypus::Buffer::scalar_to_pointer( $call->{keep}[-1] );
     return $#{ $call->{keep} };
 }
 
@@ -62,14 +70,14 @@ sub _input {
     my ( $call, $kind, $value ) = @_;
     if ( $kind eq 's' || $kind eq 'i' ) {
         push @{ $call->{types} }, $kind eq 'i' ? 'uint32' : $call->{scalar};
-        push @{ $call->{args} }, $value;
+        push @{ $call->{args} },  $value;
         return;
     }
     my $slot = _pointer( $call, pack $call->{pack} . q{*}, map { ref $_ ? @{$_} : $_ } @{$value} );
     return if $kind eq 'x';
     push @{ $call->{types} }, 'size_t';
-    push @{ $call->{args} }, scalar @{$value};
-    push @{ $call->{back} }, [ $slot, $value ] if $kind eq 'w';
+    push @{ $call->{args} },  scalar @{$value};
+    push @{ $call->{back} },  [ $slot, $value ] if $kind eq 'w';
     return;
 }
 
@@ -84,38 +92,53 @@ sub _copy_back {
 
 sub _throw {
     my ( $name, $code, $detail ) = @_;
-    my ( $kind, $set ) = ( Math::RiceMath::Nbody::FFI::kind($code), $detail->set );
+    my ( $kind, $flags ) = ( Math::RiceMath::Nbody::FFI::kind($code), $detail->set );
     my %field = (
-        status => $code, kind => $kind, set => $set, field => $detail->field, reason => $detail->reason,
+        status    => $code,
+        kind      => $kind,
+        set       => $flags,
+        field     => $detail->field,
+        reason    => $detail->reason,
         kind_name => Math::RiceMath::Nbody::FFI::kind_name($code),
         position  => ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef,
     );
     my @number = qw(expected found index expected_value found_value);
-    $set & ( 1 << $_ ) and $field{ $number[$_] } = $detail->${ \$number[$_] } for 0 .. 4;
+    $flags & ( 1 << $_ ) and $field{ $number[$_] } = $detail->${ \$number[$_] } for 0 .. 4;
     $field{message} = "$name: $field{reason} (field $field{field}, status $code)";
     return Math::RiceMath::Nbody::Error->class_for_kind($kind)->throw(%field);
 }
 
 sub _make {
     my ( $name, $spec, $out, $suffix ) = @_;
-    my @kind  = map { [ split /:/ ] } split ' ', $spec;
+    my @kind  = map { [ split /:/x ] } split ' ', $spec;
     my $cname = "rm_nbody_$name$suffix";
     return sub {
         Carp::croak( "$name: expected " . scalar(@kind) . ' arguments' ) if @_ != @kind;
-        my $call = { types => [], args => [], keep => [], slots => [], back => [],
-            pack => $suffix ? 'f' : 'd', scalar => $suffix ? 'float' : 'double' };
+        my $call = {
+            types  => [],
+            args   => [],
+            keep   => [],
+            slots  => [],
+            back   => [],
+            pack   => $suffix ? 'f'     : 'd',
+            scalar => $suffix ? 'float' : 'double'
+        };
         _input( $call, $kind[$_][0], $_[$_] ) for 0 .. $#kind;
         for my $part ( @{ $OUT{$out} || [] } ) {
             my $size = length pack $part->[0] eq 'J' ? 'J' : $call->{pack}, 0;
-            push @{ $call->{slots} }, [ $part->[0], _pointer( $call, "\0" x ( $size * $part->[1] ) ) ];
+            push @{ $call->{slots} },
+                [ $part->[0], _pointer( $call, "\0" x ( $size * $part->[1] ) ) ];
         }
+        Math::RiceMath::Nbody::FFI::ffi();
         my $detail = Math::RiceMath::Nbody::Detail->new;
         push @{ $call->{args} }, $detail;
         my $code = Math::RiceMath::Nbody::FFI::call( $cname, $call->{types}, $call->{args} );
         _copy_back($call);
         _throw( $name, $code, $detail ) if $code;
-        return if !$out;
-        my @value = map { [ unpack $_->[0] eq 'J' ? 'J*' : $call->{pack} . q{*}, $call->{keep}[ $_->[1] ] ] } @{ $call->{slots} };
+        return                          if !$out;
+        my @value = map {
+            [ unpack $_->[0] eq 'J' ? 'J*' : $call->{pack} . q{*}, $call->{keep}[ $_->[1] ] ]
+        } @{ $call->{slots} };
         return $SHAPE{$out}->( \@value );
     };
 }

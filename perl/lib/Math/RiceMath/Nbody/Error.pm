@@ -5,12 +5,18 @@ use warnings;
 
 our $VERSION = '0.1.0';
 
-use overload '""' => sub { $_[0]->message }, 'bool' => sub { 1 }, fallback => 1;
+use overload '""' => sub { $_[0]->message }, 'bool' => sub {1}, fallback => 1;
 
 my @FIELDS = qw(status kind kind_name field reason position message set
     expected found index expected_value found_value);
 
-our %CLASS_OF_KIND = ( 1 => 'InvalidInput', 2 => 'NoValue', 3 => 'NullPointer', 4 => 'Panic', 5 => 'UnknownError' );
+our %CLASS_OF_KIND = (
+    1 => 'InvalidInput',
+    2 => 'NoValue',
+    3 => 'NullPointer',
+    4 => 'Panic',
+    5 => 'UnknownError'
+);
 
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- installs accessors and subclasses
 no strict 'refs';
@@ -23,9 +29,12 @@ use strict 'refs';
 sub new { my ( $class, %arg ) = @_; return bless {%arg}, $class }
 
 ## no critic (ErrorHandling::RequireCarping) -- the exception is an object
-sub throw { my $class = shift; die $class->new(@_) }
+sub throw { my ( $class, %arg ) = @_; die $class->new(%arg) }
 
-sub class_for_kind { return __PACKAGE__ . q{::} . ( $CLASS_OF_KIND{ $_[1] || 0 } || 'UnknownError' ) }
+sub class_for_kind {
+    my ( $class, $kind ) = @_;
+    return $class . q{::} . ( $CLASS_OF_KIND{ $kind || 0 } || 'UnknownError' );
+}
 
 1;
 
