@@ -57,7 +57,7 @@ def add_case(g: gf.Gen, name: str, soft: float, dt: float, steps: int) -> None:
     soft, dt = gf.rnd(soft, g.typ), gf.rnd(dt, g.typ)
     mu, pos, vel = gf.system_in(name, g.typ)
     mmu, p, v = (gf.conv(fm.MP, a) for a in (mu, pos, vel))
-    fm.leapfrog_kdk(fm.MP, mmu, p, v, mpf(soft), mpf(dt), steps)
+    fm.leapfrog_kdk(fm.MP, fm.Bodies(mmu, p, v), fm.Run(mpf(soft), mpf(dt), steps))
     oracle = gf.flat(p, v)
     rscale = max(abs(x) for body in pos + p for x in body)
     vscale = max(abs(x) for body in vel + v for x in body)

@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-01
+# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-03
 # per body: mu, x, y, z, vx, vy, vz (float64; the f32 file rounds them)
 system	n	values
 kepler	2	1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,1.0,0.0,0.0,0.0,1.1,0.05

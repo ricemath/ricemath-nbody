@@ -60,7 +60,7 @@ def add_case(g: gf.Gen, order: int, name: str, args: tuple) -> None:
         mmu, p, v = (gf.conv(ar, a) for a in (mu, pos, vel))
         with np.errstate(all="ignore"):
             if dt != 0 and steps != 0:
-                fm.compose(ar, w, mmu, p, v, ar.c(soft), ar.c(dt), steps)
+                fm.compose(ar, w, fm.Bodies(mmu, p, v), fm.Run(ar.c(soft), ar.c(dt), steps))
         results.append(gf.flat(p, v))
     oracle = results[0]
     rscale, vscale = (max(abs(x) for i, x in enumerate(gf.flat(pos, vel) + oracle)

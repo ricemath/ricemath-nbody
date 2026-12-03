@@ -281,7 +281,8 @@ def gen_integrators(g: Gen, w: dict) -> None:
             case = f"{sysname}_dt{dt}_n{steps}"
             mmu = conv(fm.MP, mu)
             mpos, mvel = conv(fm.MP, pos), conv(fm.MP, vel)
-            fm.run_integrator(fm.MP, fn, wt, mmu, mpos, mvel, mpf(sf), mpf(h), steps)
+            fm.run_integrator(fm.MP, fn, wt, fm.Bodies(mmu, mpos, mvel),
+                              fm.Run(mpf(sf), mpf(h), steps))
             o = flat(mpos, mvel)
             big_r = max(norm_max(conv(fm.MP, pos)), norm_max(mpos))
             big_v = max(norm_max(conv(fm.MP, vel)), norm_max(mvel))
@@ -289,12 +290,14 @@ def gen_integrators(g: Gen, w: dict) -> None:
 
             def model(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
                 p, v = conv(ar, pos), conv(ar, vel)
-                fm.run_integrator(ar, fn, wt, conv(ar, mu), p, v, ar.c(sf), ar.c(h), steps)
+                fm.run_integrator(ar, fn, wt, fm.Bodies(conv(ar, mu), p, v),
+                                  fm.Run(ar.c(sf), ar.c(h), steps))
                 return flat(p, v)
 
             def s(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
                 p, v = conv(fm.MP, pos), conv(fm.MP, vel)
-                fm.s_run_integrator(fn, wt, conv(fm.MP, mu), p, v, mpf(sf), mpf(h), steps)
+                fm.s_run_integrator(fn, wt, fm.Bodies(conv(fm.MP, mu), p, v),
+                                    fm.Run(mpf(sf), mpf(h), steps))
                 return flat(p, v)
 
             xf = fm.x_flow(mu, pos, vel, sf, h * steps)
@@ -406,7 +409,7 @@ def gen_encounter(g: Gen) -> None:
     for case, r1, v1, r2, v2, dt in lin:
         vals = [rnd(x, g.typ) for x in [*r1, *v1, *r2, *v2, dt]]
         mv = [mpf(x) for x in vals]
-        o = fm.linear_closest_approach(fm.MP, mv[0:3], mv[3:6], mv[6:9], mv[9:12], mv[12])
+        o = fm.linear_closest_approach(fm.MP, (mv[0:3], mv[3:6]), (mv[6:9], mv[9:12]), mv[12])
         dr = fm.sub(mv[6:9], mv[0:3])
         dv = fm.sub(mv[9:12], mv[3:6])
         ndr = mpmath.sqrt(fm.dot(dr, dr))
@@ -421,8 +424,8 @@ def gen_encounter(g: Gen) -> None:
         g.values("linear_closest_approach", case, ",".join(text(x) for x in vals), "-", o,
                  [st, sd],
                  lambda vals=vals: fm.linear_closest_approach(
-                     ar, conv(ar, vals[0:3]), conv(ar, vals[3:6]), conv(ar, vals[6:9]),
-                     conv(ar, vals[9:12]), ar.c(vals[12])),
+                     ar, (conv(ar, vals[0:3]), conv(ar, vals[3:6])),
+                     (conv(ar, vals[6:9]), conv(ar, vals[9:12])), ar.c(vals[12])),
                  lambda mv=mv: fm.s_linear_closest_approach(mv[0:3], mv[3:6], mv[6:9],
                                                             mv[9:12], mv[12]),
                  [xt, xd], X_DROP_CLOSED)
