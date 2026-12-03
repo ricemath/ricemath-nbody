@@ -439,6 +439,16 @@ mod mutation_tests {
         assert_eq!(s.to_bits(), (1.0_f64 / 6.0).to_bits());
     }
 
+    /// Given the series threshold, when reconstructing sine and cosine, then their bits agree.
+    #[test]
+    fn stumpff_threshold_reconstructs_trigonometric_values() {
+        let z = 0.1_f32;
+        let (c, s) = stumpff(z);
+        let q = Float::sqrt(z);
+        assert_eq!((1.0 - z * c).to_bits(), Float::cos(q).to_bits());
+        assert_eq!((q * (1.0 - z * s)).to_bits(), Float::sin(q).to_bits());
+    }
+
     /// Given radial parabolic motion with a known anomaly, when solved, then the exact root holds.
     #[test]
     fn parabolic_anomaly_matches_exact_roots() {
