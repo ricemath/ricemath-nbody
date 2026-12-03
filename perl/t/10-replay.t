@@ -11,6 +11,17 @@ use Replay ();
 my $path = $ENV{RICEMATH_NBODY_RESULTS}
     or croak 'RICEMATH_NBODY_RESULTS must name the Rust fixture results file';
 
+subtest 'an unset fixture variable fails and names the variable' => sub {
+    my $code = q{delete $ENV{RICEMATH_NBODY_RESULTS}; do $ARGV[0];}
+        . q{exit( $@ =~ /RICEMATH_NBODY_RESULTS/ ? 0 : 1 );};
+    is( system(
+            $^X, ( map {"-I$_"} grep { !ref } @INC ), '-e', $code, "$FindBin::Bin/10-replay.t"
+        ),
+        0,
+        'the test fails explicitly when RICEMATH_NBODY_RESULTS is unset'
+    );
+};
+
 subtest 'logical argument positions translate to C parameter positions' => sub {
     my %cases = (
         kepler_drift  => [ 'gm pos vel dt', [ 0, 1, 2, 3 ] ],
