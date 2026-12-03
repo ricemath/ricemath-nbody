@@ -19,9 +19,9 @@ SHOW = 10
 
 # Function of the file -> argument names in the order of the argument list of a line (after the
 # leading body count `n`, which is present when the entry has body lists). The names are the
-# package parameters of `SHAPES`; a work list that is not listed starts as zeros. `None`: the
-# package has no binding for the function yet, so its lines cannot be replayed.
-TABLE: dict[str, str | None] = {
+# package parameters of `SHAPES`; a work list that is not listed starts as zeros. The
+# package parameter order is independent of this wire order.
+TABLE: dict[str, str] = {
     "momentum": "n mu vel",
     "angular_momentum": "n mu pos vel",
     "center_of_mass": "n mu pos vel",
@@ -43,28 +43,28 @@ TABLE: dict[str, str | None] = {
     "pair_semi_major_axis": "mu_pair dr dv",
     "pair_eccentricity": "mu_pair dr dv",
     "min_pair_period": "n mu pos vel",
-    "accelerations": None,
-    "energy": None,
-    "closest_pair": None,
-    "linear_closest_approach": None,
-    "kick": None,
-    "drift": None,
-    "add": None,
-    "sub": None,
-    "scale": None,
-    "dot": None,
-    "cross": None,
-    "norm": None,
-    "linear_collision_time": None,
-    "merge_pair": None,
-    "changeover_weight": None,
-    "changeover_weight_derivative": None,
-    "mutual_hill_radius": None,
-    "suzuki4": None,
-    "suzuki6": None,
-    "yoshida4": None,
-    "triple_jump6": None,
-    "triple_jump8": None,
+    "accelerations": "n softening mu pos",
+    "energy": "n softening mu pos vel",
+    "closest_pair": "n pos",
+    "linear_closest_approach": "r1 v1 r2 v2 dt",
+    "kick": "n h vel acc",
+    "drift": "n h pos vel",
+    "add": "a b",
+    "sub": "a b",
+    "scale": "s a",
+    "dot": "a b",
+    "cross": "a b",
+    "norm": "a",
+    "linear_collision_time": "r1 v1 r2 v2 radius_sum dt",
+    "merge_pair": "mu1 r1 v1 mu2 r2 v2",
+    "changeover_weight": "r r_crit",
+    "changeover_weight_derivative": "r r_crit",
+    "mutual_hill_radius": "a1 a2 mu1 mu2 mu_central",
+    "suzuki4": "n softening dt steps mu pos vel acc",
+    "suzuki6": "n softening dt steps mu pos vel acc",
+    "yoshida4": "n softening dt steps mu pos vel acc",
+    "triple_jump6": "n softening dt steps mu pos vel acc",
+    "triple_jump8": "n softening dt steps mu pos vel acc",
 }
 # The names of the package parameters that hold the result of an in-place function, in order.
 IN_PLACE = {
@@ -122,7 +122,7 @@ def decode(name: str, raw: list[float]) -> dict:
     """Return the keyword arguments of the package function for an argument list of a line."""
     values = iter(raw)
     kinds = dict(field.split(":") for field in SHAPES[name][0].split())
-    wire = (TABLE[name] or "").split()
+    wire = TABLE[name].split()
     n = int(next(values)) if "n" in wire else 0
     args: dict = {}
     for key in wire[1 if "n" in wire else 0 :]:
@@ -156,18 +156,28 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        return error.status, error.name or "-", []
+        return checked_error(error)
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
     return 0, "-", bits(_flat(result))
 
 
+def checked_error(error: nb.NbodyError) -> tuple[int, str, list[str]]:
+    """Require agreement between exception attributes and the caller-owned C record."""
+    assert error.detail.code == error.status
+    assert error.detail.field.decode() == error.name
+    return error.status, error.name or "-", []
+
+
 def compare_line(row: list[str]) -> str | None:
     """`None` when the package equals the line, else a one-line description of the difference."""
     _, precision, name, case, _, results, status, detail = row
     where = f"{precision} {name} {case}"
+    if not callable(getattr(nb, name + ("_f32" if precision == "f32" else ""), None)):
+        return f"{where}: package binding is missing"
     got_status, got_detail, got_bits = call_line(row)
+    status = str(c_status(name, int(status), detail))
     if str(got_status) != status:
         return f"{where}: status {got_status}, native {status}"
     if got_detail != detail:
@@ -178,17 +188,34 @@ def compare_line(row: list[str]) -> str | None:
     return None
 
 
-def replayable(rows: list[list[str]]) -> list[list[str]]:
-    """Return the lines of the functions that have a package binding."""
-    return [row for row in rows if TABLE.get(row[2]) is not None]
+# These native result functions number logical arguments, without the C length parameters.
+LOGICAL_ARGUMENTS = {
+    "kepler_drift": "gm pos vel dt",
+    "wisdom_holman": "mu pos vel acc jpos jvel dt steps",
+    "leapfrog_kdk_compensated": "mu pos vel acc pos_c vel_c softening dt steps",
+}
+
+
+def c_status(name: str, status: int, detail: str) -> int:
+    """Translate a native logical argument position into the documented C parameter position."""
+    if name not in LOGICAL_ARGUMENTS or status >> 8 == 0:
+        return status
+    logical = LOGICAL_ARGUMENTS[name].split()
+    assert logical[(status >> 8) - 1] == detail
+    parameters = []
+    for field in SHAPES[name][0].split():
+        key, kind = field.split(":")
+        parameters.append(key)
+        if kind in {"m", "v", "w"}:
+            parameters.append(key + "_len")
+    return (status & 255) + 256 * (parameters.index(detail) + 1)
 
 
 def test_fixture_rows_replay() -> None:
-    """Every bound `R` line gives the same status, detail field and result bits."""
+    """Every `R` line gives the same status, detail field and result bits."""
     rows, _ = read_lines(results_path())
-    todo = replayable(rows)
-    assert todo, "no replayable line in the result file"
-    problems = [p for p in map(compare_line, todo) if p]
+    assert rows, "no R line in the result file"
+    problems = [p for p in map(compare_line, rows) if p]
     assert not problems, f"{len(problems)} differences, first {SHOW}:\n" + "\n".join(
         problems[:SHOW]
     )
@@ -204,7 +231,18 @@ def test_every_function_covered() -> None:
 
 
 def test_table_matches_package() -> None:
-    """A function marked unbound has no package function, and a bound one has both forms."""
-    for name, wire in TABLE.items():
-        for suffix in ("", "_f32"):
-            assert hasattr(nb, name + suffix) == (wire is not None), name + suffix
+    """Every catalog function has a callable in both precisions."""
+    missing = [
+        name + suffix
+        for name in TABLE
+        for suffix in ("", "_f32")
+        if not callable(getattr(nb, name + suffix, None))
+    ]
+    assert not missing, f"package bindings missing: {missing}"
+
+
+def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unset fixture path fails explicitly instead of skipping replay."""
+    monkeypatch.delenv(ENV, raising=False)
+    with pytest.raises(pytest.fail.Exception, match=ENV):
+        results_path()
