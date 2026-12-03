@@ -11,3 +11,4 @@ All existing Perl tests pass. Full prove takes 3.48 seconds and fails only the n
 The strict comparison remains intact. A protected wasm status-mapping change is needed; preparing an owner decision after the gate completes.
 Recorded NEEDS_OWNER.json with two ways to handle the protected native status mapping. Recommended a separate prerequisite; no comparison is relaxed.
 Gate has passed fixture integrity, spec consistency, formatting, Clippy, and language lint checks so far; Rust tests are running.
+Rust workspace tests and doctests passed; the gate is now compiling and testing no_std mode. No protected production files have been changed.
