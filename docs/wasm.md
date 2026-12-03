@@ -194,10 +194,19 @@ After building, run this example from the repository root using
 
 ```js
 import { readFileSync } from "node:fs";
-import { load } from "./wasm/js/nbody.js";
+import assert from "node:assert/strict";
+import { load, NbodyError } from "./wasm/js/nbody.js";
 const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
 console.log(m.version, m.f64.norm([3, 4, 0]), m.f32.dot([1, 2, 3], [4, 5, 6]));
 // 0.1.0 5 32
+assert.throws(() => m.f64.hillRadius(-1, 0, 1, 1), e =>
+  e instanceof NbodyError && e.status === 257 && e.code === "invalid_input" && e.input === "a");
+assert.throws(() => m.f64.call("missing", []), e => e instanceof NbodyError && e.status === 100);
+const declarations = readFileSync("wasm/js/nbody.d.ts", "utf8");
+const body = declarations.match(/export interface Functions \{([\s\S]*?)\n\}/)[1];
+const names = [...body.matchAll(/^  (\w+)\(/gm)].map(match => match[1]);
+assert.deepEqual(names.sort(), Object.keys(m.f64).sort());
+console.log("error statuses 257 and 100; declaration parity: 44 members");
 ```
 
 For error checks, call `m.f64.hillRadius(-1, 0, 1, 1)` and

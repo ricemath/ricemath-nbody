@@ -1,7 +1,19 @@
 /** @typedef {number[] | Float32Array | Float64Array} Values */
 /** @typedef {number | Values} Input */
 /** @typedef {number | null | readonly number[] | Readonly<Record<string, readonly number[] | number>>} Result */
-/** @typedef {{memory: WebAssembly.Memory} & Record<string, any>} ABI */
+/** @typedef {object} ABI
+ * @property {WebAssembly.Memory} memory
+ * @property {(count: number) => number} rm_nbody_wasm_args
+ * @property {(functionNumber: number) => number} rm_nbody_wasm_call
+ * @property {(functionNumber: number) => number} rm_nbody_wasm_call_f32
+ * @property {() => number} rm_nbody_wasm_result_ptr
+ * @property {() => number} rm_nbody_wasm_result_len
+ * @property {() => number} rm_nbody_wasm_error_ptr
+ * @property {() => number} rm_nbody_wasm_function_count
+ * @property {(functionNumber: number) => number} rm_nbody_wasm_function_name
+ * @property {(status: number) => number} rm_nbody_wasm_status_name
+ * @property {() => number} rm_nbody_wasm_version
+ */
 
 /** C error kinds; argument-specific statuses retain the complete C code. */
 export const STATUS = Object.freeze({
@@ -104,7 +116,7 @@ export async function load(source) {
   const count = exports.rm_nbody_wasm_function_count();
   const functionNames = Object.freeze(Array.from({length: count}, (_, i) => text(exports.rm_nbody_wasm_function_name(i))));
   const version = text(exports.rm_nbody_wasm_version());
-  /** @param {string} entry */
+  /** @param {"rm_nbody_wasm_call" | "rm_nbody_wasm_call_f32"} entry */
   function precision(entry) {
     /** @param {string} name @param {Values} args @returns {number[]} */
     function call(name, args) {
