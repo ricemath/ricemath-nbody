@@ -76,16 +76,6 @@ sub _input {
     return;
 }
 
-sub _output {
-    my ( $call, $out ) = @_;
-    for my $part ( @{ $OUT{$out} || [] } ) {
-        my ( $letter, $count ) = @{$part};
-        my $size = length pack $letter eq 'J' ? 'J' : $call->{pack}, 0;
-        push @{ $call->{slots} }, [ $letter, _pointer( $call, "\0" x ( $size * $count ) ) ];
-    }
-    return;
-}
-
 sub _copy_back {
     my ($call) = @_;
     for my $back ( @{ $call->{back} } ) {
@@ -121,7 +111,10 @@ sub _make {
         my $call = { types => [], args => [], keep => [], slots => [], back => [],
             pack => $suffix ? 'f' : 'd', scalar => $suffix ? 'float' : 'double' };
         _input( $call, $kind[$_][0], $_[$_] ) for 0 .. $#kind;
-        _output( $call, $out );
+        for my $part ( @{ $OUT{$out} || [] } ) {
+            my $size = length pack $part->[0] eq 'J' ? 'J' : $call->{pack}, 0;
+            push @{ $call->{slots} }, [ $part->[0], _pointer( $call, "\0" x ( $size * $part->[1] ) ) ];
+        }
         my $detail = Math::RiceMath::Nbody::Detail->new;
         push @{ $call->{args} }, $detail;
         my $code = Math::RiceMath::Nbody::FFI::call( $cname, $call->{types}, $call->{args} );
@@ -151,11 +144,6 @@ __END__
 =head1 NAME
 
 Math::RiceMath::Nbody - Perl binding of the ricemath-nbody C library
-
-=head1 SYNOPSIS
-
-    use Math::RiceMath::Nbody qw(dot);
-    my $d = dot( [ 1, 2, 3 ], [ 4, 5, 6 ] );
 
 =head1 DESCRIPTION
 

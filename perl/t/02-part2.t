@@ -44,10 +44,9 @@ sub call_for {
 }
 
 sub result_of {
-    my ( $name, $got, $changed ) = @_;
-    my %key = ( closest_pair => [qw(i j distance)], linear_closest_approach => [qw(time distance)], merge_pair => [qw(mu pos vel)] );
+    my ( $got, $changed ) = @_;
     return flat($changed) if $changed;
-    return flat( @{$got}{ @{ $key{$name} } } ) if $key{$name};
+    return flat( @{$got}{ grep { exists $got->{$_} } qw(i j time distance mu pos vel) } ) if ref $got eq 'HASH';
     return flat($got);
 }
 
@@ -77,7 +76,7 @@ subtest 'the Rust bits for the test inputs' => sub {
         my $fn   = Math::RiceMath::Nbody->can( $name . ( $prec eq 'f32' ? '_f32' : q{} ) );
         my $pack = $prec eq 'f32' ? 'f*' : 'd*';
         my @want = $out eq '-' ? () : numbers($out);
-        is( unpack( 'H*', pack $pack, result_of( $name, $fn->( @{$args} ), $changed ) ), unpack( 'H*', pack $pack, @want ), "$name $prec $label" );
+        is( unpack( 'H*', pack $pack, result_of( $fn->( @{$args} ), $changed ) ), unpack( 'H*', pack $pack, @want ), "$name $prec $label" );
     }
 };
 
