@@ -14,9 +14,9 @@ use Math::RiceMath::Nbody::FFI   ();
 # Argument kinds: s scalar, i step count, m flat list with a length, v and w lists of
 # three-value rows with a length (w is written back), x one three-value vector.
 # Out kinds: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
-my @COMPOSITION = ( 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps', q{} );
-my @TABLE       = (
-    [ kick => 'w:vel v:acc s:h',  q{} ],
+my $COMP = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+my @TABLE = (
+    [ kick => 'w:vel v:acc s:h', q{} ],
     [ drift => 'w:pos v:vel s:h', q{} ],
     [ add   => 'x:a x:b',         'o3' ],
     [ sub   => 'x:a x:b',         'o3' ],
@@ -31,9 +31,9 @@ my @TABLE       = (
     [ changeover_weight            => 's:r s:r_crit', 'o1' ],
     [ changeover_weight_derivative => 's:r s:r_crit', 'o1' ],
     [ mutual_hill_radius => 's:a1 s:a2 s:mu1 s:mu2 s:mu_central', 'o1' ],
-    [ accelerations => 'm:mu v:pos s:softening w:acc',   q{} ],
-    [ energy        => 'm:mu v:pos v:vel s:softening',   'o1' ],
-    ( map { [ $_, @COMPOSITION ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
+    [ accelerations => 'm:mu v:pos s:softening w:acc', q{} ],
+    [ energy        => 'm:mu v:pos v:vel s:softening', 'o1' ],
+    ( map { [ $_, $COMP, q{} ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
 );
 
 # Output buffers: [ pack letter, count ] ; J is size_t, T is the float type.
@@ -86,7 +86,7 @@ sub _output {
     my ( $call, $out ) = @_;
     for my $part ( @{ $OUT{$out} || [] } ) {
         my ( $letter, $count ) = @{$part};
-        my $size = $letter eq 'J' ? length pack 'J', 0 : length pack $call->{pack}, 0;
+        my $size = length pack $letter eq 'J' ? 'J' : $call->{pack}, 0;
         push @{ $call->{slots} }, [ $letter, _pointer( $call, "\0" x ( $size * $count ) ) ];
     }
     return;
@@ -103,8 +103,7 @@ sub _copy_back {
 
 sub _throw {
     my ( $name, $code, $detail ) = @_;
-    my $kind = Math::RiceMath::Nbody::FFI::kind($code);
-    my $set  = $detail->set;
+    my ( $kind, $set ) = ( Math::RiceMath::Nbody::FFI::kind($code), $detail->set );
     my %field = (
         status => $code, kind => $kind, set => $set,
         kind_name => Math::RiceMath::Nbody::FFI::kind_name($code),
@@ -113,10 +112,7 @@ sub _throw {
         position  => ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef,
     );
     my @number = ( [ 1, 'expected' ], [ 2, 'found' ], [ 4, 'index' ], [ 8, 'expected_value' ], [ 16, 'found_value' ] );
-    for my $item (@number) {
-        my $method = $item->[1];
-        $field{$method} = $detail->$method if $set & $item->[0];
-    }
+    $set & $_->[0] and $field{ $_->[1] } = $detail->${ \$_->[1] } for @number;
     $field{message} = "$name: $field{reason} (field $field{field}, status $code)";
     Math::RiceMath::Nbody::Error->class_for_kind($kind)->throw(%field);
     return;
@@ -131,7 +127,7 @@ sub _decode {
 
 sub _make {
     my ( $name, $spec, $out, $suffix ) = @_;
-    my @kind = map { [ split /:/ ] } split ' ', $spec;
+    my @kind  = map { [ split /:/ ] } split ' ', $spec;
     my $cname = "rm_nbody_$name$suffix";
     return sub {
         Carp::croak( "$name: expected " . scalar(@kind) . ' arguments' ) if @_ != @kind;
@@ -174,130 +170,67 @@ Math::RiceMath::Nbody - Perl binding of the ricemath-nbody C library
 
 =head1 DESCRIPTION
 
-This module binds the C library built by the C<capi/> crate with FFI::Platypus.
-Each function has an C<_f32> twin that works in single precision. A vector is an
-array ref of three numbers; a list of bodies is an array ref of three-number array
-refs; C<mu> is an array ref of numbers. An array that the Rust function changes in
-place (C<pos>, C<vel>, C<acc>) is updated in place, also when an error is thrown.
+Binds the C library of the C<capi/> crate with FFI::Platypus. Each function has an
+C<_f32> twin. A vector is an array ref of three numbers, a list of bodies an array ref
+of such vectors, C<mu> an array ref. Arrays that the core changes (C<pos>, C<vel>,
+C<acc>) are updated in place, also when an error is thrown.
 
 =head1 FUNCTIONS
 
-Stages:
-
 =over 4
 
-=item kick, kick_f32 (vel, acc, h)
+=item kick, kick_f32 (vel, acc, h); drift, drift_f32 (pos, vel, h)
 
-Changes C<vel> by C<acc * h>.
+Stages: change C<vel> by C<acc * h>, C<pos> by C<vel * h>.
 
-=item drift, drift_f32 (pos, vel, h)
+=item add, add_f32, sub, sub_f32, cross, cross_f32 (a, b); scale, scale_f32 (s, a)
 
-Changes C<pos> by C<vel * h>.
+Vector results, array refs.
 
-=back
+=item dot, dot_f32 (a, b); norm, norm_f32 (a)
 
-Vector helpers (each returns a vector or a number):
-
-=over 4
-
-=item add, add_f32 (a, b)
-
-The sum, an array ref.
-
-=item sub, sub_f32 (a, b)
-
-The difference, an array ref.
-
-=item scale, scale_f32 (s, a)
-
-The scaled vector, an array ref.
-
-=item dot, dot_f32 (a, b)
-
-The dot product.
-
-=item cross, cross_f32 (a, b)
-
-The cross product, an array ref.
-
-=item norm, norm_f32 (a)
-
-The length.
-
-=back
-
-Encounters:
-
-=over 4
+Numbers.
 
 =item closest_pair, closest_pair_f32 (pos)
 
-A hash ref with C<i>, C<j> and C<distance>.
+Hash ref C<i>, C<j>, C<distance>.
 
 =item linear_closest_approach, linear_closest_approach_f32 (r1, v1, r2, v2, dt)
 
-A hash ref with C<time> and C<distance>.
+Hash ref C<time>, C<distance>.
 
 =item linear_collision_time, linear_collision_time_f32 (r1, v1, r2, v2, radius_sum, dt)
 
-The time, or undef when there is no collision.
+The time, or undef.
 
 =item merge_pair, merge_pair_f32 (mu1, r1, v1, mu2, r2, v2)
 
-A hash ref with C<mu>, C<pos> and C<vel>.
+Hash ref C<mu>, C<pos>, C<vel>.
 
-=item changeover_weight, changeover_weight_f32 (r, r_crit)
+=item changeover_weight, changeover_weight_f32, changeover_weight_derivative, changeover_weight_derivative_f32 (r, r_crit)
 
-The weight.
-
-=item changeover_weight_derivative, changeover_weight_derivative_f32 (r, r_crit)
-
-The derivative of the weight.
+Numbers.
 
 =item mutual_hill_radius, mutual_hill_radius_f32 (a1, a2, mu1, mu2, mu_central)
 
-The mutual Hill radius.
+A number.
 
-=back
+=item accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
 
-Gravity:
+Gravity: writes C<acc>; the total energy.
 
-=over 4
+=item yoshida4, triple_jump6, triple_jump8, suzuki4, suzuki6 (mu, pos, vel, acc, softening, dt, steps)
 
-=item accelerations, accelerations_f32 (mu, pos, softening, acc)
-
-Writes the accelerations into C<acc>.
-
-=item energy, energy_f32 (mu, pos, vel, softening)
-
-The total energy.
-
-=back
-
-Composition integrators, all with (mu, pos, vel, acc, softening, dt, steps); they
-advance C<pos> and C<vel> in place:
-
-=over 4
-
-=item yoshida4, yoshida4_f32
-
-=item triple_jump6, triple_jump6_f32
-
-=item triple_jump8, triple_jump8_f32
-
-=item suzuki4, suzuki4_f32
-
-=item suzuki6, suzuki6_f32
+Composition integrators. Twins: yoshida4_f32, triple_jump6_f32, triple_jump8_f32,
+suzuki4_f32, suzuki6_f32.
 
 =back
 
 =head1 ERRORS
 
-A non-zero C code throws an object of a subclass of
-L<Math::RiceMath::Nbody::Error>: C<InvalidInput>, C<NoValue>, C<NullPointer>,
-C<Panic> or C<UnknownError>. The object holds the C code in C<status>, the kind,
-the core field name, the reason, the argument position and the number fields that
-the C detail marks as set. A missing library throws C<LibraryNotFound>.
+A non-zero C code throws a subclass of L<Math::RiceMath::Nbody::Error>
+(C<InvalidInput>, C<NoValue>, C<NullPointer>, C<Panic>, C<UnknownError>) with the
+fields of the C detail. A missing library throws C<LibraryNotFound>.
 
 =head1 LICENSE
 
