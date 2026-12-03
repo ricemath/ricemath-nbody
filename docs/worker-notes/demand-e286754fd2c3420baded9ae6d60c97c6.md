@@ -4,3 +4,4 @@ Inspect the existing lint checker and gate, then make only required corrections.
 Preserve computed values, fixtures, dependencies and public API behavior.
 Run focused lint checks and the declared gate; record results and limitations here.
 Initial inspection: all requested lint configuration and gate steps already exist; checker self-test passes with 12 exceptions (1 Rust, 11 Python pairs). Running the full gate before choosing any correction.
+Found R3/R4 gap: nested expect attributes share the suffix searched for a reason, so one reason can justify an earlier expect and lint names can be overcounted. Added Rust regression tests before correcting the checker; existing gate has passed all lint stages so far.
