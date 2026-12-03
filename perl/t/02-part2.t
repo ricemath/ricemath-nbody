@@ -4,8 +4,7 @@ use Test2::V0;
 
 use Math::RiceMath::Nbody ();
 
-# The expected bits come from one run of the Rust functions (the fixture_results example
-# of the gate, native Rust, never this binding): hex of the f64 bits; f32 via pack 'f'.
+# Expected bits: one run of the Rust fixture_results example (hex f64 bits; f32 via pack 'f').
 my $RESULTS = $ENV{RICEMATH_NBODY_RESULTS} || 'target/perl/fixture_results.tsv';
 my @NAMES   = qw(kick drift add sub scale dot cross norm closest_pair linear_closest_approach
     linear_collision_time merge_pair changeover_weight changeover_weight_derivative

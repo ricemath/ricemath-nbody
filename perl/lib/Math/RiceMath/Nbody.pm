@@ -11,9 +11,8 @@ use FFI::Platypus::Buffer ();
 use Math::RiceMath::Nbody::Error ();
 use Math::RiceMath::Nbody::FFI   ();
 
-# Argument kinds: s scalar, i step count, m flat list with a length, v and w lists of
-# three-value rows with a length (w is written back), x one three-value vector.
-# Out kinds: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
+# Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.
+# Out: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
 my $COMP = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
 my @TABLE = (
     [ kick => 'w:vel v:acc s:h', q{} ],
@@ -36,7 +35,6 @@ my @TABLE = (
     ( map { [ $_, $COMP, q{} ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
 );
 
-# Output buffers: [ pack letter, count ] ; J is size_t, T is the float type.
 my %OUT = (
     o1 => [ [ T => 1 ] ], o2 => [ [ T => 2 ] ], o3 => [ [ T => 3 ] ], o7 => [ [ T => 7 ] ],
     pair => [ [ J => 1 ], [ J => 1 ], [ T => 1 ] ],
