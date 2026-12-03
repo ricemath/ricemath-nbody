@@ -150,9 +150,14 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     _, precision, name, _, arguments, _, _, _ = row
     function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
+    result = None
+    failure = None
     try:
         result = function(**args)
     except nb.NbodyError as error:
+        failure = error
+    if failure is not None:
+        error = failure
         assert error.detail.code == error.status
         assert error.detail.field.decode() == error.name
         return error.status, error.name or "-", []
@@ -245,7 +250,7 @@ def test_binding_stubs_and_prototypes(name: str, suffix: str) -> None:
     public = name + suffix
     stub = Path(nb.__file__).with_suffix(".pyi").read_text()
     assert f"def {public}(" in stub
-    assert public in getattr(nb, "__all__")
+    assert public in vars(nb)["__all__"]
     types, result = PROTOTYPES[public]
     assert types[-1]._type_.__name__ == "ErrorDetail"
     assert result.__name__ == "c_int"
