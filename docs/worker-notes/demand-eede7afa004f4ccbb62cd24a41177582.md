@@ -9,3 +9,4 @@ Negative wasm-only probe: exchanged sub arguments only for wasm32; replay exited
 Both missing-prerequisite branches tested in isolated shells against the exact gate suffix: node missing and target missing each print SKIPPED and end GATE GREEN; cargo is forbidden in these probes.
 Full gate still running after 45 seconds; awaiting declared checks.
 Replay edge probes also pass: wrong END count and a missing function both exit 1; each replay completes in about one second. Full gate is running.
+Full gate still running after 90 seconds; awaiting declared checks.
