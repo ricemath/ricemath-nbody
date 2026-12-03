@@ -214,3 +214,69 @@ def test_given_prototypes_when_read_then_match_header_order() -> None:
         if line.startswith(("int32_t rm_nbody_", "const char *rm_nbody_"))
     ]
     assert [p[0] for p in PROTOTYPES] == names
+
+
+@pytest.mark.parametrize(
+    "precision,name,_case,inputs,expected,_status,_field",
+    [
+        row
+        for row in ROWS
+        if row[1] in ("kick", "drift", "add", "sub", "scale", "dot", "cross", "norm")
+    ],
+)
+def test_given_second_input_when_called_then_core_bits(
+    precision: str,
+    name: str,
+    _case: str,
+    inputs: str,
+    expected: str,
+    _status: str,
+    _field: str,
+) -> None:
+    """Use exact symmetries of the recorded Rust bits for a second valid input."""
+    args = arguments(name, numbers(inputs))
+    want = numbers(expected)
+    if name in ("kick", "drift"):
+        args["h"] = 0.0
+        want = flatten(args["vel" if name == "kick" else "pos"])
+    elif name in ("sub", "cross"):
+        args["a"], args["b"] = args["b"], args["a"]
+        want = [-x if x else 0.0 for x in want]
+    elif name in ("add", "dot"):
+        args["a"], args["b"] = args["b"], args["a"]
+    else:
+        args["a"] = [-x for x in args["a"]]
+        if name == "scale":
+            want = [-x for x in want]
+    got = getattr(nb, name + ("_f32" if precision == "f32" else ""))(**args)
+    if name in ("kick", "drift"):
+        got = args["vel" if name == "kick" else "pos"]
+    pack = "<f" if precision == "f32" else "<d"
+    assert [struct.pack(pack, x) for x in flatten(got)] == [struct.pack(pack, x) for x in want]
+
+
+@pytest.mark.parametrize("name", ["kick", "add"])
+def test_given_null_pointer_when_checked_then_c_detail_is_preserved(name: str) -> None:
+    """Unchecked core stages/vectors still report pointer errors at the C boundary."""
+    vector = (ct.c_double * 3)()
+    detail = ErrorDetail()
+    call = (None, 1, vector, 1, 0.0) if name == "kick" else (None, vector, vector)
+    code = getattr(LIB, "rm_nbody_" + name)(*call, ct.byref(detail))
+    with pytest.raises(nb.NullPointerError) as caught:
+        check(code, detail)
+    assert (caught.value.status, caught.value.position) == (259, 0)
+    assert caught.value.name == ("vel" if name == "kick" else "a")
+    assert caught.value.reason == detail.reason.decode()
+
+
+@pytest.mark.parametrize("bad", [-1, 2**32, 0.5])
+def test_given_invalid_step_count_when_called_then_rejected(bad: object) -> None:
+    """Ctypes must not silently truncate or wrap a Python step count."""
+    with pytest.raises(ValueError, match="uint32"):
+        nb.yoshida4([1.0], [[0.0] * 3], [[0.0] * 3], [[0.0] * 3], 0.0, 0.0, bad)
+
+
+def test_given_bad_vector_when_called_then_rejected_before_c() -> None:
+    """A short fixed vector cannot be passed to Rust as three valid components."""
+    with pytest.raises(ValueError, match="three components"):
+        nb.add([1.0], [1.0, 2.0, 3.0])
