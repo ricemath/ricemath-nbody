@@ -702,7 +702,8 @@ mod tests {
         let ints = cat(&[&[2.0, 0.01, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6]]);
         cases.push((10, ints.clone(), integ::<T>(nb::leapfrog_kdk)));
         cases.push((11, ints.clone(), integ::<T>(nb::leapfrog_dkd)));
-        for (id, f) in [(15, nb::to_jacobi::<T> as fn(&[T], &[[T; 3]], &[[T; 3]], &mut [[T; 3]], &mut [[T; 3]]) -> Result<(), Error>), (16, nb::from_jacobi::<T>)] {
+        for id in [15, 16] {
+            let f = if id == 15 { nb::to_jacobi::<T> } else { nb::from_jacobi::<T> };
             let (mut op, mut ov) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
             f(&mu, &p, &v, &mut op, &mut ov).unwrap();
             let mut expected = Vec::new();
@@ -713,7 +714,8 @@ mod tests {
         let mut kd = Vec::new();
         put3(&mut kd, &nb::jacobi::kepler_drift(t(1.5), t3::<T>(A), t3::<T>(B), t(0.01)).unwrap());
         cases.push((37, cat(&[&[1.5, 0.01], &A, &B]), kd));
-        for (id, f) in [(40, nb::timescales::pair_semi_major_axis::<T> as fn(T, [T; 3], [T; 3]) -> Result<T, Error>), (41, nb::timescales::pair_eccentricity::<T>)] {
+        for id in [40, 41] {
+            let f = if id == 40 { nb::timescales::pair_semi_major_axis::<T> } else { nb::timescales::pair_eccentricity::<T> };
             cases.push((id, cat(&[&[1.5], &A, &B]), out(&[f(t(1.5), t3::<T>(A), t3::<T>(B)).unwrap()])));
         }
         for id in [38, 39] {
