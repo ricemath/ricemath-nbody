@@ -4,3 +4,4 @@ I will limit changes to the authorized test and any explicitly allowed gate repa
 I will run focused Python validation and tools/gate.sh, and record counts and timings here for the launcher commit.
 - 2026-12-03T15:39:18Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: AGENTS.md, docs/worker-notes/demand-b4ae9df0a19b40d58d9777cd79fa149f.md, perl/.perlcriticrc, perl/.perltidyrc, perl/MANIFEST, perl/Makefile.PL, perl/lib/Math/RiceMath/Nbody.pm, perl/t/00-dist.t, tools/gate.sh.
 The merged replay silently omitted 22 missing package functions. I removed that filter, added explicit missing-binding failures and logical-to-C status translation, and asked whether binding source edits are authorized.
+Focused pytest: 146 passed, 2 failed in 1.83 s; 8265 total rows, 3049 existing-binding rows match exactly, 18 translated status rows. Failures identify missing bindings; full gate is running.
