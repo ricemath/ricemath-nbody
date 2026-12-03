@@ -11,3 +11,4 @@ Workspace Rust replay and property tests pass, including the new regression chec
 The gate passed host no_std tests, documentation, microcontroller builds, C smoke tests and generated-header checks. Go checks are now running; no code changes remain pending.
 The gate stopped during Go compilation because the device ran out of space. All preceding checks passed. Inspecting disposable build artifacts in this checkout to free space before retrying.
 The full device is /tmp; the checkout device has 46 GB free. No artifacts were deleted. Retrying the gate with TMPDIR inside target/gate-tmp on the checkout device.
+The retry again passed all Rust, C, lint, documentation and no_std stages. Go build/vet now runs with temporary storage on the checkout device; awaiting its result.
