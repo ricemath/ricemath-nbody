@@ -6,7 +6,7 @@
 |---|---|---|
 | 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | Implemented |
 | 2 | Remaining numbered calls | Implemented |
-| 3 | JavaScript wrapper | Pending |
+| 3 | JavaScript wrapper | done |
 | 4 | Gate integration, types check and fixture replay | Pending |
 | 5 | Wrapper documentation and example | Pending |
 
@@ -99,48 +99,109 @@ Slice calls put n first, then scalar arguments, then arrays as shown. `steps` is
 u32 range. Indices in this part fit in numeric f64 slots. Future integers
 wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 
-| Number | Function | Argument slots | Result slots |
-|---|---|---|---|
-| 0 | accelerations | n, softening, mu, pos | acc |
-| 1 | energy | n, softening, mu, pos, vel | energy |
-| 2 | momentum | n, mu, vel | vector |
-| 3 | angular_momentum | n, mu, pos, vel | vector |
-| 4 | center_of_mass | n, mu, pos, vel | center position, center velocity |
-| 5 | to_center_of_mass_frame | n, mu, pos, vel | pos, vel |
-| 6 | min_free_fall_time | n, mu, pos | scalar |
-| 7 | min_crossing_time | n, pos, vel | scalar |
-| 8 | hill_radius | a, e, mu_body, mu_central | scalar |
-| 9 | virial_ratio | n, softening, mu, pos, vel | scalar |
-| 10 | leapfrog_kdk | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 11 | leapfrog_dkd | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 12 | yoshida4 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 13 | triple_jump6 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 14 | triple_jump8 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 15 | to_jacobi | n, mu, pos, vel | out_pos, out_vel |
-| 16 | from_jacobi | n, mu, pos, vel | out_pos, out_vel |
-| 17 | closest_pair | n, pos | i, j, distance |
-| 18 | linear_closest_approach | r1, v1, r2, v2, dt | time, distance |
-| 19 | kick | n, h, vel, acc | vel |
-| 20 | drift | n, h, pos, vel | pos |
-| 21 | add | a, b | vector |
-| 22 | sub | a, b | vector |
-| 23 | scale | s, a | vector |
-| 24 | dot | a, b | scalar |
-| 25 | cross | a, b | vector |
-| 26 | norm | a | scalar |
-| 27 | linear_collision_time | r1, v1, r2, v2, radius_sum, dt | time, or empty for None |
-| 28 | merge_pair | mu1, r1, v1, mu2, r2, v2 | mu, position vector, velocity vector |
-| 29 | changeover_weight | r, r_crit | scalar |
-| 30 | changeover_weight_derivative | r, r_crit | scalar |
-| 31 | mutual_hill_radius | a1, a2, mu1, mu2, mu_central | scalar |
-| 32 | suzuki4 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 33 | suzuki6 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 34 | moment_of_inertia | n, mu, pos | scalar |
-| 35 | moment_of_inertia_rate | n, mu, pos, vel | scalar |
-| 36 | inertia_tensor | n, mu, pos | tensor (9 slots, row order) |
-| 37 | kepler_drift | gm, dt, pos, vel | pos, vel |
-| 38 | wisdom_holman | n, dt, steps, mu, pos, vel, acc, jpos, jvel | pos, vel, acc, jpos, jvel |
-| 39 | leapfrog_kdk_compensated | n, softening, dt, steps, mu, pos, vel, acc, pos_c, vel_c | pos, vel, acc, pos_c, vel_c |
-| 40 | pair_semi_major_axis | mu_pair, dr, dv | scalar |
-| 41 | pair_eccentricity | mu_pair, dr, dv | scalar |
-| 42 | min_pair_period | n, mu, pos, vel | scalar |
+| Number | Function | JavaScript | Argument slots | Result slots |
+|---|---|---|---|---|
+| 0 | accelerations | `accelerations` | n, softening, mu, pos | acc |
+| 1 | energy | `energy` | n, softening, mu, pos, vel | energy |
+| 2 | momentum | `momentum` | n, mu, vel | vector |
+| 3 | angular_momentum | `angularMomentum` | n, mu, pos, vel | vector |
+| 4 | center_of_mass | `centerOfMass` | n, mu, pos, vel | center position, center velocity |
+| 5 | to_center_of_mass_frame | `toCenterOfMassFrame` | n, mu, pos, vel | pos, vel |
+| 6 | min_free_fall_time | `minFreeFallTime` | n, mu, pos | scalar |
+| 7 | min_crossing_time | `minCrossingTime` | n, pos, vel | scalar |
+| 8 | hill_radius | `hillRadius` | a, e, mu_body, mu_central | scalar |
+| 9 | virial_ratio | `virialRatio` | n, softening, mu, pos, vel | scalar |
+| 10 | leapfrog_kdk | `leapfrogKdk` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 11 | leapfrog_dkd | `leapfrogDkd` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 12 | yoshida4 | `yoshida4` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 13 | triple_jump6 | `tripleJump6` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 14 | triple_jump8 | `tripleJump8` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 15 | to_jacobi | `toJacobi` | n, mu, pos, vel | out_pos, out_vel |
+| 16 | from_jacobi | `fromJacobi` | n, mu, pos, vel | out_pos, out_vel |
+| 17 | closest_pair | `closestPair` | n, pos | i, j, distance |
+| 18 | linear_closest_approach | `linearClosestApproach` | r1, v1, r2, v2, dt | time, distance |
+| 19 | kick | `kick` | n, h, vel, acc | vel |
+| 20 | drift | `drift` | n, h, pos, vel | pos |
+| 21 | add | `add` | a, b | vector |
+| 22 | sub | `sub` | a, b | vector |
+| 23 | scale | `scale` | s, a | vector |
+| 24 | dot | `dot` | a, b | scalar |
+| 25 | cross | `cross` | a, b | vector |
+| 26 | norm | `norm` | a | scalar |
+| 27 | linear_collision_time | `linearCollisionTime` | r1, v1, r2, v2, radius_sum, dt | time, or empty for None |
+| 28 | merge_pair | `mergePair` | mu1, r1, v1, mu2, r2, v2 | mu, position vector, velocity vector |
+| 29 | changeover_weight | `changeoverWeight` | r, r_crit | scalar |
+| 30 | changeover_weight_derivative | `changeoverWeightDerivative` | r, r_crit | scalar |
+| 31 | mutual_hill_radius | `mutualHillRadius` | a1, a2, mu1, mu2, mu_central | scalar |
+| 32 | suzuki4 | `suzuki4` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 33 | suzuki6 | `suzuki6` | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 34 | moment_of_inertia | `momentOfInertia` | n, mu, pos | scalar |
+| 35 | moment_of_inertia_rate | `momentOfInertiaRate` | n, mu, pos, vel | scalar |
+| 36 | inertia_tensor | `inertiaTensor` | n, mu, pos | tensor (9 slots, row order) |
+| 37 | kepler_drift | `keplerDrift` | gm, dt, pos, vel | pos, vel |
+| 38 | wisdom_holman | `wisdomHolman` | n, dt, steps, mu, pos, vel, acc, jpos, jvel | pos, vel, acc, jpos, jvel |
+| 39 | leapfrog_kdk_compensated | `leapfrogKdkCompensated` | n, softening, dt, steps, mu, pos, vel, acc, pos_c, vel_c | pos, vel, acc, pos_c, vel_c |
+| 40 | pair_semi_major_axis | `pairSemiMajorAxis` | mu_pair, dr, dv | scalar |
+| 41 | pair_eccentricity | `pairEccentricity` | mu_pair, dr, dv | scalar |
+| 42 | min_pair_period | `minPairPeriod` | n, mu, pos, vel | scalar |
+
+## JavaScript wrapper
+
+`wasm/js/nbody.js` is an ES module for Node 22 and browsers. Exports are `STATUS`,
+`NbodyError`, and `load(source)`. The private package has no dependencies or scripts.
+`nbody.d.ts` supplies hand-written declarations and type-only result exports.
+
+`load` accepts an ArrayBuffer, typed array (including Node Buffer), DataView, or
+compiled WebAssembly.Module. It performs no network request. Its frozen return
+object has exactly `version`, `exports`, `functionNames`, `f64`, and `f32`.
+`exports` is the raw module interface; `functionNames` supplies function numbers.
+The wrapper has no numeric dispatch table. Both precision objects have identical members.
+
+### Member table
+
+The JavaScript column above lists every named member. Arguments follow that table,
+passed separately, including `n`. Vectors and body arrays are flat number arrays,
+Float32Arrays, or Float64Arrays, in body order then x, y, z order. Inputs are copied
+and never changed. The f32 entry rounds floating inputs inside the module.
+
+`call(name, args)` accepts a module name and one flat argument list, returning a
+copied number array. Named members return numbers for scalars, frozen arrays for
+vectors and body arrays, nine tensor slots in row order, and `null` for an absent
+collision time. Multi-field results are frozen objects with frozen array fields:
+
+| Members | Result fields |
+|---|---|
+| centerOfMass, toCenterOfMassFrame, keplerDrift | pos, vel |
+| toJacobi, fromJacobi | out_pos, out_vel |
+| leapfrogKdk, leapfrogDkd, yoshida4, tripleJump6, tripleJump8, suzuki4, suzuki6 | pos, vel, acc |
+| wisdomHolman | pos, vel, acc, jpos, jvel |
+| leapfrogKdkCompensated | pos, vel, acc, pos_c, vel_c |
+| closestPair | i, j, distance |
+| linearClosestApproach | time, distance |
+| mergePair | mu, pos, vel |
+
+Names describe the corresponding Rust tuples or output arguments; the current
+core has no result structs. Results survive subsequent calls and memory growth.
+The wrapper refreshes views after export calls that can grow memory.
+
+`NbodyError extends Error` exposes `status` (complete C code), `code` (module status
+name), `input` (detail field), and `reason`. Frozen `STATUS` contains the six C kinds
+plus `BAD_CALL: 100`. An unknown name throws status 100 before any export call.
+The raw ABI exposes the remaining detail fields.
+
+After building, run this example from the repository root using
+`node --input-type=module` with the JavaScript on standard input:
+
+```js
+import { readFileSync } from "node:fs";
+import { load } from "./wasm/js/nbody.js";
+const m = await load(readFileSync("target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
+console.log(m.version, m.f64.norm([3, 4, 0]), m.f32.dot([1, 2, 3], [4, 5, 6]));
+// 0.1.0 5 32
+```
+
+For error checks, call `m.f64.hillRadius(-1, 0, 1, 1)` and
+`m.f64.call("missing", [])` inside try/catch. They throw statuses 257
+(`invalid_input`, input `a`) and 100 (`bad_call`), respectively.
+Declaration parity compares method names in `interface Functions` with
+`Object.keys(m.f64)`: both contain 44 members, including `call`.
