@@ -182,6 +182,15 @@ mod tests {
     use super::{accelerations, energy};
     use crate::Error;
 
+    /// Given zero separation, when checking the pair helper, then the singularity is rejected.
+    #[test]
+    fn zero_softened_distance_is_rejected() {
+        assert!(matches!(
+            super::softened_d2([0.0_f64; 3], 0.0),
+            Err(Error::NoValue { .. })
+        ));
+    }
+
     #[test]
     fn third_law_and_errors() {
         let mu = [2.0_f64, 3.0];
