@@ -9,3 +9,5 @@ Focused replay passed all 8265 R lines with 18 translated status rows and zero d
 The complete Perl suite passed: 4 files, 41 top-level tests, 4.18 seconds elapsed for prove. Commit-message facts for the launcher: 8265 replayed lines, 18 translated rows, prove 4.18 seconds. The full gate has passed fixture/spec checks, Rust lint, and C/JavaScript/Python/shell lint and is running Rust tests.
 Perl critic passes both changed test files, and the diff has no whitespace errors. Full workspace Rust tests and doctests passed; the gate continues through validation and no_std checks.
 The no_std host tests, warning-free documentation build, microcontroller core build, generated C header check, and C smoke test (554 checks) passed. The gate is building the no_std C target next.
+The no_std C build and documented C examples passed. The gate is now checking Go formatting, build, vet, and static lint; no additional edits are needed so far.
+The gate stopped at Go staticcheck because its home-directory cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME, GOCACHE, and GOLANGCI_LINT_CACHE directed into target/gate-cache inside the checkout.
