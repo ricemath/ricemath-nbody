@@ -13,3 +13,4 @@ Full gate still running after 90 seconds; awaiting declared checks.
 Full gate exited 1 after 117.23 seconds.
 First full gate reached Go staticcheck then failed after 117.23 seconds: its default cache is read-only. Retrying with XDG_CACHE_HOME and Go lint cache under target, without source/config changes.
 Gate with writable caches running after 45 seconds.
+Gate with writable caches running after 90 seconds.
