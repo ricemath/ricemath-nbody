@@ -6,3 +6,4 @@ I will run focused Python validation and tools/gate.sh, and record counts and ti
 The merged replay silently omitted 22 missing package functions. I removed that filter, added explicit missing-binding failures and logical-to-C status translation, and asked whether binding source edits are authorized.
 Focused pytest: 146 passed, 2 failed in 1.83 s; 8265 total rows, 3049 existing-binding rows match exactly, 18 translated status rows. Failures identify missing bindings; full gate is running.
 Confirmed 18 translated rows (all compensated leapfrog), with no differences in 3049 available-binding rows. Both replay entry tests fail explicitly when the results variable is unset. Coverage now also requires a native row for each catalog function and a terminal END line.
+The full gate passed its early lint and workspace test stages and is continuing. No binding-source edits were made while scope approval is pending; NEEDS_OWNER.json records the two scope choices.
