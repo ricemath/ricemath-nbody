@@ -13,38 +13,16 @@ from pathlib import Path
 import pytest
 import ricemath_nbody as nb
 from ricemath_nbody._functions import PROTOTYPES, SHAPES
-from test_part2 import _flat
+from test_part2 import NAMES, _flat, _inputs
 from test_part2 import _numbers as numbers
 
 ENV = "RICEMATH_NBODY_RESULTS"
 SHOW = 10
 
-# Function of the file -> argument names in the order of the argument list of a line (after the
-# leading body count `n`, which is present when the entry has body lists). The names are the
-# package parameters of `SHAPES`; a work list that is not listed starts as zeros. The
-# package parameter order is independent of this wire order.
-TABLE: dict[str, str] = {
-    "momentum": "n mu vel",
-    "angular_momentum": "n mu pos vel",
-    "center_of_mass": "n mu pos vel",
-    "to_center_of_mass_frame": "n mu pos vel",
-    "moment_of_inertia": "n mu pos",
-    "moment_of_inertia_rate": "n mu pos vel",
-    "inertia_tensor": "n mu pos",
-    "to_jacobi": "n mu pos vel",
-    "from_jacobi": "n mu pos vel",
-    "kepler_drift": "gm dt pos vel",
-    "wisdom_holman": "n dt steps mu pos vel acc jpos jvel",
-    "leapfrog_kdk": "n softening dt steps mu pos vel acc",
-    "leapfrog_dkd": "n softening dt steps mu pos vel acc",
-    "leapfrog_kdk_compensated": "n softening dt steps mu pos vel acc pos_c vel_c",
-    "min_free_fall_time": "n mu pos",
-    "min_crossing_time": "n pos vel",
-    "hill_radius": "a e mu_body mu_central",
-    "virial_ratio": "n softening mu pos vel",
-    "pair_semi_major_axis": "mu_pair dr dv",
-    "pair_eccentricity": "mu_pair dr dv",
-    "min_pair_period": "n mu pos vel",
+# Part-two wire layouts use the existing decoder. Other entries give the wire order;
+# SHAPES supplies parameter kinds and the positions of integer arguments.
+TABLE: dict[str, str | None] = {
+    **dict.fromkeys(NAMES),
     "accelerations": "n softening mu pos",
     "energy": "n softening mu pos vel",
     "closest_pair": "n pos",
@@ -67,23 +45,6 @@ TABLE: dict[str, str] = {
     "yoshida4": "n softening dt steps mu pos vel acc",
     "triple_jump6": "n softening dt steps mu pos vel acc",
     "triple_jump8": "n softening dt steps mu pos vel acc",
-}
-# The names of the package parameters that hold the result of an in-place function, in order.
-IN_PLACE = {
-    "accelerations": ["acc"],
-    "kick": ["vel"],
-    "drift": ["pos"],
-    **{
-        key: ["pos", "vel", "acc"]
-        for key in ["suzuki4", "suzuki6", "yoshida4", "triple_jump6", "triple_jump8"]
-    },
-    "to_center_of_mass_frame": ["pos", "vel"],
-    "to_jacobi": ["out_pos", "out_vel"],
-    "from_jacobi": ["out_pos", "out_vel"],
-    "wisdom_holman": ["pos", "vel", "acc", "jpos", "jvel"],
-    "leapfrog_kdk": ["pos", "vel", "acc"],
-    "leapfrog_dkd": ["pos", "vel", "acc"],
-    "leapfrog_kdk_compensated": ["pos", "vel", "acc", "pos_c", "vel_c"],
 }
 
 
@@ -112,6 +73,8 @@ def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
 
 def decode(name: str, raw: list[float]) -> dict:
     """Return the keyword arguments of the package function for an argument list of a line."""
+    if TABLE[name] is None:
+        return _inputs(name, raw)
     values = iter(raw)
     kinds = dict(field.split(":") for field in SHAPES[name][0].split())
     wire = TABLE[name].split()
@@ -135,8 +98,6 @@ def decode(name: str, raw: list[float]) -> dict:
     if next(values, None) is not None:
         msg = f"{name}: the argument list is longer than its table entry"
         raise ValueError(msg)
-    if "pos_c" in args:
-        args["corr"] = (args.pop("pos_c"), args.pop("vel_c"))
     return args
 
 
@@ -145,19 +106,18 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     _, precision, name, _, arguments, _, _, _ = row
     function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
-    result = None
-    failure = None
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        failure = error
-    if failure is not None:
-        error = failure
         assert error.detail.code == error.status
         assert error.detail.field.decode() == error.name
         return error.status, error.name or "-", []
-    if name in IN_PLACE:
-        keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
+    if SHAPES[name][1] == 0:
+        keys = [
+            "corr" if key in {"pos_c", "vel_c"} else key
+            for key, kind in (field.split(":") for field in SHAPES[name][0].split())
+            if kind == "w"
+        ]
         result = [args[k] for k in dict.fromkeys(keys)]
     return 0, "-", [struct.pack(">d", v).hex() for v in ([] if result is None else _flat(result))]
 
