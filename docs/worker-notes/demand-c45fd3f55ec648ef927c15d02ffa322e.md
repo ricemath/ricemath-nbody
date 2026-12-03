@@ -12,3 +12,4 @@ The no_std host tests, warning-free documentation build, microcontroller core bu
 The no_std C build and documented C examples passed. The gate is now checking Go formatting, build, vet, and static lint; no additional edits are needed so far.
 The gate stopped at Go staticcheck because its home-directory cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME, GOCACHE, and GOLANGCI_LINT_CACHE directed into target/gate-cache inside the checkout.
 The unchanged gate is rerunning with writable checkout-local caches. All requested Perl behavior is implemented and focused tests pass; the remaining work is completing the full gate under the sandbox.
+The gate rerun has passed Rust and no_std tests again with the writable cache environment; monitoring the remaining language gates.
