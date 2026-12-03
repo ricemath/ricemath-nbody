@@ -14,3 +14,5 @@ Generator completed and manifest integrity passes. Compared against the fixed st
 Regeneration changed only metadata and independent route-X approximations (432 f64 rows, 415 f32 rows); all 3,276 oracle outputs and tolerance bounds remain exact matches to the starting commit. Full gate continues.
 Confirmed oracle sources, Rust API, C headers and WebAssembly implementation unchanged against the fixed source head. Gate is compiling workspace tests with its two-job limit.
 Workspace Rust, C and WebAssembly tests all pass, including both full C fixture replays and core-bit comparisons. Validation report matches; no_std tests are progressing.
+no_std host tests, rustdoc, microcontroller builds, C header generation, 454 C smoke checks and C examples pass. Gate has reached Go checks.
+Gate reached Go staticcheck but failed on its read-only home cache, not code. Rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under the task temporary directory.
