@@ -425,3 +425,37 @@ pub fn wisdom_holman<T: Float>(
     }
     from_jacobi(mu, jpos, jvel, pos, vel).map_err(inner_error)
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{stumpff, universal_anomaly};
+    use crate::{Error, Float};
+
+    /// Given a zero argument, when evaluating the removable singularity, then exact limits hold.
+    #[test]
+    fn stumpff_zero_has_exact_limits() {
+        let (c, s) = stumpff(0.0_f64);
+        assert_eq!(c.to_bits(), 0.5_f64.to_bits());
+        assert_eq!(s.to_bits(), (1.0_f64 / 6.0).to_bits());
+    }
+
+    /// Given radial parabolic motion with a known anomaly, when solved, then the exact root holds.
+    #[test]
+    fn parabolic_anomaly_matches_exact_roots() {
+        // With zero radial speed, r0=2 and sqrt(gm)=2, chi=2 corresponds to dt=8/3.
+        let chi = universal_anomaly(2.0_f64, 0.0, 2.0, 0.0, 8.0 / 3.0).unwrap();
+        assert!((chi - 2.0).abs() <= 8.0 * f64::EPSILON);
+        // r0=1, radial=1 and sqrt(gm)=1 give dt=5/3 at chi=1.
+        let chi = universal_anomaly(1.0_f64, 1.0, 1.0, 0.0, 5.0 / 3.0).unwrap();
+        assert!((chi - 1.0).abs() <= 8.0 * f64::EPSILON);
+    }
+
+    /// Given a nonfinite Newton update, when solving, then it cannot be accepted as a root.
+    #[test]
+    fn nonfinite_anomaly_is_rejected() {
+        assert!(matches!(
+            universal_anomaly(1.0_f64, 0.0, 1.0, 1.0, f64::MAX),
+            Err(Error::NoValue { .. })
+        ));
+    }
+}
