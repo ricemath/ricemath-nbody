@@ -9,7 +9,7 @@ It is not published.
 | --- | --- | --- |
 | 1 to 7 | Vectors, stages, gravity, invariants, composition, encounters, Jacobi coordinates, leapfrog, time scales | done |
 | 8 | This document, the checked example, the README line | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -127,3 +127,45 @@ v1 = -0.5 1.1 0.05
 true false
 name "mu": invalid input mu: must hold at least one body
 ```
+
+## cgo package
+
+The optional package `github.com/ricemath/ricemath-nbody-rust/go/cgo` (package `nbodycgo`)
+returns the Rust results through the C library. Build the static library from the repository root first:
+
+```sh
+cargo build --release -p ricemath-nbody-capi
+```
+
+Use a C compiler and `CGO_ENABLED=1`. The package links `target/release/libricemath_nbody_capi.a`;
+its link flags target hosts with `dl`, `pthread` and `m`. Cross builds with `CGO_ENABLED=0`
+build only the package documentation; no cgo functions are available.
+
+The package covers the 19 functions exposed by the C header in both precisions. Its `float64`
+functions match the pure Go signatures; append `F32` for `float32`. The package documentation
+lists functions that remain available only in pure Go. Arrays belong to the caller, and concurrent
+calls need separate mutable arrays. Each call supplies its own error detail record and returns
+`*nbody.InvalidInputError` or `*nbody.NoValueError`; other C errors name their status.
+
+The agreement test in `go/cgo/nbodycgo_test.go` checks every row of `cases.tsv` and `cases_f32.tsv`
+against the oracle and against pure Go. In one run, all 1477 value rows per precision had equal bits,
+and all 161 error rows per precision matched the expected error type and input name.
+
+One benchmark run on an Intel Core i7-11850H, using the first good fixture row of each function:
+
+```sh
+cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/
+```
+
+| Benchmark | ns/op |
+| --- | ---: |
+| AccelerationsGo | 2417 |
+| AccelerationsCgo | 10899 |
+| LeapfrogKdkGo | 19310 |
+| LeapfrogKdkCgo | 16529 |
+
+These single-iteration measurements include boundary overhead and array restoration; they are a
+smoke comparison, not a stable speed ranking. Choose pure Go by default for portability, the complete
+API and a standard-library-only build. Choose cgo when the exact Rust results are required and the
+C toolchain and static library are available. Equal bits in these fixtures do not guarantee equal
+bits for every pure Go input.
