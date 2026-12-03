@@ -14,6 +14,7 @@ use File::Spec         ();
 use File::Temp         qw(tempdir);
 use FindBin            ();
 
+## no critic (Variables::ProhibitPackageVars) -- Config exposes the configured make command
 my $make = $Config::Config{make} || 'make';
 my ($available) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, $make ) } File::Spec->path;

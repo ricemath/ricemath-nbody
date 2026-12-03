@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 use Carp                  qw(croak);
@@ -21,3 +23,5 @@ if ( !$ok ) {
     printf "hill_radius status %d kind %s position %d field %s\n",
         $error->status, $error->kind_name, $error->position, $error->field;
 }
+
+1;
