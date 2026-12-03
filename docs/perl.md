@@ -213,7 +213,7 @@ if ( !$ok ) {
 
 <!-- expected output of perl/examples/example.pl -->
 ```text
-energy deliberately-changed
+energy -0.050000
 angular_momentum 0.000000 0.000000 0.100000
 min_free_fall_time 0.953463
 closest_pair 0 1 1.000000
