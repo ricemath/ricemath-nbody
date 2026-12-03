@@ -138,6 +138,11 @@ A pure Go port of every function is in `go/` (package `nbody`, standard library 
 The WebAssembly module exposes every function through a JavaScript wrapper for f64 and f32.
 The package is private and not published; build and run it locally as shown in [docs/wasm.md](docs/wasm.md).
 
+## Python
+
+The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
+and returns the bits of the Rust core. It is not published; see [docs/python.md](docs/python.md).
+
 ## Check citations and licence
 
 The [specifications](spec/) record these citations and read states;

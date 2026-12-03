@@ -1,5 +1,6 @@
 """The Python example prints the block of docs/python.md, which equals the C example block."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -23,7 +24,9 @@ def test_example_output_equals_documents() -> None:
     expected = block(python_doc, PYTHON_MARKER)
     assert expected.strip()
     run = subprocess.run(
-        [sys.executable, str(ROOT / "python" / "examples" / "example.py")],
+        [sys.executable, "python/examples/example.py"],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "python")},
         capture_output=True,
         text=True,
         check=True,
