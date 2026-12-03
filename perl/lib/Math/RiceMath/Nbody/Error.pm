@@ -10,7 +10,6 @@ use overload '""' => sub { $_[0]->message }, 'bool' => sub { 1 }, fallback => 1;
 my @FIELDS = qw(status kind kind_name field reason position message set
     expected found index expected_value found_value);
 
-# One subclass per C kind (1 to 5) and the library failure.
 our %CLASS_OF_KIND = ( 1 => 'InvalidInput', 2 => 'NoValue', 3 => 'NullPointer', 4 => 'Panic', 5 => 'UnknownError' );
 
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- installs accessors and subclasses

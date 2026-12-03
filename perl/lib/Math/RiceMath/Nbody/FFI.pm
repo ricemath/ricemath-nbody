@@ -10,7 +10,6 @@ use File::Spec     ();
 use FFI::Platypus 2.00;
 use Math::RiceMath::Nbody::Error ();
 
-# The detail struct of the C header, field for field.
 {
 
     package Math::RiceMath::Nbody::Detail;
