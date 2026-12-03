@@ -189,3 +189,16 @@ fn degenerate_scales_keep_their_error_values() {
         })
     );
 }
+
+/// Given an outgoing hyperbolic orbit, when drifted, then energy and angular momentum survive.
+#[test]
+fn radial_hyperbolic_drift_conserves_energy_and_angular_momentum() {
+    for dt in [1.0_f64, 10.0] {
+        let [p, v] = kepler_drift(1.0, [1.0, 0.0, 0.0], [2.0, 1.0, 0.0], dt).unwrap();
+        let [x, y, z] = p;
+        let [vx, vy, vz] = v;
+        let energy = (vx * vx + vy * vy + vz * vz) / 2.0 - 1.0 / x.hypot(y).hypot(z);
+        assert!((energy - 1.5).abs() < 1e-12);
+        assert!((x * vy - y * vx - 1.0).abs() < 1e-12);
+    }
+}

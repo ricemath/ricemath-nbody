@@ -463,7 +463,7 @@ mod mutation_tests {
     /// Given a wide hyperbolic orbit, when solving, then a finite anomaly lies below one.
     #[test]
     fn hyperbolic_seed_stays_in_range() {
-        let chi = universal_anomaly(100.0_f64, 0.0, 1.0, -1.0, 100.0).unwrap();
+        let chi = universal_anomaly(100.0_f64, 0.0, 1e100, -1.0, 1e-98).unwrap();
         assert!(chi > 0.0 && chi < 1.0);
     }
 
