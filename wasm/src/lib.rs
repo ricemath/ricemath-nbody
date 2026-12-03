@@ -21,15 +21,49 @@ pub const C_EXPORT_COUNT: usize = 19;
 
 /// The function names; the index is the function number.
 pub const FUNCTION_NAMES: [&CStr; 43] = [
-    c"accelerations", c"energy", c"momentum", c"angular_momentum", c"center_of_mass",
-    c"to_center_of_mass_frame", c"min_free_fall_time", c"min_crossing_time", c"hill_radius",
-    c"virial_ratio", c"leapfrog_kdk", c"leapfrog_dkd", c"yoshida4", c"triple_jump6",
-    c"triple_jump8", c"to_jacobi", c"from_jacobi", c"closest_pair", c"linear_closest_approach",
-    c"kick", c"drift", c"add", c"sub", c"scale", c"dot", c"cross", c"norm", c"linear_collision_time",
-    c"merge_pair", c"changeover_weight", c"changeover_weight_derivative", c"mutual_hill_radius",
-    c"suzuki4", c"suzuki6", c"moment_of_inertia", c"moment_of_inertia_rate", c"inertia_tensor",
-    c"kepler_drift", c"wisdom_holman", c"leapfrog_kdk_compensated", c"pair_semi_major_axis",
-    c"pair_eccentricity", c"min_pair_period",
+    c"accelerations",
+    c"energy",
+    c"momentum",
+    c"angular_momentum",
+    c"center_of_mass",
+    c"to_center_of_mass_frame",
+    c"min_free_fall_time",
+    c"min_crossing_time",
+    c"hill_radius",
+    c"virial_ratio",
+    c"leapfrog_kdk",
+    c"leapfrog_dkd",
+    c"yoshida4",
+    c"triple_jump6",
+    c"triple_jump8",
+    c"to_jacobi",
+    c"from_jacobi",
+    c"closest_pair",
+    c"linear_closest_approach",
+    c"kick",
+    c"drift",
+    c"add",
+    c"sub",
+    c"scale",
+    c"dot",
+    c"cross",
+    c"norm",
+    c"linear_collision_time",
+    c"merge_pair",
+    c"changeover_weight",
+    c"changeover_weight_derivative",
+    c"mutual_hill_radius",
+    c"suzuki4",
+    c"suzuki6",
+    c"moment_of_inertia",
+    c"moment_of_inertia_rate",
+    c"inertia_tensor",
+    c"kepler_drift",
+    c"wisdom_holman",
+    c"leapfrog_kdk_compensated",
+    c"pair_semi_major_axis",
+    c"pair_eccentricity",
+    c"min_pair_period",
 ];
 
 /// Why a call gave no result.
@@ -75,7 +109,10 @@ struct Cur<'a> {
 
 impl Cur<'_> {
     fn num(&mut self) -> Res<f64> {
-        let (&x, rest) = self.rest.split_first().ok_or(Fault::BadCall("too few values"))?;
+        let (&x, rest) = self
+            .rest
+            .split_first()
+            .ok_or(Fault::BadCall("too few values"))?;
         self.rest = rest;
         Ok(x)
     }
@@ -87,13 +124,19 @@ impl Cur<'_> {
     }
     fn count(&mut self) -> Res<usize> {
         let n = exact_u32(self.num()?).ok_or(Fault::BadCall("count is not a whole number"))?;
-        usize::try_from(n).ok().filter(|&n| n <= MAX_VALUES).ok_or(Fault::BadCall("count too large"))
+        usize::try_from(n)
+            .ok()
+            .filter(|&n| n <= MAX_VALUES)
+            .ok_or(Fault::BadCall("count too large"))
     }
     fn steps(&mut self) -> Res<u32> {
         exact_u32(self.num()?).ok_or(Fault::BadCall("steps is not a whole number"))
     }
     fn take(&mut self, k: usize) -> Res<&[f64]> {
-        let (head, rest) = self.rest.split_at_checked(k).ok_or(Fault::BadCall("too few values"))?;
+        let (head, rest) = self
+            .rest
+            .split_at_checked(k)
+            .ok_or(Fault::BadCall("too few values"))?;
         self.rest = rest;
         Ok(head)
     }
@@ -112,7 +155,11 @@ impl Cur<'_> {
             .collect())
     }
     fn done(&self) -> Res<()> {
-        if self.rest.is_empty() { Ok(()) } else { bad("too many values") }
+        if self.rest.is_empty() {
+            Ok(())
+        } else {
+            bad("too many values")
+        }
     }
 }
 
@@ -124,17 +171,31 @@ fn put3<T: Float>(out: &mut Vec<f64>, v: &[[T; 3]]) {
     out.extend(v.iter().flatten().map(|&x| x.to_f64()));
 }
 
-type Integrator<T> = fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>;
+type Integrator<T> =
+    fn(&[T], &mut [[T; 3]], &mut [[T; 3]], &mut [[T; 3]], T, T, u32) -> Result<(), Error>;
 
-const INTEGRATOR_NAMES: [&str; 11] =
-    ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "softening", "dt", "steps"];
+const INTEGRATOR_NAMES: [&str; 11] = [
+    "mu",
+    "mu_len",
+    "pos",
+    "pos_len",
+    "vel",
+    "vel_len",
+    "acc",
+    "acc_len",
+    "softening",
+    "dt",
+    "steps",
+];
 
 fn composition<T: Float>(f: Integrator<T>, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<()> {
     let n = c.count()?;
     let (softening, dt, steps) = (c.s::<T>()?, c.s::<T>()?, c.steps()?);
-    let (mu, mut pos, mut vel, mut acc) = (c.ss::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?);
+    let (mu, mut pos, mut vel, mut acc) =
+        (c.ss::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?);
     c.done()?;
-    f(&mu, &mut pos, &mut vel, &mut acc, softening, dt, steps).map_err(|e| core_fault(e, &INTEGRATOR_NAMES))?;
+    f(&mu, &mut pos, &mut vel, &mut acc, softening, dt, steps)
+        .map_err(|e| core_fault(e, &INTEGRATOR_NAMES))?;
     put3(out, &pos);
     put3(out, &vel);
     put3(out, &acc);
@@ -148,13 +209,30 @@ fn gravity<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<
     if function == 0 {
         c.done()?;
         let mut acc = vec![[T::ZERO; 3]; n];
-        let names = ["mu", "mu_len", "pos", "pos_len", "softening", "acc", "acc_len"];
+        let names = [
+            "mu",
+            "mu_len",
+            "pos",
+            "pos_len",
+            "softening",
+            "acc",
+            "acc_len",
+        ];
         nb::accelerations(&mu, &pos, softening, &mut acc).map_err(|e| core_fault(e, &names))?;
         put3(out, &acc);
     } else {
         let vel = c.vs::<T>(n)?;
         c.done()?;
-        let names = ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "softening", "out"];
+        let names = [
+            "mu",
+            "mu_len",
+            "pos",
+            "pos_len",
+            "vel",
+            "vel_len",
+            "softening",
+            "out",
+        ];
         let e = nb::energy(&mu, &pos, &vel, softening).map_err(|e| core_fault(e, &names))?;
         put(out, &[e]);
     }
@@ -199,12 +277,14 @@ fn vector<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<(
 }
 
 fn pair<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<()> {
-    let four = |c: &mut Cur<'_>| Ok::<_, Fault>((c.v::<T>()?, c.v::<T>()?, c.v::<T>()?, c.v::<T>()?));
+    let four =
+        |c: &mut Cur<'_>| Ok::<_, Fault>((c.v::<T>()?, c.v::<T>()?, c.v::<T>()?, c.v::<T>()?));
     let pair_names = ["r1", "v1", "r2", "v2", "dt", "out"];
     if function == 18 {
         let ((r1, v1, r2, v2), dt) = (four(c)?, c.s::<T>()?);
         c.done()?;
-        let r = nb::linear_closest_approach(r1, v1, r2, v2, dt).map_err(|e| core_fault(e, &pair_names))?;
+        let r = nb::linear_closest_approach(r1, v1, r2, v2, dt)
+            .map_err(|e| core_fault(e, &pair_names))?;
         put(out, &r);
     } else {
         let ((r1, v1, r2, v2), radius_sum, dt) = (four(c)?, c.s::<T>()?, c.s::<T>()?);
@@ -234,7 +314,8 @@ fn encounter<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Re
             let (mu2, r2, v2) = (c.s::<T>()?, c.v::<T>()?, c.v::<T>()?);
             c.done()?;
             let names = ["mu1", "r1", "v1", "mu2", "r2", "v2"];
-            let (mu, r, v) = en::merge_pair(mu1, r1, v1, mu2, r2, v2).map_err(|e| core_fault(e, &names))?;
+            let (mu, r, v) =
+                en::merge_pair(mu1, r1, v1, mu2, r2, v2).map_err(|e| core_fault(e, &names))?;
             put(out, &[mu]);
             put(out, &r);
             put(out, &v);
@@ -242,14 +323,31 @@ fn encounter<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Re
         29 | 30 => {
             let (r, r_crit) = (c.s::<T>()?, c.s::<T>()?);
             c.done()?;
-            let f = if function == 29 { en::changeover_weight::<T> } else { en::changeover_weight_derivative::<T> };
-            put(out, &[f(r, r_crit).map_err(|e| core_fault(e, &["r", "r_crit"]))?]);
+            let f = if function == 29 {
+                en::changeover_weight::<T>
+            } else {
+                en::changeover_weight_derivative::<T>
+            };
+            put(
+                out,
+                &[f(r, r_crit).map_err(|e| core_fault(e, &["r", "r_crit"]))?],
+            );
         }
         _ => {
-            let (a1, a2, mu1, mu2, mu_central) = (c.s::<T>()?, c.s::<T>()?, c.s::<T>()?, c.s::<T>()?, c.s::<T>()?);
+            let (a1, a2, mu1, mu2, mu_central) = (
+                c.s::<T>()?,
+                c.s::<T>()?,
+                c.s::<T>()?,
+                c.s::<T>()?,
+                c.s::<T>()?,
+            );
             c.done()?;
             let names = ["a1", "a2", "mu1", "mu2", "mu_central"];
-            put(out, &[en::mutual_hill_radius(a1, a2, mu1, mu2, mu_central).map_err(|e| core_fault(e, &names))?]);
+            put(
+                out,
+                &[en::mutual_hill_radius(a1, a2, mu1, mu2, mu_central)
+                    .map_err(|e| core_fault(e, &names))?],
+            );
         }
     }
     Ok(())
@@ -343,7 +441,9 @@ fn run<T: Float>(function: u32) -> i32 {
 /// Sizes the argument list to `count` values (zero filled) and gives its address; 0 when too long.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_wasm_args(count: u32) -> u32 {
-    let Some(n) = usize::try_from(count).ok().filter(|&n| n <= MAX_VALUES) else { return 0 };
+    let Some(n) = usize::try_from(count).ok().filter(|&n| n <= MAX_VALUES) else {
+        return 0;
+    };
     STATE.with_borrow_mut(|s| {
         s.args.clear();
         s.args.resize(n, 0.0);
@@ -412,4 +512,260 @@ pub extern "C" fn rm_nbody_wasm_version() -> u32 {
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+    use nb::vector::{add, cross, dot, norm, scale, sub};
+
+    const MU: [f64; 2] = [1.0, 0.5];
+    const POS: [f64; 6] = [-1.0, 0.0, 0.0, 1.0, 0.5, 0.0];
+    const VEL: [f64; 6] = [0.0, 0.5, 0.0, 0.0, -0.5, 0.1];
+    const ACC: [f64; 6] = [0.3, 0.1, 0.2, 0.4, 0.6, 0.5];
+    const A: [f64; 3] = [0.1, 0.2, 0.3];
+    const B: [f64; 3] = [-0.4, 0.5, 0.7];
+
+    fn cat(parts: &[&[f64]]) -> Vec<f64> {
+        parts.concat()
+    }
+    fn ts<T: Float>(v: &[f64]) -> Vec<T> {
+        v.iter().map(|&x| T::from_f64(x)).collect()
+    }
+    fn v3<T: Float>(v: &[f64]) -> Vec<[T; 3]> {
+        v.chunks_exact(3)
+            .map(|c| [T::from_f64(c[0]), T::from_f64(c[1]), T::from_f64(c[2])])
+            .collect()
+    }
+    fn t3<T: Float>(v: [f64; 3]) -> [T; 3] {
+        [T::from_f64(v[0]), T::from_f64(v[1]), T::from_f64(v[2])]
+    }
+    fn integ<T: Float>(f: Integrator<T>) -> Vec<f64> {
+        let (mu, mut p, mut v, mut a) = (
+            ts::<T>(&MU),
+            v3::<T>(&POS),
+            v3::<T>(&VEL),
+            v3::<T>(&[0.0; 6]),
+        );
+        f(
+            &mu,
+            &mut p,
+            &mut v,
+            &mut a,
+            T::from_f64(0.01),
+            T::from_f64(0.01),
+            3,
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        (put3(&mut out, &p), put3(&mut out, &v), put3(&mut out, &a));
+        out
+    }
+
+    /// Every function of this part: (number, arguments, the core result called directly).
+    fn cases<T: Float>() -> Vec<(u32, Vec<f64>, Vec<f64>)> {
+        let t = T::from_f64;
+        let (a, b) = (t3::<T>(A), t3::<T>(B));
+        let one = |x: T| {
+            let mut o = Vec::new();
+            put(&mut o, &[x]);
+            o
+        };
+        let vec = |x: [T; 3]| {
+            let mut o = Vec::new();
+            put(&mut o, &x);
+            o
+        };
+        let st = |f: fn(&mut [[T; 3]], &[[T; 3]], T), x: &[f64], y: &[f64]| {
+            let mut m = v3::<T>(x);
+            f(&mut m, &v3::<T>(y), t(0.1));
+            let mut o = Vec::new();
+            put3(&mut o, &m);
+            o
+        };
+        let mut o = Vec::new();
+        let mut acc = vec![[T::ZERO; 3]; 2];
+        nb::accelerations(&ts::<T>(&MU), &v3::<T>(&POS), t(0.01), &mut acc).unwrap();
+        put3(&mut o, &acc);
+        let e = nb::energy(&ts::<T>(&MU), &v3::<T>(&POS), &v3::<T>(&VEL), t(0.01)).unwrap();
+        let cp = nb::closest_pair(&v3::<T>(&POS)).unwrap();
+        let (r1, v1, r2, v2) = (
+            t3::<T>(A),
+            t3::<T>(B),
+            t3::<T>([1.0, 2.0, 3.0]),
+            t3::<T>([0.5, 0.0, -0.5]),
+        );
+        let lca = nb::linear_closest_approach(r1, v1, r2, v2, t(0.3)).unwrap();
+        let lct = nb::encounter::linear_collision_time(r1, v1, r2, v2, t(5.0), t(0.3)).unwrap();
+        let mp = nb::encounter::merge_pair(t(1.0), r1, v1, t(2.0), r2, v2).unwrap();
+        let mut mpv = one(mp.0);
+        put(&mut mpv, &mp.1);
+        put(&mut mpv, &mp.2);
+        let mut lcav = Vec::new();
+        put(&mut lcav, &lca);
+        let ab = cat(&[&A, &B]);
+        let two = [0.3, 2.0];
+        let (hr, w, dw) = (
+            nb::encounter::mutual_hill_radius(t(1.0), t(1.5), t(1e-3), t(2e-3), t(1.0)).unwrap(),
+            nb::encounter::changeover_weight(t(0.3), t(2.0)).unwrap(),
+            nb::encounter::changeover_weight_derivative(t(0.3), t(2.0)).unwrap(),
+        );
+        let s = |x: &[f64]| cat(&[&[2.0, 0.01], x]);
+        let c = |g: &[&[f64]]| cat(g);
+        let ints = cat(&[&[2.0, 0.01, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6]]);
+        vec![
+            (0, s(&cat(&[&MU, &POS])), o),
+            (1, s(&c(&[&MU, &POS, &VEL])), one(e)),
+            (12, ints.clone(), integ::<T>(nb::yoshida4)),
+            (13, ints.clone(), integ::<T>(nb::triple_jump6)),
+            (14, ints.clone(), integ::<T>(nb::triple_jump8)),
+            (32, ints.clone(), integ::<T>(nb::composition::suzuki4)),
+            (33, ints, integ::<T>(nb::composition::suzuki6)),
+            (
+                17,
+                cat(&[&[2.0], &POS]),
+                vec![
+                    f64::from(cp.0 as u32),
+                    f64::from(cp.1 as u32),
+                    cp.2.to_f64(),
+                ],
+            ),
+            (
+                18,
+                cat(&[&A, &B, &[1.0, 2.0, 3.0, 0.5, 0.0, -0.5, 0.3]]),
+                lcav,
+            ),
+            (
+                27,
+                cat(&[&A, &B, &[1.0, 2.0, 3.0, 0.5, 0.0, -0.5, 5.0, 0.3]]),
+                lct.map_or(vec![], one),
+            ),
+            (
+                28,
+                cat(&[&[1.0], &A, &B, &[2.0, 1.0, 2.0, 3.0, 0.5, 0.0, -0.5]]),
+                mpv,
+            ),
+            (29, two.to_vec(), one(w)),
+            (30, two.to_vec(), one(dw)),
+            (31, vec![1.0, 1.5, 1e-3, 2e-3, 1.0], one(hr)),
+            (
+                19,
+                cat(&[&[2.0, 0.1], &VEL, &ACC]),
+                st(nb::stages::kick, &VEL, &ACC),
+            ),
+            (
+                20,
+                cat(&[&[2.0, 0.1], &POS, &VEL]),
+                st(nb::stages::drift, &POS, &VEL),
+            ),
+            (21, ab.clone(), vec(add(a, b))),
+            (22, ab.clone(), vec(sub(a, b))),
+            (23, cat(&[&[0.7], &A]), vec(scale(t(0.7), a))),
+            (24, ab.clone(), one(dot(a, b))),
+            (25, ab, vec(cross(a, b))),
+            (26, A.to_vec(), one(norm(a))),
+        ]
+    }
+
+    fn bits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+
+    #[test]
+    fn each_function_gives_the_core_bits() {
+        for (f, args, want) in cases::<f64>() {
+            let mut out = Vec::new();
+            assert!(call::<f64>(f, &args, &mut out).is_ok(), "f64 {f}");
+            assert_eq!(bits(&out), bits(&want), "f64 {f}");
+        }
+        for (f, args, want) in cases::<f32>() {
+            let mut out = Vec::new();
+            assert!(call::<f32>(f, &args, &mut out).is_ok(), "f32 {f}");
+            assert_eq!(bits(&out), bits(&want), "f32 {f}");
+        }
+    }
+
+    fn status(function: u32, args: &[f64], f32_form: bool) -> i32 {
+        STATE.with_borrow_mut(|s| s.args = args.to_vec());
+        if f32_form {
+            rm_nbody_wasm_call_f32(function)
+        } else {
+            rm_nbody_wasm_call(function)
+        }
+    }
+    fn text(d: &[c_char]) -> String {
+        d.iter()
+            .take_while(|&&c| c != 0)
+            .map(|&c| char::from(c.to_ne_bytes()[0]))
+            .collect()
+    }
+
+    #[test]
+    fn a_wrong_call_gives_100_and_no_result() {
+        for (f, args, _) in cases::<f64>() {
+            let mut short = args.clone();
+            short.pop();
+            let mut long = args;
+            long.push(1.0);
+            for bad_args in [short, long] {
+                assert_eq!(status(f, &bad_args, false), RM_NBODY_WASM_BAD_CALL, "{f}");
+                assert_eq!(rm_nbody_wasm_result_len(), 0);
+            }
+        }
+        for f in [43, 99, 2, 34, 42] {
+            assert_eq!(status(f, &[], true), RM_NBODY_WASM_BAD_CALL);
+        }
+        assert_eq!(
+            status(21, &vec![0.0; MAX_VALUES + 1], false),
+            RM_NBODY_WASM_BAD_CALL
+        );
+        assert_eq!(
+            status(17, &[1.5, 0.0, 0.0, 0.0], false),
+            RM_NBODY_WASM_BAD_CALL
+        );
+        STATE.with_borrow(|s| assert_eq!(text(&s.detail.reason), "count is not a whole number"));
+    }
+
+    #[test]
+    fn a_core_error_gives_its_c_code_and_field() {
+        let mut neg_mu = cat(&[&[2.0, 0.01], &[-1.0, 0.5], &POS]);
+        for (f, args, code, field) in [
+            (0, std::mem::take(&mut neg_mu), 257, "mu"),
+            (29, vec![-1.0, 2.0], 257, "r"),
+            (29, vec![1.0, 0.0], 513, "r_crit"),
+            (
+                12,
+                cat(&[&[2.0, 0.01, f64::NAN, 1.0], &MU, &POS, &VEL, &[0.0; 6]]),
+                2561,
+                "dt",
+            ),
+        ] {
+            assert_eq!(status(f, &args, false), code, "{f}");
+            STATE.with_borrow(|s| {
+                assert_eq!(text(&s.detail.field), field);
+                assert_eq!(s.detail.code, code);
+            });
+            assert_eq!(rm_nbody_wasm_result_len(), 0);
+        }
+        assert_eq!(status(29, &[0.3, 2.0], false), 0);
+        assert_eq!(rm_nbody_wasm_result_len(), 1);
+    }
+
+    #[test]
+    fn function_names_follow_the_c_export_lines() {
+        let src = include_str!("../../capi/src/lib.rs");
+        let names: Vec<&str> = src
+            .lines()
+            .filter_map(|l| {
+                l.strip_prefix("export!(rm_nbody_")
+                    .or(l.strip_prefix("integrator!(rm_nbody_"))
+                    .or(l.strip_prefix("jacobi!(rm_nbody_"))
+            })
+            .filter_map(|l| l.split(',').next())
+            .filter(|n| !n.ends_with("_f32"))
+            .collect();
+        assert_eq!(names.len(), C_EXPORT_COUNT);
+        assert_eq!(FUNCTION_NAMES.len(), C_EXPORT_COUNT + 24);
+        for (n, f) in names.iter().zip(FUNCTION_NAMES) {
+            assert_eq!(f.to_str().unwrap(), *n);
+        }
+        assert_eq!(rm_nbody_wasm_function_count(), 43);
+    }
+}
