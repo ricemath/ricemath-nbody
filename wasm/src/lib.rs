@@ -69,7 +69,7 @@ pub const FUNCTION_NAMES: [&CStr; 43] = [
 /// Why a call gave no result.
 #[derive(Clone, Copy, Debug)]
 pub enum Fault {
-    /// A wrong argument count, an unknown or not yet available function, or a list that is too long.
+    /// A wrong argument count, an unknown function, or a list that is too long.
     BadCall(&'static str),
     /// A core error, with the C code and detail of the C library.
     Core(ricemath_nbody_capi::Fault),
@@ -353,12 +353,152 @@ fn encounter<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Re
     Ok(())
 }
 
+fn system<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<()> {
+    use nb::{invariants as inv, timescales as ts};
+    let n = c.count()?;
+    let softening = if function == 9 { c.s::<T>()? } else { T::ZERO };
+    let mu = if function == 7 {
+        Vec::new()
+    } else {
+        c.ss::<T>(n)?
+    };
+    let mut pos = c.vs::<T>(n)?;
+    let mut vel = if matches!(function, 2 | 6 | 34 | 36) {
+        Vec::new()
+    } else {
+        c.vs::<T>(n)?
+    };
+    c.done()?;
+    let names: &[&str] = match function {
+        2 => &["mu", "mu_len", "vel", "vel_len", "out"],
+        7 => &["pos", "pos_len", "vel", "vel_len", "out"],
+        _ => &[
+            "mu",
+            "mu_len",
+            "pos",
+            "pos_len",
+            "vel",
+            "vel_len",
+            "softening",
+        ],
+    };
+    let fault = |e| core_fault(e, names);
+    match function {
+        2 => put(out, &nb::momentum(&mu, &pos).map_err(fault)?),
+        3 => put(out, &nb::angular_momentum(&mu, &pos, &vel).map_err(fault)?),
+        4 => put3(out, &nb::center_of_mass(&mu, &pos, &vel).map_err(fault)?),
+        5 => {
+            nb::to_center_of_mass_frame(&mu, &mut pos, &mut vel).map_err(fault)?;
+            put3(out, &pos);
+            put3(out, &vel);
+        }
+        15 | 16 => {
+            let (mut op, mut ov) = (vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
+            let f = if function == 15 {
+                nb::to_jacobi::<T>
+            } else {
+                nb::from_jacobi::<T>
+            };
+            f(&mu, &pos, &vel, &mut op, &mut ov).map_err(fault)?;
+            put3(out, &op);
+            put3(out, &ov);
+        }
+        36 => put3(out, &inv::inertia_tensor(&mu, &pos).map_err(fault)?),
+        _ => {
+            let value = match function {
+                6 => nb::min_free_fall_time(&mu, &pos),
+                7 => nb::min_crossing_time(&pos, &vel),
+                9 => nb::virial_ratio(&mu, &pos, &vel, softening),
+                34 => inv::moment_of_inertia(&mu, &pos),
+                35 => inv::moment_of_inertia_rate(&mu, &pos, &vel),
+                _ => ts::min_pair_period(&mu, &pos, &vel),
+            }
+            .map_err(fault)?;
+            put(out, &[value]);
+        }
+    }
+    Ok(())
+}
+
+fn orbital<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<()> {
+    if function == 8 {
+        let (a, e, body, central) = (c.s::<T>()?, c.s::<T>()?, c.s::<T>()?, c.s::<T>()?);
+        c.done()?;
+        let value = nb::hill_radius(a, e, body, central)
+            .map_err(|e| core_fault(e, &["a", "e", "mu_body", "mu_central"]))?;
+        put(out, &[value]);
+    } else {
+        let gm = c.s::<T>()?;
+        let dt = if function == 37 { c.s::<T>()? } else { T::ZERO };
+        let (pos, vel) = (c.v::<T>()?, c.v::<T>()?);
+        c.done()?;
+        if function == 37 {
+            let result = nb::jacobi::kepler_drift(gm, pos, vel, dt)
+                .map_err(|e| core_fault(e, &["gm", "pos", "vel", "dt"]))?;
+            put3(out, &result);
+        } else {
+            let f = if function == 40 {
+                nb::timescales::pair_semi_major_axis::<T>
+            } else {
+                nb::timescales::pair_eccentricity::<T>
+            };
+            let value = f(gm, pos, vel).map_err(|e| core_fault(e, &["mu_pair", "dr", "dv"]))?;
+            put(out, &[value]);
+        }
+    }
+    Ok(())
+}
+
+fn extended_step<T: Float>(function: u32, c: &mut Cur<'_>, out: &mut Vec<f64>) -> Res<()> {
+    let n = c.count()?;
+    let softening = if function == 39 { c.s::<T>()? } else { T::ZERO };
+    let (dt, steps) = (c.s::<T>()?, c.steps()?);
+    let (mu, mut pos, mut vel, mut acc) =
+        (c.ss::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?, c.vs::<T>(n)?);
+    let (mut x, mut y) = (c.vs::<T>(n)?, c.vs::<T>(n)?);
+    c.done()?;
+    let (result, names): (_, &[&str]) = if function == 38 {
+        (
+            nb::jacobi::wisdom_holman(&mu, &mut pos, &mut vel, &mut acc, &mut x, &mut y, dt, steps),
+            &["mu", "pos", "vel", "acc", "jpos", "jvel", "dt", "steps"],
+        )
+    } else {
+        (
+            nb::leapfrog::leapfrog_kdk_compensated(
+                &mu,
+                &mut pos,
+                &mut vel,
+                &mut acc,
+                (&mut x, &mut y),
+                softening,
+                dt,
+                steps,
+            ),
+            &[
+                "mu",
+                "pos",
+                "vel",
+                "acc",
+                "pos_c",
+                "vel_c",
+                "softening",
+                "dt",
+                "steps",
+            ],
+        )
+    };
+    result.map_err(|e| core_fault(e, names))?;
+    for values in [&pos, &vel, &acc, &x, &y] {
+        put3(out, values);
+    }
+    Ok(())
+}
+
 /// Calls the function number `function` of the core with the argument list `args`; the result list
 /// goes to `out` (empty after an error). The float type `T` is `f64`, or `f32` for the rounded form.
 ///
 /// # Errors
-/// [`Fault::BadCall`] for a wrong count, an unknown number or a list above 16777216 values (also a
-/// number that a later part adds); [`Fault::Core`] for a core error.
+/// [`Fault::BadCall`] for a wrong count, an unknown number or a list above 16777216 values; [`Fault::Core`] for a core error.
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     if args.len() > MAX_VALUES {
@@ -367,8 +507,13 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let mut c = Cur { rest: args };
     let r = match function {
         0 | 1 => gravity::<T>(function, &mut c, out),
-        12..=14 | 32 | 33 => {
+        2..=7 | 9 | 15 | 16 | 34..=36 | 42 => system::<T>(function, &mut c, out),
+        8 | 37 | 40 | 41 => orbital::<T>(function, &mut c, out),
+        38 | 39 => extended_step::<T>(function, &mut c, out),
+        10..=14 | 32 | 33 => {
             let f: Integrator<T> = match function {
+                10 => nb::leapfrog_kdk::<T>,
+                11 => nb::leapfrog_dkd::<T>,
                 12 => nb::yoshida4::<T>,
                 13 => nb::triple_jump6::<T>,
                 14 => nb::triple_jump8::<T>,
@@ -380,7 +525,6 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         17..=18 | 27..=31 => encounter::<T>(function, &mut c, out),
         19 | 20 => stages::<T>(function, &mut c, out),
         21..=26 => vector::<T>(function, &mut c, out),
-        0..=42 => bad("function not available yet"),
         _ => bad("unknown function"),
     };
     if r.is_err() {
@@ -677,7 +821,10 @@ mod tests {
         let sys = cat(&[&[2.0], &MU, &POS, &VEL]);
         let mp = cat(&[&[2.0], &MU, &POS]);
         let mut matrix = Vec::new();
-        put3(&mut matrix, &nb::invariants::inertia_tensor(&mu, &p).unwrap());
+        put3(
+            &mut matrix,
+            &nb::invariants::inertia_tensor(&mu, &p).unwrap(),
+        );
         let mut center = Vec::new();
         put3(&mut center, &nb::center_of_mass(&mu, &p, &v).unwrap());
         let (mut cp, mut cv) = (p.clone(), v.clone());
@@ -686,24 +833,64 @@ mod tests {
         put3(&mut frame, &cp);
         put3(&mut frame, &cv);
         let mut cases = vec![
-            (2, cat(&[&[2.0], &MU, &VEL]), out(&nb::momentum(&mu, &v).unwrap())),
-            (3, sys.clone(), out(&nb::angular_momentum(&mu, &p, &v).unwrap())),
+            (
+                2,
+                cat(&[&[2.0], &MU, &VEL]),
+                out(&nb::momentum(&mu, &v).unwrap()),
+            ),
+            (
+                3,
+                sys.clone(),
+                out(&nb::angular_momentum(&mu, &p, &v).unwrap()),
+            ),
             (4, sys.clone(), center),
             (5, sys.clone(), frame),
-            (6, mp.clone(), out(&[nb::min_free_fall_time(&mu, &p).unwrap()])),
-            (7, cat(&[&[2.0], &POS, &VEL]), out(&[nb::min_crossing_time(&p, &v).unwrap()])),
-            (8, vec![1.2, 0.3, 0.01, 1.5], out(&[nb::hill_radius(t(1.2), t(0.3), t(0.01), t(1.5)).unwrap()])),
-            (9, cat(&[&[2.0, 0.01], &MU, &POS, &VEL]), out(&[nb::virial_ratio(&mu, &p, &v, t(0.01)).unwrap()])),
-            (34, mp.clone(), out(&[nb::invariants::moment_of_inertia(&mu, &p).unwrap()])),
-            (35, sys.clone(), out(&[nb::invariants::moment_of_inertia_rate(&mu, &p, &v).unwrap()])),
+            (
+                6,
+                mp.clone(),
+                out(&[nb::min_free_fall_time(&mu, &p).unwrap()]),
+            ),
+            (
+                7,
+                cat(&[&[2.0], &POS, &VEL]),
+                out(&[nb::min_crossing_time(&p, &v).unwrap()]),
+            ),
+            (
+                8,
+                vec![1.2, 0.3, 0.01, 1.5],
+                out(&[nb::hill_radius(t(1.2), t(0.3), t(0.01), t(1.5)).unwrap()]),
+            ),
+            (
+                9,
+                cat(&[&[2.0, 0.01], &MU, &POS, &VEL]),
+                out(&[nb::virial_ratio(&mu, &p, &v, t(0.01)).unwrap()]),
+            ),
+            (
+                34,
+                mp.clone(),
+                out(&[nb::invariants::moment_of_inertia(&mu, &p).unwrap()]),
+            ),
+            (
+                35,
+                sys.clone(),
+                out(&[nb::invariants::moment_of_inertia_rate(&mu, &p, &v).unwrap()]),
+            ),
             (36, mp, matrix),
-            (42, sys.clone(), out(&[nb::timescales::min_pair_period(&mu, &p, &v).unwrap()])),
+            (
+                42,
+                sys.clone(),
+                out(&[nb::timescales::min_pair_period(&mu, &p, &v).unwrap()]),
+            ),
         ];
         let ints = cat(&[&[2.0, 0.01, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6]]);
         cases.push((10, ints.clone(), integ::<T>(nb::leapfrog_kdk)));
         cases.push((11, ints.clone(), integ::<T>(nb::leapfrog_dkd)));
         for id in [15, 16] {
-            let f = if id == 15 { nb::to_jacobi::<T> } else { nb::from_jacobi::<T> };
+            let f = if id == 15 {
+                nb::to_jacobi::<T>
+            } else {
+                nb::from_jacobi::<T>
+            };
             let (mut op, mut ov) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
             f(&mu, &p, &v, &mut op, &mut ov).unwrap();
             let mut expected = Vec::new();
@@ -712,24 +899,59 @@ mod tests {
             cases.push((id, sys.clone(), expected));
         }
         let mut kd = Vec::new();
-        put3(&mut kd, &nb::jacobi::kepler_drift(t(1.5), t3::<T>(A), t3::<T>(B), t(0.01)).unwrap());
+        put3(
+            &mut kd,
+            &nb::jacobi::kepler_drift(t(1.5), t3::<T>(A), t3::<T>(B), t(0.01)).unwrap(),
+        );
         cases.push((37, cat(&[&[1.5, 0.01], &A, &B]), kd));
         for id in [40, 41] {
-            let f = if id == 40 { nb::timescales::pair_semi_major_axis::<T> } else { nb::timescales::pair_eccentricity::<T> };
-            cases.push((id, cat(&[&[1.5], &A, &B]), out(&[f(t(1.5), t3::<T>(A), t3::<T>(B)).unwrap()])));
+            let f = if id == 40 {
+                nb::timescales::pair_semi_major_axis::<T>
+            } else {
+                nb::timescales::pair_eccentricity::<T>
+            };
+            cases.push((
+                id,
+                cat(&[&[1.5], &A, &B]),
+                out(&[f(t(1.5), t3::<T>(A), t3::<T>(B)).unwrap()]),
+            ));
         }
         for id in [38, 39] {
             let (mut p, mut v, mut a) = (p.clone(), v.clone(), vec![[T::ZERO; 3]; 2]);
             let (mut x, mut y) = (vec![[t(0.001); 3]; 2], vec![[t(-0.002); 3]; 2]);
-            let args = if id == 38 { cat(&[&[2.0, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6], &[0.001; 6], &[-0.002; 6]]) }
-                else { cat(&[&ints, &[0.001; 6], &[-0.002; 6]]) };
-            if id == 38 {
-                nb::jacobi::wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut x, &mut y, t(0.01), 3).unwrap();
+            let args = if id == 38 {
+                cat(&[
+                    &[2.0, 0.01, 3.0],
+                    &MU,
+                    &POS,
+                    &VEL,
+                    &[0.0; 6],
+                    &[0.001; 6],
+                    &[-0.002; 6],
+                ])
             } else {
-                nb::leapfrog::leapfrog_kdk_compensated(&mu, &mut p, &mut v, &mut a, (&mut x, &mut y), t(0.01), t(0.01), 3).unwrap();
+                cat(&[&ints, &[0.001; 6], &[-0.002; 6]])
+            };
+            if id == 38 {
+                nb::jacobi::wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut x, &mut y, t(0.01), 3)
+                    .unwrap();
+            } else {
+                nb::leapfrog::leapfrog_kdk_compensated(
+                    &mu,
+                    &mut p,
+                    &mut v,
+                    &mut a,
+                    (&mut x, &mut y),
+                    t(0.01),
+                    t(0.01),
+                    3,
+                )
+                .unwrap();
             }
             let mut expected = Vec::new();
-            for values in [&p, &v, &a, &x, &y] { put3(&mut expected, values); }
+            for values in [&p, &v, &a, &x, &y] {
+                put3(&mut expected, values);
+            }
             cases.push((id, args, expected));
         }
         cases
@@ -808,7 +1030,12 @@ mod tests {
             (0, core::mem::take(&mut neg_mu), 257, "mu"),
             (2, cat(&[&[2.0], &[-1.0, 0.5], &VEL]), 257, "mu"),
             (15, cat(&[&[2.0], &[-1.0, 0.5], &POS, &VEL]), 257, "mu"),
-            (10, cat(&[&[2.0, 0.01, f64::NAN, 3.0], &MU, &POS, &VEL, &[0.0; 6]]), 2561, "dt"),
+            (
+                10,
+                cat(&[&[2.0, 0.01, f64::NAN, 3.0], &MU, &POS, &VEL, &[0.0; 6]]),
+                2561,
+                "dt",
+            ),
             (8, vec![1.0, 1.0, 0.1, 1.0], 513, "e"),
             (29, vec![-1.0, 2.0], 257, "r"),
             (29, vec![1.0, 0.0], 513, "r_crit"),
