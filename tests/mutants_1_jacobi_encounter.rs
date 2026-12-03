@@ -37,66 +37,22 @@ fn closest_approach_rejects_nonfinite_distance() {
 /// Given a tangent path, when its discriminant is zero, then contact is included.
 #[test]
 fn collision_includes_tangency_zero_radius_and_zero_duration() {
-    assert_eq!(
-        linear_collision_time(
-            [0.0_f64; 3],
-            [0.0; 3],
-            [3.0, 4.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            4.0,
-            3.0,
-        )
-        .unwrap()
-        .map(f64::to_bits),
-        Some(3.0_f64.to_bits())
-    );
-    assert_eq!(
-        linear_collision_time(
-            [0.0_f64; 3],
-            [0.0; 3],
-            [2.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            0.0,
-            2.0,
-        )
-        .unwrap()
-        .map(f64::to_bits),
-        Some(2.0_f64.to_bits())
-    );
-    assert_eq!(
-        linear_collision_time(
-            [0.0_f64; 3],
-            [0.0; 3],
-            [1.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            1.0,
-            0.0,
-        )
-        .unwrap()
-        .map(f64::to_bits),
-        Some(0.0_f64.to_bits())
-    );
-    assert!(
-        linear_collision_time(
-            [0.0_f64; 3],
-            [0.0; 3],
-            [2.0, 2.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            1.0,
-            4.0,
-        )
-        .unwrap()
-        .is_none()
-    );
+    let collision = |r2, radius, dt| {
+        linear_collision_time([0.0_f64; 3], [0.0; 3], r2, [-1.0, 0.0, 0.0], radius, dt)
+    };
+    for (r2, radius, dt, expected) in [
+        ([3.0, 4.0, 0.0], 4.0, 3.0, Some(3.0_f64)),
+        ([2.0, 0.0, 0.0], 0.0, 2.0, Some(2.0)),
+        ([1.0, 0.0, 0.0], 1.0, 0.0, Some(0.0)),
+        ([2.0, 2.0, 0.0], 1.0, 4.0, None),
+    ] {
+        assert_eq!(
+            collision(r2, radius, dt).unwrap().map(f64::to_bits),
+            expected.map(f64::to_bits)
+        );
+    }
     assert!(matches!(
-        linear_collision_time(
-            [0.0_f64; 3],
-            [0.0; 3],
-            [2.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            -1.0,
-            4.0,
-        ),
+        collision([2.0, 0.0, 0.0], -1.0, 4.0),
         Err(Error::InvalidInput {
             name: "radius_sum",
             ..
@@ -104,14 +60,7 @@ fn collision_includes_tangency_zero_radius_and_zero_duration() {
     ));
     for radius in [0.0, 1.0] {
         assert!(matches!(
-            linear_collision_time(
-                [0.0_f64; 3],
-                [0.0; 3],
-                [2.0, 0.0, 0.0],
-                [-1.0, 0.0, 0.0],
-                radius,
-                -1.0,
-            ),
+            collision([2.0, 0.0, 0.0], radius, -1.0),
             Err(Error::InvalidInput { name: "dt", .. })
         ));
     }
