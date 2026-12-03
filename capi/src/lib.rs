@@ -828,7 +828,6 @@ unsafe fn merge_pair_impl<T: Float>(
         || ricemath_nbody::encounter::merge_pair(mu1, r1, v1, mu2, r2, v2),
         &["mu1", "r1", "v1", "mu2", "r2", "v2"],
     )?;
-    // SAFETY: valid non-null outputs; all input vectors were copied before writes.
     let [px, py, pz] = pos;
     let [vx, vy, vz] = vel;
     // SAFETY: non-null output is aligned and valid for seven contiguous values.
@@ -922,8 +921,8 @@ export!(rm_nbody_mutual_hill_radius, f64, mutual_hill_radius_impl, a1: s, a2: s,
 export!(rm_nbody_mutual_hill_radius_f32, f32, mutual_hill_radius_impl, a1: s, a2: s, mu1: s, mu2: s, mu_central: s, out: o);
 export!(rm_nbody_linear_collision_time, f64, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
 export!(rm_nbody_linear_collision_time_f32, f32, linear_collision_time_impl, r1: v, v1: v, r2: v, v2: v, radius_sum: s, dt: s, out_present: u, out: o);
-export!(rm_nbody_merge_pair, f64, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o);
-export!(rm_nbody_merge_pair_f32, f32, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o);
+export!(rm_nbody_merge_pair, f64, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o; "Merge two bodies; out holds seven values: combined mu, position and velocity.");
+export!(rm_nbody_merge_pair_f32, f32, merge_pair_impl, mu1: s, r1: v, v1: v, mu2: s, r2: v, v2: v, out: o; "Merge two bodies; out holds seven values: combined mu, position and velocity.");
 integrator!(rm_nbody_suzuki4, f64, suzuki4);
 integrator!(rm_nbody_suzuki4_f32, f32, suzuki4);
 integrator!(rm_nbody_suzuki6, f64, suzuki6);
