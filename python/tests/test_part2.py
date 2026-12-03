@@ -1,7 +1,12 @@
 """Given the C library, all part-two functions expose both precisions."""
 
+import os
+import struct
+from pathlib import Path
+
 import pytest
 import ricemath_nbody as nb
+from ricemath_nbody._functions import SHAPES
 
 NAMES = [
     "momentum",
@@ -37,11 +42,6 @@ def test_given_library_when_binding_requested_then_callable(name: str, suffix: s
 
 # Expected hex comes from one native Rust run made by the gate fixture_results
 # example, never from ctypes. f32 comparisons use struct.pack("<f", value).
-import os
-import struct
-from pathlib import Path
-
-from ricemath_nbody._functions import SHAPES
 
 
 def _numbers(hexes: str) -> list[float]:
@@ -59,10 +59,14 @@ def _cases() -> list[tuple]:
             continue
         _, precision, name, case, inputs, expected, status, _ = fields
         key = (precision, name)
-        if name in NAMES and status == "0" and inputs not in seen.get(key, []):
-            if len(seen.get(key, [])) < 2:
-                cases.append((precision, name, case, _numbers(inputs), _numbers(expected)))
-                seen.setdefault(key, []).append(inputs)
+        if (
+            name in NAMES
+            and status == "0"
+            and inputs not in seen.get(key, [])
+            and len(seen.get(key, [])) < 2
+        ):
+            cases.append((precision, name, case, _numbers(inputs), _numbers(expected)))
+            seen.setdefault(key, []).append(inputs)
     assert len(cases) == len(NAMES) * 4
     return cases
 
@@ -117,9 +121,16 @@ def test_given_rust_bits_when_called_then_same_bits(
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize(
-    ("name", "args", "status", "field", "position", "reason"),
+    "error_case",
     [
-        ("momentum", ([-1.0], [[0.0] * 3]), 257, "mu", 0, "must be nonnegative"),
+        (
+            "momentum",
+            ([-1.0], [[0.0] * 3]),
+            257,
+            "mu",
+            0,
+            "each value must be finite and at least 0",
+        ),
         ("kepler_drift", (-1.0, [1.0, 0.0, 0.0], [0.0] * 3, 0.0), 257, "gm", 0, "must be above 0"),
         (
             "leapfrog_kdk",
@@ -127,21 +138,24 @@ def test_given_rust_bits_when_called_then_same_bits(
             257,
             "mu",
             0,
-            "must be nonnegative",
+            "each value must be finite and at least 0",
         ),
-        ("hill_radius", (1.0, 1.0, 1.0, 1.0), 513, "e", 1, "must be in [0, 1)"),
+        (
+            "hill_radius",
+            (1.0, 1.0, 1.0, 1.0),
+            513,
+            "e",
+            1,
+            "must be finite, at least 0 and below 1",
+        ),
     ],
 )
 def test_given_error_when_called_then_call_detail(
     suffix: str,
-    name: str,
-    args: tuple,
-    status: int,
-    field: str,
-    position: int,
-    reason: str,
+    error_case: tuple,
 ) -> None:
     """Each module preserves exact C status, argument name, position and reason."""
+    name, args, status, field, position, reason = error_case
     with pytest.raises(nb.InvalidInputError) as caught:
         getattr(nb, name + suffix)(*args)
     error = caught.value

@@ -123,6 +123,17 @@ static void added##S(void) { \
     CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,NULL) == 0 && out[0] == 2 && out[1] == (T)0.5f && out[2] == 1); \
     CHECK(FN(suzuki4,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
     CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
+    T mu[1] = {1}; T pos[3] = {1,0,0}; T vel[3] = {0,1,0}; \
+    T tensor[9] = {0}; T acc[3] = {0}; T x[3] = {0}; T y[3] = {0}; \
+    CHECK(FN(moment_of_inertia,S)(mu,1,pos,1,out,NULL) == 0 && out[0] == 1); \
+    CHECK(FN(moment_of_inertia_rate,S)(mu,1,pos,1,vel,1,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(inertia_tensor,S)(mu,1,pos,1,tensor,NULL) == 0 && tensor[0] == 0 && tensor[4] == 1 && tensor[8] == 1); \
+    CHECK(FN(pair_semi_major_axis,S)(1,pos,vel,out,NULL) == 0 && out[0] == 1); \
+    CHECK(FN(pair_eccentricity,S)(1,pos,vel,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(min_pair_period,S)(mu,1,pos,1,vel,1,out,NULL) == 2); \
+    CHECK(FN(kepler_drift,S)(1,pos,vel,0,out,NULL) == 0 && out[0] == 1 && out[4] == 1); \
+    CHECK(FN(wisdom_holman,S)(mu,1,pos,1,vel,1,acc,1,x,1,y,1,0,0,NULL) == 0); \
+    CHECK(FN(leapfrog_kdk_compensated,S)(mu,1,pos,1,vel,1,acc,1,x,1,y,1,0,0,0,NULL) == 0); \
     CHECK(FN(kick,S)(a,1,b,0,1,NULL) == 0 && a[1] == 1); \
     rm_nbody_error_detail detail; \
     CHECK(FN(kick,S)(a,1,a,1,1,&detail) == 769); \
