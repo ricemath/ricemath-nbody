@@ -838,6 +838,12 @@ unsafe fn merge_pair_impl<T: Float>(
 
 /// One export: the C name, the float type, the implementation and the typed arguments.
 macro_rules! export {
+    ($name:ident, $t:ty, wisdom_holman_impl, $($args:tt)*) => {
+        wisdom_holman_export!($name, $t);
+    };
+    ($name:ident, $t:ty, leapfrog_kdk_compensated_impl, $($args:tt)*) => {
+        leapfrog_kdk_compensated_export!($name, $t);
+    };
     ($name:ident, $t:ty, $imp:ident, $($arg:ident: $k:tt),* $(; $doc:literal)?) => {
         $(#[doc = $doc])?
         /// C function of the core function of the same name; see the crate documentation.
@@ -1832,153 +1838,180 @@ unsafe fn kepler_drift_impl<T: Float>(gm: T, pos: V<T>, vel: V<T>, dt: T, out: *
     Ok(())
 }
 
-/// Preserve the flat C workspace argument lists in both integration helpers.
-macro_rules! work_impl {
-    ($name:ident, ($($args:tt)*), $body:block) => {
-        unsafe fn $name<T: Float>($($args)*) -> R $body
+/// Flat C boundary for caller-owned integration workspaces.
+macro_rules! wisdom_holman_export {
+    ($name:ident, $t:ty) => {
+        /// Advances the system with separate work arrays; lengths count bodies.
+        ///
+        /// # Safety
+        /// Arrays must be aligned and valid for their body counts; writable arrays
+        /// must be separate. `detail` is null or a separate writable record.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            mu: *const $t,
+            mu_len: usize,
+            pos: W<$t>,
+            pos_len: usize,
+            vel: W<$t>,
+            vel_len: usize,
+            acc: W<$t>,
+            acc_len: usize,
+            jpos: W<$t>,
+            jpos_len: usize,
+            jvel: W<$t>,
+            jvel_len: usize,
+            dt: $t,
+            steps: u32,
+            detail: *mut RmNbodyErrorDetail,
+        ) -> i32 {
+            let result = (|| {
+                nn(mu, 0, "mu")?;
+                nn(pos, 2, "pos")?;
+                nn(vel, 4, "vel")?;
+                nn(acc, 6, "acc")?;
+                nn(jpos, 8, "jpos")?;
+                nn(jvel, 10, "jvel")?;
+                ov(mu, mu_len, pos, pos_len, 2, "pos")?;
+                ov(mu, mu_len, vel, vel_len, 4, "vel")?;
+                ov(pos, pos_len, vel, vel_len, 4, "vel")?;
+                ov(mu, mu_len, acc, acc_len, 6, "acc")?;
+                ov(pos, pos_len, acc, acc_len, 6, "acc")?;
+                ov(vel, vel_len, acc, acc_len, 6, "acc")?;
+                ov(mu, mu_len, jpos, jpos_len, 8, "jpos")?;
+                ov(pos, pos_len, jpos, jpos_len, 8, "jpos")?;
+                ov(vel, vel_len, jpos, jpos_len, 8, "jpos")?;
+                ov(acc, acc_len, jpos, jpos_len, 8, "jpos")?;
+                ov(mu, mu_len, jvel, jvel_len, 10, "jvel")?;
+                ov(pos, pos_len, jvel, jvel_len, 10, "jvel")?;
+                ov(vel, vel_len, jvel, jvel_len, 10, "jvel")?;
+                ov(acc, acc_len, jvel, jvel_len, 10, "jvel")?;
+                ov(jpos, jpos_len, jvel, jvel_len, 10, "jvel")?;
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let mu = unsafe { sl(mu, mu_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let pos = unsafe { slm(pos, pos_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let vel = unsafe { slm(vel, vel_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let acc = unsafe { slm(acc, acc_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let jpos = unsafe { slm(jpos, jpos_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let jvel = unsafe { slm(jvel, jvel_len) };
+                run(
+                    || {
+                        ricemath_nbody::jacobi::wisdom_holman(
+                            mu, pos, vel, acc, jpos, jvel, dt, steps,
+                        )
+                    },
+                    &[
+                        "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len",
+                        "jpos", "jpos_len", "jvel", "jvel_len", "dt", "steps",
+                    ],
+                )
+            })();
+            finish(result, detail)
+        }
     };
 }
 
-work_impl!(wisdom_holman_impl, (
-    mu: *const T,
-    mu_len: usize,
-    pos: W<T>,
-    pos_len: usize,
-    vel: W<T>,
-    vel_len: usize,
-    acc: W<T>,
-    acc_len: usize,
-    jpos: W<T>,
-    jpos_len: usize,
-    jvel: W<T>,
-    jvel_len: usize,
-    dt: T,
-    steps: u32,
-), {
-    nn(mu, 0, "mu")?;
-    nn(pos, 2, "pos")?;
-    nn(vel, 4, "vel")?;
-    nn(acc, 6, "acc")?;
-    nn(jpos, 8, "jpos")?;
-    nn(jvel, 10, "jvel")?;
-    ov(mu, mu_len, pos, pos_len, 2, "pos")?;
-    ov(mu, mu_len, vel, vel_len, 4, "vel")?;
-    ov(pos, pos_len, vel, vel_len, 4, "vel")?;
-    ov(mu, mu_len, acc, acc_len, 6, "acc")?;
-    ov(pos, pos_len, acc, acc_len, 6, "acc")?;
-    ov(vel, vel_len, acc, acc_len, 6, "acc")?;
-    ov(mu, mu_len, jpos, jpos_len, 8, "jpos")?;
-    ov(pos, pos_len, jpos, jpos_len, 8, "jpos")?;
-    ov(vel, vel_len, jpos, jpos_len, 8, "jpos")?;
-    ov(acc, acc_len, jpos, jpos_len, 8, "jpos")?;
-    ov(mu, mu_len, jvel, jvel_len, 10, "jvel")?;
-    ov(pos, pos_len, jvel, jvel_len, 10, "jvel")?;
-    ov(vel, vel_len, jvel, jvel_len, 10, "jvel")?;
-    ov(acc, acc_len, jvel, jvel_len, 10, "jvel")?;
-    ov(jpos, jpos_len, jvel, jvel_len, 10, "jvel")?;
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let mu = unsafe { sl(mu, mu_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let pos = unsafe { slm(pos, pos_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let vel = unsafe { slm(vel, vel_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let acc = unsafe { slm(acc, acc_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let jpos = unsafe { slm(jpos, jpos_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let jvel = unsafe { slm(jvel, jvel_len) };
-    run(
-        || ricemath_nbody::jacobi::wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps),
-        &[
-            "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "jpos",
-            "jpos_len", "jvel", "jvel_len", "dt", "steps",
-        ],
-    )
-});
-
-work_impl!(leapfrog_kdk_compensated_impl, (
-    mu: *const T,
-    mu_len: usize,
-    pos: W<T>,
-    pos_len: usize,
-    vel: W<T>,
-    vel_len: usize,
-    acc: W<T>,
-    acc_len: usize,
-    pos_c: W<T>,
-    pos_c_len: usize,
-    vel_c: W<T>,
-    vel_c_len: usize,
-    softening: T,
-    dt: T,
-    steps: u32,
-), {
-    nn(mu, 0, "mu")?;
-    nn(pos, 2, "pos")?;
-    nn(vel, 4, "vel")?;
-    nn(acc, 6, "acc")?;
-    nn(pos_c, 8, "pos_c")?;
-    nn(vel_c, 10, "vel_c")?;
-    ov(mu, mu_len, pos, pos_len, 2, "pos")?;
-    ov(mu, mu_len, vel, vel_len, 4, "vel")?;
-    ov(pos, pos_len, vel, vel_len, 4, "vel")?;
-    ov(mu, mu_len, acc, acc_len, 6, "acc")?;
-    ov(pos, pos_len, acc, acc_len, 6, "acc")?;
-    ov(vel, vel_len, acc, acc_len, 6, "acc")?;
-    ov(mu, mu_len, pos_c, pos_c_len, 8, "pos_c")?;
-    ov(pos, pos_len, pos_c, pos_c_len, 8, "pos_c")?;
-    ov(vel, vel_len, pos_c, pos_c_len, 8, "pos_c")?;
-    ov(acc, acc_len, pos_c, pos_c_len, 8, "pos_c")?;
-    ov(mu, mu_len, vel_c, vel_c_len, 10, "vel_c")?;
-    ov(pos, pos_len, vel_c, vel_c_len, 10, "vel_c")?;
-    ov(vel, vel_len, vel_c, vel_c_len, 10, "vel_c")?;
-    ov(acc, acc_len, vel_c, vel_c_len, 10, "vel_c")?;
-    ov(pos_c, pos_c_len, vel_c, vel_c_len, 10, "vel_c")?;
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let mu = unsafe { sl(mu, mu_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let pos = unsafe { slm(pos, pos_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let vel = unsafe { slm(vel, vel_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let acc = unsafe { slm(acc, acc_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let pos_c = unsafe { slm(pos_c, pos_c_len) };
-    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
-    let vel_c = unsafe { slm(vel_c, vel_c_len) };
-    run(
-        || {
-            ricemath_nbody::leapfrog::leapfrog_kdk_compensated(
-                mu,
-                pos,
-                vel,
-                acc,
-                (pos_c, vel_c),
-                softening,
-                dt,
-                steps,
-            )
-        },
-        &[
-            "mu",
-            "mu_len",
-            "pos",
-            "pos_len",
-            "vel",
-            "vel_len",
-            "acc",
-            "acc_len",
-            "pos_c",
-            "pos_c_len",
-            "vel_c",
-            "vel_c_len",
-            "softening",
-            "dt",
-            "steps",
-        ],
-    )
-});
+/// Flat C boundary for caller-owned integration workspaces.
+macro_rules! leapfrog_kdk_compensated_export {
+    ($name:ident, $t:ty) => {
+        /// Advances the system with separate work arrays; lengths count bodies.
+        ///
+        /// # Safety
+        /// Arrays must be aligned and valid for their body counts; writable arrays
+        /// must be separate. `detail` is null or a separate writable record.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            mu: *const $t,
+            mu_len: usize,
+            pos: W<$t>,
+            pos_len: usize,
+            vel: W<$t>,
+            vel_len: usize,
+            acc: W<$t>,
+            acc_len: usize,
+            pos_c: W<$t>,
+            pos_c_len: usize,
+            vel_c: W<$t>,
+            vel_c_len: usize,
+            softening: $t,
+            dt: $t,
+            steps: u32,
+            detail: *mut RmNbodyErrorDetail,
+        ) -> i32 {
+            let result = (|| {
+                nn(mu, 0, "mu")?;
+                nn(pos, 2, "pos")?;
+                nn(vel, 4, "vel")?;
+                nn(acc, 6, "acc")?;
+                nn(pos_c, 8, "pos_c")?;
+                nn(vel_c, 10, "vel_c")?;
+                ov(mu, mu_len, pos, pos_len, 2, "pos")?;
+                ov(mu, mu_len, vel, vel_len, 4, "vel")?;
+                ov(pos, pos_len, vel, vel_len, 4, "vel")?;
+                ov(mu, mu_len, acc, acc_len, 6, "acc")?;
+                ov(pos, pos_len, acc, acc_len, 6, "acc")?;
+                ov(vel, vel_len, acc, acc_len, 6, "acc")?;
+                ov(mu, mu_len, pos_c, pos_c_len, 8, "pos_c")?;
+                ov(pos, pos_len, pos_c, pos_c_len, 8, "pos_c")?;
+                ov(vel, vel_len, pos_c, pos_c_len, 8, "pos_c")?;
+                ov(acc, acc_len, pos_c, pos_c_len, 8, "pos_c")?;
+                ov(mu, mu_len, vel_c, vel_c_len, 10, "vel_c")?;
+                ov(pos, pos_len, vel_c, vel_c_len, 10, "vel_c")?;
+                ov(vel, vel_len, vel_c, vel_c_len, 10, "vel_c")?;
+                ov(acc, acc_len, vel_c, vel_c_len, 10, "vel_c")?;
+                ov(pos_c, pos_c_len, vel_c, vel_c_len, 10, "vel_c")?;
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let mu = unsafe { sl(mu, mu_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let pos = unsafe { slm(pos, pos_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let vel = unsafe { slm(vel, vel_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let acc = unsafe { slm(acc, acc_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let pos_c = unsafe { slm(pos_c, pos_c_len) };
+                // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+                let vel_c = unsafe { slm(vel_c, vel_c_len) };
+                run(
+                    || {
+                        ricemath_nbody::leapfrog::leapfrog_kdk_compensated(
+                            mu,
+                            pos,
+                            vel,
+                            acc,
+                            (pos_c, vel_c),
+                            softening,
+                            dt,
+                            steps,
+                        )
+                    },
+                    &[
+                        "mu",
+                        "mu_len",
+                        "pos",
+                        "pos_len",
+                        "vel",
+                        "vel_len",
+                        "acc",
+                        "acc_len",
+                        "pos_c",
+                        "pos_c_len",
+                        "vel_c",
+                        "vel_c_len",
+                        "softening",
+                        "dt",
+                        "steps",
+                    ],
+                )
+            })();
+            finish(result, detail)
+        }
+    };
+}
 
 export!(rm_nbody_moment_of_inertia, f64, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
 export!(rm_nbody_moment_of_inertia_f32, f32, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
