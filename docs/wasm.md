@@ -5,7 +5,7 @@
 | Part | Scope | Status |
 |---|---|---|
 | 1 | Workspace crate, module ABI, stages, vectors, encounters, gravity and compositions | Implemented |
-| 2 | Remaining numbered calls | Pending |
+| 2 | Remaining numbered calls | Implemented |
 | 3 | JavaScript wrapper | Pending |
 | 4 | Gate integration, types check and fixture replay | Pending |
 | 5 | Wrapper documentation and example | Pending |
@@ -75,7 +75,7 @@ JavaScript BigInt values to preserve all bits.
 
 Status 0 means success and clears the detail record. Status 100
 (`RM_NBODY_WASM_BAD_CALL`, name `bad_call`) means a wrong argument count, an
-unknown or pending function number, an invalid integer count, or an argument
+unknown function number, an invalid integer count, or an argument
 list longer than 16777216 values. A failure leaves an empty result list.
 Core errors use the C library's status and detail conversion: the status is
 `kind + 256 * (k + 1)` when C argument position `k` is identified, or `kind`
@@ -86,13 +86,16 @@ Stages and vector functions have no fallible core return value.
 ### Function numbers and lists
 
 Numbers 0–18 follow the current C export order. Numbers 19–42 append missing
-functions in root re-export order. Pending functions return 100 in this part.
-Their argument and result encodings will be defined by part 2.
+functions in root re-export order. All 43 numbered calls are implemented.
 
-`a`, `b`, `r1`, `v1`, `r2` and `v2` each denote three consecutive slots.
+`a`, `b`, `r1`, `v1`, `r2`, `v2`, `dr` and `dv` each denote three consecutive
+slots. For `kepler_drift`, `pos` and `vel` each have three slots.
 `n` is the common body count; `mu` has n slots and `pos`, `vel`, `acc` each
-have 3n slots, in body order and x, y, z order. Slice calls put n first, then
-scalar arguments, then arrays as shown. `steps` is a whole number in the
+have 3n slots, in body order and x, y, z order. `jpos`, `jvel`, `pos_c`
+and `vel_c` also have 3n slots. The compensated call represents `corr` as
+`pos_c`, then `vel_c`. Work arrays are inputs and their final values are results.
+Jacobi output arrays are allocated by the module; they are not argument slots.
+Slice calls put n first, then scalar arguments, then arrays as shown. `steps` is a whole number in the
 u32 range. Indices in this part fit in numeric f64 slots. Future integers
 wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 
@@ -100,21 +103,21 @@ wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 |---|---|---|---|
 | 0 | accelerations | n, softening, mu, pos | acc |
 | 1 | energy | n, softening, mu, pos, vel | energy |
-| 2 | momentum | Pending | Pending |
-| 3 | angular_momentum | Pending | Pending |
-| 4 | center_of_mass | Pending | Pending |
-| 5 | to_center_of_mass_frame | Pending | Pending |
-| 6 | min_free_fall_time | Pending | Pending |
-| 7 | min_crossing_time | Pending | Pending |
-| 8 | hill_radius | Pending | Pending |
-| 9 | virial_ratio | Pending | Pending |
-| 10 | leapfrog_kdk | Pending | Pending |
-| 11 | leapfrog_dkd | Pending | Pending |
+| 2 | momentum | n, mu, vel | vector |
+| 3 | angular_momentum | n, mu, pos, vel | vector |
+| 4 | center_of_mass | n, mu, pos, vel | center position, center velocity |
+| 5 | to_center_of_mass_frame | n, mu, pos, vel | pos, vel |
+| 6 | min_free_fall_time | n, mu, pos | scalar |
+| 7 | min_crossing_time | n, pos, vel | scalar |
+| 8 | hill_radius | a, e, mu_body, mu_central | scalar |
+| 9 | virial_ratio | n, softening, mu, pos, vel | scalar |
+| 10 | leapfrog_kdk | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
+| 11 | leapfrog_dkd | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
 | 12 | yoshida4 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
 | 13 | triple_jump6 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
 | 14 | triple_jump8 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 15 | to_jacobi | Pending | Pending |
-| 16 | from_jacobi | Pending | Pending |
+| 15 | to_jacobi | n, mu, pos, vel | out_pos, out_vel |
+| 16 | from_jacobi | n, mu, pos, vel | out_pos, out_vel |
 | 17 | closest_pair | n, pos | i, j, distance |
 | 18 | linear_closest_approach | r1, v1, r2, v2, dt | time, distance |
 | 19 | kick | n, h, vel, acc | vel |
@@ -132,12 +135,12 @@ wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 | 31 | mutual_hill_radius | a1, a2, mu1, mu2, mu_central | scalar |
 | 32 | suzuki4 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
 | 33 | suzuki6 | n, softening, dt, steps, mu, pos, vel, acc | pos, vel, acc |
-| 34 | moment_of_inertia | Pending | Pending |
-| 35 | moment_of_inertia_rate | Pending | Pending |
-| 36 | inertia_tensor | Pending | Pending |
-| 37 | kepler_drift | Pending | Pending |
-| 38 | wisdom_holman | Pending | Pending |
-| 39 | leapfrog_kdk_compensated | Pending | Pending |
-| 40 | pair_semi_major_axis | Pending | Pending |
-| 41 | pair_eccentricity | Pending | Pending |
-| 42 | min_pair_period | Pending | Pending |
+| 34 | moment_of_inertia | n, mu, pos | scalar |
+| 35 | moment_of_inertia_rate | n, mu, pos, vel | scalar |
+| 36 | inertia_tensor | n, mu, pos | tensor (9 slots, row order) |
+| 37 | kepler_drift | gm, dt, pos, vel | pos, vel |
+| 38 | wisdom_holman | n, dt, steps, mu, pos, vel, acc, jpos, jvel | pos, vel, acc, jpos, jvel |
+| 39 | leapfrog_kdk_compensated | n, softening, dt, steps, mu, pos, vel, acc, pos_c, vel_c | pos, vel, acc, pos_c, vel_c |
+| 40 | pair_semi_major_axis | mu_pair, dr, dv | scalar |
+| 41 | pair_eccentricity | mu_pair, dr, dv | scalar |
+| 42 | min_pair_period | n, mu, pos, vel | scalar |
