@@ -51,7 +51,10 @@ fn nums(s: &str) -> Result<Vec<f64>, String> {
         return Ok(Vec::new());
     }
     s.split([',', ';'])
-        .map(|x| x.parse::<f64>().map_err(|e| format!("bad number {x:?}: {e}")))
+        .map(|x| {
+            x.parse::<f64>()
+                .map_err(|e| format!("bad number {x:?}: {e}"))
+        })
         .collect()
 }
 
@@ -85,8 +88,12 @@ fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f6
     let (mu, pos, vel) = lists;
     let arg = |i: usize| a.get(i).copied().unwrap_or(f64::NAN);
     match f {
-        "hill_radius" | "linear_closest_approach" | "linear_collision_time" | "changeover_weight"
-        | "changeover_weight_derivative" | "mutual_hill_radius" => return Ok(Some(a.to_vec())),
+        "hill_radius"
+        | "linear_closest_approach"
+        | "linear_collision_time"
+        | "changeover_weight"
+        | "changeover_weight_derivative"
+        | "mutual_hill_radius" => return Ok(Some(a.to_vec())),
         "merge_pair" => return Ok(Some(a.iter().take(14).copied().collect())),
         "kepler_drift" => {
             let mut v = vec![arg(0), arg(7)];
@@ -134,9 +141,18 @@ fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f6
             v.extend([arg(0), arg(1)]);
             zero_lists = 3;
         }
-        "angular_momentum" | "center_of_mass" | "to_center_of_mass_frame" | "to_jacobi"
-        | "from_jacobi" | "moment_of_inertia_rate" | "min_pair_period" | "momentum"
-        | "min_free_fall_time" | "moment_of_inertia" | "inertia_tensor" | "min_crossing_time"
+        "angular_momentum"
+        | "center_of_mass"
+        | "to_center_of_mass_frame"
+        | "to_jacobi"
+        | "from_jacobi"
+        | "moment_of_inertia_rate"
+        | "min_pair_period"
+        | "momentum"
+        | "min_free_fall_time"
+        | "moment_of_inertia"
+        | "inertia_tensor"
+        | "min_crossing_time"
         | "closest_pair" => {}
         _ => return Err(format!("no argument layout for function {f}")),
     }
@@ -177,7 +193,12 @@ fn text(field: &[core::ffi::c_char]) -> String {
 }
 
 /// Runs one row; the result line, or the failure text. `None` when the row is not called.
-fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>) -> Result<Option<String>, String> {
+fn row(
+    line: &str,
+    header: &[&str],
+    f32_form: bool,
+    sys: &HashMap<String, Lists>,
+) -> Result<Option<String>, String> {
     let f: Vec<&str> = line.split('\t').collect();
     let field = |name: &str| {
         header
@@ -186,7 +207,9 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
             .and_then(|i| f.get(i))
             .copied()
     };
-    let (Some(function), Some(case), Some(error)) = (field("function"), field("case"), field("error")) else {
+    let (Some(function), Some(case), Some(error)) =
+        (field("function"), field("case"), field("error"))
+    else {
         return Err(format!("bad row {line:?}"));
     };
     let list = |name: &str| field(name).map_or(Ok(Vec::new()), nums);
@@ -197,7 +220,10 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
     let mut lists: Lists = (list("mu")?, list("pos")?, list("vel")?);
     if let Some(name) = field("system").filter(|s| *s != "-") {
         let base = if name == "circular" { "kepler" } else { name };
-        lists = sys.get(base).cloned().ok_or_else(|| format!("no system {name}"))?;
+        lists = sys
+            .get(base)
+            .cloned()
+            .ok_or_else(|| format!("no system {name}"))?;
         if name == "circular" {
             if let Some(m) = lists.0.get_mut(1) {
                 *m = 0.0;
@@ -225,7 +251,10 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
     } else {
         call::<f64>(number, &args, &mut out)
     };
-    let at = format!("{function} {case} ({})", if f32_form { "f32" } else { "f64" });
+    let at = format!(
+        "{function} {case} ({})",
+        if f32_form { "f32" } else { "f64" }
+    );
     let (status, detail) = match got {
         Ok(()) if error == "-" => (0, "-".to_string()),
         Ok(()) => return Err(format!("{at}: expected {error}, got Ok")),
@@ -238,13 +267,27 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
                 None => error == "NoValue" && d.code & 0xff == 2,
             };
             if !matches {
-                return Err(format!("{at}: expected {error}, got code {} field {field}", d.code));
+                return Err(format!(
+                    "{at}: expected {error}, got code {} field {field}",
+                    d.code
+                ));
             }
-            (d.code, if field.is_empty() { "-".to_string() } else { field })
+            (
+                d.code,
+                if field.is_empty() {
+                    "-".to_string()
+                } else {
+                    field
+                },
+            )
         }
     };
     let ty = if f32_form { "f32" } else { "f64" };
-    Ok(Some(format!("R\t{ty}\t{function}\t{case}\t{}\t{}\t{status}\t{detail}", hex(&args), hex(&out))))
+    Ok(Some(format!(
+        "R\t{ty}\t{function}\t{case}\t{}\t{}\t{status}\t{detail}",
+        hex(&args),
+        hex(&out)
+    )))
 }
 
 fn run() -> Result<(String, usize, usize), Vec<String>> {
@@ -252,7 +295,10 @@ fn run() -> Result<(String, usize, usize), Vec<String>> {
     let (mut text, mut rows, mut skipped, mut failures) = (String::new(), 0, 0, Vec::new());
     for (path, f32_form, data) in FILES {
         let mut lines = data.lines().filter(|l| !l.starts_with('#'));
-        let header: Vec<&str> = lines.next().map(|h| h.split('\t').collect()).unwrap_or_default();
+        let header: Vec<&str> = lines
+            .next()
+            .map(|h| h.split('\t').collect())
+            .unwrap_or_default();
         for line in lines {
             match row(line, &header, f32_form, &sys) {
                 Ok(Some(r)) => {
@@ -265,7 +311,11 @@ fn run() -> Result<(String, usize, usize), Vec<String>> {
             }
         }
     }
-    if failures.is_empty() { Ok((text, rows, skipped)) } else { Err(failures) }
+    if failures.is_empty() {
+        Ok((text, rows, skipped))
+    } else {
+        Err(failures)
+    }
 }
 
 fn main() -> ExitCode {
@@ -273,8 +323,15 @@ fn main() -> ExitCode {
         Ok((mut text, rows, skipped)) => {
             text.push_str(&format!("END {rows}\n"));
             let mut err = std::io::stderr();
-            let _ = writeln!(err, "fixture_results: {rows} rows, {skipped} not called (lists the argument list cannot express)");
-            if std::io::stdout().write_all(text.as_bytes()).is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+            let _ = writeln!(
+                err,
+                "fixture_results: {rows} rows, {skipped} not called (lists the argument list cannot express)"
+            );
+            if std::io::stdout().write_all(text.as_bytes()).is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
         }
         Err(failures) => {
             let mut err = std::io::stderr();
