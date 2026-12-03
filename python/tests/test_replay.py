@@ -14,6 +14,7 @@ import pytest
 import ricemath_nbody as nb
 from ricemath_nbody._functions import PROTOTYPES, SHAPES
 from test_part2 import _flat
+from test_part2 import _numbers as numbers
 
 ENV = "RICEMATH_NBODY_RESULTS"
 SHOW = 10
@@ -109,13 +110,6 @@ def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
     return rows, end
 
 
-def numbers(field: str) -> list[float]:
-    """Return the values of a hex field."""
-    if field == "-":
-        return []
-    return [struct.unpack(">d", bytes.fromhex(h))[0] for h in field.split(",")]
-
-
 def bits(values: list[float]) -> list[str]:
     """Return the 16-digit hex bit patterns of values."""
     return [struct.pack(">d", v).hex() for v in values]
@@ -159,18 +153,13 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        return checked_error(error)
+        assert error.detail.code == error.status
+        assert error.detail.field.decode() == error.name
+        return error.status, error.name or "-", []
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
     return 0, "-", bits([] if result is None else _flat(result))
-
-
-def checked_error(error: nb.NbodyError) -> tuple[int, str, list[str]]:
-    """Require agreement between exception attributes and the caller-owned C record."""
-    assert error.detail.code == error.status
-    assert error.detail.field.decode() == error.name
-    return error.status, error.name or "-", []
 
 
 def compare_line(row: list[str]) -> str | None:
@@ -256,7 +245,7 @@ def test_binding_stubs_and_prototypes(name: str, suffix: str) -> None:
     public = name + suffix
     stub = Path(nb.__file__).with_suffix(".pyi").read_text()
     assert f"def {public}(" in stub
-    assert public in nb.__all__
+    assert public in getattr(nb, "__all__")
     types, result = PROTOTYPES[public]
     assert types[-1]._type_.__name__ == "ErrorDetail"
     assert result.__name__ == "c_int"

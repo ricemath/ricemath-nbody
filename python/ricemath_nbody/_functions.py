@@ -113,7 +113,7 @@ SHAPES = {
 PROTOTYPES = {}
 
 
-def _array(value: object, kind: str, scalar: type) -> ct.Array:
+def _array(value: object, kind: str, scalar: type[ct.c_double] | type[ct.c_float]) -> ct.Array:
     """Copy a sequence into a correctly shaped ctypes buffer."""
     if kind == "m":
         return (scalar * len(value))(*value)
@@ -129,7 +129,9 @@ def _array(value: object, kind: str, scalar: type) -> ct.Array:
     return (vector * len(value))(*(vector(*row) for row in value))
 
 
-def _arguments(fields: list[tuple[str, str]], values: dict, scalar: type) -> tuple:
+def _arguments(
+    fields: list[tuple[str, str]], values: dict, scalar: type[ct.c_double] | type[ct.c_float]
+) -> tuple:
     """Marshal inputs, retaining each writable buffer for error-path copyback."""
     args, changed = [], []
     for name, kind in fields:
@@ -149,7 +151,9 @@ def _arguments(fields: list[tuple[str, str]], values: dict, scalar: type) -> tup
     return args, changed
 
 
-def _prototype(name: str, fields: list, count: int, scalar: type) -> tuple:
+def _prototype(
+    name: str, fields: list, count: int, scalar: type[ct.c_double] | type[ct.c_float]
+) -> tuple:
     """Build the flat ABI argument types and C argument names."""
     types, names = [], []
     for key, kind in fields:
@@ -184,8 +188,16 @@ def _prototype(name: str, fields: list, count: int, scalar: type) -> tuple:
     return types, names
 
 
-def _result(out: ct.Array, count: int) -> object:
+def _result(
+    base: str, count: int, out: ct.Array, first: ct.c_size_t, second: ct.c_size_t
+) -> object:
     """Return scalars, vectors or matrices using the core result shape."""
+    if base == "closest_pair":
+        return first.value, second.value, out[0]
+    if base == "linear_collision_time":
+        return out[0] if first.value else None
+    if base == "merge_pair":
+        return out[0], out[1:4], out[4:7]
     if count == 1:
         return out[0]
     if count in {2, 3}:
@@ -193,7 +205,7 @@ def _result(out: ct.Array, count: int) -> object:
     return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
 
 
-def _outputs(base: str, count: int, scalar: type) -> tuple:
+def _outputs(base: str, count: int, scalar: type[ct.c_double] | type[ct.c_float]) -> tuple:
     """Allocate per-call output storage with the exact pointer layout of the C ABI."""
     out = (scalar * max(count, 1))()
     first, second = ct.c_size_t(), ct.c_size_t()
@@ -218,20 +230,9 @@ def _outputs(base: str, count: int, scalar: type) -> tuple:
     return out, first, second, args
 
 
-def _call_result(
-    base: str, count: int, out: ct.Array, first: ct.c_size_t, second: ct.c_size_t
-) -> object:
-    """Decode optional values, index pairs and merged bodies without float index buffers."""
-    if base == "closest_pair":
-        return first.value, second.value, out[0]
-    if base == "linear_collision_time":
-        return out[0] if first.value else None
-    if base == "merge_pair":
-        return out[0], list(out[1:4]), list(out[4:7])
-    return _result(out, count)
-
-
-def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., object]:
+def _factory(
+    name: str, shape: str, count: int, scalar: type[ct.c_double] | type[ct.c_float]
+) -> Callable[..., object]:
     """Install an explicit ABI prototype and a signature preserving core names."""
     fields = [tuple(field.split(":")) for field in shape.split()]
     params = [key for key, _ in fields]
@@ -267,7 +268,7 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
         if status:
             errors = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
             raise errors.get(status & 255, UnknownError)(status, detail, names)
-        return _call_result(base, count, out, first, second)
+        return _result(base, count, out, first, second)
 
     call.__name__, call.__doc__, call.__signature__ = (
         name,
