@@ -158,4 +158,18 @@ if have_go "cross builds"; then
   done
 fi
 
+step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly types check and fixture replay"
+elif [ ! -d "$(rustc --print sysroot)/lib/rustlib/wasm32-unknown-unknown" ]; then
+  echo "SKIPPED: the target wasm32-unknown-unknown is not installed; WebAssembly types check and fixture replay"
+else
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm
+  mkdir -p target/wasm
+  cp target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm target/wasm/ricemath_nbody_wasm.wasm
+  node wasm/tests/check-types.mjs target/wasm/ricemath_nbody_wasm.wasm
+  cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/wasm/fixture_results.tsv
+  node wasm/tests/replay.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/fixture_results.tsv
+fi
+
 printf '\nGATE GREEN\n'
