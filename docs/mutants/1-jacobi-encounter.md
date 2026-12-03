@@ -22,12 +22,12 @@ No production behavior or generated reference data was changed.
 | jacobi:215 | `<` → `<=` | At the threshold, sine/cosine reconstruction must preserve the libm result bits. |
 | jacobi:225 | `>` → `>=` | Equivalent: zero is always handled by the preceding `abs(z) < 0.1` series branch. |
 | jacobi:236 | `>` → `>=` | The exact parabolic root chi=20000 needs all 50 updates with the specified seed. |
-| jacobi:239 (first product) | `*` → `+` | Scaling sqrt(gm) and time oppositely keeps the true hyperbolic seed finite but overflows the additive seed. |
+| jacobi:239 (first product) | `*` → `+` | The scaled hyperbolic case converges with the specified seed, while the additive seed overflows the hyperbolic functions. |
 | jacobi:239 (division) | `/` → `*` | A wide hyperbolic orbit requires division by its large initial radius. |
 | jacobi:247 (subtraction) | `-` → `+` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
 | jacobi:247 (inner product) | `*` → `+` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
 | jacobi:247 (inner product) | `*` → `/` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
-| jacobi:250 | `||` → `&&` | Equivalent: nonfinite Newton updates make both chi and delta nonfinite, so both conditions reject the solve. |
+| jacobi:250 | `||` → `&&` | Equivalent: nonfinite delta makes the updated chi nonfinite, and a nonfinite iterate produces nonfinite delta, so both predicates reject the solve. |
 | jacobi:327 (comparison) | `>` → `>=` | Equivalent: a zero final radius makes the velocity nonfinite through division by r, so the remaining finiteness check rejects it. |
 | jacobi:327 (first conjunction) | `&&` → `||` | Finite position components can still have an overflowing norm, which must be rejected. |
 | jacobi:327 (second conjunction) | `&&` → `||` | Finite output components do not remove the requirement for a finite final radius. |
