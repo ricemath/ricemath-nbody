@@ -17,3 +17,4 @@ Writable caches resolved the environment failure: Go static analysis reports zer
 Go race-detector tests and one-iteration benchmarks passed. The gate is compiling cross-platform Go targets with the fresh writable caches before the remaining binding checks.
 Cross-platform Go compilation is still running without reported errors; the implementation and focused Perl validation remain complete.
 The gate continues its cold-cache cross-platform builds without errors. No source edits since the passing Perl tests and lint checks.
+Go cross builds, WebAssembly exact replay (8265 rows), and all 261 Python tests passed. The gate found missing POD in the pre-existing replay helper; added its NAME and DESCRIPTION sections, within the authorized test-helper path, and rerun the unchanged gate.
