@@ -9,8 +9,8 @@
 //! A `BadCall` is a failure (stderr, exit 1). A row whose lists have a length that the single body
 //! count of the argument list cannot express (a case `short_*`), or that holds no inputs (the test
 //! code builds it), is not called; stderr names the count.
-use std::collections::HashMap;
 use core::fmt::Write as _;
+use std::collections::HashMap;
 use std::io::Write as _;
 use std::process::ExitCode;
 
@@ -326,6 +326,31 @@ fn run() -> Result<(String, usize, usize), Vec<String>> {
                 Err(e) => failures.push(format!("{path}: {e}")),
             }
         }
+    }
+    // Stages and vectors have no fixture table; derive their inputs from a generated system.
+    if let Some((mu, pos, vel)) = sys.get("single") {
+        for number in 19..=26 {
+            let args = match number {
+                19 | 20 => [vec![count(mu.len()), mu[0]], pos.clone(), vel.clone()].concat(),
+                23 => [mu.clone(), pos.clone()].concat(),
+                26 => pos.clone(),
+                _ => [pos.clone(), vel.clone()].concat(),
+            };
+            let function = FUNCTION_NAMES[usize::try_from(number).unwrap_or_default()]
+                .to_str()
+                .unwrap_or_default();
+            for f32_form in [false, true] {
+                match result_line(function, "generated_system", "-", f32_form, &args, number) {
+                    Ok(r) => {
+                        let _ = writeln!(text, "{r}");
+                        rows += 1;
+                    }
+                    Err(e) => failures.push(e),
+                }
+            }
+        }
+    } else {
+        failures.push("no single system for stages and vectors".to_string());
     }
     if failures.is_empty() {
         Ok((text, rows, skipped))

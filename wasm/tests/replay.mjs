@@ -64,6 +64,10 @@ for (const row of rows) {
   else if (gotBits.join(",") !== want.join(",")) problems.push(`${where}: bits ${gotBits.join(",")}, native ${want.join(",")}`);
 }
 
+for (const name of m.functionNames) {
+  if (!seen.has(name)) problems.push(`${name}: no native result line`);
+}
+
 // Three named members against `call`: the members must give the bits of `call`.
 const a = [0.1, 0.2, 0.3], b = [-0.4, 0.5, 0.7];
 for (const [label, member, via] of [
