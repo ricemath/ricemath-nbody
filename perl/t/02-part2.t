@@ -1,4 +1,4 @@
-package Math::RiceMath::Nbody::TestPart2;
+package main;
 
 use strict;
 use warnings;
@@ -63,7 +63,9 @@ sub result_of {
 sub load_cases {
     my ( %seen, @cases );
     if ( open my $fh, '<', $RESULTS ) {
-        while ( my $line = <$fh> ) {
+        my @lines = <$fh>;
+        close $fh;
+        for my $line (@lines) {
             chomp $line;
             my ( $tag, $prec, $name, $case, $in, $out, $status ) = split /\t/x, $line;
             next if !$tag || $tag ne 'R' || !$IS_NAME{$name} || $status ne '0';
@@ -73,7 +75,6 @@ sub load_cases {
             push @{ $seen{"$prec $name"} }, $in;
             push @cases,                    [ $prec, $name, $case, $in, $out ];
         }
-        close $fh;
     }
     return ( \%seen, \@cases );
 }

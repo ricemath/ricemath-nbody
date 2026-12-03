@@ -23,7 +23,7 @@ sub _declare {
         package Math::RiceMath::Nbody::Detail;
         FFI::Platypus::Record->import;
         Math::RiceMath::Nbody::Detail::record_layout_1(
-            int32         => 'code',
+            sint32        => 'code',
             uint32        => 'set',
             uint64        => 'expected',
             uint64        => 'found',
