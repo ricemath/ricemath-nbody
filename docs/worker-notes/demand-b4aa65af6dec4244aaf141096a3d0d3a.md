@@ -7,3 +7,5 @@ Focused checks pass: strict Ruff, fixture manifest integrity, lint guard and its
 The gate passed Rust, no_std, C, Python and fixture checks, then staticcheck failed because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
 The cache override resolved Go staticcheck and golangci-lint: zero issues. The repeated gate is now running Go race tests and cross builds; all preceding checks pass.
 Go race tests and one-iteration benchmarks pass. The final gate stage is cross builds for linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
+Cross builds are still running with the writable temporary cache; no additional failure has appeared. No further source changes are needed.
+Complete: tools/gate.sh finished with GATE GREEN using temporary lint caches. All reported Pyright findings are cleared, strict Ruff and lint self-tests pass, fixture data remains unchanged, and only the generator SHA256 manifest entry was updated. Five unrelated pre-existing Pyright diagnostics remain.
