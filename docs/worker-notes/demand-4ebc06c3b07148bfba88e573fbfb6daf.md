@@ -12,3 +12,4 @@ Strict formulas Ruff and repository lint checker pass. Isolated oracle generatio
 All four Rust lint regression tests pass. Oracle generation continues; discovered git show output truncation in the shell wrapper, switching baseline comparisons to git cat-file.
 Generator completed and manifest integrity passes. Compared against the fixed starting commit: oracle outputs, inputs, error expectations, scales and tolerances unchanged; regenerated route-X values reflect the Python environment. Gate is running; Clippy and lint stages pass.
 Regeneration changed only metadata and independent route-X approximations (432 f64 rows, 415 f32 rows); all 3,276 oracle outputs and tolerance bounds remain exact matches to the starting commit. Full gate continues.
+Confirmed oracle sources, Rust API, C headers and WebAssembly implementation unchanged against the fixed source head. Gate is compiling workspace tests with its two-job limit.
