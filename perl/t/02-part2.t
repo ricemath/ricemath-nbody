@@ -25,7 +25,7 @@ sub rows_of {
 # Returns the arguments and a code that gives the flat result.
 sub call_for {
     my ( $name, @in ) = @_;
-    my $fn = \&{"Math::RiceMath::Nbody::$name"};
+    my $fn = undef;
     my %same = map { $_ => 1 } qw(linear_closest_approach linear_collision_time merge_pair
         changeover_weight changeover_weight_derivative mutual_hill_radius);
     if ( $same{$name} ) {
@@ -55,11 +55,11 @@ sub call_for {
     return ( $fn, \@args, $name eq 'accelerations' ? [$acc] : $name eq 'energy' ? undef : [ $pos, $vel, $acc ] );
 }
 
-sub flat { return map { ref $_ eq 'HASH' ? flat( map { $_[0]{$_} } sort keys %{ $_[0] } ) : ref $_ ? flat(@{$_}) : defined $_ ? $_ : () } @_ }
+sub flat { return map { ref $_ ? flat( @{$_} ) : defined $_ ? $_ : () } @_ }
 
 sub expected_shape {
     my ( $name, $got, $changed ) = @_;
-    return flat( ref $changed eq 'ARRAY' && ref $changed->[0] && ref $changed->[0][0] ? @{$changed} : $changed ) if $changed;
+    return flat($changed) if $changed;
     return flat( $got->{i}, $got->{j}, $got->{distance} ) if $name eq 'closest_pair';
     return flat( $got->{time}, $got->{distance} ) if $name eq 'linear_closest_approach';
     return flat( @{$got}{qw(mu pos vel)} ) if $name eq 'merge_pair';
@@ -91,9 +91,9 @@ subtest 'the Rust bits for the test inputs' => sub {
         my ( $prec, $name, $label, $in, $out ) = @{$case};
         my $f32  = $prec eq 'f32';
         my $want = $out eq '-' ? [] : [ numbers($out) ];
-        my ( $fn, $args, $changed ) = call_for( $name, $in eq '-' ? () : numbers($in) );
-        no strict 'refs';
-        my $got = &{ \&{ "Math::RiceMath::Nbody::$name" . ( $f32 ? '_f32' : q{} ) } }( @{$args} );
+        my ( undef, $args, $changed ) = call_for( $name, $in eq '-' ? () : numbers($in) );
+        my $fn = Math::RiceMath::Nbody->can( $name . ( $f32 ? '_f32' : q{} ) );
+        my $got = $fn->( @{$args} );
         my @got = expected_shape( $name, $got, $changed );
         my $pack = $f32 ? 'f*' : 'd*';
         is( unpack( 'H*', pack $pack, @got ), unpack( 'H*', pack $pack, @{$want} ), "$name $prec $label" );
@@ -127,10 +127,10 @@ subtest 'error classes and the fields of the C detail' => sub {
 };
 
 subtest 'a missing library throws LibraryNotFound' => sub {
-    my $code = qq{BEGIN { \$ENV{RICEMATH_NBODY_LIB} = '/nonexistent/lib.so' }
-        use Math::RiceMath::Nbody (); eval { Math::RiceMath::Nbody::norm([1,0,0]) };
-        print ref(\$@) eq 'REF' ? ref \$@ : 'other', ' ', ref \$@, "\\n"; exit( \$@->isa('Math::RiceMath::Nbody::Error::LibraryNotFound') ? 0 : 1 )};
-    my $status = system $^X, '-Iperl/lib', '-e', $code;
+    my $code = q{BEGIN { $ENV{RICEMATH_NBODY_LIB} = '/nonexistent/lib.so' }
+        use Math::RiceMath::Nbody (); eval { Math::RiceMath::Nbody::norm( [ 1, 0, 0 ] ) };
+        exit( ref $@ && $@->isa('Math::RiceMath::Nbody::Error::LibraryNotFound') ? 0 : 1 );};
+    my $status = system $^X, ( map { "-I$_" } grep { !ref } @INC ), '-e', $code;
     is( $status, 0, 'LibraryNotFound in a fresh interpreter' );
 };
 
