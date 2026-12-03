@@ -142,8 +142,8 @@ The package is private and not published; build and run it locally as shown in [
 
 The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
 and returns the bits of the Rust core. It is not published; see [docs/python.md](docs/python.md).
-
 Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
+
 ## Check citations and licence
 
 The [specifications](spec/) record these citations and read states;
