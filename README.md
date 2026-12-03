@@ -138,6 +138,7 @@ A pure Go port of every function is in `go/` (package `nbody`, standard library 
 The WebAssembly module exposes every function through a JavaScript wrapper for f64 and f32.
 The package is private and not published; build and run it locally as shown in [docs/wasm.md](docs/wasm.md).
 
+Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 ## Python
 
 The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
