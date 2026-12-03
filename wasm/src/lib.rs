@@ -578,11 +578,9 @@ mod tests {
     }
 
     /// Every function of this part: (number, arguments, the core result called directly).
-    fn cases<T: Float>() -> Vec<Case> {
+    fn system_cases<T: Float>() -> Vec<Case> {
         let t = T::from_f64;
         let one = |x: T| out(&[x]);
-        let vec = |x: [T; 3]| out(&x);
-        let (a, b) = (t3::<T>(A), t3::<T>(B));
         let mut acc = vec![[T::ZERO; 3]; 2];
         nb::accelerations(&ts::<T>(&MU), &v3::<T>(&POS), t(0.01), &mut acc).unwrap();
         let mut o = Vec::new();
@@ -600,7 +598,6 @@ mod tests {
         let mp = nb::encounter::merge_pair(t(1.0), r1, v1, t(2.0), r2, v2).unwrap();
         let mpv = [one(mp.0), out(&mp.1), out(&mp.2)].concat();
         let lcav = out(&lca);
-        let ab = cat(&[&A, &B]);
         let two = [0.3, 2.0];
         let (hr, w, dw) = (
             nb::encounter::mutual_hill_radius(t(1.0), t(1.5), t(1e-3), t(2e-3), t(1.0)).unwrap(),
@@ -645,6 +642,16 @@ mod tests {
             (29, two.to_vec(), one(w)),
             (30, two.to_vec(), one(dw)),
             (31, vec![1.0, 1.5, 1e-3, 2e-3, 1.0], one(hr)),
+        ]
+    }
+
+    fn stage_vector_cases<T: Float>() -> Vec<Case> {
+        let t = T::from_f64;
+        let one = |x: T| out(&[x]);
+        let vec = |x: [T; 3]| out(&x);
+        let (a, b) = (t3::<T>(A), t3::<T>(B));
+        let ab = cat(&[&A, &B]);
+        vec![
             (
                 19,
                 cat(&[&[2.0, 0.1], &VEL, &ACC]),
@@ -662,6 +669,12 @@ mod tests {
             (25, ab, vec(cross(a, b))),
             (26, A.to_vec(), one(norm(a))),
         ]
+    }
+
+    fn cases<T: Float>() -> Vec<Case> {
+        let mut cases = system_cases::<T>();
+        cases.extend(stage_vector_cases::<T>());
+        cases
     }
 
     fn bits(v: &[f64]) -> Vec<u64> {
