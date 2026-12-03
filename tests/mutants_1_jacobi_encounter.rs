@@ -3,7 +3,7 @@
 use ricemath_nbody::encounter::{
     changeover_weight, changeover_weight_derivative, linear_collision_time,
 };
-use ricemath_nbody::jacobi::wisdom_holman;
+use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
 use ricemath_nbody::timescales::{min_pair_period, pair_semi_major_axis};
 use ricemath_nbody::{Error, linear_closest_approach, min_crossing_time, min_free_fall_time};
 
@@ -200,4 +200,43 @@ fn interior_closest_approach_uses_the_perpendicular_distance() {
     )
     .unwrap();
     assert_eq!(d.to_bits(), 1.0_f64.to_bits());
+}
+
+/// Given finite components whose final norm overflows, when drifting, then the state is rejected.
+#[test]
+fn kepler_requires_a_finite_final_radius() {
+    assert!(matches!(
+        kepler_drift(1e154_f64, [1e154, 0.0, 0.0], [2.0, 0.0, 0.0], 1e154),
+        Err(Error::NoValue {
+            reason: "the Kepler drift exceeds the range of the type"
+        })
+    ));
+}
+
+/// Given radial escape, when radius grows from one to four, then speed halves.
+#[test]
+fn radial_parabolic_drift_matches_exact_motion() {
+    let [p, v] = kepler_drift(0.5_f64, [1.0, 0.0, 0.0], [1.0, 0.0, 0.0], 14.0 / 3.0).unwrap();
+    for (actual, expected) in p.into_iter().chain(v).zip([4.0, 0.0, 0.0, 0.5, 0.0, 0.0]) {
+        assert!((actual - expected).abs() <= 16.0 * f64::EPSILON);
+    }
+}
+
+/// Given zero potential or a parabolic pair, when no scale exists, then its error identifies why.
+#[test]
+fn degenerate_scales_keep_their_error_values() {
+    let p = [[0.0_f64; 3], [1.0, 0.0, 0.0]];
+    let v = [[0.0; 3], [0.0, 2.0, 0.0]];
+    assert_eq!(
+        min_pair_period(&[1.0, 1.0], &p, &v),
+        Err(Error::NoValue {
+            reason: "no bound pair has positive total mass"
+        })
+    );
+    assert_eq!(
+        ricemath_nbody::virial_ratio(&[0.0, 0.0], &p, &v, 0.0),
+        Err(Error::NoValue {
+            reason: "the potential sum is not above 0"
+        })
+    );
 }
