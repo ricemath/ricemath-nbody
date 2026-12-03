@@ -202,10 +202,8 @@ hill_radius code 513 kind 1 invalid_input input 1 field e
 
 The f64 and f32 exports also cover `kick(vel, acc, h)`, `drift(pos, vel, h)`,
 `add(a, b)`, `sub(a, b)`, `scale(s, a)`, `dot(a, b)`, `cross(a, b)`, and `norm(a)`.
-Stages change their first body array in place, pairing up to the shorter length;
-vectors take exactly three components. These core operations do not validate finite values.
-Pointer and overlap checks still apply. Vector results use `out` (three components),
-while dot and norm use a scalar `out`.
+Stages update paired entries up to the shorter length; vectors have three components. Neither checks finite values.
+Pointer and overlap checks still apply. Vector results use three-component `out`; dot and norm use scalar `out`.
 
 `suzuki4` and `suzuki6` use the same arguments and output rules as the other integrators.
 `changeover_weight(r, r_crit)`, `changeover_weight_derivative(r, r_crit)` and
