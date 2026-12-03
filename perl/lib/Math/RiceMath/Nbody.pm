@@ -12,34 +12,35 @@ use Math::RiceMath::Nbody::FFI   ();
 
 # Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.
 # Out: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
-my $COMP  = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+my $COMP = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+
 # Part 3: c is the pair of compensation arrays [pos_c, vel_c]; o6 and o9 are one C buffer each.
 my $SYS   = 'm:mu v:pos v:vel';
 my $JAC   = 'm:mu v:pos v:vel w:out_pos w:out_vel';
 my $LEAP  = 'm:mu w:pos w:vel w:acc c:corr s:softening s:dt i:steps';
 my $WH    = 'm:mu w:pos w:vel w:acc w:jpos w:jvel s:dt i:steps';
 my @PART3 = (
-    [ momentum                 => 'm:mu v:vel',                       'o3' ],
-    [ angular_momentum         => $SYS,                               'o3' ],
-    [ center_of_mass           => $SYS,                               'cm' ],
-    [ to_center_of_mass_frame  => 'm:mu w:pos w:vel',                 q{} ],
-    [ moment_of_inertia        => 'm:mu v:pos',                       'o1' ],
-    [ moment_of_inertia_rate   => $SYS,                               'o1' ],
-    [ inertia_tensor           => 'm:mu v:pos',                       'o9' ],
-    [ to_jacobi                => $JAC,                               q{} ],
-    [ from_jacobi              => $JAC,                               q{} ],
-    [ kepler_drift             => 's:gm x:pos x:vel s:dt',            'o6' ],
-    [ wisdom_holman            => $WH,                                q{} ],
-    [ leapfrog_kdk             => $COMP,                              q{} ],
-    [ leapfrog_dkd             => $COMP,                              q{} ],
-    [ leapfrog_kdk_compensated => $LEAP,                              q{} ],
-    [ min_free_fall_time       => 'm:mu v:pos',                       'o1' ],
-    [ min_crossing_time        => 'v:pos v:vel',                      'o1' ],
-    [ hill_radius              => 's:a s:e s:mu_body s:mu_central',   'o1' ],
-    [ virial_ratio             => 'm:mu v:pos v:vel s:softening',     'o1' ],
-    [ pair_semi_major_axis     => 's:mu_pair x:dr x:dv',              'o1' ],
-    [ pair_eccentricity        => 's:mu_pair x:dr x:dv',              'o1' ],
-    [ min_pair_period          => $SYS,                               'o1' ],
+    [ momentum                 => 'm:mu v:vel',                     'o3' ],
+    [ angular_momentum         => $SYS,                             'o3' ],
+    [ center_of_mass           => $SYS,                             'cm' ],
+    [ to_center_of_mass_frame  => 'm:mu w:pos w:vel',               q{} ],
+    [ moment_of_inertia        => 'm:mu v:pos',                     'o1' ],
+    [ moment_of_inertia_rate   => $SYS,                             'o1' ],
+    [ inertia_tensor           => 'm:mu v:pos',                     'o9' ],
+    [ to_jacobi                => $JAC,                             q{} ],
+    [ from_jacobi              => $JAC,                             q{} ],
+    [ kepler_drift             => 's:gm x:pos x:vel s:dt',          'o6' ],
+    [ wisdom_holman            => $WH,                              q{} ],
+    [ leapfrog_kdk             => $COMP,                            q{} ],
+    [ leapfrog_dkd             => $COMP,                            q{} ],
+    [ leapfrog_kdk_compensated => $LEAP,                            q{} ],
+    [ min_free_fall_time       => 'm:mu v:pos',                     'o1' ],
+    [ min_crossing_time        => 'v:pos v:vel',                    'o1' ],
+    [ hill_radius              => 's:a s:e s:mu_body s:mu_central', 'o1' ],
+    [ virial_ratio             => 'm:mu v:pos v:vel s:softening',   'o1' ],
+    [ pair_semi_major_axis     => 's:mu_pair x:dr x:dv',            'o1' ],
+    [ pair_eccentricity        => 's:mu_pair x:dr x:dv',            'o1' ],
+    [ min_pair_period          => $SYS,                             'o1' ],
 );
 
 my @TABLE = (
@@ -87,9 +88,11 @@ my %SHAPE = (
         }
     },
     o6 => sub { { pos => [ @{ $_[0][0] }[ 0 .. 2 ] ], vel => [ @{ $_[0][0] }[ 3 .. 5 ] ] } },
-    o9 => sub { [ map { [ @{ $_[0][0] }[ 3 * $_ .. 3 * $_ + 2 ] ] } 0 .. 2 ] },
-    cm => sub { { pos => [ @{ $_[0][0] } ], vel => [ @{ $_[0][1] } ] } },
-    pair => sub { { i => $_[0][0][0], j => $_[0][1][0], distance => $_[0][2][0] } },
+    o9 => sub {
+        [ map { [ @{ $_[0][0] }[ 3 * $_ .. 3 * $_ + 2 ] ] } 0 .. 2 ]
+    },
+    cm   => sub { { pos => [ @{ $_[0][0] } ], vel => [ @{ $_[0][1] } ] } },
+    pair => sub { { i   => $_[0][0][0], j => $_[0][1][0], distance => $_[0][2][0] } },
     coll => sub { $_[0][0][0] ? $_[0][1][0] : undef },
 );
 
