@@ -105,7 +105,29 @@ static void error_detail_checks(void) {
     memcpy(bytes, &detail, sizeof detail);
     for (size_t k = 0; k < sizeof detail; ++k) { CHECK(bytes[k] == 0); }
 }
+#define ADDED(T, S) \
+static void added##S(void) { \
+    T a[3] = {1,0,0}; T b[3] = {0,1,0}; T out[7] = {0}; size_t present = 0; \
+    CHECK(FN(add,S)(a,b,out,NULL) == 0); \
+    CHECK(FN(sub,S)(a,b,out,NULL) == 0); \
+    CHECK(FN(cross,S)(a,b,out,NULL) == 0); \
+    CHECK(FN(dot,S)(a,b,out,NULL) == 0); \
+    CHECK(FN(norm,S)(a,out,NULL) == 0); \
+    CHECK(FN(scale,S)(2,a,out,NULL) == 0); \
+    CHECK(FN(kick,S)(a,1,b,1,0.5f,NULL) == 0); \
+    CHECK(FN(drift,S)(a,1,b,1,0.5f,NULL) == 0); \
+    CHECK(FN(changeover_weight,S)(1,2,out,NULL) == 0); \
+    CHECK(FN(changeover_weight_derivative,S)(1,2,out,NULL) == 0); \
+    CHECK(FN(mutual_hill_radius,S)(1,2,1,1,1,out,NULL) == 0); \
+    CHECK(FN(linear_collision_time,S)(a,b,b,a,1,2,&present,out,NULL) == 0); \
+    CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,out+1,out+4,NULL) == 0); \
+    CHECK(FN(suzuki4,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
+    CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
+}
+ADDED(double, )
+ADDED(float, _f32)
 int main(void) {
+    added(); added_f32();
     error_detail_checks();
     integrate(); integrate_f32(); system_checks(); system_checks_f32(); examples(); examples_f32();
     const char *const names[] = {"ok", "invalid_input", "no_value", "null_pointer", "panic", "unknown_error"};
