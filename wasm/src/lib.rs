@@ -1086,7 +1086,7 @@ mod tests {
             .filter_map(|l| l.split(',').next())
             .filter(|n| !n.ends_with("_f32"))
             .collect();
-        assert_eq!(names.len(), C_EXPORT_COUNT + 15);
+        assert_eq!(names.len(), C_EXPORT_COUNT + 24);
         assert_eq!(FUNCTION_NAMES.len(), C_EXPORT_COUNT + 24);
         for n in &names {
             assert!(FUNCTION_NAMES.iter().any(|f| f.to_str() == Ok(*n)));

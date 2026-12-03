@@ -627,6 +627,7 @@ macro_rules! cty {
     ($t:ty, o) => { *mut $t };
     ($t:ty, s) => { $t };
     ($t:ty, l) => { usize };
+    ($t:ty, c) => { u32 };
     ($t:ty, u) => { *mut usize };
     ($t:ty, q) => { *mut [$t; 2] };
 }
@@ -1677,3 +1678,316 @@ mod tests {
         assert_eq!(v.to_str(), Ok(ricemath_nbody::VERSION));
     }
 }
+
+unsafe fn moment_of_inertia_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    out: *mut T,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(out, 4, "out")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { sl(pos, pos_len) };
+    let value = run(
+        || ricemath_nbody::invariants::moment_of_inertia(mu, pos),
+        &["mu", "mu_len", "pos", "pos_len", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn moment_of_inertia_rate_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out: *mut T,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(vel, 4, "vel")?;
+    nn(out, 6, "out")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let vel = unsafe { sl(vel, vel_len) };
+    let value = run(
+        || ricemath_nbody::invariants::moment_of_inertia_rate(mu, pos, vel),
+        &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn inertia_tensor_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    out: *mut T,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(out, 4, "out")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { sl(pos, pos_len) };
+    let value = run(
+        || ricemath_nbody::invariants::inertia_tensor(mu, pos),
+        &["mu", "mu_len", "pos", "pos_len", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out.cast::<[[T; 3]; 3]>(), value) };
+    Ok(())
+}
+
+unsafe fn pair_semi_major_axis_impl<T: Float>(mu_pair: T, dr: V<T>, dv: V<T>, out: *mut T) -> R {
+    nn(dr, 1, "dr")?;
+    nn(dv, 2, "dv")?;
+    nn(out, 3, "out")?;
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let dr = unsafe { dr.read() };
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let dv = unsafe { dv.read() };
+    let value = run(
+        || ricemath_nbody::timescales::pair_semi_major_axis(mu_pair, dr, dv),
+        &["mu_pair", "dr", "dv", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn pair_eccentricity_impl<T: Float>(mu_pair: T, dr: V<T>, dv: V<T>, out: *mut T) -> R {
+    nn(dr, 1, "dr")?;
+    nn(dv, 2, "dv")?;
+    nn(out, 3, "out")?;
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let dr = unsafe { dr.read() };
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let dv = unsafe { dv.read() };
+    let value = run(
+        || ricemath_nbody::timescales::pair_eccentricity(mu_pair, dr, dv),
+        &["mu_pair", "dr", "dv", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn min_pair_period_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: V<T>,
+    pos_len: usize,
+    vel: V<T>,
+    vel_len: usize,
+    out: *mut T,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(vel, 4, "vel")?;
+    nn(out, 6, "out")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { sl(pos, pos_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let vel = unsafe { sl(vel, vel_len) };
+    let value = run(
+        || ricemath_nbody::timescales::min_pair_period(mu, pos, vel),
+        &["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out, value) };
+    Ok(())
+}
+
+unsafe fn kepler_drift_impl<T: Float>(gm: T, pos: V<T>, vel: V<T>, dt: T, out: *mut T) -> R {
+    nn(pos, 1, "pos")?;
+    nn(vel, 2, "vel")?;
+    nn(out, 4, "out")?;
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let pos = unsafe { pos.read() };
+    // SAFETY: the non-null caller pointer holds one aligned three-value vector.
+    let vel = unsafe { vel.read() };
+    let value = run(
+        || ricemath_nbody::jacobi::kepler_drift(gm, pos, vel, dt),
+        &["gm", "pos", "vel", "dt", "out"],
+    )?;
+    // SAFETY: non-null caller output holds the complete result, and input borrows have ended.
+    unsafe { put(out.cast::<[[T; 3]; 2]>(), value) };
+    Ok(())
+}
+
+unsafe fn wisdom_holman_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+    acc: W<T>,
+    acc_len: usize,
+    jpos: W<T>,
+    jpos_len: usize,
+    jvel: W<T>,
+    jvel_len: usize,
+    dt: T,
+    steps: u32,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(vel, 4, "vel")?;
+    nn(acc, 6, "acc")?;
+    nn(jpos, 8, "jpos")?;
+    nn(jvel, 10, "jvel")?;
+    ov(mu, mu_len, pos, pos_len, 2, "pos")?;
+    ov(mu, mu_len, vel, vel_len, 4, "vel")?;
+    ov(pos, pos_len, vel, vel_len, 4, "vel")?;
+    ov(mu, mu_len, acc, acc_len, 6, "acc")?;
+    ov(pos, pos_len, acc, acc_len, 6, "acc")?;
+    ov(vel, vel_len, acc, acc_len, 6, "acc")?;
+    ov(mu, mu_len, jpos, jpos_len, 8, "jpos")?;
+    ov(pos, pos_len, jpos, jpos_len, 8, "jpos")?;
+    ov(vel, vel_len, jpos, jpos_len, 8, "jpos")?;
+    ov(acc, acc_len, jpos, jpos_len, 8, "jpos")?;
+    ov(mu, mu_len, jvel, jvel_len, 10, "jvel")?;
+    ov(pos, pos_len, jvel, jvel_len, 10, "jvel")?;
+    ov(vel, vel_len, jvel, jvel_len, 10, "jvel")?;
+    ov(acc, acc_len, jvel, jvel_len, 10, "jvel")?;
+    ov(jpos, jpos_len, jvel, jvel_len, 10, "jvel")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { slm(pos, pos_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let vel = unsafe { slm(vel, vel_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let acc = unsafe { slm(acc, acc_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let jpos = unsafe { slm(jpos, jpos_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let jvel = unsafe { slm(jvel, jvel_len) };
+    run(
+        || ricemath_nbody::jacobi::wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps),
+        &[
+            "mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "acc", "acc_len", "jpos",
+            "jpos_len", "jvel", "jvel_len", "dt", "steps",
+        ],
+    )
+}
+
+unsafe fn leapfrog_kdk_compensated_impl<T: Float>(
+    mu: *const T,
+    mu_len: usize,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+    acc: W<T>,
+    acc_len: usize,
+    pos_c: W<T>,
+    pos_c_len: usize,
+    vel_c: W<T>,
+    vel_c_len: usize,
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> R {
+    nn(mu, 0, "mu")?;
+    nn(pos, 2, "pos")?;
+    nn(vel, 4, "vel")?;
+    nn(acc, 6, "acc")?;
+    nn(pos_c, 8, "pos_c")?;
+    nn(vel_c, 10, "vel_c")?;
+    ov(mu, mu_len, pos, pos_len, 2, "pos")?;
+    ov(mu, mu_len, vel, vel_len, 4, "vel")?;
+    ov(pos, pos_len, vel, vel_len, 4, "vel")?;
+    ov(mu, mu_len, acc, acc_len, 6, "acc")?;
+    ov(pos, pos_len, acc, acc_len, 6, "acc")?;
+    ov(vel, vel_len, acc, acc_len, 6, "acc")?;
+    ov(mu, mu_len, pos_c, pos_c_len, 8, "pos_c")?;
+    ov(pos, pos_len, pos_c, pos_c_len, 8, "pos_c")?;
+    ov(vel, vel_len, pos_c, pos_c_len, 8, "pos_c")?;
+    ov(acc, acc_len, pos_c, pos_c_len, 8, "pos_c")?;
+    ov(mu, mu_len, vel_c, vel_c_len, 10, "vel_c")?;
+    ov(pos, pos_len, vel_c, vel_c_len, 10, "vel_c")?;
+    ov(vel, vel_len, vel_c, vel_c_len, 10, "vel_c")?;
+    ov(acc, acc_len, vel_c, vel_c_len, 10, "vel_c")?;
+    ov(pos_c, pos_c_len, vel_c, vel_c_len, 10, "vel_c")?;
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let mu = unsafe { sl(mu, mu_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos = unsafe { slm(pos, pos_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let vel = unsafe { slm(vel, vel_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let acc = unsafe { slm(acc, acc_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let pos_c = unsafe { slm(pos_c, pos_c_len) };
+    // SAFETY: non-null caller array is valid for its count; mutable overlaps were checked.
+    let vel_c = unsafe { slm(vel_c, vel_c_len) };
+    run(
+        || {
+            ricemath_nbody::leapfrog::leapfrog_kdk_compensated(
+                mu,
+                pos,
+                vel,
+                acc,
+                (pos_c, vel_c),
+                softening,
+                dt,
+                steps,
+            )
+        },
+        &[
+            "mu",
+            "mu_len",
+            "pos",
+            "pos_len",
+            "vel",
+            "vel_len",
+            "acc",
+            "acc_len",
+            "pos_c",
+            "pos_c_len",
+            "vel_c",
+            "vel_c_len",
+            "softening",
+            "dt",
+            "steps",
+        ],
+    )
+}
+
+export!(rm_nbody_moment_of_inertia, f64, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
+export!(rm_nbody_moment_of_inertia_f32, f32, moment_of_inertia_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o);
+export!(rm_nbody_moment_of_inertia_rate, f64, moment_of_inertia_rate_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_moment_of_inertia_rate_f32, f32, moment_of_inertia_rate_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_inertia_tensor, f64, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "inertia_tensor: out holds 9 contiguous values.");
+export!(rm_nbody_inertia_tensor_f32, f32, inertia_tensor_impl, mu: p, mu_len: l, pos: v, pos_len: l, out: o; "inertia_tensor: out holds 9 contiguous values.");
+export!(rm_nbody_pair_semi_major_axis, f64, pair_semi_major_axis_impl, mu_pair: s, dr: v, dv: v, out: o);
+export!(rm_nbody_pair_semi_major_axis_f32, f32, pair_semi_major_axis_impl, mu_pair: s, dr: v, dv: v, out: o);
+export!(rm_nbody_pair_eccentricity, f64, pair_eccentricity_impl, mu_pair: s, dr: v, dv: v, out: o);
+export!(rm_nbody_pair_eccentricity_f32, f32, pair_eccentricity_impl, mu_pair: s, dr: v, dv: v, out: o);
+export!(rm_nbody_min_pair_period, f64, min_pair_period_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_min_pair_period_f32, f32, min_pair_period_impl, mu: p, mu_len: l, pos: v, pos_len: l, vel: v, vel_len: l, out: o);
+export!(rm_nbody_kepler_drift, f64, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "kepler_drift: out holds 6 contiguous values.");
+export!(rm_nbody_kepler_drift_f32, f32, kepler_drift_impl, gm: s, pos: v, vel: v, dt: s, out: o; "kepler_drift: out holds 6 contiguous values.");
+export!(rm_nbody_wisdom_holman, f64, wisdom_holman_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, jpos: w, jpos_len: l, jvel: w, jvel_len: l, dt: s, steps: c);
+export!(rm_nbody_wisdom_holman_f32, f32, wisdom_holman_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, jpos: w, jpos_len: l, jvel: w, jvel_len: l, dt: s, steps: c);
+export!(rm_nbody_leapfrog_kdk_compensated, f64, leapfrog_kdk_compensated_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, pos_c: w, pos_c_len: l, vel_c: w, vel_c_len: l, softening: s, dt: s, steps: c);
+export!(rm_nbody_leapfrog_kdk_compensated_f32, f32, leapfrog_kdk_compensated_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, pos_c: w, pos_c_len: l, vel_c: w, vel_c_len: l, softening: s, dt: s, steps: c);
