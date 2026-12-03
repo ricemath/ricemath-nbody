@@ -7,3 +7,5 @@ CodeGraph reports an empty index; the required explore returned no relevant code
 The new test failed before the helper existed. Added the table-driven adapter for all public functions and strict stream validation.
 Focused replay ran 8265 lines in 2 seconds. All bits and fields match; 18 compensated-leapfrog status codes differ because the native stream numbers arguments differently from the C API.
 Missing RICEMATH_NBODY_RESULTS fails with its required name. Refactored helper to meet Perl lint policies; next run lint and the full gate.
+All existing Perl tests pass. Full prove takes 3.48 seconds and fails only the new strict replay assertion (18 status mismatches). Both new files pass perlcritic.
+The strict comparison remains intact. A protected wasm status-mapping change is needed; preparing an owner decision after the gate completes.
