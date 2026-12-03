@@ -14,3 +14,4 @@ Gate stopped before Python because staticcheck could not write its cache outside
 The gate rerun uses a writable cache and retains the standard gate command. Waiting for its final status; focused failures remain the missing Python API, not bit differences or status translation.
 Gate rerun has reached Go validation with the writable cache. The reviewable test changes cover all catalog entries, reject missing bindings, compare exact available results, translate 18 logical-status rows, and verify unset-variable failure.
 Go lint passed with zero issues, and the rerun advanced to Go race tests. Scope approval remains unanswered. All 8265 rows are accounted for: 3049 match, 5216 require missing Python functions; pytest took 1.83 s, with 18 translated statuses.
+Go race tests passed; cross builds are running. No production, fixture, generator, or gate files were changed. The source-scope question is necessary to finish the original all-row replay requirement.
