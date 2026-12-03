@@ -212,3 +212,9 @@ Pointer and overlap checks still apply. Vector results use three-component `out`
 (0 or 1) followed by scalar `out` (zero when absent).
 `merge_pair(mu1, r1, v1, mu2, r2, v2)` writes seven components to `out`: combined mu,
 then three-component position and velocity. All these exports finish with caller-owned `detail`.
+
+The inertia and pair-element functions also have both precisions. `inertia_tensor`
+writes nine row-major values; `kepler_drift` writes position followed by velocity
+(six values). `wisdom_holman` accepts separate `acc`, `jpos` and `jvel` work arrays.
+`leapfrog_kdk_compensated` accepts separate `pos_c` and `vel_c` correction arrays,
+each followed by its body count. They retain the core state on failure.
