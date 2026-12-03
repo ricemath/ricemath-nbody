@@ -19,16 +19,16 @@ No production behavior or generated reference data was changed.
 | encounter:323 | `<` → `<=` | Zero radius is valid and has zero weight. |
 | encounter:364 | `<` → `<=` | Zero radius is valid and has zero derivative. |
 | gravity:26 | `>` → `>=` | The private squared-distance helper must reject zero before taking a reciprocal. |
-| jacobi:215 | `<` → `<=` | Boundary-series selection still requires verification. |
+| jacobi:215 | `<` → `<=` | At the threshold, sine/cosine reconstruction must preserve the libm result bits. |
 | jacobi:225 | `>` → `>=` | Equivalent: zero is always handled by the preceding `abs(z) < 0.1` series branch. |
-| jacobi:236 | `>` → `>=` | The zero-alpha Newton seed still requires verification. |
-| jacobi:239 (first product) | `*` → `+` | A wide hyperbolic orbit requires a finite starting anomaly. |
+| jacobi:236 | `>` → `>=` | The exact parabolic root chi=20000 needs all 50 updates with the specified seed. |
+| jacobi:239 (first product) | `*` → `+` | Scaling sqrt(gm) and time oppositely keeps the true hyperbolic seed finite but overflows the additive seed. |
 | jacobi:239 (division) | `/` → `*` | A wide hyperbolic orbit requires division by its large initial radius. |
-| jacobi:247 (subtraction) | `-` → `+` | The radial parabolic exact-motion regression exercises the nonzero radial derivative term. |
-| jacobi:247 (inner product) | `*` → `+` | The radial parabolic exact-motion regression exercises the nonzero radial derivative term. |
-| jacobi:247 (inner product) | `*` → `/` | The radial parabolic exact-motion regression exercises the nonzero radial derivative term. |
-| jacobi:250 | `||` → `&&` | Equivalence still requires verification of nonfinite Newton updates. |
-| jacobi:327 (comparison) | `>` → `>=` | Equivalence still requires verification of zero-radius final states. |
+| jacobi:247 (subtraction) | `-` → `+` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
+| jacobi:247 (inner product) | `*` → `+` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
+| jacobi:247 (inner product) | `*` → `/` | Outgoing radial hyperbolic motion must preserve its exact initial energy and angular momentum. |
+| jacobi:250 | `||` → `&&` | Equivalent: nonfinite Newton updates make both chi and delta nonfinite, so both conditions reject the solve. |
+| jacobi:327 (comparison) | `>` → `>=` | Equivalent: a zero final radius makes the velocity nonfinite through division by r, so the remaining finiteness check rejects it. |
 | jacobi:327 (first conjunction) | `&&` → `||` | Finite position components can still have an overflowing norm, which must be rejected. |
 | jacobi:327 (second conjunction) | `&&` → `||` | Finite output components do not remove the requirement for a finite final radius. |
 | jacobi:406 | `||` → `&&` | Either zero duration or zero steps must leave Jacobi scratch storage untouched. |
