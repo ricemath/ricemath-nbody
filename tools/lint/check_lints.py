@@ -132,7 +132,7 @@ TS_OPTIONS = {
 }
 ATTRIBUTE = re.compile(r"#!?\s*\[((?:[^\[\]]|\[[^\[\]]*\])*)\]", re.DOTALL)
 ALLOW = re.compile(r"\ballow\s*\(")
-EXPECT = re.compile(r"\bexpect\s*\(")
+EXPECT = re.compile(r'\bexpect\s*\(((?:[^()"]|"(?:\\.|[^"\\])*")*)\)', re.DOTALL)
 LINT_NAME = re.compile(r"[A-Za-z_][\w]*(?:::[A-Za-z_][\w]*)*")
 MARKER = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//\s*nolint:")
 SUFFIXES = {".rs", ".c", ".h", ".cpp", ".go", ".js", ".mjs", ".ts"}
@@ -204,7 +204,7 @@ def rust_exceptions(rel: str, text: str, fault: list[str]) -> int:
         if ALLOW.search(body):
             fault.append(f"check_lints: {rel}: an allow( lint attribute")
         for match in EXPECT.finditer(body):
-            inner = body[match.end() :]
+            inner = match.group(1)
             if 'reason = "' not in inner:
                 fault.append(f"check_lints: {rel}: an expect( attribute without reason")
                 continue
