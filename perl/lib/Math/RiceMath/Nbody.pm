@@ -74,7 +74,7 @@ sub _input {
         push @{$args}, $value;
         return;
     }
-    my $slot = _pointer( $call, pack( $call->{pack} . q{*}, _flat( [ $kind eq 'x' || $kind eq 'm' ? @{$value} : $value->@* ] ) ) );
+    my $slot = _pointer( $call, pack( $call->{pack} . q{*}, _flat($value) ) );
     return if $kind eq 'x';
     push @{$types}, 'size_t';
     push @{$args}, scalar @{$value};
@@ -96,7 +96,7 @@ sub _copy_back {
     my ($call) = @_;
     for my $back ( @{ $call->{back} } ) {
         my @flat = unpack $call->{pack} . q{*}, $call->{keep}[ $back->[0] ];
-        $_ = [ splice @flat, 0, 3 ] for @{ $back->[1] };
+        @{$_} = splice @flat, 0, 3 for @{ $back->[1] };
     }
     return;
 }
@@ -169,7 +169,7 @@ Math::RiceMath::Nbody - Perl binding of the ricemath-nbody C library
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::Nbody qw(dot norm leapfrog_free);
+    use Math::RiceMath::Nbody qw(dot);
     my $d = dot( [ 1, 2, 3 ], [ 4, 5, 6 ] );
 
 =head1 DESCRIPTION
