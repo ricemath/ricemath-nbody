@@ -134,8 +134,25 @@ static void added##S(void) { \
 }
 ADDED(double, )
 ADDED(float, _f32)
+#define PART2(T, S) \
+static void part2##S(void) { \
+    T out[6] = {0}; \
+    const T mu[1] = {1}; T pos[3] = {1,0,0}; T vel[3] = {0,1,0}; \
+    T tensor[9] = {0}; T acc[3] = {0}; T x[3] = {0}; T y[3] = {0}; \
+    CHECK(FN(moment_of_inertia,S)(mu,1,pos,1,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(moment_of_inertia_rate,S)(mu,1,pos,1,vel,1,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(inertia_tensor,S)(mu,1,pos,1,tensor,NULL) == 0 && tensor[0] == 0 && tensor[4] == 0 && tensor[8] == 0); \
+    CHECK(FN(pair_semi_major_axis,S)(1,pos,vel,out,NULL) == 0 && out[0] == 1); \
+    CHECK(FN(pair_eccentricity,S)(1,pos,vel,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(min_pair_period,S)(mu,1,pos,1,vel,1,out,NULL) == 2); \
+    CHECK(FN(kepler_drift,S)(1,pos,vel,0,out,NULL) == 0 && out[0] == 1 && out[4] == 1); \
+    CHECK(FN(wisdom_holman,S)(mu,1,pos,1,vel,1,acc,1,x,1,y,1,0,0,NULL) == 0); \
+    CHECK(FN(leapfrog_kdk_compensated,S)(mu,1,pos,1,vel,1,acc,1,x,1,y,1,0,0,0,NULL) == 0); \
+}
+PART2(double, )
+PART2(float, _f32)
 int main(void) {
-    added(); added_f32();
+    added(); added_f32(); part2(); part2_f32();
     error_detail_checks();
     integrate(); integrate_f32(); system_checks(); system_checks_f32(); examples(); examples_f32();
     const char *const names[] = {"ok", "invalid_input", "no_value", "null_pointer", "panic", "unknown_error"};
