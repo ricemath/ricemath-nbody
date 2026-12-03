@@ -1,5 +1,0 @@
-perl: cut part 2 binding to the 400-line budget
-
-Compact POD, accessors and subclasses in one loop, shorter test helpers.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
