@@ -88,13 +88,14 @@ Stages and vector functions have no fallible core return value.
 Numbers 0–18 follow the current C export order. Numbers 19–42 append missing
 functions in root re-export order. All 43 numbered calls are implemented.
 
-`a`, `b`, `r1`, `v1`, `r2` and `v2` each denote three consecutive slots.
+`a`, `b`, `r1`, `v1`, `r2`, `v2`, `dr` and `dv` each denote three consecutive
+slots. For `kepler_drift`, `pos` and `vel` each have three slots.
 `n` is the common body count; `mu` has n slots and `pos`, `vel`, `acc` each
 have 3n slots, in body order and x, y, z order. `jpos`, `jvel`, `pos_c`
 and `vel_c` also have 3n slots. The compensated call represents `corr` as
 `pos_c`, then `vel_c`. Work arrays are inputs and their final values are results.
-Jacobi output arrays are allocated by the module; they are not argument slots. Slice calls put n first, then
-scalar arguments, then arrays as shown. `steps` is a whole number in the
+Jacobi output arrays are allocated by the module; they are not argument slots.
+Slice calls put n first, then scalar arguments, then arrays as shown. `steps` is a whole number in the
 u32 range. Indices in this part fit in numeric f64 slots. Future integers
 wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 
