@@ -103,51 +103,27 @@ type api[T nbody.Float] struct {
 	LeapfrogKdk, LeapfrogDkd, Yoshida4, TripleJump6, TripleJump8 func([]T, [][3]T, [][3]T, [][3]T, T, T, uint32) error
 }
 
-func pure64() api[float64] {
-	return api[float64]{
-		Accelerations:         nbody.Accelerations[float64],
-		Energy:                nbody.Energy[float64],
-		VirialRatio:           nbody.VirialRatio[float64],
-		Momentum:              nbody.Momentum[float64],
-		AngularMomentum:       nbody.AngularMomentum[float64],
-		CenterOfMass:          nbody.CenterOfMass[float64],
-		ToCenterOfMassFrame:   nbody.ToCenterOfMassFrame[float64],
-		MinFreeFallTime:       nbody.MinFreeFallTime[float64],
-		MinCrossingTime:       nbody.MinCrossingTime[float64],
-		HillRadius:            nbody.HillRadius[float64],
-		ToJacobi:              nbody.ToJacobi[float64],
-		FromJacobi:            nbody.FromJacobi[float64],
-		ClosestPair:           nbody.ClosestPair[float64],
-		LinearClosestApproach: nbody.LinearClosestApproach[float64],
-		LeapfrogKdk:           nbody.LeapfrogKdk[float64],
-		LeapfrogDkd:           nbody.LeapfrogDkd[float64],
-		Yoshida4:              nbody.Yoshida4[float64],
-		TripleJump6:           nbody.TripleJump6[float64],
-		TripleJump8:           nbody.TripleJump8[float64],
-	}
-}
-
-func pure32() api[float32] {
-	return api[float32]{
-		Accelerations:         nbody.Accelerations[float32],
-		Energy:                nbody.Energy[float32],
-		VirialRatio:           nbody.VirialRatio[float32],
-		Momentum:              nbody.Momentum[float32],
-		AngularMomentum:       nbody.AngularMomentum[float32],
-		CenterOfMass:          nbody.CenterOfMass[float32],
-		ToCenterOfMassFrame:   nbody.ToCenterOfMassFrame[float32],
-		MinFreeFallTime:       nbody.MinFreeFallTime[float32],
-		MinCrossingTime:       nbody.MinCrossingTime[float32],
-		HillRadius:            nbody.HillRadius[float32],
-		ToJacobi:              nbody.ToJacobi[float32],
-		FromJacobi:            nbody.FromJacobi[float32],
-		ClosestPair:           nbody.ClosestPair[float32],
-		LinearClosestApproach: nbody.LinearClosestApproach[float32],
-		LeapfrogKdk:           nbody.LeapfrogKdk[float32],
-		LeapfrogDkd:           nbody.LeapfrogDkd[float32],
-		Yoshida4:              nbody.Yoshida4[float32],
-		TripleJump6:           nbody.TripleJump6[float32],
-		TripleJump8:           nbody.TripleJump8[float32],
+func pure[T nbody.Float]() api[T] {
+	return api[T]{
+		Accelerations:         nbody.Accelerations[T],
+		Energy:                nbody.Energy[T],
+		VirialRatio:           nbody.VirialRatio[T],
+		Momentum:              nbody.Momentum[T],
+		AngularMomentum:       nbody.AngularMomentum[T],
+		CenterOfMass:          nbody.CenterOfMass[T],
+		ToCenterOfMassFrame:   nbody.ToCenterOfMassFrame[T],
+		MinFreeFallTime:       nbody.MinFreeFallTime[T],
+		MinCrossingTime:       nbody.MinCrossingTime[T],
+		HillRadius:            nbody.HillRadius[T],
+		ToJacobi:              nbody.ToJacobi[T],
+		FromJacobi:            nbody.FromJacobi[T],
+		ClosestPair:           nbody.ClosestPair[T],
+		LinearClosestApproach: nbody.LinearClosestApproach[T],
+		LeapfrogKdk:           nbody.LeapfrogKdk[T],
+		LeapfrogDkd:           nbody.LeapfrogDkd[T],
+		Yoshida4:              nbody.Yoshida4[T],
+		TripleJump6:           nbody.TripleJump6[T],
+		TripleJump8:           nbody.TripleJump8[T],
 	}
 }
 
@@ -320,8 +296,8 @@ func agreement[T nbody.Float](t *testing.T, file string, pure, rust api[T], eps 
 }
 
 func TestAgreement(t *testing.T) {
-	t.Run("float64", func(t *testing.T) { agreement(t, "cases.tsv", pure64(), rust64(), 0x1p-52) })
-	t.Run("float32", func(t *testing.T) { agreement(t, "cases_f32.tsv", pure32(), rust32(), 0x1p-23) })
+	t.Run("float64", func(t *testing.T) { agreement(t, "cases.tsv", pure[float64](), rust64(), 0x1p-52) })
+	t.Run("float32", func(t *testing.T) { agreement(t, "cases_f32.tsv", pure[float32](), rust32(), 0x1p-23) })
 }
 
 // Given eight concurrent callers with separate inputs, when valid and invalid calls mix, then each result belongs to its call.
@@ -377,7 +353,7 @@ func benchmark(b *testing.B, name string, a api[float64]) {
 	b.Fatal("no good fixture row")
 }
 
-func BenchmarkAccelerationsGo(b *testing.B)  { benchmark(b, "accelerations", pure64()) }
+func BenchmarkAccelerationsGo(b *testing.B)  { benchmark(b, "accelerations", pure[float64]()) }
 func BenchmarkAccelerationsCgo(b *testing.B) { benchmark(b, "accelerations", rust64()) }
-func BenchmarkLeapfrogKdkGo(b *testing.B)    { benchmark(b, "leapfrog_kdk", pure64()) }
+func BenchmarkLeapfrogKdkGo(b *testing.B)    { benchmark(b, "leapfrog_kdk", pure[float64]()) }
 func BenchmarkLeapfrogKdkCgo(b *testing.B)   { benchmark(b, "leapfrog_kdk", rust64()) }
