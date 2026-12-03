@@ -155,6 +155,15 @@ def _prototype(name: str, fields: list, count: int, scalar: type) -> tuple:
     return types, names
 
 
+def _result(out: ct.Array, count: int) -> object:
+    """Return scalars, vectors or matrices using the core result shape."""
+    if count == 1:
+        return out[0]
+    if count == 3:
+        return list(out)
+    return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
+
+
 def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., object]:
     """Install an explicit ABI prototype and a signature preserving core names."""
     fields = [tuple(field.split(":")) for field in shape.split()]
@@ -196,11 +205,7 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
         if status:
             errors = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
             raise errors.get(status & 255, UnknownError)(status, detail, names)
-        if count == 1:
-            return out[0]
-        if count == 3:
-            return list(out)
-        return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
+        return _result(out, count)
 
     call.__name__, call.__doc__, call.__signature__ = (
         name,
