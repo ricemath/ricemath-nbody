@@ -11,3 +11,4 @@ Perl critic passes both changed test files, and the diff has no whitespace error
 The no_std host tests, warning-free documentation build, microcontroller core build, generated C header check, and C smoke test (554 checks) passed. The gate is building the no_std C target next.
 The no_std C build and documented C examples passed. The gate is now checking Go formatting, build, vet, and static lint; no additional edits are needed so far.
 The gate stopped at Go staticcheck because its home-directory cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME, GOCACHE, and GOLANGCI_LINT_CACHE directed into target/gate-cache inside the checkout.
+The unchanged gate is rerunning with writable checkout-local caches. All requested Perl behavior is implemented and focused tests pass; the remaining work is completing the full gate under the sandbox.
