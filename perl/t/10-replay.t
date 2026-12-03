@@ -16,7 +16,7 @@ note("Replayed $report->{rows} lines; $report->{errors} differences");
 is( $report->{rows}, $report->{end}, 'R count equals END' );
 ok( $report->{rows} > 0, 'the stream contains replay rows' );
 is( $report->{missing}, [], 'every public function has a line in both precisions' );
-is( $report->{errors}, 0, 'every R line has equal status, result bits and detail field' );
+is( $report->{errors},  0,  'every R line has equal status, result bits and detail field' );
 
 done_testing;
 
