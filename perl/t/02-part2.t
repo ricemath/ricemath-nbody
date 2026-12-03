@@ -12,18 +12,18 @@ my @NAMES   = qw(kick drift add sub scale dot cross norm closest_pair linear_clo
 my %IS_NAME = map { $_ => 1 } @NAMES;
 
 sub rows { my ( $l, $n ) = @_; return [ map { [ splice @{$l}, 0, 3 ] } 1 .. $n ] }
-sub vec  { return [ splice @{ $_[0] }, 0, 3 ] }
+sub vec3 { return [ splice @{ $_[0] }, 0, 3 ] }
 sub flat { return map { ref $_ ? flat( @{$_} ) : defined $_ ? $_ : () } @_ }
 
 # Gives the Perl arguments and the arrays that the function changes, from the flat input.
 sub call_for {
     my ( $name, @in ) = @_;
     my $in = \@in;
-    return ( [ vec($in), vec($in), vec($in), vec($in), @in ] ) if $name =~ /^linear/;
-    return ( [ shift @in, vec($in), vec($in), shift @in, vec($in), vec($in) ] ) if $name eq 'merge_pair';
-    return ( [ vec($in), vec($in) ] ) if $name =~ /^(add|sub|cross|dot)$/;
+    return ( [ vec3($in), vec3($in), vec3($in), vec3($in), @in ] ) if $name =~ /^linear/;
+    return ( [ shift @in, vec3($in), vec3($in), shift @in, vec3($in), vec3($in) ] ) if $name eq 'merge_pair';
+    return ( [ vec3($in), vec3($in) ] ) if $name =~ /^(add|sub|cross|dot)$/;
     return ( [ \@in ] ) if $name eq 'norm';
-    return ( [ shift @in, vec($in) ] ) if $name eq 'scale';
+    return ( [ shift @in, vec3($in) ] ) if $name eq 'scale';
     return ( [@in] ) if $name =~ /^(changeover|mutual)/;
     my $n = shift @in;
     return ( [ rows( $in, $n ) ] ) if $name eq 'closest_pair';
