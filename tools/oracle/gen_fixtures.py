@@ -26,7 +26,7 @@ import pathlib
 import platform
 import sys
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, overload
 
 import mpmath
 import numpy as np
@@ -113,6 +113,14 @@ def system_in(name: str, typ: str) -> tuple[list, list, list]:
     pos = [[rnd(x, typ) for x in b[1]] for b in s]
     vel = [[rnd(x, typ) for x in b[2]] for b in s]
     return mu, pos, vel
+
+
+@overload
+def conv(ar: object, v: list) -> list: ...
+
+
+@overload
+def conv(ar: object, v: object) -> object: ...
 
 
 def conv(ar: fm.Ar, v: object) -> object:
