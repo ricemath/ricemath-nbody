@@ -1,7 +1,0 @@
-NBODY-PERL-1: Perl dist perl/ (FFI::Platypus), lint configs and Perl gate steps
-
-Adds perl/ (Makefile.PL, MANIFEST, .perlcriticrc, .perltidyrc, Nbody.pm, t/00-dist.t),
-the Perl steps of tools/gate.sh before GATE GREEN, and AGENTS.md quality item 8.
-No public function changed or went missing; no C export was needed in this row.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
