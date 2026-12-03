@@ -102,8 +102,17 @@ sub _pointer {
     return $#{ $call->{keep} };
 }
 
+sub _corr {
+    my ( $call, $value ) = @_;
+    Carp::croak('expected [pos_c, vel_c]')
+        if defined $value && ( ref $value ne 'ARRAY' || @{$value} != 2 );
+    _input( $call, 'w', $_ ) for defined $value ? @{$value} : ( undef, undef );
+    return;
+}
+
 sub _input {
     my ( $call, $kind, $value ) = @_;
+    return _corr( $call, $value ) if $kind eq 'c';
     if ( $kind eq 's' || $kind eq 'i' ) {
         push @{ $call->{types} }, $kind eq 'i' ? 'uint32' : $call->{scalar};
         push @{ $call->{args} },  $value;
@@ -233,6 +242,14 @@ hash refs; C<linear_collision_time> returns undef without a collision.
 =item gravity: accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
 
 =item composition (mu, pos, vel, acc, softening, dt, steps): yoshida4, yoshida4_f32, triple_jump6, triple_jump6_f32, triple_jump8, triple_jump8_f32, suzuki4, suzuki4_f32, suzuki6, suzuki6_f32
+
+=item invariants: momentum, momentum_f32 (mu, vel); angular_momentum, angular_momentum_f32, moment_of_inertia_rate, moment_of_inertia_rate_f32 (mu, pos, vel); center_of_mass, center_of_mass_f32 (mu, pos, vel; returns pos and vel); to_center_of_mass_frame, to_center_of_mass_frame_f32 (mu, pos, vel; both updated); moment_of_inertia, moment_of_inertia_f32 (mu, pos); inertia_tensor, inertia_tensor_f32 (mu, pos; returns three rows)
+
+=item jacobi: to_jacobi, to_jacobi_f32, from_jacobi, from_jacobi_f32 (mu, pos, vel, out_pos, out_vel; the out arrays are written); kepler_drift, kepler_drift_f32 (gm, pos, vel, dt; returns pos and vel); wisdom_holman, wisdom_holman_f32 (mu, pos, vel, acc, jpos, jvel, dt, steps)
+
+=item leapfrog (mu, pos, vel, acc, softening, dt, steps): leapfrog_kdk, leapfrog_kdk_f32, leapfrog_dkd, leapfrog_dkd_f32; leapfrog_kdk_compensated, leapfrog_kdk_compensated_f32 (mu, pos, vel, acc, corr, softening, dt, steps; corr is [pos_c, vel_c])
+
+=item timescales: min_free_fall_time, min_free_fall_time_f32 (mu, pos); min_crossing_time, min_crossing_time_f32 (pos, vel); hill_radius, hill_radius_f32 (a, e, mu_body, mu_central); virial_ratio, virial_ratio_f32 (mu, pos, vel, softening); pair_semi_major_axis, pair_semi_major_axis_f32, pair_eccentricity, pair_eccentricity_f32 (mu_pair, dr, dv); min_pair_period, min_pair_period_f32 (mu, pos, vel)
 
 =back
 
