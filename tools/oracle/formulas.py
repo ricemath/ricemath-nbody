@@ -527,7 +527,7 @@ def s_linear_closest_approach(r1: Sequence, v1: Sequence, r2: Sequence, v2: Sequ
 
 
 def jacobi_matrix(mu: Sequence) -> mpmath.matrix:
-    """The matrix A with rho = A r (row 0: the center of mass)."""
+    """Return the matrix A with rho = A r (row 0: the center of mass)."""
     n = len(mu)
     a = mpmath.matrix(n, n)
     total = mpmath.fsum(mu)
@@ -542,9 +542,10 @@ def jacobi_matrix(mu: Sequence) -> mpmath.matrix:
 
 
 def s_jacobi(mu: Sequence, x: Sequence, y: Sequence, *, inverse: bool) -> list:
-    """The matrix product (to_jacobi) or the LU solve (from_jacobi) of each coordinate."""
+    """Apply the matrix product (to_jacobi) or the LU solve (from_jacobi) to each coordinate."""
     if not mu[0] > 0:
-        raise InvalidInputError("mu")
+        name = "mu"
+        raise InvalidInputError(name)
     a = jacobi_matrix(mu)
     n = len(mu)
     cols = []
@@ -658,7 +659,7 @@ def x_vector(name: str, args: Sequence) -> list | None:
 
 
 def order_check(weights: Sequence[mpf], order: int) -> float:
-    """The error ratio of a circular orbit at steps h and h/2 (route P of the generator)."""
+    """Return the error ratio of a circular orbit at steps h and h/2 (route P of the generator)."""
     errs = []
     for h in (mpf(1) / 4, mpf(1) / 8):
         pos = [[mpf(0)] * 3, [mpf(1), mpf(0), mpf(0)]]
@@ -670,7 +671,7 @@ def order_check(weights: Sequence[mpf], order: int) -> float:
 
 
 def weights(order: int) -> list:
-    """The triple-jump weights of order 4, 6, 8 at 60 digits (sum 1)."""
+    """Return the triple-jump weights of order 4, 6, 8 at 60 digits (sum 1)."""
     w = [mpf(1)]
     for k in range(2, order, 2):
         s = mpmath.root(2, k + 1)
