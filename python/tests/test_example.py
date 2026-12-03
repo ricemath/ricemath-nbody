@@ -26,7 +26,7 @@ def test_example_output_equals_documents() -> None:
     run = subprocess.run(
         [sys.executable, "python/examples/example.py"],
         cwd=ROOT,
-        env={**os.environ, "PYTHONPATH": str(ROOT / "python")},
+        env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
         capture_output=True,
         text=True,
         check=True,
@@ -44,6 +44,6 @@ def test_api_table_names_every_export() -> None:
         for line in text.splitlines()
         if line.startswith("| `")
     }
-    missing = [name for name in nb.__all__ if name.removesuffix("_f32") not in rows]
+    missing = [name for name in vars(nb)["__all__"] if name.removesuffix("_f32") not in rows]
     assert not missing, f"not in the API table: {missing}"
     assert "`energy_f32`" in text
