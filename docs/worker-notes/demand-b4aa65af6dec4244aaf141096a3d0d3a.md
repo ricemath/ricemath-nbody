@@ -17,3 +17,4 @@ The gate retry with local temporary and cache paths has reached Go build/vet aga
 - 2026-12-03T10:48:28Z launcher: no commit for 60 s; 665 s elapsed. Files changed so far: docs/worker-notes/demand-b4aa65af6dec4244aaf141096a3d0d3a.md, tests/fixtures/MANIFEST, tests/oracle_lint_refactor.rs, tools/lint/check_lints.py, tools/lint/ruff-baseline.toml, tools/oracle/gen_fixtures.py.
 Go build, vet, formatting, staticcheck and golangci-lint now pass with local caches (0 issues). The gate is running race-detector tests and benchmarks before cross builds.
 Go race-detector tests and benchmarks pass. Only the gate cross-build stage remains: Linux ARM64, Darwin ARM64, Windows AMD64, JavaScript/Wasm and Linux s390x.
+Complete: tools/gate.sh ended with GATE GREEN using checkout-local TMPDIR and caches. All 36 strict Ruff findings are cleared, six Python baseline pairs are removed, fixture bytes and public API are unchanged, and two new fast regression tests pass.
