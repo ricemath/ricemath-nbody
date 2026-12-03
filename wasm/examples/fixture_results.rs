@@ -80,12 +80,12 @@ fn systems() -> Result<HashMap<String, Lists>, String> {
 }
 
 /// The argument list of the module for a function, or `None` when the row cannot be expressed.
-fn layout(f: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f64>>, String> {
+fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f64>>, String> {
     let (mu, pos, vel) = lists;
     let arg = |i: usize| a.get(i).copied().unwrap_or(f64::NAN);
     match f {
         "hill_radius" | "linear_closest_approach" | "linear_collision_time" | "changeover_weight"
-        | "changeover_weight_derivative" => return Ok(Some(a.to_vec())),
+        | "changeover_weight_derivative" | "mutual_hill_radius" => return Ok(Some(a.to_vec())),
         "merge_pair" => return Ok(Some(a.iter().take(14).copied().collect())),
         "kepler_drift" => {
             let mut v = vec![arg(0), arg(7)];
@@ -144,7 +144,18 @@ fn layout(f: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f64>>, String>
             v.extend_from_slice(list);
         }
     }
-    v.resize(v.len() + zero_lists * 3 * n, 0.0);
+    let base = v.len();
+    v.resize(base + zero_lists * 3 * n, 0.0);
+    // The fixtures `nan_<list>` and `inf_<list>` put NaN or infinity in a work list.
+    for (k, name) in ["acc", "pos_c", "vel_c"].iter().enumerate() {
+        for (prefix, offset, value) in [("nan_", 1, f64::NAN), ("inf_", 2, f64::INFINITY)] {
+            if case == format!("{prefix}{name}") && k < zero_lists {
+                if let Some(slot) = v.get_mut(base + k * 3 * n + offset) {
+                    *slot = value;
+                }
+            }
+        }
+    }
     Ok(Some(v))
 }
 
@@ -198,7 +209,7 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
     if case.starts_with("short_") {
         return Ok(None);
     }
-    let Some(args) = layout(function, &args, &lists)? else {
+    let Some(args) = layout(function, case, &args, &lists)? else {
         return Ok(None);
     };
     let number = FUNCTION_NAMES
