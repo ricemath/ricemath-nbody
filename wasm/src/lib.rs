@@ -671,9 +671,72 @@ mod tests {
         ]
     }
 
+    fn remaining_cases<T: Float>() -> Vec<Case> {
+        let t = T::from_f64;
+        let (mu, p, v) = (ts::<T>(&MU), v3::<T>(&POS), v3::<T>(&VEL));
+        let sys = cat(&[&[2.0], &MU, &POS, &VEL]);
+        let mp = cat(&[&[2.0], &MU, &POS]);
+        let mut matrix = Vec::new();
+        put3(&mut matrix, &nb::invariants::inertia_tensor(&mu, &p).unwrap());
+        let mut center = Vec::new();
+        put3(&mut center, &nb::center_of_mass(&mu, &p, &v).unwrap());
+        let (mut cp, mut cv) = (p.clone(), v.clone());
+        nb::to_center_of_mass_frame(&mu, &mut cp, &mut cv).unwrap();
+        let mut frame = Vec::new();
+        put3(&mut frame, &cp);
+        put3(&mut frame, &cv);
+        let mut cases = vec![
+            (2, cat(&[&[2.0], &MU, &VEL]), out(&nb::momentum(&mu, &v).unwrap())),
+            (3, sys.clone(), out(&nb::angular_momentum(&mu, &p, &v).unwrap())),
+            (4, sys.clone(), center),
+            (5, sys.clone(), frame),
+            (6, mp.clone(), out(&[nb::min_free_fall_time(&mu, &p).unwrap()])),
+            (7, cat(&[&[2.0], &POS, &VEL]), out(&[nb::min_crossing_time(&p, &v).unwrap()])),
+            (8, vec![1.2, 0.3, 0.01, 1.5], out(&[nb::hill_radius(t(1.2), t(0.3), t(0.01), t(1.5)).unwrap()])),
+            (9, cat(&[&[2.0, 0.01], &MU, &POS, &VEL]), out(&[nb::virial_ratio(&mu, &p, &v, t(0.01)).unwrap()])),
+            (34, mp.clone(), out(&[nb::invariants::moment_of_inertia(&mu, &p).unwrap()])),
+            (35, sys.clone(), out(&[nb::invariants::moment_of_inertia_rate(&mu, &p, &v).unwrap()])),
+            (36, mp, matrix),
+            (42, sys.clone(), out(&[nb::timescales::min_pair_period(&mu, &p, &v).unwrap()])),
+        ];
+        let ints = cat(&[&[2.0, 0.01, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6]]);
+        cases.push((10, ints.clone(), integ::<T>(nb::leapfrog_kdk)));
+        cases.push((11, ints.clone(), integ::<T>(nb::leapfrog_dkd)));
+        for (id, f) in [(15, nb::to_jacobi::<T> as fn(&[T], &[[T; 3]], &[[T; 3]], &mut [[T; 3]], &mut [[T; 3]]) -> Result<(), Error>), (16, nb::from_jacobi::<T>)] {
+            let (mut op, mut ov) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
+            f(&mu, &p, &v, &mut op, &mut ov).unwrap();
+            let mut expected = Vec::new();
+            put3(&mut expected, &op);
+            put3(&mut expected, &ov);
+            cases.push((id, sys.clone(), expected));
+        }
+        let mut kd = Vec::new();
+        put3(&mut kd, &nb::jacobi::kepler_drift(t(1.5), t3::<T>(A), t3::<T>(B), t(0.01)).unwrap());
+        cases.push((37, cat(&[&[1.5, 0.01], &A, &B]), kd));
+        for (id, f) in [(40, nb::timescales::pair_semi_major_axis::<T> as fn(T, [T; 3], [T; 3]) -> Result<T, Error>), (41, nb::timescales::pair_eccentricity::<T>)] {
+            cases.push((id, cat(&[&[1.5], &A, &B]), out(&[f(t(1.5), t3::<T>(A), t3::<T>(B)).unwrap()])));
+        }
+        for id in [38, 39] {
+            let (mut p, mut v, mut a) = (p.clone(), v.clone(), vec![[T::ZERO; 3]; 2]);
+            let (mut x, mut y) = (vec![[t(0.001); 3]; 2], vec![[t(-0.002); 3]; 2]);
+            let args = if id == 38 { cat(&[&[2.0, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6], &[0.001; 6], &[-0.002; 6]]) }
+                else { cat(&[&ints, &[0.001; 6], &[-0.002; 6]]) };
+            if id == 38 {
+                nb::jacobi::wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut x, &mut y, t(0.01), 3).unwrap();
+            } else {
+                nb::leapfrog::leapfrog_kdk_compensated(&mu, &mut p, &mut v, &mut a, (&mut x, &mut y), t(0.01), t(0.01), 3).unwrap();
+            }
+            let mut expected = Vec::new();
+            for values in [&p, &v, &a, &x, &y] { put3(&mut expected, values); }
+            cases.push((id, args, expected));
+        }
+        cases
+    }
+
     fn cases<T: Float>() -> Vec<Case> {
         let mut cases = system_cases::<T>();
         cases.extend(stage_vector_cases::<T>());
+        cases.extend(remaining_cases::<T>());
         cases
     }
 
@@ -722,7 +785,7 @@ mod tests {
                 assert_eq!(rm_nbody_wasm_result_len(), 0);
             }
         }
-        for f in [43, 99, 2, 34, 42] {
+        for f in [43, 99, u32::MAX] {
             assert_eq!(status(f, &[], true), RM_NBODY_WASM_BAD_CALL);
         }
         assert_eq!(
@@ -741,6 +804,10 @@ mod tests {
         let mut neg_mu = cat(&[&[2.0, 0.01], &[-1.0, 0.5], &POS]);
         for (f, args, code, field) in [
             (0, core::mem::take(&mut neg_mu), 257, "mu"),
+            (2, cat(&[&[2.0], &[-1.0, 0.5], &VEL]), 257, "mu"),
+            (15, cat(&[&[2.0], &[-1.0, 0.5], &POS, &VEL]), 257, "mu"),
+            (10, cat(&[&[2.0, 0.01, f64::NAN, 3.0], &MU, &POS, &VEL, &[0.0; 6]]), 2561, "dt"),
+            (8, vec![1.0, 1.0, 0.1, 1.0], 513, "e"),
             (29, vec![-1.0, 2.0], 257, "r"),
             (29, vec![1.0, 0.0], 513, "r_crit"),
             (
