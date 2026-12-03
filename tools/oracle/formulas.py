@@ -56,24 +56,27 @@ F32 = Ar(np.float32, np.sqrt, np.cbrt, np.isfinite)
 
 
 def finite_all(xs: Sequence) -> bool:
-    """True when every value is finite (values of any arithmetic)."""
+    """Return True when every value is finite (values of any arithmetic)."""
     return all(mpmath.isfinite(mpf(float(x)) if not isinstance(x, mpf) else x) for x in xs)
 
 
 def check_bodies(mu: Sequence, pos: Sequence, vel: Sequence | None) -> None:
-    """The shared checks: mu, then pos, then vel (when given)."""
+    """Run the shared checks: mu, then pos, then vel (when given)."""
+    name = "mu"
     if len(mu) == 0:
-        raise InvalidInputError("mu")
+        raise InvalidInputError(name)
     if not finite_all(mu) or any(m < 0 for m in mu):
-        raise InvalidInputError("mu")
+        raise InvalidInputError(name)
+    name = "pos"
     if len(pos) != len(mu) or not all(finite_all(p) for p in pos):
-        raise InvalidInputError("pos")
+        raise InvalidInputError(name)
+    name = "vel"
     if vel is not None and (len(vel) != len(mu) or not all(finite_all(v) for v in vel)):
-        raise InvalidInputError("vel")
+        raise InvalidInputError(name)
 
 
 def check_scalar(name: str, v: object, *, low: object = None, strict: bool = False) -> None:
-    """A finite scalar, at least (or above) `low` when given."""
+    """Check a finite scalar, at least (or above) `low` when given."""
     if not finite_all([v]):
         raise InvalidInputError(name)
     if low is not None and (v < low or (strict and v == low)):
@@ -89,12 +92,12 @@ def dot(a: Sequence, b: Sequence) -> object:
 
 
 def cross(a: Sequence, b: Sequence) -> list:
-    """The cross product, each part as one difference of two products."""
+    """Return the cross product, each part as one difference of two products."""
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
 def sub(a: Sequence, b: Sequence) -> list:
-    """A - b."""
+    """Return a - b."""
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 
 
@@ -158,32 +161,53 @@ def drift(pos: list, vel: list, h: object) -> None:
             p[c] = p[c] + h * v[c]
 
 
-def leapfrog_kdk(ar: Ar, mu: Sequence, pos: list, vel: list, soft: object, dt: object,
-                 steps: int) -> None:
+@dataclass
+class Bodies:
+    """The masses and the mutable positions and velocities of a system."""
+
+    mu: Sequence
+    pos: list
+    vel: list
+
+
+@dataclass(frozen=True)
+class Run:
+    """The softening, the step and the number of steps of an integration."""
+
+    soft: object
+    dt: object
+    steps: int
+
+
+def leapfrog_kdk(ar: Ar, bodies: Bodies, run: Run) -> None:
     """Kick-drift-kick: one force evaluation at the start, then one per step."""
+    mu, pos, vel = bodies.mu, bodies.pos, bodies.vel
+    soft, dt = run.soft, run.dt
     half = dt * ar.c(0.5)
     acc = accelerations(ar, mu, pos, soft)
-    for _ in range(steps):
+    for _ in range(run.steps):
         kick(vel, acc, half)
         drift(pos, vel, dt)
         acc = accelerations(ar, mu, pos, soft)
         kick(vel, acc, half)
 
 
-def leapfrog_dkd(ar: Ar, mu: Sequence, pos: list, vel: list, soft: object, dt: object,
-                 steps: int) -> None:
+def leapfrog_dkd(ar: Ar, bodies: Bodies, run: Run) -> None:
     """Drift-kick-drift: one force evaluation per step."""
+    mu, pos, vel = bodies.mu, bodies.pos, bodies.vel
+    soft, dt = run.soft, run.dt
     half = dt * ar.c(0.5)
-    for _ in range(steps):
+    for _ in range(run.steps):
         drift(pos, vel, half)
         acc = accelerations(ar, mu, pos, soft)
         kick(vel, acc, dt)
         drift(pos, vel, half)
 
 
-def compose(ar: Ar, weights: Sequence[float], mu: Sequence, pos: list, vel: list,
-            soft: object, dt: object, steps: int) -> None:
-    """A composition of DKD leapfrog sub-steps with the given weights, inner drifts merged."""
+def compose(ar: Ar, weights: Sequence[float], bodies: Bodies, run: Run) -> None:
+    """Compose DKD leapfrog sub-steps with the given weights, inner drifts merged."""
+    mu, pos, vel = bodies.mu, bodies.pos, bodies.vel
+    soft, dt, steps = run.soft, run.dt, run.steps
     w = [ar.c(x) for x in weights]
     half = ar.c(0.5)
     m = len(w)
@@ -241,7 +265,7 @@ def to_center_of_mass_frame(ar: Ar, mu: Sequence, pos: list, vel: list) -> None:
 
 
 def closest_pair(ar: Ar, pos: Sequence) -> list:
-    """The first pair (in pair order) with the smallest squared distance, and its distance."""
+    """Return the first pair (in pair order) with the smallest squared distance, and its distance."""
     best = None
     n = len(pos)
     for i in range(n):
@@ -255,9 +279,9 @@ def closest_pair(ar: Ar, pos: Sequence) -> list:
     return [ar.c(best[0]), ar.c(best[1]), ar.sqrt(best[2])]
 
 
-def linear_closest_approach(ar: Ar, r1: Sequence, v1: Sequence, r2: Sequence, v2: Sequence,
-                            dt: object) -> list:
-    """[t, d] of the closest approach of two straight paths over [0, dt]."""
+def linear_closest_approach(ar: Ar, path1: tuple, path2: tuple, dt: object) -> list:
+    """Return [t, d] of the closest approach of two straight paths (r, v) over [0, dt]."""
+    (r1, v1), (r2, v2) = path1, path2
     z = ar.c(0.0)
     dr = sub(r2, r1)
     dv = sub(v2, v1)
@@ -278,7 +302,7 @@ def linear_closest_approach(ar: Ar, r1: Sequence, v1: Sequence, r2: Sequence, v2
     return [t, d]
 
 
-def to_jacobi(ar: Ar, mu: Sequence, pos: Sequence, vel: Sequence) -> list:
+def to_jacobi(_ar: Ar, mu: Sequence, pos: Sequence, vel: Sequence) -> list:
     """Jacobi coordinates: rho_k = r_k - (center of bodies 0..k-1); rho_0 = center of all."""
     if not mu[0] > 0:
         raise InvalidInputError("mu")
@@ -417,11 +441,12 @@ def s_energy(mu: Sequence, pos: Sequence, vel: Sequence, soft: mpf) -> mpf:
     return kin - pot
 
 
-def s_leapfrog(kind: str, mu: Sequence, pos: list, vel: list, soft: mpf, dt: mpf,
-               steps: int) -> None:
-    """Velocity Verlet (KDK) or the position form x1 = x0 + h v0 + h^2/2 a(mid) (DKD)."""
+def s_leapfrog(kind: str, bodies: Bodies, run: Run) -> None:
+    """Step by velocity Verlet (KDK) or the form x1 = x0 + h v0 + h^2/2 a(mid) (DKD)."""
+    mu, pos, vel = bodies.mu, bodies.pos, bodies.vel
+    soft, dt = run.soft, run.dt
     n = len(mu)
-    for _ in range(steps):
+    for _ in range(run.steps):
         if kind == "kdk":
             a0 = s_accelerations(mu, pos, soft)
             for b in range(n):
