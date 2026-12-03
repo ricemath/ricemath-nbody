@@ -90,8 +90,7 @@ subtest 'error classes and the fields of the C detail' => sub {
     for my $module ( sort keys %call ) {
         my $error = dies { $call{$module}[0]->() };
         isa_ok( $error, 'Math::RiceMath::Nbody::Error::InvalidInput', $module );
-        is( [ $error->status & 255, $error->kind, $error->kind_name ], [ 1, 1, 'invalid_input' ], "$module kind" );
-        is( $error->position, ( $error->status >> 8 ) - 1, "$module position" );
+        is( [ $error->status & 255, $error->kind, $error->kind_name, $error->position ], [ 1, 1, 'invalid_input', ( $error->status >> 8 ) - 1 ], "$module kind" );
         like( "$error", qr/\Q@{[ $error->reason ]}\E/, "$module message" );
         is( $error->field, $call{$module}[1], "$module field" ) if defined $call{$module}[1];
     }
@@ -105,9 +104,7 @@ subtest 'a missing library throws LibraryNotFound' => sub {
 };
 
 subtest 'every exported name has POD' => sub {
-    open my $fh, '<', $INC{'Math/RiceMath/Nbody.pm'} or die "POD: $!";
-    my $text = do { local $/ = undef; <$fh> };
-    close $fh;
+    my $text = do { local ( @ARGV, $/ ) = $INC{'Math/RiceMath/Nbody.pm'}; <> };
     is( scalar @Math::RiceMath::Nbody::EXPORT_OK, 2 * @NAMES, 'two names per function' );
     like( $text, qr/^=item\s+[^\n]*\b\Q$_\E\b/m, "POD for $_" ) for @Math::RiceMath::Nbody::EXPORT_OK;
     like( $text, qr/^=head1 ERRORS/m, 'POD for ERRORS' );
