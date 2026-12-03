@@ -90,13 +90,12 @@ subtest 'error classes and the fields of the C detail' => sub {
         composition => [ sub { Math::RiceMath::Nbody::yoshida4( [-1], $z->(), $z->(), $z->(), 0, 0, 0 ) }, 'mu' ],
     );
     for my $module ( sort keys %call ) {
-        my ( $code, $field ) = @{ $call{$module} };
-        my $error = dies { $code->() };
+        my $error = dies { $call{$module}[0]->() };
         isa_ok( $error, 'Math::RiceMath::Nbody::Error::InvalidInput', $module );
         is( [ $error->status & 255, $error->kind, $error->kind_name ], [ 1, 1, 'invalid_input' ], "$module kind" );
         is( $error->position, ( $error->status >> 8 ) - 1, "$module position" );
         like( "$error", qr/\Q@{[ $error->reason ]}\E/, "$module message" );
-        is( $error->field, $field, "$module field" ) if defined $field;
+        is( $error->field, $call{$module}[1], "$module field" ) if defined $call{$module}[1];
     }
 };
 

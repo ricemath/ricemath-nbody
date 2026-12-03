@@ -57,11 +57,8 @@ sub call {
     return $function{$key}->call( @{$args} );
 }
 
-sub kind { return ffi()->function( rm_nbody_error_kind => ['int'] => 'int' )->call( $_[0] ) }
-
-sub kind_name {
-    return ffi()->function( rm_nbody_error_kind_name => ['int'] => 'string' )->call( $_[0] );
-}
+sub kind      { return ffi()->function( rm_nbody_error_kind      => ['int'] => 'int' )->call( $_[0] ) }
+sub kind_name { return ffi()->function( rm_nbody_error_kind_name => ['int'] => 'string' )->call( $_[0] ) }
 
 1;
 
@@ -73,8 +70,8 @@ Math::RiceMath::Nbody::FFI - internal FFI::Platypus plumbing
 
 =head1 DESCRIPTION
 
-Internal. Finds the C library (C<RICEMATH_NBODY_LIB>, else C<target/release>), declares
-the detail record, and offers C<library_path>, C<ffi>, C<call>, C<kind>, C<kind_name>.
+Internal. Finds the C library (C<RICEMATH_NBODY_LIB>, else C<target/release>) and declares
+the detail record.
 
 =head1 LICENSE
 

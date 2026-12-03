@@ -49,13 +49,9 @@ Math::RiceMath::Nbody::Error - exception classes of Math::RiceMath::Nbody
 
 A failed C call throws one subclass: C<InvalidInput>, C<NoValue>, C<NullPointer>,
 C<Panic>, C<UnknownError> (C kinds 1 to 5) or C<LibraryNotFound>. It stringifies to
-its message.
-
-=head1 METHODS
-
-C<throw>, C<new>, C<class_for_kind>, and the accessors C<status>, C<kind>,
-C<kind_name>, C<field>, C<reason>, C<position>, C<message>, C<expected>, C<found>,
-C<index>, C<expected_value>, C<found_value> (undef when the C detail does not set them).
+its message. Methods: C<throw>, C<new>, C<class_for_kind>, and one accessor per field
+(C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<message>,
+C<expected>, C<found>, C<index>, C<expected_value>, C<found_value>).
 
 =head1 LICENSE
 
