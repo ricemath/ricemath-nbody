@@ -88,6 +88,20 @@ fn collision_includes_tangency_zero_radius_and_zero_duration() {
         .unwrap()
         .is_none()
     );
+    assert!(matches!(
+        linear_collision_time(
+            [0.0_f64; 3],
+            [0.0; 3],
+            [2.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            -1.0,
+            4.0,
+        ),
+        Err(Error::InvalidInput {
+            name: "radius_sum",
+            ..
+        })
+    ));
     for radius in [0.0, 1.0] {
         assert!(matches!(
             linear_collision_time(

@@ -444,10 +444,10 @@ mod mutation_tests {
     fn parabolic_anomaly_matches_exact_roots() {
         // With zero radial speed, r0=2 and sqrt(gm)=2, chi=2 corresponds to dt=8/3.
         let chi = universal_anomaly(2.0_f64, 0.0, 2.0, 0.0, 8.0 / 3.0).unwrap();
-        assert!((chi - 2.0).abs() <= 8.0 * f64::EPSILON);
+        assert!(Float::abs(chi - 2.0) <= 8.0 * f64::EPSILON);
         // r0=1, radial=1 and sqrt(gm)=1 give dt=5/3 at chi=1.
         let chi = universal_anomaly(1.0_f64, 1.0, 1.0, 0.0, 5.0 / 3.0).unwrap();
-        assert!((chi - 1.0).abs() <= 8.0 * f64::EPSILON);
+        assert!(Float::abs(chi - 1.0) <= 8.0 * f64::EPSILON);
     }
 
     /// Given a nonfinite Newton update, when solving, then it cannot be accepted as a root.
