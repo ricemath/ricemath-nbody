@@ -1,0 +1,3 @@
+perl: load FFI::Platypus lazily so perl -c passes; rename test helper vec
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
