@@ -568,7 +568,8 @@ mod tests {
         put(&mut o, x);
         o
     }
-    fn st<T: Float>(f: fn(&mut [[T; 3]], &[[T; 3]], T), x: &[f64], y: &[f64]) -> Vec<f64> {
+    type Stage<T> = fn(&mut [[T; 3]], &[[T; 3]], T);
+    fn st<T: Float>(f: Stage<T>, x: &[f64], y: &[f64]) -> Vec<f64> {
         let mut m = v3::<T>(x);
         f(&mut m, &v3::<T>(y), T::from_f64(0.1));
         let mut o = Vec::new();
@@ -647,12 +648,12 @@ mod tests {
             (
                 19,
                 cat(&[&[2.0, 0.1], &VEL, &ACC]),
-                st::<T>(nb::stages::kick,&VEL, &ACC),
+                st::<T>(nb::stages::kick, &VEL, &ACC),
             ),
             (
                 20,
                 cat(&[&[2.0, 0.1], &POS, &VEL]),
-                st::<T>(nb::stages::drift,&POS, &VEL),
+                st::<T>(nb::stages::drift, &POS, &VEL),
             ),
             (21, ab.clone(), vec(add(a, b))),
             (22, ab.clone(), vec(sub(a, b))),
@@ -726,7 +727,7 @@ mod tests {
     fn a_core_error_gives_its_c_code_and_field() {
         let mut neg_mu = cat(&[&[2.0, 0.01], &[-1.0, 0.5], &POS]);
         for (f, args, code, field) in [
-            (0, std::mem::take(&mut neg_mu), 257, "mu"),
+            (0, core::mem::take(&mut neg_mu), 257, "mu"),
             (29, vec![-1.0, 2.0], 257, "r"),
             (29, vec![1.0, 0.0], 513, "r_crit"),
             (
