@@ -193,6 +193,44 @@ def _result(out: ct.Array, count: int) -> object:
     return [list(out[i : i + 3]) for i in range(0, count, 3)] if count else None
 
 
+def _outputs(base: str, count: int, scalar: type) -> tuple:
+    """Allocate per-call output storage with the exact pointer layout of the C ABI."""
+    out = (scalar * max(count, 1))()
+    first, second = ct.c_size_t(), ct.c_size_t()
+    args = []
+    if base == "closest_pair":
+        args.extend([ct.byref(first), ct.byref(second), out])
+    elif base == "linear_collision_time":
+        args.extend([ct.byref(first), out])
+    elif base == "linear_closest_approach":
+        args.append(ct.cast(out, ct.POINTER(scalar * 2)))
+    elif base == "center_of_mass":
+        args.extend(
+            [
+                ct.cast(out, ct.POINTER(scalar * 3)),
+                ct.cast(ct.byref(out, 3 * ct.sizeof(scalar)), ct.POINTER(scalar * 3)),
+            ]
+        )
+    elif count == 3:
+        args.append(ct.cast(out, ct.POINTER(scalar * 3)))
+    elif count:
+        args.append(out)
+    return out, first, second, args
+
+
+def _call_result(
+    base: str, count: int, out: ct.Array, first: ct.c_size_t, second: ct.c_size_t
+) -> object:
+    """Decode optional values, index pairs and merged bodies without float index buffers."""
+    if base == "closest_pair":
+        return first.value, second.value, out[0]
+    if base == "linear_collision_time":
+        return out[0] if first.value else None
+    if base == "merge_pair":
+        return out[0], list(out[1:4]), list(out[4:7])
+    return _result(out, count)
+
+
 def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., object]:
     """Install an explicit ABI prototype and a signature preserving core names."""
     fields = [tuple(field.split(":")) for field in shape.split()]
@@ -220,26 +258,8 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
                 msg = "stage arrays must have equal body counts"
                 raise ValueError(msg)
         cargs, changed = _arguments(fields, values, scalar)
-        out = (scalar * max(count, 1))()
-        first, second = ct.c_size_t(), ct.c_size_t()
-        if count:
-            if base == "closest_pair":
-                cargs.extend([ct.byref(first), ct.byref(second), out])
-            elif base == "linear_collision_time":
-                cargs.extend([ct.byref(first), out])
-            elif base == "linear_closest_approach":
-                cargs.append(ct.cast(out, ct.POINTER(scalar * 2)))
-            elif base == "center_of_mass":
-                cargs.extend(
-                    [
-                        ct.cast(out, ct.POINTER(scalar * 3)),
-                        ct.cast(ct.byref(out, 3 * ct.sizeof(scalar)), ct.POINTER(scalar * 3)),
-                    ]
-                )
-            elif count == 3:
-                cargs.append(ct.cast(out, ct.POINTER(scalar * 3)))
-            else:
-                cargs.append(out)
+        out, first, second, outputs = _outputs(base, count, scalar)
+        cargs.extend(outputs)
         detail = ErrorDetail()
         status = cfunc(*cargs, ct.byref(detail))
         for value, buffer in changed:
@@ -247,13 +267,7 @@ def _factory(name: str, shape: str, count: int, scalar: type) -> Callable[..., o
         if status:
             errors = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
             raise errors.get(status & 255, UnknownError)(status, detail, names)
-        if base == "closest_pair":
-            return first.value, second.value, out[0]
-        if base == "linear_collision_time":
-            return out[0] if first.value else None
-        if base == "merge_pair":
-            return out[0], list(out[1:4]), list(out[4:7])
-        return _result(out, count)
+        return _call_result(base, count, out, first, second)
 
     call.__name__, call.__doc__, call.__signature__ = (
         name,
