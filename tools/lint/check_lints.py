@@ -27,6 +27,8 @@ Each fault prints `check_lints: <path>: <fault>` and the exit status is 1. Else 
 from __future__ import annotations
 
 import argparse
+import asyncio
+import io
 import json
 import re
 import shutil
@@ -252,6 +254,17 @@ def compare_baseline(root: Path, counts: dict[str, int], fault: list[str]) -> in
     return total
 
 
+async def ruff_output(command: list[str], root: Path) -> tuple[str, str]:
+    """Run the resolved Ruff executable with a shell-free argument vector."""
+    process = await asyncio.create_subprocess_exec(
+        *command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    stdout, stderr = await process.communicate()
+    # Match subprocess text mode: locale encoding and universal newline conversion.
+    with io.TextIOWrapper(io.BytesIO(stdout)) as out, io.TextIOWrapper(io.BytesIO(stderr)) as err:
+        return out.read(), err.read()
+
+
 def check_ruff(root: Path, fault: list[str]) -> int:
     """Rule R5; returns the number of listed (file, code) pairs."""
     rel = "tools/lint/ruff-baseline.toml"
@@ -276,20 +289,17 @@ def check_ruff(root: Path, fault: list[str]) -> int:
     ]
     if not files:
         return len(listed)
-    run = subprocess.run(
+    stdout, stderr = asyncio.run(ruff_output(
         [ruff, "check", "--config", "tools/lint/ruff.toml", "--output-format", "json", *files],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+        root,
+    ))
     try:
         found = {
             (Path(item["filename"]).resolve().relative_to(root.resolve()).as_posix(), item["code"])
-            for item in json.loads(run.stdout)
+            for item in json.loads(stdout)
         }
     except (ValueError, KeyError, TypeError):
-        fault.append(f"check_lints: {rel}: ruff gave no JSON: {run.stderr.strip()}")
+        fault.append(f"check_lints: {rel}: ruff gave no JSON: {stderr.strip()}")
         return len(listed)
     if found != listed:
         extra = sorted(found - listed)

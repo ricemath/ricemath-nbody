@@ -25,7 +25,8 @@ import math
 import pathlib
 import platform
 import sys
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, overload
 
 import mpmath
 import numpy as np
@@ -96,7 +97,7 @@ SYSTEMS: dict[str, list[tuple[float, list[float], list[float]]]] = {
 
 
 def rnd(v: float, typ: str) -> float:
-    """The value rounded to the type, as a Python float."""
+    """Return the value rounded to the type, as a Python float."""
     return float(np.float32(v)) if typ == "f32" else float(v)
 
 
@@ -114,8 +115,16 @@ def system_in(name: str, typ: str) -> tuple[list, list, list]:
     return mu, pos, vel
 
 
+@overload
+def conv(ar: object, v: list) -> list: ...
+
+
+@overload
+def conv(ar: object, v: object) -> object: ...
+
+
 def conv(ar: fm.Ar, v: object) -> object:
-    """A nested list of floats in an arithmetic."""
+    """Convert a nested list of floats to an arithmetic."""
     if isinstance(v, list):
         return [conv(ar, x) for x in v]
     return ar.c(v)
@@ -127,8 +136,30 @@ def flat(pos: Sequence, vel: Sequence) -> list:
 
 
 def norm_max(vs: Sequence) -> mpf:
-    """The largest Euclidean norm of a list of 3-vectors."""
+    """Return the largest Euclidean norm of a list of 3-vectors."""
     return max((mpmath.sqrt(fm.dot(v, v)) for v in vs), default=mpf(0))
+
+
+@dataclass
+class Case:
+    """Identify a fixture case and its input arguments."""
+
+    function: str
+    name: str
+    args: str
+    system: str
+
+
+@dataclass
+class Routes:
+    """Hold the reference values, scale and validation routes of a case."""
+
+    o: list
+    scale: list
+    model: Callable[[], list]
+    s: Callable[[], list] | None
+    x: list | None
+    drop: float
 
 
 class Gen:
@@ -148,19 +179,13 @@ class Gen:
         """One error row."""
         self.rows.append([function, case, args, system, "0", err, "-", "-", "-", "-"])
 
-    def values(self, function: str, case: str, args: str, system: str, o: list,
-               scale: list, model: Callable[[], list], s: Callable[[], list] | None,
-               x: list | None, drop: float) -> None:
-        """The rows of one value case: o, scale, k from the float model, route S, route X."""
+    def values(self, case: Case, routes: Routes) -> None:
+        """Append the rows of one value case using routes O, S, X and the float model."""
+        function, name, args, system = case.function, case.name, case.args, case.system
+        o, scale, model, s, x, drop = (routes.o, routes.scale, routes.model,
+                                      routes.s, routes.x, routes.drop)
         if s is not None and self.typ == "f64":
-            sv = s()
-            for a, b, sc in zip(o, sv, scale, strict=True):
-                lim = S_LIMIT * sc if sc > 0 else mpf(10) ** -50
-                if abs(a - b) > lim:
-                    sys.exit(f"route S differs: {function} {case}: {a} {b} scale {sc}")
-                if sc > 0:
-                    self.s_worst = max(self.s_worst, abs(a - b) / sc)
-            self.s_count += len(o)
+            self.check_s(case, routes)
         with np.errstate(all="ignore"):
             m = model()
         worst = 0.0
@@ -168,7 +193,7 @@ class Gen:
             err = abs(mpf(float(b)) - a)
             if sc == 0:
                 if err != 0:
-                    sys.exit(f"scale 0 but the float model differs: {function} {case}")
+                    sys.exit(f"scale 0 but the float model differs: {function} {name}")
                 continue
             worst = max(worst, float(err / (sc * self.eps)))
         self.mirror_worst[function] = max(self.mirror_worst.get(function, 0.0), worst)
@@ -182,8 +207,25 @@ class Gen:
                     xv = text(x[i])
                 else:
                     self.x_dropped += 1
-            self.rows.append([function, case, args, system, str(i), "-", text(a), text(sc),
+            self.rows.append([function, name, args, system, str(i), "-", text(a), text(sc),
                               text(k), xv])
+
+
+    def check_s(self, case: Case, routes: Routes) -> None:
+        """Compare route S with route O and update its summary."""
+        s = routes.s
+        if s is None:
+            return
+        function, name = case.function, case.name
+        o, scale = routes.o, routes.scale
+        sv = s()
+        for a, b, sc in zip(o, sv, scale, strict=True):
+            lim = S_LIMIT * sc if sc > 0 else mpf(10) ** -50
+            if abs(a - b) > lim:
+                sys.exit(f"route S differs: {function} {name}: {a} {b} scale {sc}")
+            if sc > 0:
+                self.s_worst = max(self.s_worst, abs(a - b) / sc)
+        self.s_count += len(o)
 
 
 def guarded(fn: Callable[[], object]) -> tuple[str | None, object]:
@@ -219,20 +261,22 @@ def gen_gravity(g: Gen) -> None:
                     d2 = fm.dot(d, d) + ms * ms
                     si += mmu[j] * mpmath.sqrt(fm.dot(d, d)) / (d2 * mpmath.sqrt(d2))
             scale += [si] * 3
-        g.values("accelerations", case, text(sf), name, [x for a in acc for x in a], scale,
+        g.values(Case("accelerations", case, text(sf), name),
+                 Routes([x for a in acc for x in a], scale,
                  lambda mu=mu, pos=pos, sf=sf: [x for a in fm.accelerations(
                      ar, conv(ar, mu), conv(ar, pos), ar.c(sf)) for x in a],
                  lambda mmu=mmu, mpos=mpos, ms=ms: [x for a in fm.s_accelerations(
                      mmu, mpos, ms) for x in a],
-                 list(fm.x_accelerations(mu, pos, sf).ravel()), X_DROP_CLOSED)
+                 list(fm.x_accelerations(mu, pos, sf).ravel()), X_DROP_CLOSED))
         e = fm.energy(fm.MP, mmu, mpos, mvel, ms)
         kin = sum(m * fm.dot(v, v) for m, v in zip(mmu, mvel, strict=True)) / 2
         sc = kin + (kin - e)
-        g.values("energy", case, text(sf), name, [e], [sc],
+        g.values(Case("energy", case, text(sf), name),
+                 Routes([e], [sc],
                  lambda mu=mu, pos=pos, vel=vel, sf=sf: [fm.energy(
                      ar, conv(ar, mu), conv(ar, pos), conv(ar, vel), ar.c(sf))],
                  lambda mmu=mmu, mpos=mpos, mvel=mvel, ms=ms: [fm.s_energy(mmu, mpos, mvel, ms)],
-                 [fm.x_energy(mu, pos, vel, sf)], X_DROP_CLOSED)
+                 [fm.x_energy(mu, pos, vel, sf)], X_DROP_CLOSED))
     for fn in ("accelerations", "energy"):
         common_errors(g, fn, with_vel=fn == "energy", with_acc=fn == "accelerations",
                       args="0.0")
@@ -247,12 +291,11 @@ def gen_gravity(g: Gen) -> None:
             g.error(fn, f"{sysname}_s0.0", "0.0", sysname, "NoValue")
 
 
-def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str,
-                  with_pos: bool = True) -> None:
-    """The input error rows shared by the functions of a system."""
+def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str) -> None:
+    """Append the input error rows shared by the functions of a system."""
     g.error(fn, "empty", args, "empty", "InvalidInput:mu")
     g.error(fn, "negmu", args, "negmu", "InvalidInput:mu")
-    if with_pos:
+    if fn != "momentum":
         g.error(fn, "nanpos", args, "nanpos", "InvalidInput:pos")
         g.error(fn, "short_pos", args, "kepler", "InvalidInput:pos")
     if with_vel:
@@ -263,7 +306,7 @@ def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str,
 
 
 def gen_integrators(g: Gen, w: dict) -> None:
-    """The five integrators: the state after `steps` steps."""
+    """Generate the state of the five integrators after `steps` steps."""
     ar = g.ar
     wt = {k: [rnd(x, g.typ) for x in v] for k, v in w.items()}
     cases = [("kepler", 0.0, 0.01, 100), ("kepler", 0.0, 0.05, 40), ("kepler", 0.0, -0.01, 100),
@@ -288,13 +331,17 @@ def gen_integrators(g: Gen, w: dict) -> None:
             big_v = max(norm_max(conv(fm.MP, vel)), norm_max(mvel))
             scale = [big_r, big_r, big_r, big_v, big_v, big_v] * len(mu)
 
-            def model(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
+            def model(*, mu: list = mu, pos: list = pos, vel: list = vel,
+                      run: tuple[float, float, int, str] = (sf, h, steps, fn)) -> list:
+                sf, h, steps, fn = run
                 p, v = conv(ar, pos), conv(ar, vel)
                 fm.run_integrator(ar, fn, wt, fm.Bodies(conv(ar, mu), p, v),
                                   fm.Run(ar.c(sf), ar.c(h), steps))
                 return flat(p, v)
 
-            def s(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
+            def s(*, mu: list = mu, pos: list = pos, vel: list = vel,
+                  run: tuple[float, float, int, str] = (sf, h, steps, fn)) -> list:
+                sf, h, steps, fn = run
                 p, v = conv(fm.MP, pos), conv(fm.MP, vel)
                 fm.s_run_integrator(fn, wt, fm.Bodies(conv(fm.MP, mu), p, v),
                                     fm.Run(mpf(sf), mpf(h), steps))
@@ -302,7 +349,8 @@ def gen_integrators(g: Gen, w: dict) -> None:
 
             xf = fm.x_flow(mu, pos, vel, sf, h * steps)
             x = None if xf is None else list(xf.ravel())
-            g.values(fn, case, args, name, o, scale, model, s, x, X_DROP_FLOW)
+            g.values(Case(fn, case, args, name),
+                 Routes(o, scale, model, s, x, X_DROP_FLOW))
         common_errors(g, fn, with_vel=True, with_acc=True, args="0.0,0.01,10")
         g.error(fn, "bad_softening", "-1.0,0.01,10", "kepler", "InvalidInput:softening")
         g.error(fn, "nan_softening", "nan,0.01,10", "kepler", "InvalidInput:softening")
@@ -320,21 +368,22 @@ def gen_invariants(g: Gen) -> None:
         mu, pos, vel = system_in(name, g.typ)
         mmu, mpos, mvel = conv(fm.MP, mu), conv(fm.MP, pos), conv(fm.MP, vel)
         sc_p = [sum(abs(m * v[c]) for m, v in zip(mmu, mvel, strict=True)) for c in range(3)]
-        g.values("momentum", sysname, "-", name, fm.momentum(fm.MP, mmu, mvel), sc_p,
+        g.values(Case("momentum", sysname, "-", name),
+                 Routes(fm.momentum(fm.MP, mmu, mvel), sc_p,
                  lambda mu=mu, vel=vel: fm.momentum(ar, conv(ar, mu), conv(ar, vel)),
                  lambda mmu=mmu, mvel=mvel: fm.s_momentum(mmu, mvel),
-                 fm.x_vector("momentum", [mu, vel]), X_DROP_CLOSED)
+                 fm.x_vector("momentum", [mu, vel]), X_DROP_CLOSED))
         sc_h = []
         for c in range(3):
             a, b = (c + 1) % 3, (c + 2) % 3
             sc_h.append(sum(m * (abs(r[a] * v[b]) + abs(r[b] * v[a]))
                             for m, r, v in zip(mmu, mpos, mvel, strict=True)))
-        g.values("angular_momentum", sysname, "-", name,
-                 fm.angular_momentum(fm.MP, mmu, mpos, mvel), sc_h,
+        g.values(Case("angular_momentum", sysname, "-", name),
+                 Routes(fm.angular_momentum(fm.MP, mmu, mpos, mvel), sc_h,
                  lambda mu=mu, pos=pos, vel=vel: fm.angular_momentum(
                      ar, conv(ar, mu), conv(ar, pos), conv(ar, vel)),
                  lambda mmu=mmu, mpos=mpos, mvel=mvel: fm.s_angular_momentum(mmu, mpos, mvel),
-                 fm.x_vector("angular_momentum", [mu, pos, vel]), X_DROP_CLOSED)
+                 fm.x_vector("angular_momentum", [mu, pos, vel]), X_DROP_CLOSED))
         total = sum(mmu)
         if total == 0:
             g.error("center_of_mass", sysname, "-", name, "NoValue")
@@ -344,35 +393,35 @@ def gen_invariants(g: Gen) -> None:
                  for c in range(3)]
                 + [sum(m * abs(v[c]) for m, v in zip(mmu, mvel, strict=True)) / total
                    for c in range(3)])
-        g.values("center_of_mass", sysname, "-", name,
-                 fm.center_of_mass(fm.MP, mmu, mpos, mvel), sc_c,
+        g.values(Case("center_of_mass", sysname, "-", name),
+                 Routes(fm.center_of_mass(fm.MP, mmu, mpos, mvel), sc_c,
                  lambda mu=mu, pos=pos, vel=vel: fm.center_of_mass(
                      ar, conv(ar, mu), conv(ar, pos), conv(ar, vel)),
                  lambda mmu=mmu, mpos=mpos, mvel=mvel: fm.s_center_of_mass(mmu, mpos, mvel),
-                 fm.x_vector("center_of_mass", [mu, pos, vel]), X_DROP_CLOSED)
+                 fm.x_vector("center_of_mass", [mu, pos, vel]), X_DROP_CLOSED))
         p2, v2 = conv(fm.MP, pos), conv(fm.MP, vel)
         fm.to_center_of_mass_frame(fm.MP, mmu, p2, v2)
         sc_t = [abs(x) + sc_c[i % 6] for b in range(len(mu))
                 for i, x in enumerate([*mpos[b], *mvel[b]])]
 
-        def model(mu=mu, pos=pos, vel=vel) -> list:
+        def model(mu: list = mu, pos: list = pos, vel: list = vel) -> list:
             p, v = conv(ar, pos), conv(ar, vel)
             fm.to_center_of_mass_frame(ar, conv(ar, mu), p, v)
             return flat(p, v)
 
-        def s(mmu=mmu, mpos=mpos, mvel=mvel) -> list:
+        def s(mmu: list = mmu, mpos: list = mpos, mvel: list = mvel) -> list:
             cm = fm.s_center_of_mass(mmu, mpos, mvel)
             return [x - cm[i % 6] for b in range(len(mmu))
                     for i, x in enumerate([*mpos[b], *mvel[b]])]
 
         cmx = fm.x_vector("center_of_mass", [mu, pos, vel])
         xt = [x - cmx[i % 6] for b in range(len(mu)) for i, x in enumerate([*pos[b], *vel[b]])]
-        g.values("to_center_of_mass_frame", sysname, "-", name, flat(p2, v2), sc_t, model, s,
-                 xt, X_DROP_CLOSED)
+        g.values(Case("to_center_of_mass_frame", sysname, "-", name),
+                 Routes(flat(p2, v2), sc_t, model, s,
+                 xt, X_DROP_CLOSED))
     for fn, wv in [("momentum", True), ("angular_momentum", True), ("center_of_mass", True),
                    ("to_center_of_mass_frame", True)]:
-        common_errors(g, fn, with_vel=wv, with_acc=False, args="-",
-                      with_pos=fn != "momentum")
+        common_errors(g, fn, with_vel=wv, with_acc=False, args="-")
 
 
 def gen_encounter(g: Gen) -> None:
@@ -387,10 +436,11 @@ def gen_encounter(g: Gen) -> None:
         dd = [(float(np.linalg.norm(d[j] - d[i])), i, j)
               for i in range(len(pos)) for j in range(i + 1, len(pos))]
         xd = min(dd)
-        g.values("closest_pair", sysname, "-", name, o, [mpf(0), mpf(0), abs(o[2])],
+        g.values(Case("closest_pair", sysname, "-", name),
+                 Routes(o, [mpf(0), mpf(0), abs(o[2])],
                  lambda pos=pos: fm.closest_pair(ar, conv(ar, pos)),
                  lambda mpos=mpos: fm.s_closest_pair(mpos), [xd[1], xd[2], xd[0]],
-                 X_DROP_CLOSED)
+                 X_DROP_CLOSED))
     g.error("closest_pair", "single", "-", "single", "InvalidInput:pos")
     g.error("closest_pair", "empty", "-", "empty", "InvalidInput:pos")
     g.error("closest_pair", "nanpos", "-", "nanpos", "InvalidInput:pos")
@@ -421,14 +471,15 @@ def gen_encounter(g: Gen) -> None:
         w = float(xdv @ xdv)
         xt = 0.0 if w == 0 else min(max(-float(xdr @ xdv) / w, 0.0), vals[12])
         xd = float(np.linalg.norm(xdr + xt * xdv))
-        g.values("linear_closest_approach", case, ",".join(text(x) for x in vals), "-", o,
+        g.values(Case("linear_closest_approach", case, ",".join(text(x) for x in vals), "-"),
+                 Routes(o,
                  [st, sd],
                  lambda vals=vals: fm.linear_closest_approach(
                      ar, (conv(ar, vals[0:3]), conv(ar, vals[3:6])),
                      (conv(ar, vals[6:9]), conv(ar, vals[9:12])), ar.c(vals[12])),
                  lambda mv=mv: fm.s_linear_closest_approach(mv[0:3], mv[3:6], mv[6:9],
                                                             mv[9:12], mv[12]),
-                 [xt, xd], X_DROP_CLOSED)
+                 [xt, xd], X_DROP_CLOSED))
     base = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.5, 0.0, -1.0, 0.0, 0.0, 3.0]
     for i, name, bad in [(1, "r1", NAN), (4, "v1", INF), (8, "r2", -INF), (10, "v2", NAN),
                          (12, "dt", -1.0), (12, "dt", NAN)]:
@@ -459,12 +510,13 @@ def gen_jacobi(g: Gen) -> None:
                 mat[k, k] = 1.0
             sol = np.linalg.solve if inv else (lambda m_, y_: m_ @ y_)
             xp, xv = sol(mat, np.array(pos)), sol(mat, np.array(vel))
-            g.values(fn, sysname, "-", name, o, scale,
+            g.values(Case(fn, sysname, "-", name),
+                 Routes(o, scale,
                      lambda mu=mu, pos=pos, vel=vel, f=f: [x for b in f(
                          ar, conv(ar, mu), conv(ar, pos), conv(ar, vel)) for x in b],
                      lambda mmu=mmu, mpos=mpos, mvel=mvel, inv=inv: [
                          x for b in fm.s_jacobi(mmu, mpos, mvel, inverse=inv) for x in b],
-                     flat(xp.tolist(), xv.tolist()), X_DROP_CLOSED)
+                     flat(xp.tolist(), xv.tolist()), X_DROP_CLOSED))
     for fn in ("to_jacobi", "from_jacobi"):
         common_errors(g, fn, with_vel=True, with_acc=False, args="-")
         g.error(fn, "short_out", "-", "kepler", "InvalidInput:out_pos")
@@ -488,11 +540,12 @@ def gen_timescales(g: Gen) -> None:
             xs = [float(np.linalg.norm(np.array(pos[j]) - np.array(pos[i]))) ** 1.5
                   / math.sqrt(mu[i] + mu[j]) for i in range(len(mu))
                   for j in range(i + 1, len(mu)) if mu[i] + mu[j] > 0]
-            g.values("min_free_fall_time", sysname, "-", name, [o], [abs(o)],
+            g.values(Case("min_free_fall_time", sysname, "-", name),
+                 Routes([o], [abs(o)],
                      lambda mu=mu, pos=pos: [fm.min_free_fall_time(
                          ar, conv(ar, mu), conv(ar, pos))],
                      lambda mmu=mmu, m=m: [fm.s_min_free_fall_time(mmu, m)], [min(xs)],
-                     X_DROP_CLOSED)
+                     X_DROP_CLOSED))
         err, _ = guarded(lambda mpos=mpos, mvel=mvel: fm.min_crossing_time(fm.MP, mpos, mvel))
         if err:
             g.error("min_crossing_time", sysname, "-", name, err)
@@ -502,11 +555,12 @@ def gen_timescales(g: Gen) -> None:
                         / np.linalg.norm(np.array(vel[j]) - np.array(vel[i])))
                   for i in range(len(mu)) for j in range(i + 1, len(mu))
                   if np.linalg.norm(np.array(vel[j]) - np.array(vel[i])) > 0]
-            g.values("min_crossing_time", sysname, "-", name, [o], [abs(o)],
+            g.values(Case("min_crossing_time", sysname, "-", name),
+                 Routes([o], [abs(o)],
                      lambda pos=pos, vel=vel: [fm.min_crossing_time(
                          ar, conv(ar, pos), conv(ar, vel))],
                      lambda mpos=mpos, mvel=mvel: [fm.s_min_crossing_time(mpos, mvel)],
-                     [min(xs)], X_DROP_CLOSED)
+                     [min(xs)], X_DROP_CLOSED))
         for soft in (0.0, 0.05):
             sf = rnd(soft, g.typ)
             err, _ = guarded(lambda mmu=mmu, mpos=mpos, mvel=mvel, sf=sf: fm.virial_ratio(
@@ -519,12 +573,13 @@ def gen_timescales(g: Gen) -> None:
             o = fm.virial_ratio(fm.MP, mmu, mpos, mvel, mpf(sf))
             xe = fm.x_energy(mu, pos, vel, sf)
             xk = 0.5 * sum(m * float(np.dot(v, v)) for m, v in zip(mu, vel, strict=True))
-            g.values("virial_ratio", f"{sysname}_s{soft}", text(sf), name, [o], [abs(o)],
+            g.values(Case("virial_ratio", f"{sysname}_s{soft}", text(sf), name),
+                 Routes([o], [abs(o)],
                      lambda mu=mu, pos=pos, vel=vel, sf=sf: [fm.virial_ratio(
                          ar, conv(ar, mu), conv(ar, pos), conv(ar, vel), ar.c(sf))],
                      lambda mmu=mmu, mpos=mpos, mvel=mvel, sf=sf: [
                          fm.s_virial_ratio(mmu, mpos, mvel, mpf(sf))],
-                     [2 * xk / (xk - xe)], X_DROP_CLOSED)
+                     [2 * xk / (xk - xe)], X_DROP_CLOSED))
     for fn, wv in (("min_free_fall_time", False), ("virial_ratio", True)):
         common_errors(g, fn, with_vel=wv, with_acc=False, args="0.0" if wv else "-")
     g.error("virial_ratio", "bad_softening", "-1.0", "kepler", "InvalidInput:softening")
@@ -539,10 +594,11 @@ def gen_timescales(g: Gen) -> None:
         vals = [rnd(x, g.typ) for x in (a, e, mb, mc)]
         mv = [mpf(x) for x in vals]
         o = fm.hill_radius(fm.MP, *mv)
-        g.values("hill_radius", f"h{i}", ",".join(text(x) for x in vals), "-", [o], [abs(o)],
+        g.values(Case("hill_radius", f"h{i}", ",".join(text(x) for x in vals), "-"),
+                 Routes([o], [abs(o)],
                  lambda vals=vals: [fm.hill_radius(ar, *conv(ar, vals))],
                  lambda mv=mv: [fm.s_hill_radius(*mv)],
-                 [vals[0] * (1 - vals[1]) * (vals[2] / (3 * vals[3])) ** (1 / 3)], X_DROP_CLOSED)
+                 [vals[0] * (1 - vals[1]) * (vals[2] / (3 * vals[3])) ** (1 / 3)], X_DROP_CLOSED))
     for j, (name, vals) in enumerate([("a", [NAN, 0.1, 1e-3, 1.0]), ("a", [0.0, 0.1, 1e-3, 1.0]),
                        ("e", [1.0, 1.0, 1e-3, 1.0]), ("e", [1.0, -0.1, 1e-3, 1.0]),
                        ("mu_body", [1.0, 0.1, -1e-3, 1.0]), ("mu_central", [1.0, 0.1, 1e-3, 0.0]),
@@ -552,7 +608,7 @@ def gen_timescales(g: Gen) -> None:
 
 
 def header(g: Gen, date: str, w: dict) -> list[str]:
-    """The comment lines of a fixture file."""
+    """Return the comment lines of a fixture file."""
     eps = "2^-52" if g.typ == "f64" else "2^-23"
     worst = ", ".join(f"{k} {v:.2f}" for k, v in sorted(g.mirror_worst.items()))
     out = [
