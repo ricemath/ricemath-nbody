@@ -71,7 +71,7 @@ The library does not convert units.
 
 ## Functions
 
-The table lists all 19 functions by Rust module. Names omit `rm_nbody_` and the
+The table lists all 34 functions by Rust module. Names omit `rm_nbody_` and the
 optional `_f32`. Body-array lengths are implicit in this table only. Every row
 also takes the final `detail` pointer and returns an `int32_t` status code.
 `out` denotes caller-owned output storage, not a returned pointer.
@@ -98,7 +98,7 @@ also takes the final `detail` pointer and returns an `int32_t` status code.
 | timescales | `hill_radius` | a, e, mu_body, mu_central, out | out: Hill radius at periapsis |
 | timescales | `virial_ratio` | mu, pos, vel, softening, out | out: virial ratio |
 
-The five integrators take a `uint32_t steps` and a finite `dt` (zero or negative
+The seven integrators take a `uint32_t steps` and a finite `dt` (zero or negative
 is allowed). `acc` has one vector per body. Jacobi outputs have one vector per
 body; center-of-mass outputs each have only three values. The four inputs of
 `linear_closest_approach` each have three values; its `dt` must be nonnegative.
@@ -197,3 +197,20 @@ closest_pair 0 1 1.23409370978601
 energy_f32 -0.0525
 hill_radius code 513 kind 1 invalid_input input 1 field e
 ```
+
+## Additional stage, vector and encounter exports
+
+The f64 and f32 exports also cover `kick(vel, acc, h)`, `drift(pos, vel, h)`,
+`add(a, b)`, `sub(a, b)`, `scale(s, a)`, `dot(a, b)`, `cross(a, b)`, and `norm(a)`.
+Stages change their first body array in place, pairing up to the shorter length;
+vectors take exactly three components. These core operations do not validate finite values.
+Pointer and overlap checks still apply. Vector results use `out` (three components),
+while dot and norm use a scalar `out`.
+
+`suzuki4` and `suzuki6` use the same arguments and output rules as the other integrators.
+`changeover_weight(r, r_crit)`, `changeover_weight_derivative(r, r_crit)` and
+`mutual_hill_radius(a1, a2, mu1, mu2, mu_central)` write one scalar `out`.
+`linear_collision_time(r1, v1, r2, v2, radius_sum, dt)` writes `size_t out_present`
+(0 or 1) followed by scalar `out` (zero when absent).
+`merge_pair(mu1, r1, v1, mu2, r2, v2)` writes scalar `out_mu`, then three-component
+`out_pos` and `out_vel`. All these exports finish with caller-owned `detail`.
