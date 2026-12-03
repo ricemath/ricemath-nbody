@@ -10,3 +10,5 @@ Both missing-prerequisite branches tested in isolated shells against the exact g
 Full gate still running after 45 seconds; awaiting declared checks.
 Replay edge probes also pass: wrong END count and a missing function both exit 1; each replay completes in about one second. Full gate is running.
 Full gate still running after 90 seconds; awaiting declared checks.
+Full gate exited 1 after 117.23 seconds.
+First full gate reached Go staticcheck then failed after 117.23 seconds: its default cache is read-only. Retrying with XDG_CACHE_HOME and Go lint cache under target, without source/config changes.
