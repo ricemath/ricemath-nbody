@@ -11,7 +11,7 @@ use Math::RiceMath::Nbody ();
 sub read_text {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";
-    local $/;
+    local $/ = undef;
     my $text = <$fh>;
     close $fh or croak "close $path: $!";
     return $text;
@@ -23,10 +23,9 @@ my $doc    = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 my $script = File::Spec->catfile( $root, 'perl', 'examples', 'example.pl' );
 my ($code) = $doc =~ / ^ ```perl \n (.*?) ^ ``` $ /gmsx;
 is( $code, read_text($script), 'document Perl block equals example.pl' );
-my ($expected) = $doc =~ m{
-    ^ <!--[ ]expected[ ]output[ ]of[ ]perl/examples/example[.]pl[ ]--> \n
-    ```text \n (.*?) ^ ``` $
-}gmsx;
+my $marker = '<!-- expected output of perl/examples/example.pl -->';
+my ( undef, $after ) = split /\Q$marker\E\n/x, $doc, 2;
+my ($expected) = ( $after // q{} ) =~ /\A ```text \n (.*?) ^ ``` $/msx;
 ok( defined $expected && length $expected, 'document has a nonempty expected output block' );
 open my $run, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $script
     or croak "run example: $!";
