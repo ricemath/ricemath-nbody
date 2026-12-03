@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python package `python/` (ctypes over the C library, f64 and f32, fixture replay, thread test and checked example in `docs/python.md`; not published).
 - WebAssembly module and private JavaScript wrapper, f64 and f32 calls, fixture replay and checked Node example in `docs/wasm.md` (not published).
 - C library `capi/` (static and shared library, no_std static library, generated header `capi/include/ricemath_nbody.h`, every function in f64 and f32, not published).
 
