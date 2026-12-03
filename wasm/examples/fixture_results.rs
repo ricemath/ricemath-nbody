@@ -49,7 +49,7 @@ fn nums(s: &str) -> Result<Vec<f64>, String> {
     if s == "-" {
         return Ok(Vec::new());
     }
-    s.split(',')
+    s.split([',', ';'])
         .map(|x| x.parse::<f64>().map_err(|e| format!("bad number {x:?}: {e}")))
         .collect()
 }
@@ -206,7 +206,8 @@ fn row(line: &str, header: &[&str], f32_form: bool, sys: &HashMap<String, Lists>
             }
         }
     }
-    if case.starts_with("short_") {
+    // A row with no `dt` is built by the test code from a baseline; the file holds no inputs for it.
+    if case.starts_with("short_") || field("dt") == Some("-") {
         return Ok(None);
     }
     let Some(args) = layout(function, case, &args, &lists)? else {
