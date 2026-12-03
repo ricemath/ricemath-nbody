@@ -152,18 +152,13 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     try:
         result = function(**args)
     except nb.NbodyError as error:
-        return checked_error(error)
+        assert error.detail.code == error.status
+        assert error.detail.field.decode() == error.name
+        return error.status, error.name or "-", []
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
     return 0, "-", bits(_flat(result))
-
-
-def checked_error(error: nb.NbodyError) -> tuple[int, str, list[str]]:
-    """Require agreement between exception attributes and the caller-owned C record."""
-    assert error.detail.code == error.status
-    assert error.detail.field.decode() == error.name
-    return error.status, error.name or "-", []
 
 
 def compare_line(row: list[str]) -> str | None:
