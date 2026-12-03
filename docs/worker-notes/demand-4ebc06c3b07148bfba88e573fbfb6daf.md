@@ -3,3 +3,4 @@ Reproduce the fixture-manifest failure and inspect the generator workflow.
 Regenerate through the existing oracle if needed; never type fixture values.
 Run focused lint and integrity checks, then the declared project gate.
 Reproduced both stale source hashes; strict Ruff already passes formulas.py. Existing generator writes the manifest, so rerun it and compare all fixture data rows.
+System Python lacks oracle dependencies. Checking installed cached environments for an offline generator run; no fixture values or source arithmetic changed.
