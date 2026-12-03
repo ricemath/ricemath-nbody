@@ -1,5 +1,0 @@
-NBODY-PYTHON-4: thread test, checked example, docs/python.md, README, CHANGELOG, PLAN
-
-Gate ends with GATE GREEN (264 pytest tests passed).
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
