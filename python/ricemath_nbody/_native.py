@@ -43,38 +43,52 @@ _DECLARATIONS = {
         "int",
     ),
     "leapfrog_kdk": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "leapfrog_dkd": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "yoshida4": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "triple_jump6": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "triple_jump8": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "to_jacobi": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z out_pos:p out_pos_len:z "
-        "out_vel:p out_vel_len:z detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z out_pos:p out_pos_len:z "
+            "out_vel:p out_vel_len:z detail:d"
+        ),
         "int",
     ),
     "from_jacobi": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z out_pos:p out_pos_len:z "
-        "out_vel:p out_vel_len:z detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z out_pos:p out_pos_len:z "
+            "out_vel:p out_vel_len:z detail:d"
+        ),
         "int",
     ),
     "closest_pair": ("pos:p pos_len:z out_i:j out_j:j out_distance:p detail:d", "int"),
@@ -96,13 +110,17 @@ _DECLARATIONS = {
     ),
     "merge_pair": ("mu1:s r1:p v1:p mu2:s r2:p v2:p out_mu:p out_pos:p out_vel:p detail:d", "int"),
     "suzuki4": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "suzuki6": (
-        "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
-        "softening:s dt:s steps:u detail:d",
+        (
+            "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "
+            "softening:s dt:s steps:u detail:d"
+        ),
         "int",
     ),
     "error_kind": ("code:i", "int"),
