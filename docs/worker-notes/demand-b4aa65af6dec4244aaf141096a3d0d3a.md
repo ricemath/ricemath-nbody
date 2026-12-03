@@ -12,3 +12,4 @@ The gate passed host no_std tests, documentation, microcontroller builds, C smok
 The gate stopped during Go compilation because the device ran out of space. All preceding checks passed. Inspecting disposable build artifacts in this checkout to free space before retrying.
 The full device is /tmp; the checkout device has 46 GB free. No artifacts were deleted. Retrying the gate with TMPDIR inside target/gate-tmp on the checkout device.
 The retry again passed all Rust, C, lint, documentation and no_std stages. Go build/vet now runs with temporary storage on the checkout device; awaiting its result.
+Go build/vet passed, but staticcheck hit a read-only external cache. Redirecting XDG, Go and golangci-lint caches under target/gate-cache for the final gate retry.
