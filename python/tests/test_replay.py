@@ -110,11 +110,6 @@ def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
     return rows, end
 
 
-def bits(values: list[float]) -> list[str]:
-    """Return the 16-digit hex bit patterns of values."""
-    return [struct.pack(">d", v).hex() for v in values]
-
-
 def decode(name: str, raw: list[float]) -> dict:
     """Return the keyword arguments of the package function for an argument list of a line."""
     values = iter(raw)
@@ -164,7 +159,7 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     if name in IN_PLACE:
         keys = ["corr" if k in {"pos_c", "vel_c"} else k for k in IN_PLACE[name]]
         result = [args[k] for k in dict.fromkeys(keys)]
-    return 0, "-", bits([] if result is None else _flat(result))
+    return 0, "-", [struct.pack(">d", v).hex() for v in ([] if result is None else _flat(result))]
 
 
 def compare_line(row: list[str]) -> str | None:
@@ -257,9 +252,15 @@ def test_binding_stubs_and_prototypes(name: str, suffix: str) -> None:
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
-@pytest.mark.parametrize("name", [key for key in TABLE if ":x" in SHAPES[key][0]])
-def test_fixed_vector_lengths(name: str, suffix: str) -> None:
-    """A malformed fixed input is rejected before the C call for either precision."""
+@pytest.mark.parametrize(
+    "name", [key for key in TABLE if ":x" in SHAPES[key][0] or key in {"kick", "drift"}]
+)
+def test_input_shapes(name: str, suffix: str) -> None:
+    """Malformed vectors and unequal stage body counts fail before the C call."""
+    if name in {"kick", "drift"}:
+        with pytest.raises(ValueError, match="equal body counts"):
+            getattr(nb, name + suffix)([[0.0] * 3], [[0.0] * 3] * 2, 1.0)
+        return
     fields = dict(field.split(":") for field in SHAPES[name][0].split())
     args = {key: [1.0, 0.0, 0.0] if kind == "x" else 1.0 for key, kind in fields.items()}
     for vector, kind in fields.items():
@@ -270,11 +271,3 @@ def test_fixed_vector_lengths(name: str, suffix: str) -> None:
             with pytest.raises(ValueError, match="exactly three"):
                 getattr(nb, name + suffix)(**args)
         args[vector] = [1.0, 0.0, 0.0]
-
-
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-@pytest.mark.parametrize("name", ["kick", "drift"])
-def test_stage_body_counts(name: str, suffix: str) -> None:
-    """Stages reject unequal body counts rather than silently truncating their update."""
-    with pytest.raises(ValueError, match="equal body counts"):
-        getattr(nb, name + suffix)([[0.0] * 3], [[0.0] * 3] * 2, 1.0)
