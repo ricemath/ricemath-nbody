@@ -26,17 +26,12 @@ TABLE: dict[str, str | None] = {
         for name, (shape, _) in SHAPES.items()
         if all(field.endswith((":s", ":x")) for field in shape.split())
     },
-    **dict.fromkeys(NAMES),
+    **dict.fromkeys(NAMES + ["suzuki4", "suzuki6", "yoshida4", "triple_jump6", "triple_jump8"]),
     "accelerations": "n softening mu pos",
     "energy": "n softening mu pos vel",
     "closest_pair": "n pos",
     "kick": "n h vel acc",
     "drift": "n h pos vel",
-    "suzuki4": "n softening dt steps mu pos vel acc",
-    "suzuki6": "n softening dt steps mu pos vel acc",
-    "yoshida4": "n softening dt steps mu pos vel acc",
-    "triple_jump6": "n softening dt steps mu pos vel acc",
-    "triple_jump8": "n softening dt steps mu pos vel acc",
 }
 
 
