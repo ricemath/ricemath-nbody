@@ -1,6 +1,0 @@
-refactory: clear ruff findings in tools/oracle/formulas.py
-
-Bundle integrator arguments into Bodies and Run, fix docstrings and
-exception messages, drop the file from ruff-baseline.toml.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
