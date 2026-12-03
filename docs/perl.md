@@ -168,7 +168,7 @@ No new dependencies are needed for the document or distribution tests.
 with the native run. `perl/t/20-docs.t` checks every exported name in the API
 table, compares the Perl block below byte for byte with the script and compares
 its output line by line with the expected block. An output mismatch names the
-line. `perl/t/21-dist.t` copies `perl/` to a temporary directory outside the
+output line and its line number in `docs/perl.md`. `perl/t/21-dist.t` copies `perl/` to a temporary directory outside the
 checkout, checks MANIFEST completeness, and runs `perl Makefile.PL`,
 `make distcheck` and `make dist`. It checks that a nonempty tarball was made,
 then removes the temporary copy. It skips with a reason if make is missing.
