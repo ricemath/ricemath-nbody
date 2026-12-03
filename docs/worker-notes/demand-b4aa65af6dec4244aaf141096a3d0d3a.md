@@ -2,3 +2,4 @@ This attempt fixes the reported generator type errors without changing calculati
 I will inspect the affected closure inputs and use precise annotations.
 Only the generator source hash will change in the fixture manifest; fixtures will not be regenerated.
 Validation will include focused typing and lint checks, fixture integrity, and the project gate.
+Reproduced the reported default-argument errors. Added list-preserving overloads to conv and updated only its generator hash; no runtime expression changed.
