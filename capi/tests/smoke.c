@@ -19,9 +19,9 @@ static void integrate##S(void) { \
     typedef T scalar; typedef int32_t (*integrator)(const scalar *, size_t, scalar *, size_t, scalar *, size_t, \
         scalar *, size_t, scalar, scalar, uint32_t, rm_nbody_error_detail *); \
     const integrator methods[] = {FN(leapfrog_kdk,S), FN(leapfrog_dkd,S), \
-        FN(yoshida4,S), FN(triple_jump6,S), FN(triple_jump8,S)}; \
+        FN(yoshida4,S), FN(triple_jump6,S), FN(triple_jump8,S), FN(suzuki4,S), FN(suzuki6,S)}; \
     const T mu[] = {1, 0.1f, 0.01f}; \
-    for (size_t k = 0; k < 5; ++k) { \
+    for (size_t k = 0; k < 7; ++k) { \
         T pos[] = {0,0,0, 1,0.1f,0, -3,0.5f,0.2f}; \
         T vel[] = {0,0,0, 0,1,0, 0.2f,-0.5f,0.1f}; T acc[9] = {0}; \
         CHECK(methods[k](mu,3,pos,3,vel,3,acc,3,0.01f,0.01f,2,NULL) == 0); \
@@ -108,14 +108,14 @@ static void error_detail_checks(void) {
 #define ADDED(T, S) \
 static void added##S(void) { \
     T a[3] = {1,0,0}; T b[3] = {0,1,0}; T out[7] = {0}; size_t present = 0; \
-    CHECK(FN(add,S)(a,b,out,NULL) == 0); \
-    CHECK(FN(sub,S)(a,b,out,NULL) == 0); \
-    CHECK(FN(cross,S)(a,b,out,NULL) == 0); \
-    CHECK(FN(dot,S)(a,b,out,NULL) == 0); \
-    CHECK(FN(norm,S)(a,out,NULL) == 0); \
-    CHECK(FN(scale,S)(2,a,out,NULL) == 0); \
-    CHECK(FN(kick,S)(a,1,b,1,0.5f,NULL) == 0); \
-    CHECK(FN(drift,S)(a,1,b,1,0.5f,NULL) == 0); \
+    CHECK(FN(add,S)(a,b,out,NULL) == 0 && out[0] == 1 && out[1] == 1); \
+    CHECK(FN(sub,S)(a,b,out,NULL) == 0 && out[0] == 1 && out[1] == -1); \
+    CHECK(FN(cross,S)(a,b,out,NULL) == 0 && out[2] == 1); \
+    CHECK(FN(dot,S)(a,b,out,NULL) == 0 && out[0] == 0); \
+    CHECK(FN(norm,S)(a,out,NULL) == 0 && out[0] == 1); \
+    CHECK(FN(scale,S)(2,a,out,NULL) == 0 && out[0] == 2); \
+    CHECK(FN(kick,S)(a,1,b,1,0.5f,NULL) == 0 && a[1] == (T)0.5f); \
+    CHECK(FN(drift,S)(a,1,b,1,0.5f,NULL) == 0 && a[1] == 1); \
     CHECK(FN(changeover_weight,S)(1,2,out,NULL) == 0); \
     CHECK(FN(changeover_weight_derivative,S)(1,2,out,NULL) == 0); \
     CHECK(FN(mutual_hill_radius,S)(1,2,1,1,1,out,NULL) == 0); \
@@ -123,6 +123,13 @@ static void added##S(void) { \
     CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,NULL) == 0); \
     CHECK(FN(suzuki4,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
     CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
+    rm_nbody_error_detail detail; \
+    CHECK(FN(kick,S)(a,1,a,1,1,&detail) == 769); \
+    CHECK(detail.code == 769 && strcmp(detail.field,"acc") == 0 && detail.reason[0] != '\0'); \
+    CHECK(FN(norm,S)(NULL,out,&detail) == 259 && detail.code == 259); \
+    out[0] = 7; \
+    CHECK(FN(changeover_weight,S)(1,0,out,&detail) == 513 && out[0] == 7); \
+    CHECK(strcmp(detail.field,"r_crit") == 0 && detail.reason[0] != '\0'); \
 }
 ADDED(double, )
 ADDED(float, _f32)
