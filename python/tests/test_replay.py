@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 import ricemath_nbody as nb
-from ricemath_nbody._functions import SHAPES
+from ricemath_nbody._functions import PROTOTYPES, SHAPES
 from test_part2 import _flat
 
 ENV = "RICEMATH_NBODY_RESULTS"
@@ -72,9 +72,10 @@ IN_PLACE = {
     "accelerations": ["acc"],
     "kick": ["vel"],
     "drift": ["pos"],
-    **dict.fromkeys(
-        ["suzuki4", "suzuki6", "yoshida4", "triple_jump6", "triple_jump8"], ["pos", "vel", "acc"]
-    ),
+    **{
+        key: ["pos", "vel", "acc"]
+        for key in ["suzuki4", "suzuki6", "yoshida4", "triple_jump6", "triple_jump8"]
+    },
     "to_center_of_mass_frame": ["pos", "vel"],
     "to_jacobi": ["out_pos", "out_vel"],
     "from_jacobi": ["out_pos", "out_vel"],
@@ -246,3 +247,37 @@ def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(ENV, raising=False)
     with pytest.raises(pytest.fail.Exception, match=ENV):
         results_path()
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("name", TABLE)
+def test_binding_stubs_and_prototypes(name: str, suffix: str) -> None:
+    """Every replay binding has a typed stub and an explicit C prototype."""
+    public = name + suffix
+    stub = Path(nb.__file__).with_suffix(".pyi").read_text()
+    assert f"def {public}(" in stub
+    assert public in nb.__all__
+    types, result = PROTOTYPES[public]
+    assert types[-1]._type_.__name__ == "ErrorDetail"
+    assert result.__name__ == "c_int"
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("name", [key for key in TABLE if ":x" in SHAPES[key][0]])
+def test_fixed_vector_lengths(name: str, suffix: str) -> None:
+    """A malformed fixed input is rejected before the C call for either precision."""
+    fields = dict(field.split(":") for field in SHAPES[name][0].split())
+    args = {key: [1.0, 0.0, 0.0] if kind == "x" else 1.0 for key, kind in fields.items()}
+    vector = next(key for key, kind in fields.items() if kind == "x")
+    for size in (2, 4):
+        args[vector] = [1.0] * size
+        with pytest.raises(ValueError, match="exactly three"):
+            getattr(nb, name + suffix)(**args)
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("name", ["kick", "drift"])
+def test_stage_body_counts(name: str, suffix: str) -> None:
+    """Stages reject unequal body counts rather than silently truncating their update."""
+    with pytest.raises(ValueError, match="equal body counts"):
+        getattr(nb, name + suffix)([[0.0] * 3], [[0.0] * 3] * 2, 1.0)
