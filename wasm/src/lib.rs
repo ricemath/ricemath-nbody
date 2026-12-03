@@ -832,7 +832,7 @@ mod tests {
         let mut frame = Vec::new();
         put3(&mut frame, &cp);
         put3(&mut frame, &cv);
-        let mut cases = vec![
+        let cases = vec![
             (
                 2,
                 cat(&[&[2.0], &MU, &VEL]),
@@ -882,6 +882,14 @@ mod tests {
                 out(&[nb::timescales::min_pair_period(&mu, &p, &v).unwrap()]),
             ),
         ];
+        cases
+    }
+
+    fn orbital_cases<T: Float>() -> Vec<Case> {
+        let t = T::from_f64;
+        let (mu, p, v) = (ts::<T>(&MU), v3::<T>(&POS), v3::<T>(&VEL));
+        let sys = cat(&[&[2.0], &MU, &POS, &VEL]);
+        let mut cases = Vec::new();
         let ints = cat(&[&[2.0, 0.01, 0.01, 3.0], &MU, &POS, &VEL, &[0.0; 6]]);
         cases.push((10, ints.clone(), integ::<T>(nb::leapfrog_kdk)));
         cases.push((11, ints.clone(), integ::<T>(nb::leapfrog_dkd)));
@@ -961,6 +969,7 @@ mod tests {
         let mut cases = system_cases::<T>();
         cases.extend(stage_vector_cases::<T>());
         cases.extend(remaining_cases::<T>());
+        cases.extend(orbital_cases::<T>());
         cases
     }
 
