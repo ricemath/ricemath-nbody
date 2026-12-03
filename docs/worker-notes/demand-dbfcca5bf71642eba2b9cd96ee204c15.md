@@ -1,3 +1,3 @@
-# Worker notes: demand-dbfcca5bf71642eba2b9cd96ee204c15
-
-- 2026-12-03T11:11:00Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+Plan: write wasm/examples/fixture_results.rs (native rows), wasm/tests/replay.mjs, wasm/tests/check-types.mjs, gate step, docs section.
+Why: the gate must prove wasm bits equal native bits on every fixture row.
+- Wrote fixture_results.rs; next build and run it, then the two Node scripts.
