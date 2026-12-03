@@ -52,7 +52,6 @@ my %SHAPE = (
     coll => sub { $_[0][0][0] ? $_[0][1][0] : undef },
 );
 
-# Adds a pointer argument over a private buffer; the buffer is kept alive in $call.
 sub _pointer {
     my ( $call, $bytes ) = @_;
     push @{ $call->{keep} }, $bytes;
@@ -89,17 +88,14 @@ sub _throw {
     my ( $name, $code, $detail ) = @_;
     my ( $kind, $set ) = ( Math::RiceMath::Nbody::FFI::kind($code), $detail->set );
     my %field = (
-        status => $code, kind => $kind, set => $set,
+        status => $code, kind => $kind, set => $set, field => $detail->field, reason => $detail->reason,
         kind_name => Math::RiceMath::Nbody::FFI::kind_name($code),
-        field     => $detail->field,
-        reason    => $detail->reason,
         position  => ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef,
     );
-    my @number = ( [ 1, 'expected' ], [ 2, 'found' ], [ 4, 'index' ], [ 8, 'expected_value' ], [ 16, 'found_value' ] );
-    $set & $_->[0] and $field{ $_->[1] } = $detail->${ \$_->[1] } for @number;
+    my @number = qw(expected found index expected_value found_value);
+    $set & ( 1 << $_ ) and $field{ $number[$_] } = $detail->${ \$number[$_] } for 0 .. 4;
     $field{message} = "$name: $field{reason} (field $field{field}, status $code)";
-    Math::RiceMath::Nbody::Error->class_for_kind($kind)->throw(%field);
-    return;
+    return Math::RiceMath::Nbody::Error->class_for_kind($kind)->throw(%field);
 }
 
 sub _make {
