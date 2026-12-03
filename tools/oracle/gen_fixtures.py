@@ -96,7 +96,7 @@ SYSTEMS: dict[str, list[tuple[float, list[float], list[float]]]] = {
 
 
 def rnd(v: float, typ: str) -> float:
-    """The value rounded to the type, as a Python float."""
+    """Return the value rounded to the type, as a Python float."""
     return float(np.float32(v)) if typ == "f32" else float(v)
 
 
@@ -115,7 +115,7 @@ def system_in(name: str, typ: str) -> tuple[list, list, list]:
 
 
 def conv(ar: fm.Ar, v: object) -> object:
-    """A nested list of floats in an arithmetic."""
+    """Convert a nested list of floats to an arithmetic."""
     if isinstance(v, list):
         return [conv(ar, x) for x in v]
     return ar.c(v)
@@ -127,7 +127,7 @@ def flat(pos: Sequence, vel: Sequence) -> list:
 
 
 def norm_max(vs: Sequence) -> mpf:
-    """The largest Euclidean norm of a list of 3-vectors."""
+    """Return the largest Euclidean norm of a list of 3-vectors."""
     return max((mpmath.sqrt(fm.dot(v, v)) for v in vs), default=mpf(0))
 
 
@@ -151,7 +151,7 @@ class Gen:
     def values(self, function: str, case: str, args: str, system: str, o: list,
                scale: list, model: Callable[[], list], s: Callable[[], list] | None,
                x: list | None, drop: float) -> None:
-        """The rows of one value case: o, scale, k from the float model, route S, route X."""
+        """Append the rows of one value case using routes O, S, X and the float model."""
         if s is not None and self.typ == "f64":
             sv = s()
             for a, b, sc in zip(o, sv, scale, strict=True):
@@ -249,7 +249,7 @@ def gen_gravity(g: Gen) -> None:
 
 def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str,
                   with_pos: bool = True) -> None:
-    """The input error rows shared by the functions of a system."""
+    """Append the input error rows shared by the functions of a system."""
     g.error(fn, "empty", args, "empty", "InvalidInput:mu")
     g.error(fn, "negmu", args, "negmu", "InvalidInput:mu")
     if with_pos:
@@ -263,7 +263,7 @@ def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str,
 
 
 def gen_integrators(g: Gen, w: dict) -> None:
-    """The five integrators: the state after `steps` steps."""
+    """Generate the state of the five integrators after `steps` steps."""
     ar = g.ar
     wt = {k: [rnd(x, g.typ) for x in v] for k, v in w.items()}
     cases = [("kepler", 0.0, 0.01, 100), ("kepler", 0.0, 0.05, 40), ("kepler", 0.0, -0.01, 100),
@@ -288,13 +288,17 @@ def gen_integrators(g: Gen, w: dict) -> None:
             big_v = max(norm_max(conv(fm.MP, vel)), norm_max(mvel))
             scale = [big_r, big_r, big_r, big_v, big_v, big_v] * len(mu)
 
-            def model(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
+            def model(*, mu: list = mu, pos: list = pos, vel: list = vel,
+                      run: tuple[float, float, int, str] = (sf, h, steps, fn)) -> list:
+                sf, h, steps, fn = run
                 p, v = conv(ar, pos), conv(ar, vel)
                 fm.run_integrator(ar, fn, wt, fm.Bodies(conv(ar, mu), p, v),
                                   fm.Run(ar.c(sf), ar.c(h), steps))
                 return flat(p, v)
 
-            def s(mu=mu, pos=pos, vel=vel, sf=sf, h=h, steps=steps, fn=fn) -> list:
+            def s(*, mu: list = mu, pos: list = pos, vel: list = vel,
+                  run: tuple[float, float, int, str] = (sf, h, steps, fn)) -> list:
+                sf, h, steps, fn = run
                 p, v = conv(fm.MP, pos), conv(fm.MP, vel)
                 fm.s_run_integrator(fn, wt, fm.Bodies(conv(fm.MP, mu), p, v),
                                     fm.Run(mpf(sf), mpf(h), steps))
@@ -355,12 +359,12 @@ def gen_invariants(g: Gen) -> None:
         sc_t = [abs(x) + sc_c[i % 6] for b in range(len(mu))
                 for i, x in enumerate([*mpos[b], *mvel[b]])]
 
-        def model(mu=mu, pos=pos, vel=vel) -> list:
+        def model(mu: list = mu, pos: list = pos, vel: list = vel) -> list:
             p, v = conv(ar, pos), conv(ar, vel)
             fm.to_center_of_mass_frame(ar, conv(ar, mu), p, v)
             return flat(p, v)
 
-        def s(mmu=mmu, mpos=mpos, mvel=mvel) -> list:
+        def s(mmu: list = mmu, mpos: list = mpos, mvel: list = mvel) -> list:
             cm = fm.s_center_of_mass(mmu, mpos, mvel)
             return [x - cm[i % 6] for b in range(len(mmu))
                     for i, x in enumerate([*mpos[b], *mvel[b]])]
@@ -552,7 +556,7 @@ def gen_timescales(g: Gen) -> None:
 
 
 def header(g: Gen, date: str, w: dict) -> list[str]:
-    """The comment lines of a fixture file."""
+    """Return the comment lines of a fixture file."""
     eps = "2^-52" if g.typ == "f64" else "2^-23"
     worst = ", ".join(f"{k} {v:.2f}" for k, v in sorted(g.mirror_worst.items()))
     out = [
