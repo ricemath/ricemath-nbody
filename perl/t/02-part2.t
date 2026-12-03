@@ -163,7 +163,7 @@ subtest 'a missing library throws LibraryNotFound' => sub {
 
 subtest 'every exported name has POD' => sub {
     my $text = do { local ( @ARGV, $/ ) = $INC{'Math/RiceMath/Nbody.pm'}; <> };
-    is( scalar @Math::RiceMath::Nbody::EXPORT_OK, 2 * @NAMES, 'two names per function' );
+    is( scalar @Math::RiceMath::Nbody::EXPORT_OK, 2 * ( @NAMES + 21 ), 'two names per function' );
     like( $text, qr/^=item\s+[^\n]*\b\Q$_\E\b/mx, "POD for $_" )
         for @Math::RiceMath::Nbody::EXPORT_OK;
     like( $text, qr/^=head1[ ]ERRORS/mx, 'POD for ERRORS' );

@@ -12,7 +12,37 @@ use Math::RiceMath::Nbody::FFI   ();
 
 # Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.
 # Out: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
-my $COMP  = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+my $COMP = 'm:mu w:pos w:vel w:acc s:softening s:dt i:steps';
+
+# Part 3: c is the pair of compensation arrays [pos_c, vel_c]; o6 and o9 are one C buffer each.
+my $SYS   = 'm:mu v:pos v:vel';
+my $JAC   = 'm:mu v:pos v:vel w:out_pos w:out_vel';
+my $LEAP  = 'm:mu w:pos w:vel w:acc c:corr s:softening s:dt i:steps';
+my $WH    = 'm:mu w:pos w:vel w:acc w:jpos w:jvel s:dt i:steps';
+my @PART3 = (
+    [ momentum                 => 'm:mu v:vel',                     'o3' ],
+    [ angular_momentum         => $SYS,                             'o3' ],
+    [ center_of_mass           => $SYS,                             'cm' ],
+    [ to_center_of_mass_frame  => 'm:mu w:pos w:vel',               q{} ],
+    [ moment_of_inertia        => 'm:mu v:pos',                     'o1' ],
+    [ moment_of_inertia_rate   => $SYS,                             'o1' ],
+    [ inertia_tensor           => 'm:mu v:pos',                     'o9' ],
+    [ to_jacobi                => $JAC,                             q{} ],
+    [ from_jacobi              => $JAC,                             q{} ],
+    [ kepler_drift             => 's:gm x:pos x:vel s:dt',          'o6' ],
+    [ wisdom_holman            => $WH,                              q{} ],
+    [ leapfrog_kdk             => $COMP,                            q{} ],
+    [ leapfrog_dkd             => $COMP,                            q{} ],
+    [ leapfrog_kdk_compensated => $LEAP,                            q{} ],
+    [ min_free_fall_time       => 'm:mu v:pos',                     'o1' ],
+    [ min_crossing_time        => 'v:pos v:vel',                    'o1' ],
+    [ hill_radius              => 's:a s:e s:mu_body s:mu_central', 'o1' ],
+    [ virial_ratio             => 'm:mu v:pos v:vel s:softening',   'o1' ],
+    [ pair_semi_major_axis     => 's:mu_pair x:dr x:dv',            'o1' ],
+    [ pair_eccentricity        => 's:mu_pair x:dr x:dv',            'o1' ],
+    [ min_pair_period          => $SYS,                             'o1' ],
+);
+
 my @TABLE = (
     [ kick                         => 'w:vel v:acc s:h',                       q{} ],
     [ drift                        => 'w:pos v:vel s:h',                       q{} ],
@@ -32,6 +62,7 @@ my @TABLE = (
     [ accelerations                => 'm:mu v:pos s:softening w:acc',          q{} ],
     [ energy                       => 'm:mu v:pos v:vel s:softening',          'o1' ],
     ( map { [ $_, $COMP, q{} ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
+    @PART3,
 );
 
 my %OUT = (
@@ -39,6 +70,9 @@ my %OUT = (
     o2   => [ [ T => 2 ] ],
     o3   => [ [ T => 3 ] ],
     o7   => [ [ T => 7 ] ],
+    o6   => [ [ T => 6 ] ],
+    o9   => [ [ T => 9 ] ],
+    cm   => [ [ T => 3 ], [ T => 3 ] ],
     pair => [ [ J => 1 ], [ J => 1 ], [ T => 1 ] ],
     coll => [ [ J => 1 ], [ T => 1 ] ],
 );
@@ -53,7 +87,12 @@ my %SHAPE = (
             vel => [ @{ $_[0][0] }[ 4 .. 6 ] ]
         }
     },
-    pair => sub { { i => $_[0][0][0], j => $_[0][1][0], distance => $_[0][2][0] } },
+    o6 => sub { { pos => [ @{ $_[0][0] }[ 0 .. 2 ] ], vel => [ @{ $_[0][0] }[ 3 .. 5 ] ] } },
+    o9 => sub {
+        [ map { [ @{ $_[0][0] }[ 3 * $_ .. 3 * $_ + 2 ] ] } 0 .. 2 ]
+    },
+    cm   => sub { { pos => [ @{ $_[0][0] } ], vel => [ @{ $_[0][1] } ] } },
+    pair => sub { { i   => $_[0][0][0], j => $_[0][1][0], distance => $_[0][2][0] } },
     coll => sub { $_[0][0][0] ? $_[0][1][0] : undef },
 );
 
@@ -66,8 +105,17 @@ sub _pointer {
     return $#{ $call->{keep} };
 }
 
+sub _corr {
+    my ( $call, $value ) = @_;
+    Carp::croak('expected [pos_c, vel_c]')
+        if defined $value && ( ref $value ne 'ARRAY' || @{$value} != 2 );
+    _input( $call, 'w', $_ ) for defined $value ? @{$value} : ( undef, undef );
+    return;
+}
+
 sub _input {
     my ( $call, $kind, $value ) = @_;
+    return _corr( $call, $value ) if $kind eq 'c';
     if ( $kind eq 's' || $kind eq 'i' ) {
         push @{ $call->{types} }, $kind eq 'i' ? 'uint32' : $call->{scalar};
         push @{ $call->{args} },  $value;
@@ -197,6 +245,14 @@ hash refs; C<linear_collision_time> returns undef without a collision.
 =item gravity: accelerations, accelerations_f32 (mu, pos, softening, acc); energy, energy_f32 (mu, pos, vel, softening)
 
 =item composition (mu, pos, vel, acc, softening, dt, steps): yoshida4, yoshida4_f32, triple_jump6, triple_jump6_f32, triple_jump8, triple_jump8_f32, suzuki4, suzuki4_f32, suzuki6, suzuki6_f32
+
+=item invariants: momentum, momentum_f32 (mu, vel); angular_momentum, angular_momentum_f32, moment_of_inertia_rate, moment_of_inertia_rate_f32 (mu, pos, vel); center_of_mass, center_of_mass_f32 (mu, pos, vel; returns pos and vel); to_center_of_mass_frame, to_center_of_mass_frame_f32 (mu, pos, vel; both updated); moment_of_inertia, moment_of_inertia_f32 (mu, pos); inertia_tensor, inertia_tensor_f32 (mu, pos; returns three rows)
+
+=item jacobi: to_jacobi, to_jacobi_f32, from_jacobi, from_jacobi_f32 (mu, pos, vel, out_pos, out_vel; the out arrays are written); kepler_drift, kepler_drift_f32 (gm, pos, vel, dt; returns pos and vel); wisdom_holman, wisdom_holman_f32 (mu, pos, vel, acc, jpos, jvel, dt, steps)
+
+=item leapfrog (mu, pos, vel, acc, softening, dt, steps): leapfrog_kdk, leapfrog_kdk_f32, leapfrog_dkd, leapfrog_dkd_f32; leapfrog_kdk_compensated, leapfrog_kdk_compensated_f32 (mu, pos, vel, acc, corr, softening, dt, steps; corr is [pos_c, vel_c])
+
+=item timescales: min_free_fall_time, min_free_fall_time_f32 (mu, pos); min_crossing_time, min_crossing_time_f32 (pos, vel); hill_radius, hill_radius_f32 (a, e, mu_body, mu_central); virial_ratio, virial_ratio_f32 (mu, pos, vel, softening); pair_semi_major_axis, pair_semi_major_axis_f32, pair_eccentricity, pair_eccentricity_f32 (mu_pair, dr, dv); min_pair_period, min_pair_period_f32 (mu, pos, vel)
 
 =back
 
