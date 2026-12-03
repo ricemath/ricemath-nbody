@@ -268,11 +268,14 @@ def test_fixed_vector_lengths(name: str, suffix: str) -> None:
     """A malformed fixed input is rejected before the C call for either precision."""
     fields = dict(field.split(":") for field in SHAPES[name][0].split())
     args = {key: [1.0, 0.0, 0.0] if kind == "x" else 1.0 for key, kind in fields.items()}
-    vector = next(key for key, kind in fields.items() if kind == "x")
-    for size in (2, 4):
-        args[vector] = [1.0] * size
-        with pytest.raises(ValueError, match="exactly three"):
-            getattr(nb, name + suffix)(**args)
+    for vector, kind in fields.items():
+        if kind != "x":
+            continue
+        for size in (2, 4):
+            args[vector] = [1.0] * size
+            with pytest.raises(ValueError, match="exactly three"):
+                getattr(nb, name + suffix)(**args)
+        args[vector] = [1.0, 0.0, 0.0]
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
