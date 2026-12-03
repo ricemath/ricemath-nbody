@@ -15,3 +15,4 @@ The retry again passed all Rust, C, lint, documentation and no_std stages. Go bu
 Go build/vet passed, but staticcheck hit a read-only external cache. Redirecting XDG, Go and golangci-lint caches under target/gate-cache for the final gate retry.
 The gate retry with local temporary and cache paths has reached Go build/vet again; all preceding checks remain green. No tracked implementation changes were needed for the environment failures.
 - 2026-12-03T10:48:28Z launcher: no commit for 60 s; 665 s elapsed. Files changed so far: docs/worker-notes/demand-b4aa65af6dec4244aaf141096a3d0d3a.md, tests/fixtures/MANIFEST, tests/oracle_lint_refactor.rs, tools/lint/check_lints.py, tools/lint/ruff-baseline.toml, tools/oracle/gen_fixtures.py.
+Go build, vet, formatting, staticcheck and golangci-lint now pass with local caches (0 issues). The gate is running race-detector tests and benchmarks before cross builds.
