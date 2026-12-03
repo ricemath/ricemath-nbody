@@ -94,7 +94,8 @@ sub round_f32 {
 }
 
 sub flat {
-    return map { ref $_ ? flat( @{$_} ) : defined $_ ? $_ : () } @_;
+    my @values = @_;
+    return map { ref $_ ? flat( @{$_} ) : defined $_ ? $_ : () } @values;
 }
 
 sub arrays {
@@ -121,6 +122,19 @@ sub arguments {
     return ( [ @v{ split q{ }, $spec->[1] } ], [ @v{ split q{ }, $spec->[2] || q{} } ] );
 }
 
+sub invoke {
+    my ( $fn, $args ) = @_;
+    my ( $got, $error );
+    {
+        local $@ = undef;
+        my $ok = eval { $got = $fn->( @{$args} ); 1 };
+        $error = $@ if !$ok;
+    }
+    return ( 0, '-', $got ) if !defined $error;
+    croak $error if !blessed($error) || !$error->isa('Math::RiceMath::Nbody::Error');
+    return ( $error->status, $error->field || '-', undef );
+}
+
 sub replay {
     my ($row) = @_;
     my ( $tag, $precision, $name, $label, $input, $expected, $status, $detail ) = @{$row};
@@ -134,18 +148,9 @@ sub replay {
     my ( $args, $changed ) = arguments( $spec, @in );
     my $public = $name . ( $precision eq 'f32' ? '_f32' : q{} );
     my $fn     = Math::RiceMath::Nbody->can($public) or croak "missing public sub $public";
-    my ( $got, $error );
-    {
-        local $@;
-        my $ok = eval { $got = $fn->( @{$args} ); 1 };
-        $error = $@ if !$ok;
-    }
-    my ( $code, $field, @out ) = ( 0, '-' );
-    if ( defined $error ) {
-        croak $error if !blessed($error) || !$error->isa('Math::RiceMath::Nbody::Error');
-        ( $code, $field ) = ( $error->status, $error->field || '-' );
-    }
-    else {
+    my ( $code, $field, $got ) = invoke( $fn, $args );
+    my @out;
+    if ( !$code ) {
         @out
             = @{$changed} ? flat($changed)
             : $spec->[3]  ? flat( @{$got}{ split q{ }, $spec->[3] } )
@@ -162,9 +167,11 @@ sub replay {
 sub run {
     my ($path) = @_;
     open my $fh, '<', $path or croak "RICEMATH_NBODY_RESULTS ($path): $!";
+    my @lines = <$fh>;
+    close $fh or croak "close RICEMATH_NBODY_RESULTS: $!";
     my $report = { rows => 0, end => undef, errors => 0, differences => [], missing => [] };
     my %seen;
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         chomp $line;
         if ( $line =~ /\AEND[ ](\d+)\z/x ) {
             croak 'duplicate END line' if defined $report->{end};
@@ -180,7 +187,6 @@ sub run {
         $report->{errors} += @diff;
         push @{ $report->{differences} }, @diff if @{ $report->{differences} } < 10;
     }
-    close $fh or croak "close RICEMATH_NBODY_RESULTS: $!";
     croak 'missing END line' if !defined $report->{end};
     for my $name ( sort keys %TABLE ) {
         push @{ $report->{missing} }, "$_ $name" for grep { !$seen{"$_ $name"} } qw(f64 f32);
