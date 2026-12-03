@@ -139,8 +139,8 @@ int32_t rm_nbody_mutual_hill_radius_f32(float a1, float a2, float mu1, float mu2
 int32_t rm_nbody_linear_collision_time(const double *r1, const double *v1, const double *r2, const double *v2, double radius_sum, double dt, size_t *out_present, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_linear_collision_time_f32(const float *r1, const float *v1, const float *r2, const float *v2, float radius_sum, float dt, size_t *out_present, float *out, rm_nbody_error_detail *detail);
 /* merge_pair. */
-int32_t rm_nbody_merge_pair(double mu1, const double *r1, const double *v1, double mu2, const double *r2, const double *v2, double *out_mu, double *out_pos, double *out_vel, rm_nbody_error_detail *detail);
-int32_t rm_nbody_merge_pair_f32(float mu1, const float *r1, const float *v1, float mu2, const float *r2, const float *v2, float *out_mu, float *out_pos, float *out_vel, rm_nbody_error_detail *detail);
+int32_t rm_nbody_merge_pair(double mu1, const double *r1, const double *v1, double mu2, const double *r2, const double *v2, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_merge_pair_f32(float mu1, const float *r1, const float *v1, float mu2, const float *r2, const float *v2, float *out, rm_nbody_error_detail *detail);
 /* Advances the system with `suzuki4`; array lengths count bodies. */
 int32_t rm_nbody_suzuki4(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_suzuki4_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);

@@ -121,9 +121,7 @@ def result(base: str, outputs: dict) -> object:
     if base == "linear_closest_approach":
         return ClosestApproach(*outputs["out"])
     if base == "merge_pair":
-        return MergedPair(
-            outputs["out_mu"][0], tuple(outputs["out_pos"]), tuple(outputs["out_vel"])
-        )
+        return MergedPair(outputs["out"][0], tuple(outputs["out"][1:4]), tuple(outputs["out"][4:7]))
     if base == "linear_collision_time":
         return outputs["out"][0] if outputs["out_present"][0] else None
     if outputs:
@@ -134,6 +132,8 @@ def result(base: str, outputs: dict) -> object:
 
 def output_count(base: str, parameter: str) -> int:
     """Size of a fixed output buffer."""
+    if base == "merge_pair":
+        return 7
     if parameter in ("out_pos", "out_vel") or base in ("add", "sub", "scale", "cross"):
         return 3
     return 2 if base == "linear_closest_approach" else 1

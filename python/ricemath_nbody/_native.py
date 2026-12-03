@@ -108,7 +108,7 @@ _DECLARATIONS = {
         "r1:p v1:p r2:p v2:p radius_sum:s dt:s out_present:j out:p detail:d",
         "int",
     ),
-    "merge_pair": ("mu1:s r1:p v1:p mu2:s r2:p v2:p out_mu:p out_pos:p out_vel:p detail:d", "int"),
+    "merge_pair": ("mu1:s r1:p v1:p mu2:s r2:p v2:p out:p detail:d", "int"),
     "suzuki4": (
         (
             "mu:p mu_len:z pos:p pos_len:z vel:p vel_len:z acc:p acc_len:z "

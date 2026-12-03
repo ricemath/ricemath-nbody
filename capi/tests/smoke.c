@@ -120,7 +120,7 @@ static void added##S(void) { \
     CHECK(FN(changeover_weight_derivative,S)(1,2,out,NULL) == 0); \
     CHECK(FN(mutual_hill_radius,S)(1,2,1,1,1,out,NULL) == 0); \
     CHECK(FN(linear_collision_time,S)(a,b,b,a,1,2,&present,out,NULL) == 0); \
-    CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,out+1,out+4,NULL) == 0); \
+    CHECK(FN(merge_pair,S)(1,a,b,1,b,a,out,NULL) == 0); \
     CHECK(FN(suzuki4,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
     CHECK(FN(suzuki6,S)(a,1,b,1,out,1,out+3,1,0,0,0,NULL) == 0); \
 }
