@@ -114,8 +114,8 @@ sub _throw {
         status    => $code,
         kind      => $kind,
         set       => $flags,
-        field     => $detail->field,
-        reason    => $detail->reason,
+        field     => unpack( 'Z*', $detail->field ),
+        reason    => unpack( 'Z*', $detail->reason ),
         kind_name => Math::RiceMath::Nbody::FFI::kind_name($code),
         position  => ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef,
     );

@@ -106,9 +106,9 @@ subtest 'the Rust bits for the test inputs' => sub {
 subtest 'error classes and the fields of the C detail' => sub {
     my $z    = sub { [ [ 0, 0, 0 ] ] };
     my %call = (
-        stages => [
-            sub { Math::RiceMath::Nbody::kick( $z->(), [ [ 0, 0, 0 ], [ 0, 0, 0 ] ], 0.5 ) }, undef
-        ],
+        stages =>
+            [ sub { Math::RiceMath::Nbody::kick( undef, $z->(), 0.5 ) }, 'vel', 'NullPointer', 3 ],
+        vector    => [ sub { Math::RiceMath::Nbody::norm(undef) }, 'a', 'NullPointer', 3 ],
         encounter => [ sub { Math::RiceMath::Nbody::changeover_weight( -1, 1 ) }, 'r' ],
         gravity   =>
             [ sub { Math::RiceMath::Nbody::accelerations( [-1], $z->(), 0, $z->() ) }, 'mu' ],
