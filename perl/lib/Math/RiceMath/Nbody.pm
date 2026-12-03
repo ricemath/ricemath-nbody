@@ -7,7 +7,6 @@ our $VERSION = '0.1.0';
 
 use Carp ();
 use Exporter 'import';
-use FFI::Platypus::Buffer ();
 use Math::RiceMath::Nbody::Error ();
 use Math::RiceMath::Nbody::FFI   ();
 
@@ -52,6 +51,7 @@ my %SHAPE = (
 
 sub _pointer {
     my ( $call, $bytes ) = @_;
+    require FFI::Platypus::Buffer;
     push @{ $call->{keep} }, $bytes;
     push @{ $call->{types} }, 'opaque';
     push @{ $call->{args} }, FFI::Platypus::Buffer::scalar_to_pointer( $call->{keep}[-1] );
