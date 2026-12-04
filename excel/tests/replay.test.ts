@@ -99,9 +99,10 @@ await test("Given boundary inputs, when dispatched, then shapes, integer checks 
     for (const steps of [-1, 0.5, NaN, Infinity, 4294967296])
       assert.throws(() => fn(mu, pos, vel, acc, 0, 0, steps), { code: ExcelErrorCode.value });
     const result = fn(mu, pos, vel, acc, 0, -0.25, 0);
+    const expected = [pos, vel, acc].flat(2).map(bits);
     assert.deepEqual(
       result.map((row) => row.map(bits)),
-      [[pos, vel, acc].flat(2).map(bits)],
+      [expected],
     );
   }
   assert.throws(() => f.accelerations(mu, pos, 0, []), {
