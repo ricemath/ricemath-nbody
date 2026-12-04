@@ -35,7 +35,7 @@ fn check_detail(detail: &capi::RmNbodyErrorDetail, code: i32, field: &str, reaso
 }
 
 macro_rules! stage_boundaries {
-    ($name:ident, $float:ty, $export:ident, $core:ident) => {
+    ($name:ident, $float:ty, $export:ident, $core:ident, $field:literal) => {
         #[test]
         fn $name() {
             // Given an empty input strictly inside the mutable range, when a stage
@@ -72,7 +72,7 @@ macro_rules! stage_boundaries {
             };
             assert_eq!(code, 769);
             assert_eq!(capi::rm_nbody_error_kind(code), 1);
-            check_detail(&detail, code, stringify!($core),
+            check_detail(&detail, code, $field,
                 "the array overlaps another array argument");
             assert_eq!(actual.map(|v| v.map(<$float>::to_bits)),
                 initial.map(|v| v.map(<$float>::to_bits)));
@@ -95,10 +95,10 @@ macro_rules! stage_boundaries {
     };
 }
 
-stage_boundaries!(kick_empty_f64, f64, rm_nbody_kick, kick);
-stage_boundaries!(kick_empty_f32, f32, rm_nbody_kick_f32, kick);
-stage_boundaries!(drift_empty_f64, f64, rm_nbody_drift, drift);
-stage_boundaries!(drift_empty_f32, f32, rm_nbody_drift_f32, drift);
+stage_boundaries!(kick_empty_f64, f64, rm_nbody_kick, kick, "acc");
+stage_boundaries!(kick_empty_f32, f32, rm_nbody_kick_f32, kick, "acc");
+stage_boundaries!(drift_empty_f64, f64, rm_nbody_drift, drift, "vel");
+stage_boundaries!(drift_empty_f32, f32, rm_nbody_drift_f32, drift, "vel");
 
 #[test]
 fn every_kind_has_its_exact_exported_name() {
