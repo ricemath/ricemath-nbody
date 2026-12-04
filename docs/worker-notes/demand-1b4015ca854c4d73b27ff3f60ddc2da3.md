@@ -11,3 +11,4 @@ Scope review against the starting head confirms only 14 lines inside cfg(test), 
 Workspace default-feature tests and doctests passed in the gate; no_std checks are compiling. Second mutation scan remains in progress.
 Second scan reproduced the same copy_text timeout; workspace default tests and doctests passed, and no_std tests are running without failures.
 Final mutation scan: 62 tested, 56 caught, zero missed, five unviable, one documented timeout. Gate stopped at staticcheck due to a read-only cache; rerunning with caches under target.
+Required post-mutation gate rerun is in progress with writable Go lint caches; production code remains unchanged.
