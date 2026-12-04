@@ -4,10 +4,10 @@ function out = hill_radius(a, e, mu_body, mu_central)
     %   out = ricemath.nbody.hill_radius(a, e, mu_body, mu_central)
     %
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
-    %   a  real array, one value per call; use one consistent set of units, with mu = G m.
-    %   e  real array, one value per call; use one consistent set of units, with mu = G m.
-    %   mu_body  real array, one value per call; use one consistent set of units, with mu = G m.
-    %   mu_central  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   a  real array, one value per call; use one set of units, mu = G m.
+    %   e  real array, one value per call; use one set of units, mu = G m.
+    %   mu_body  real array, one value per call; use one set of units, mu = G m.
+    %   mu_central  real array, one value per call; use one set of units, mu = G m.
     % Outputs:
     %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:

@@ -47,7 +47,6 @@ WRAPPER = f"""function out = {{name}}({{sig}})
     out = ricemath_nbody_call('{{name}}'{{args}});
 end
 """
-UNITS = "use one consistent set of units, with mu = G m."
 
 
 def parse() -> dict[str, Params]:
@@ -114,7 +113,7 @@ def wrapper(name: str, kinds: str, params: Params) -> str:
     """Return the text of the wrapper file of one function."""
     ins = [p for _, p in params[:-1] if p != "out"]
     kind_text = {"s": "real array, one value per call", "v": "real 3-by-N array of vectors"}
-    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {UNITS}" for k, p in zip(kinds, ins, strict=True))
+    desc = "\n".join(f"    %   {p}  {kind_text[k]}; use one set of units, mu = G m." for k, p in zip(kinds, ins, strict=True))
     n = OUT_LEN.get(name, 1)
     outs = f"{n} value(s) per call; one value keeps the input shape, else {n}-by-N."
     return fill(name, ", ".join(ins), desc, outs, "".join(", " + p for p in ins))

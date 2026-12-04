@@ -13,7 +13,6 @@ static void fail(const char *kind, const char *text)
     mexErrMsgIdAndTxt(id, "%s", text);
 }
 
-/* Number of calls an argument asks for: columns of a vector argument, else elements. */
 static mwSize count_of(char kind, const mxArray *a)
 {
     return kind == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
@@ -48,7 +47,6 @@ static mwSize check_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int
     return n;
 }
 
-/* The element loop: one call of the export per broadcast element. */
 static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, void *res)
 {
     const size_t size = single ? sizeof(float) : sizeof(double);
@@ -94,18 +92,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         plhs[0] = mxCreateString(rm_nbody_version());
         return;
     }
-    if (strcmp(name, "functions") == 0) {
+    const int list = strcmp(name, "functions") == 0;
+    if (list) {
         plhs[0] = mxCreateCellMatrix(1, (mwSize)RM_COUNT);
-        for (size_t i = 0; i < RM_COUNT; i++) {
-            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
-        }
-        return;
     }
     for (size_t i = 0; i < RM_COUNT; i++) {
-        if (strcmp(rm_table[i].name, name) == 0) {
+        if (list) {
+            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
+        } else if (strcmp(rm_table[i].name, name) == 0) {
             command_call(&rm_table[i], nrhs, prhs, plhs);
             return;
         }
+    }
+    if (list) {
+        return;
     }
     fail("invalid_input", "unknown function name");
 }
