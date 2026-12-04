@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+const view = new DataView(new ArrayBuffer(8));
 export function bits(value: number): string {
-  const view = new DataView(new ArrayBuffer(8));
   view.setFloat64(0, value);
   return view.getBigUint64(0).toString(16).padStart(16, "0");
 }
@@ -9,7 +9,6 @@ export function numbers(field: string): number[] {
   if (field === "-") return [];
   return field.split(",").map((hex): number => {
     assert.match(hex, /^[0-9a-f]{16}$/);
-    const view = new DataView(new ArrayBuffer(8));
     view.setBigUint64(0, BigInt(`0x${hex}`));
     return view.getFloat64(0);
   });
