@@ -1,5 +1,11 @@
+#include <minwindef.h>
+#include <windef.h>
+#include <winnt.h>
+#include <libloaderapi.h>
 #include "xll_abi.h"
-#include <windows.h>
+#include <corecrt.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "ricemath_nbody.h"
@@ -13,7 +19,8 @@ typedef int32_t (*Stage)(double *, size_t, const double *, size_t, double, rm_nb
 typedef int32_t (*Vector)(const double *, const double *, double *, rm_nbody_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
 static int read_range(XLOPER12 *input, double **values, size_t *count) {
-    XLOPER12 multi = {0}, type = {0};
+    XLOPER12 multi = {0};
+    XLOPER12 type = {0};
     XLOPER12 *args[] = {input, &type};
     int code = xlerrNum;
     type.xltype = xltypeInt; type.val.w = xltypeMulti;
@@ -49,8 +56,11 @@ static XLOPER12 *output(const double *values, size_t count, int32_t status) {
     return &result;
 }
 static XLOPER12 *calculate(XLOPER12 *a, XLOPER12 *b, double h, Stage stage, Vector vector) {
-    double *left = NULL, *right = NULL, out[3] = {0};
-    size_t n = 0, m = 0;
+    double *left = NULL;
+    double *right = NULL;
+    double out[3] = {0};
+    size_t n = 0;
+    size_t m = 0;
     int code = read_range(a, &left, &n);
     if (code == 0) { code = read_range(b, &right, &m); }
     if (code == 0 && (n % 3 != 0 || n != m || (vector != NULL && n != 3) || !(h >= -DBL_MAX && h <= DBL_MAX))) { code = xlerrNum; }
@@ -76,7 +86,8 @@ static void text(XLOPER12 *value, XCHAR *buffer, const char *source) {
 }
 static int register_udf(XLOPER12 *module, const char *function, const char *type, const char *name, const char *help, const char *arguments) {
     const char *strings[] = {function, type, name, arguments, "1", "ricemath nbody", "", "", help};
-    XLOPER12 values[9] = {0}, registered = {0}; XCHAR buffers[9][256];
+    XLOPER12 values[9] = {0};
+    XLOPER12 registered = {0}; XCHAR buffers[9][256];
     XLOPER12 *args[11] = {module};
     for (size_t i = 0; i < 9; ++i) { text(&values[i], buffers[i], strings[i]); args[i + 1] = &values[i]; }
     /* An empty argument help ensures the function help is not truncated by Excel. */

@@ -1,9 +1,16 @@
+#include <minwindef.h>
+#include <windef.h>
+#include <winnt.h>
+#include <libloaderapi.h>
 #include "xll_abi.h"
+#include "ricemath_nbody.h" // IWYU pragma: keep
+#include <corecrt.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <windows.h>
 #include <stddef.h>
-#include <stdint.h>
-#include "ricemath_nbody.h"
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 static unsigned registrations, frees, coerces, failures;
@@ -49,14 +56,21 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
     CHECK((size_t)result->val.array.rows * (size_t)result->val.array.columns == count);
     for (size_t i = 0; i < count; ++i) {
         CHECK(result->val.array.lparray[i].xltype == xltypeNum);
-        CHECK(memcmp(&result->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+        uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+        memcpy(&actual_bits, &result->val.array.lparray[i].val.num, sizeof(actual_bits));
+        memcpy(&expected_bits, &expected[i], sizeof(expected_bits)); CHECK(actual_bits == expected_bits);
     }
 }
 int main(void) {
     HMODULE library = LoadLibraryW(L"target/xll/ricemath_nbody.xll");
     union { FARPROC raw; int (WINAPI *lifecycle)(void); XLOPER12 *(WINAPI *stage)(XLOPER12 *, XLOPER12 *, double); XLOPER12 *(WINAPI *vector)(XLOPER12 *, XLOPER12 *); } entry;
-    XLOPER12 cells[6] = {0}, other[6] = {0}, a = {0}, b = {0};
-    double input[6] = {1, -2, 3, 4, 5, -6}, rhs[6] = {2, 3, -4, 5, -6, 7}, expected[6];
+    XLOPER12 cells[6] = {0};
+    XLOPER12 other[6] = {0};
+    XLOPER12 a = {0};
+    XLOPER12 b = {0};
+    double input[6] = {1, -2, 3, 4, 5, -6};
+    double rhs[6] = {2, 3, -4, 5, -6, 7};
+    double expected[6];
     CHECK(library != NULL); if (library == NULL) { return 1; }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
     if (entry.raw == NULL) { return 1; }

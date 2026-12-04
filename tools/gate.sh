@@ -355,7 +355,8 @@ step "XLL: UDF harness under wine"
 if xll_ready; then
   if command -v wine >/dev/null 2>&1; then
     cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/xll/fixture_results.tsv
-    WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_nbody.xll target/xll/fixture_results.tsv tests/fixtures
+    mkdir -p target/xll/runtime
+    XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_nbody.xll target/xll/fixture_results.tsv tests/fixtures
   else echo "SKIPPED: XLL wine is missing"; fi
 fi
 echo "XLL steps: $((SECONDS - XLL_T0)) s"
