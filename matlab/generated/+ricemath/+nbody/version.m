@@ -1,13 +1,15 @@
-function v = version()
-    % VERSION  Version text of the C library (rm_nbody_version).
+function out = version()
+    % VERSION  Rice math n-body function version (C export rm_nbody_version).
     %
-    %   v = ricemath.nbody.version()
+    %   out = ricemath.nbody.version()
     %
-    % Outputs:
-    %   v  character row vector, as in Cargo.toml.
-    % Errors:
+    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
     %   none.
+    % Outputs:
+    %   out  character row vector.
+    % Errors:
+    %   ricemath:nbody:<kind name> with the detail text of the C library.
     %
     % Copyright (c) 2026 Kevin J. Rice
-    v = ricemath_nbody_mex('version');
+    out = ricemath_nbody_call('version');
 end
