@@ -133,12 +133,19 @@ test('the complete gate parses as Bash', () => {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
-test('only repository-file skip paths remain', () => {
+test('only repository-file and optional XLL skip paths remain', () => {
   const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-  assert.doesNotMatch(gate, /\bhave_go\b|\bhave\(\)|command -v cc|rustup target list.*grep/);
+  const [required, xll] = gate.split('XLL_CC=x86_64-w64-mingw32-gcc');
+  assert.ok(xll, 'optional XLL gate steps exist');
+  assert.doesNotMatch(required, /\bhave_go\b|\bhave\(\)|command -v cc|rustup target list.*grep/);
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.deepEqual(skips, [
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
+    '  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL requires $XLL_CC"; return 1; fi',
+    '  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL requires Rust target $XLL_TARGET"; return 1; fi',
+    '  else echo "SKIPPED: XLL clang-tidy is missing"; fi',
+    '  else echo "SKIPPED: XLL cppcheck is missing"; fi',
+    '  else echo "SKIPPED: XLL wine is missing"; fi',
   ]);
 });
 
