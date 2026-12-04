@@ -5,6 +5,8 @@ Intent: two-output MATLAB error form (`[r, err]`) and Octave replay of fixture r
 Plan: read AGENTS.md, PLAN.md, the call helper, replay/error tests, and the fixture result format. Then finish `ricemath_nbody_call.m`, `test_errors.m`, and `test_replay.m` so gate stays green. Owner hint allows gen_mex, generated wrappers, and mex_core if the two-output form needs them.
 
 Next: inspect the branch state and the named MATLAB files.
+Tried: prior attempt only added test_errors.m and stopped; wrappers are one-output and the MEX throws on every C status. Owner rule R5 allows gen_mex.py, a regenerate of matlab/generated, and mex_core.c so `[out, err]` can return the detail.
+Next: change the call helper, the MEX, the generator, then write test_replay.m and run the Octave tests.
 - 2026-12-04T18:56:52Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
 - 2026-12-04T18:57:55Z launcher: no commit for 61 s; 154 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
 - 2026-12-04T18:58:57Z launcher: no commit for 60 s; 216 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
