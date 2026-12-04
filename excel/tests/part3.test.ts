@@ -59,19 +59,15 @@ for (const dt of [0.01, -0.02]) {
   });
 }
 await test("Given invalid module inputs, when part 3 runs, then Excel errors name the input", (): void => {
-  for (const invoke of [
-    (): number | number[][] => f.center_of_mass([[-1]], [[0, 0, 0]], [[0, 0, 0]]),
-    (): number | number[][] =>
-      f.to_jacobi([[0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]]),
-    (): number | number[][] =>
-      f.leapfrog_kdk([[-1]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], 0, 0, 0),
-    (): number | number[][] => f.hill_radius(-1, 0, 1, 1),
-  ])
-    assert.throws(invoke, { code: ExcelErrorCode.num, message: /^(mu|a):/ });
-});
-await test("Given invalid counts and lengths, when dispatched, then Excel errors identify them", (): void => {
   const m = [[1]],
     z = [[0, 0, 0]];
+  for (const invoke of [
+    (): number[][] => f.center_of_mass([[-1]], z, z),
+    (): number[][] => f.to_jacobi([[0]], z, z, z, z),
+    (): number[][] => f.leapfrog_kdk([[-1]], z, z, z, 0, 0, 0),
+    (): number => f.hill_radius(-1, 0, 1, 1),
+  ])
+    assert.throws(invoke, { code: ExcelErrorCode.num, message: /^(mu|a):/ });
   for (const steps of [-1, 0.5, NaN, Infinity, 4294967296]) {
     for (const fn of [f.leapfrog_kdk, f.leapfrog_dkd])
       assert.throws(() => fn(m, z, z, z, 0, 0, steps), { code: ExcelErrorCode.value });
