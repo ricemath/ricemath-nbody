@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-
 export function bits(value: number): string {
   const view = new DataView(new ArrayBuffer(8));
   view.setFloat64(0, value);
   return view.getBigUint64(0).toString(16).padStart(16, "0");
 }
-
 export function numbers(field: string): number[] {
   if (field === "-") return [];
   return field.split(",").map((hex): number => {
@@ -16,14 +14,12 @@ export function numbers(field: string): number[] {
     return view.getFloat64(0);
   });
 }
-
 export async function table(url: URL): Promise<string[][]> {
   return (await readFile(url, "utf8"))
     .split(/\r?\n/)
     .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.split("\t"));
 }
-
 export async function fixtureCases(): Promise<Set<string>> {
   const cases = new Set<string>();
   for (const dir of ["fixtures", "data"]) {
@@ -39,7 +35,6 @@ export async function fixtureCases(): Promise<Set<string>> {
   }
   return cases;
 }
-
 export async function results(): Promise<string[][]> {
   const path = process.env.RICEMATH_NBODY_RESULTS;
   assert.ok(path, "RICEMATH_NBODY_RESULTS must name the native results file");
