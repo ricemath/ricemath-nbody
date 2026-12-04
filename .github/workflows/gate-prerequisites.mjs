@@ -163,6 +163,7 @@ command() {
 rustup() { :; }
 xll_ready() { return 0; }
 J='-j 2'
+XLL_T0=$SECONDS
 `;
     const result = spawnSync('/bin/bash', ['-euc', setup + block], {
       cwd: root, env: { ...process.env, MISSING_XLL: missing }, encoding: 'utf8', timeout: 5000,
