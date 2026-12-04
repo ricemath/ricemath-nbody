@@ -63,9 +63,9 @@ def parse() -> dict[str, Params]:
     return protos
 
 
-def classify(params: Params) -> tuple[str | None, str]:
+def classify(name: str, protos: dict[str, Params]) -> tuple[str | None, str]:
     """Return (kinds, why): 's' scalar or 'v' three values per input; why is the skip reason."""
-    kinds = ""
+    params, kinds = protos[name], ""
     if not params or params[-1] != DETAIL:
         return None, "no detail argument"
     for ctype, pname in params[:-1]:
@@ -77,22 +77,18 @@ def classify(params: Params) -> tuple[str | None, str]:
             return None, f"argument {pname} is a slice, a buffer, a count or an index output"
     if ("double *", "out") not in params:
         return None, "no out argument"
-    return kinds, ""
+    return (kinds, "") if name + "_f32" in protos else (None, "no _f32 export")
 
 
 def bound(protos: dict[str, Params]) -> tuple[dict[str, tuple[str, Params]], dict[str, str]]:
     """Return (bound, skipped): {name: (kinds, params)} and {name: reason}."""
     ok, skipped = {}, {}
-    for name, params in sorted(protos.items()):
-        if name.endswith("_f32"):
-            continue
-        kinds, why = classify(params)
-        if kinds is not None and name + "_f32" not in protos:
-            kinds, why = None, "no _f32 export"
+    for name in sorted(n for n in protos if not n.endswith("_f32")):
+        kinds, why = classify(name, protos)
         if kinds is None:
             skipped[name] = why
         else:
-            ok[name] = (kinds, params)
+            ok[name] = (kinds, protos[name])
     return ok, skipped
 
 
