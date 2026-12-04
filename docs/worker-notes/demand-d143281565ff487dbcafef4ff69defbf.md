@@ -3,3 +3,4 @@ Write shape and Rust-bit parity tests first, then extend generation and gateway 
 Run focused MATLAB checks and the declared gate; preserve the existing branch and generated-file workflow.
 Inspected C contracts and scalar gateway; slices need independent body lengths, copied mutable inputs, and generated output sizing. CodeGraph has no indexed project source, so named files were read directly.
 The first shape test failed on the missing kick wrapper as required. Added header-driven slice classification and packed mutable/output buffers; preparing the MEX build and Rust-bit replay tests.
+Built the MEX gateway and passed the initial shape tests. Added two-precision parity coverage driven by native Rust result data, with independent malformed-length and input-preservation checks for every slice function.
