@@ -53,8 +53,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   setEngine(await load(await readFile(path)));
   const cases = await fixtureCases();
   const seen = new Set<string>();
-  let replayed = 0,
-    unbound = 0;
+  let unbound = 0;
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
     assert.ok(name && label && args && expected && status && detail);
@@ -81,11 +80,10 @@ await test("Given native results, when bound Excel functions run, then bits and 
       assert.deepEqual(values.map(bits), expected === "-" ? [] : expected.split(","), label);
     }
     seen.add(name);
-    replayed++;
   }
   assert.deepEqual([...seen].sort(), Object.keys(adapters).sort());
   t.diagnostic(
-    `Excel replay: ${String(replayed)} f64 lines with equal bits or mapped errors; ${String(unbound)} unbound f64 lines`,
+    `Excel replay: ${String(rows.length - unbound)} f64 lines with equal bits or mapped errors; ${String(unbound)} unbound f64 lines`,
   );
 });
 await test("Given boundary inputs, when dispatched, then shapes, integer checks and copies hold", (): void => {
@@ -101,8 +99,10 @@ await test("Given boundary inputs, when dispatched, then shapes, integer checks 
     for (const steps of [-1, 0.5, NaN, Infinity, 4294967296])
       assert.throws(() => fn(mu, pos, vel, acc, 0, 0, steps), { code: ExcelErrorCode.value });
     const result = fn(mu, pos, vel, acc, 0, -0.25, 0);
-    assert.equal(result.length, 1);
-    assert.deepEqual(result.flat().map(bits), [pos, vel, acc].flat(2).map(bits));
+    assert.deepEqual(
+      result.map((row) => row.map(bits)),
+      [[pos, vel, acc].flat(2).map(bits)],
+    );
   }
   assert.throws(() => f.accelerations(mu, pos, 0, []), {
     code: ExcelErrorCode.num,
