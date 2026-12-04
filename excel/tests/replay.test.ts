@@ -12,85 +12,53 @@ function at(a: number[], index: number): number {
   assert.notEqual(value, undefined);
   return value ?? NaN;
 }
-const range = (a: number[]): number[][] => a.map((v) => [v]);
+const range = (a: number[], start = 0, end = a.length): number[][] =>
+  a.slice(start, end).map((v) => [v]);
+const paths = (a: number[]): [number[][], number[][], number[][], number[][]] => [
+  range(a, 0, 3),
+  range(a, 3, 6),
+  range(a, 6, 9),
+  range(a, 9, 12),
+];
+function system(a: number[], offset: number): [number[][], number[][], number[][]] {
+  const n = at(a, 0);
+  return [
+    range(a, offset, offset + n),
+    range(a, offset + n, offset + 4 * n),
+    range(a, offset + 4 * n, offset + 7 * n),
+  ];
+}
 const adapters: Record<string, (a: number[]) => Output> = {
-  add: (a) => f.add(range(a.slice(0, 3)), range(a.slice(3))),
-  sub: (a) => f.sub(range(a.slice(0, 3)), range(a.slice(3))),
-  scale: (a) => f.scale(at(a, 0), range(a.slice(1))),
-  dot: (a) => f.dot(range(a.slice(0, 3)), range(a.slice(3))),
-  cross: (a) => f.cross(range(a.slice(0, 3)), range(a.slice(3))),
+  add: (a) => f.add(range(a, 0, 3), range(a, 3)),
+  sub: (a) => f.sub(range(a, 0, 3), range(a, 3)),
+  scale: (a) => f.scale(at(a, 0), range(a, 1)),
+  dot: (a) => f.dot(range(a, 0, 3), range(a, 3)),
+  cross: (a) => f.cross(range(a, 0, 3), range(a, 3)),
   norm: (a) => f.norm(range(a)),
-  closest_pair: (a) => f.closest_pair(range(a.slice(1))),
-  linear_closest_approach: (a) =>
-    f.linear_closest_approach(
-      range(a.slice(0, 3)),
-      range(a.slice(3, 6)),
-      range(a.slice(6, 9)),
-      range(a.slice(9, 12)),
-      at(a, 12),
-    ),
-  linear_collision_time: (a) =>
-    f.linear_collision_time(
-      range(a.slice(0, 3)),
-      range(a.slice(3, 6)),
-      range(a.slice(6, 9)),
-      range(a.slice(9, 12)),
-      at(a, 12),
-      at(a, 13),
-    ),
+  closest_pair: (a) => f.closest_pair(range(a, 1)),
+  linear_closest_approach: (a) => f.linear_closest_approach(...paths(a), at(a, 12)),
+  linear_collision_time: (a) => f.linear_collision_time(...paths(a), at(a, 12), at(a, 13)),
   merge_pair: (a) =>
-    f.merge_pair(
-      at(a, 0),
-      range(a.slice(1, 4)),
-      range(a.slice(4, 7)),
-      at(a, 7),
-      range(a.slice(8, 11)),
-      range(a.slice(11)),
-    ),
+    f.merge_pair(at(a, 0), range(a, 1, 4), range(a, 4, 7), at(a, 7), range(a, 8, 11), range(a, 11)),
   changeover_weight: (a) => f.changeover_weight(at(a, 0), at(a, 1)),
   changeover_weight_derivative: (a) => f.changeover_weight_derivative(at(a, 0), at(a, 1)),
   mutual_hill_radius: (a) => f.mutual_hill_radius(at(a, 0), at(a, 1), at(a, 2), at(a, 3), at(a, 4)),
-  kick: (a) =>
-    f.kick(range(a.slice(2, 2 + 3 * at(a, 0))), range(a.slice(2 + 3 * at(a, 0))), at(a, 1)),
-  drift: (a) =>
-    f.drift(range(a.slice(2, 2 + 3 * at(a, 0))), range(a.slice(2 + 3 * at(a, 0))), at(a, 1)),
-};
-for (const name of ["yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6"] as const) {
-  adapters[name] = (a): Output => {
-    const n = at(a, 0);
-    return f[name](
-      range(a.slice(4, 4 + n)),
-      range(a.slice(4 + n, 4 + 4 * n)),
-      range(a.slice(4 + 4 * n, 4 + 7 * n)),
-      range(a.slice(4 + 7 * n)),
+  kick: (a) => f.kick(range(a, 2, 2 + 3 * at(a, 0)), range(a, 2 + 3 * at(a, 0)), at(a, 1)),
+  drift: (a) => f.drift(range(a, 2, 2 + 3 * at(a, 0)), range(a, 2 + 3 * at(a, 0)), at(a, 1)),
+  accelerations: (a) =>
+    f.accelerations(
+      range(a, 2, 2 + at(a, 0)),
+      range(a, 2 + at(a, 0)),
       at(a, 1),
-      at(a, 2),
-      at(a, 3),
-    );
-  };
-}
-adapters.accelerations = (a): Output =>
-  f.accelerations(
-    range(a.slice(2, 2 + at(a, 0))),
-    range(a.slice(2 + at(a, 0))),
-    at(a, 1),
-    range(Array<number>(3 * at(a, 0)).fill(0)),
-  );
-adapters.energy = (a): Output =>
-  f.energy(
-    range(a.slice(2, 2 + at(a, 0))),
-    range(a.slice(2 + at(a, 0), 2 + 4 * at(a, 0))),
-    range(a.slice(2 + 4 * at(a, 0))),
-    at(a, 1),
-  );
-adapters.momentum = (a): Output =>
-  f.momentum(range(a.slice(1, 1 + at(a, 0))), range(a.slice(1 + at(a, 0))));
-adapters.angular_momentum = (a): Output =>
-  f.angular_momentum(
-    range(a.slice(1, 1 + at(a, 0))),
-    range(a.slice(1 + at(a, 0), 1 + 4 * at(a, 0))),
-    range(a.slice(1 + 4 * at(a, 0))),
-  );
+      range(Array<number>(3 * at(a, 0)).fill(0)),
+    ),
+  energy: (a) => f.energy(...system(a, 2), at(a, 1)),
+  momentum: (a) => f.momentum(range(a, 1, 1 + at(a, 0)), range(a, 1 + at(a, 0))),
+  angular_momentum: (a) => f.angular_momentum(...system(a, 1)),
+};
+for (const name of ["yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6"] as const)
+  adapters[name] = (a): Output =>
+    f[name](...system(a, 4), range(a, 4 + 7 * at(a, 0)), at(a, 1), at(a, 2), at(a, 3));
 
 await test("Given native results, when bound Excel functions run, then bits and mapped errors match", async (t): Promise<void> => {
   assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());

@@ -65,13 +65,10 @@ export function sub(a: number[][], b: number[][]): number[][] {
 }
 
 type Range = number[][];
-
 function column(values: readonly number[]): Range {
   return values.map((value) => [value]);
 }
-
-function compose(
-  member: Functions["yoshida4"],
+type Composition = (
   mu: Range,
   pos: Range,
   vel: Range,
@@ -79,22 +76,25 @@ function compose(
   softening: number,
   dt: number,
   steps: number,
-): Range {
-  if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
-    throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
-  const result = member(
-    mu.flat().length,
-    softening,
-    dt,
-    steps,
-    mu.flat(),
-    pos.flat(),
-    vel.flat(),
-    acc.flat(),
-  );
-  return [[...result.pos, ...result.vel, ...result.acc]];
+) => Range;
+function composition(member: Functions["yoshida4"]): Composition {
+  return (mu, pos, vel, acc, softening, dt, steps): Range =>
+    call(() => {
+      if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
+        throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
+      const result = member(
+        mu.flat().length,
+        softening,
+        dt,
+        steps,
+        mu.flat(),
+        pos.flat(),
+        vel.flat(),
+        acc.flat(),
+      );
+      return [[...result.pos, ...result.vel, ...result.acc]];
+    });
 }
-
 /** Scale a three-component vector.
  * @customfunction SCALE
  * @param s Scalar; no checked range, in scalar units.
@@ -104,7 +104,6 @@ function compose(
 export function scale(s: number, a: Range): Range {
   return call(() => column(engine().f64.scale(s, a.flat())));
 }
-
 /** Dot product of two vectors.
  * @customfunction DOT
  * @param a Three components; no checked range, in input units.
@@ -114,7 +113,6 @@ export function scale(s: number, a: Range): Range {
 export function dot(a: Range, b: Range): number {
   return call(() => engine().f64.dot(a.flat(), b.flat()));
 }
-
 /** Right-handed cross product of two vectors.
  * @customfunction CROSS
  * @param a Three components; no checked range, in input units.
@@ -124,7 +122,6 @@ export function dot(a: Range, b: Range): number {
 export function cross(a: Range, b: Range): Range {
   return call(() => column(engine().f64.cross(a.flat(), b.flat())));
 }
-
 /** Euclidean length of a vector.
  * @customfunction NORM
  * @param a Three components; no checked range, in input units.
@@ -133,7 +130,6 @@ export function cross(a: Range, b: Range): Range {
 export function norm(a: Range): number {
   return call(() => engine().f64.norm(a.flat()));
 }
-
 /** Find the first nearest pair.
  * @customfunction CLOSEST_PAIR
  * @param pos Finite positions in L; at least two bodies, three components each.
@@ -145,7 +141,6 @@ export function closest_pair(pos: Range): Range {
     return [[result.i, result.j, result.distance]];
   });
 }
-
 /** Closest approach along straight paths.
  * @customfunction LINEAR_CLOSEST_APPROACH
  * @param r1 Finite position in L; three components.
@@ -173,7 +168,6 @@ export function linear_closest_approach(
     return [[result.time, result.distance]];
   });
 }
-
 /** First sphere contact along straight paths.
  * @customfunction LINEAR_COLLISION_TIME
  * @param r1 Finite position in L; three components.
@@ -204,7 +198,6 @@ export function linear_collision_time(
       ) ?? false,
   );
 }
-
 /** Merge two bodies conserving mass parameter and momentum.
  * @customfunction MERGE_PAIR
  * @param mu1 Finite nonnegative G times mass in L^3/t^2; total must be positive.
@@ -228,7 +221,6 @@ export function merge_pair(
     return [[result.mu, ...result.pos, ...result.vel]];
   });
 }
-
 /** Smooth encounter changeover weight.
  * @customfunction CHANGEOVER_WEIGHT
  * @param r Finite separation in L, at least zero.
@@ -238,7 +230,6 @@ export function merge_pair(
 export function changeover_weight(r: number, r_crit: number): number {
   return call(() => engine().f64.changeoverWeight(r, r_crit));
 }
-
 /** Radial derivative of the changeover weight.
  * @customfunction CHANGEOVER_WEIGHT_DERIVATIVE
  * @param r Finite separation in L, at least zero.
@@ -248,7 +239,6 @@ export function changeover_weight(r: number, r_crit: number): number {
 export function changeover_weight_derivative(r: number, r_crit: number): number {
   return call(() => engine().f64.changeoverWeightDerivative(r, r_crit));
 }
-
 /** Mutual Hill radius about a central mass.
  * @customfunction MUTUAL_HILL_RADIUS
  * @param a1 Finite positive semimajor axis in L.
@@ -267,7 +257,6 @@ export function mutual_hill_radius(
 ): number {
   return call(() => engine().f64.mutualHillRadius(a1, a2, mu1, mu2, mu_central));
 }
-
 /** Direct pair-sum gravitational accelerations.
  * @customfunction ACCELERATIONS
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -283,7 +272,6 @@ export function accelerations(mu: Range, pos: Range, softening: number, acc: Ran
     return column(engine().f64.accelerations(mu.flat().length, softening, mu.flat(), pos.flat()));
   });
 }
-
 /** G times total kinetic plus potential energy.
  * @customfunction ENERGY
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -297,7 +285,6 @@ export function energy(mu: Range, pos: Range, vel: Range, softening: number): nu
     engine().f64.energy(mu.flat().length, softening, mu.flat(), pos.flat(), vel.flat()),
   );
 }
-
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction YOSHIDA4
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -309,18 +296,8 @@ export function energy(mu: Range, pos: Range, vel: Range, softening: number): nu
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
-export function yoshida4(
-  mu: Range,
-  pos: Range,
-  vel: Range,
-  acc: Range,
-  softening: number,
-  dt: number,
-  steps: number,
-): Range {
-  return call(() => compose(engine().f64.yoshida4, mu, pos, vel, acc, softening, dt, steps));
-}
-
+export const yoshida4: Composition = (mu, pos, vel, acc, softening, dt, steps): Range =>
+  call(() => composition(engine().f64.yoshida4)(mu, pos, vel, acc, softening, dt, steps));
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction TRIPLE_JUMP6
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -332,18 +309,8 @@ export function yoshida4(
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
-export function triple_jump6(
-  mu: Range,
-  pos: Range,
-  vel: Range,
-  acc: Range,
-  softening: number,
-  dt: number,
-  steps: number,
-): Range {
-  return call(() => compose(engine().f64.tripleJump6, mu, pos, vel, acc, softening, dt, steps));
-}
-
+export const triple_jump6: Composition = (mu, pos, vel, acc, softening, dt, steps): Range =>
+  call(() => composition(engine().f64.tripleJump6)(mu, pos, vel, acc, softening, dt, steps));
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction TRIPLE_JUMP8
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -355,18 +322,8 @@ export function triple_jump6(
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
-export function triple_jump8(
-  mu: Range,
-  pos: Range,
-  vel: Range,
-  acc: Range,
-  softening: number,
-  dt: number,
-  steps: number,
-): Range {
-  return call(() => compose(engine().f64.tripleJump8, mu, pos, vel, acc, softening, dt, steps));
-}
-
+export const triple_jump8: Composition = (mu, pos, vel, acc, softening, dt, steps): Range =>
+  call(() => composition(engine().f64.tripleJump8)(mu, pos, vel, acc, softening, dt, steps));
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction SUZUKI4
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -378,18 +335,8 @@ export function triple_jump8(
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
-export function suzuki4(
-  mu: Range,
-  pos: Range,
-  vel: Range,
-  acc: Range,
-  softening: number,
-  dt: number,
-  steps: number,
-): Range {
-  return call(() => compose(engine().f64.suzuki4, mu, pos, vel, acc, softening, dt, steps));
-}
-
+export const suzuki4: Composition = (mu, pos, vel, acc, softening, dt, steps): Range =>
+  call(() => composition(engine().f64.suzuki4)(mu, pos, vel, acc, softening, dt, steps));
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction SUZUKI6
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -401,18 +348,8 @@ export function suzuki4(
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
-export function suzuki6(
-  mu: Range,
-  pos: Range,
-  vel: Range,
-  acc: Range,
-  softening: number,
-  dt: number,
-  steps: number,
-): Range {
-  return call(() => compose(engine().f64.suzuki6, mu, pos, vel, acc, softening, dt, steps));
-}
-
+export const suzuki6: Composition = (mu, pos, vel, acc, softening, dt, steps): Range =>
+  call(() => composition(engine().f64.suzuki6)(mu, pos, vel, acc, softening, dt, steps));
 /** G times the system momentum.
  * @customfunction MOMENTUM
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -422,7 +359,6 @@ export function suzuki6(
 export function momentum(mu: Range, vel: Range): Range {
   return call(() => column(engine().f64.momentum(mu.flat().length, mu.flat(), vel.flat())));
 }
-
 /** G times the system angular momentum.
  * @customfunction ANGULAR_MOMENTUM
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
