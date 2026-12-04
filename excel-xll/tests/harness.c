@@ -1,4 +1,7 @@
 #include "xll_abi.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include "ricemath_nbody.h"
 #include <math.h>
 #include <stdio.h>
@@ -12,7 +15,8 @@ static int text_equal(const XLOPER12 *value, const char *text) {
     for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
     return 1;
 }
-#define CHECK(test) do { if (!(test)) { ++failures; fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #test); } } while (0)
+static void check(int passed, int line, const char *test) { if (!passed) { ++failures; fprintf(stderr, "FAIL line %d: %s\n", line, test); } }
+#define CHECK(test) check((test), __LINE__, #test)
 __declspec(dllexport) int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args);
 int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args) {
     static XCHAR module[] = {7, 'h', 'a', 'r', 'n', 'e', 's', 's'};
