@@ -5,7 +5,6 @@ function test_replay()
 end
 
 function path = result_path()
-    % RESULT_PATH  The native TSV named by RICEMATH_NBODY_RESULTS.
     path = getenv('RICEMATH_NBODY_RESULTS');
     if isempty(path)
         error('ricemath:nbody:invalid_input', ...
@@ -18,7 +17,6 @@ function path = result_path()
 end
 
 function report = replay_file()
-    % REPLAY_FILE  Compare every R line; the count must equal END.
     lines = strsplit(fileread(result_path()), '\n');
     report = struct('rows', 0, 'errors', 0, 'end_count', NaN, ...
         'differences', {{}}, 'missing', {{}});
@@ -46,7 +44,6 @@ function report = replay_file()
 end
 
 function count = take_end(line, ended)
-    % TAKE_END  Parse one END <count> line.
     if ended
         error('duplicate END line');
     end
@@ -57,7 +54,6 @@ function count = take_end(line, ended)
 end
 
 function [report, seen] = take_row(report, line, seen)
-    % TAKE_ROW  Replay one eight-field R line and keep the first ten differences.
     fields = strsplit(line, '\t');
     if numel(fields) ~= 8 || ~strcmp(fields{1}, 'R')
         error('expected an eight-field R line');
@@ -79,7 +75,6 @@ function [report, seen] = take_row(report, line, seen)
 end
 
 function diff = compare_row(fields, line_no)
-    % COMPARE_ROW  Status, detail field and result bits of one public call.
     name = fields{3};
     values = decode_bits(fields{5});
     [tokens, ~] = layout_of(name);
@@ -111,7 +106,6 @@ function diff = compare_row(fields, line_no)
 end
 
 function [status, detail, bits] = outcome_of(result, err, precision)
-    % OUTCOME_OF  Two-output form: empty err is success and an empty field is none.
     if isempty(err)
         status = 0;
         detail = '-';
@@ -128,7 +122,6 @@ function [status, detail, bits] = outcome_of(result, err, precision)
 end
 
 function values = decode_bits(text)
-    % DECODE_BITS  A dash field is an empty list, not a hexadecimal number.
     if strcmp(text, '-')
         values = zeros(0, 1);
         return
@@ -142,7 +135,6 @@ function values = decode_bits(text)
 end
 
 function values = round_f32_except(values, integers)
-    % ROUND_F32_EXCEPT  Round float arguments to f32; leave counts and steps.
     mask = true(size(values));
     if ~isempty(integers)
         mask(integers) = false;
@@ -151,7 +143,6 @@ function values = round_f32_except(values, integers)
 end
 
 function text = bits_of(values, precision)
-    % BITS_OF  Lower-case f64 hex of the result, promoting f32; NaN by bits.
     if isempty(values)
         text = '-';
         return
@@ -169,7 +160,6 @@ function text = bits_of(values, precision)
 end
 
 function args = matlab_args(name, values, precision)
-    % MATLAB_ARGS  Public wrapper arguments from the native flat argument list.
     [tokens, publics] = layout_of(name);
     named = struct();
     pos = 1;
@@ -199,7 +189,6 @@ function args = matlab_args(name, values, precision)
 end
 
 function width = take_width(kind, n)
-    % TAKE_WIDTH  How many flat values one token consumes.
     if strcmp(kind, 'm')
         width = n;
     elseif strcmp(kind, 'a')
@@ -212,7 +201,6 @@ function width = take_width(kind, n)
 end
 
 function chunk = take_values(values, pos, width, kind)
-    % TAKE_VALUES  A column, or a 3-by-1 array when the MEX kind is v.
     chunk = values(pos:pos + width - 1);
     chunk = chunk(:);
     if strcmp(kind, 'x')
@@ -221,7 +209,6 @@ function chunk = take_values(values, pos, width, kind)
 end
 
 function [tokens, publics] = layout_of(name)
-    % LAYOUT_OF  Wire tokens and the MATLAB argument order of one function.
     persistent rows
     if isempty(rows)
         rows = layout_rows();
@@ -235,13 +222,12 @@ function [tokens, publics] = layout_of(name)
 end
 
 function idx = integer_positions(tokens)
-    % INTEGER_POSITIONS  Flat indices of n and steps, which stay f64.
     idx = [];
     at = 1;
     for k = 1:numel(tokens)
         tok = tokens{k};
         if strcmp(tok, 'n') || strncmp(tok, 'i:', 2)
-            idx(end + 1) = at; %#ok<AGROW>
+            idx(end + 1) = at;
         end
         head = tok(1);
         if head == 'n' || head == 's' || head == 'i'
@@ -253,7 +239,6 @@ function idx = integer_positions(tokens)
 end
 
 function rows = layout_rows()
-    % LAYOUT_ROWS  Native wire order, then the public MATLAB argument order.
     step = ['n s:softening s:dt i:steps m:mu a:pos a:vel a:acc|' ...
         'mu pos vel acc softening dt steps'];
     rows.accelerations = 'n s:softening m:mu a:pos|mu pos softening';
@@ -307,7 +292,6 @@ function rows = layout_rows()
 end
 
 function code = translate_status(name, status, detail)
-    % TRANSLATE_STATUS  Logical argument positions become C positions with lengths.
     code = status;
     if status < 256
         return
@@ -333,7 +317,6 @@ function code = translate_status(name, status, detail)
 end
 
 function kinds = token_kinds(tokens)
-    % TOKEN_KINDS  Map each public name to its wire kind letter.
     kinds = struct();
     for k = 1:numel(tokens)
         if strcmp(tokens{k}, 'n')
@@ -345,7 +328,6 @@ function kinds = token_kinds(tokens)
 end
 
 function width = slot_width(kind)
-    % SLOT_WIDTH  C parameters: a body array is the pointer plus its length.
     if strcmp(kind, 'm') || strcmp(kind, 'a')
         width = 2;
     else
@@ -354,7 +336,6 @@ function width = slot_width(kind)
 end
 
 function missing = missing_names(seen)
-    % MISSING_NAMES  Bound functions with no f64 line or no f32 line.
     names = ricemath_nbody_mex('functions');
     missing = {};
     for k = 1:numel(names)
@@ -364,7 +345,6 @@ function missing = missing_names(seen)
 end
 
 function missing = note_missing(missing, seen, precision, name)
-    % NOTE_MISSING  Record one precision of one function when it has no line.
     if ~isfield(seen, [precision '_' name])
         missing{end + 1} = [precision ' ' name];
     end
