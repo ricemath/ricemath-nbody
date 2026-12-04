@@ -64,6 +64,7 @@ export function sub(a: number[][], b: number[][]): number[][] {
 }
 
 type R = number[][];
+const fields = (value: Record<string, readonly number[]>): R => [Object.values(value).flat()];
 const column = (values: readonly number[]): R => values.map((value) => [value]);
 type Composition = (
   mu: R,
@@ -75,12 +76,18 @@ type Composition = (
   steps: number,
 ) => R;
 function composition(
-  name: "yoshida4" | "tripleJump6" | "tripleJump8" | "suzuki4" | "suzuki6",
+  name:
+    | "yoshida4"
+    | "tripleJump6"
+    | "tripleJump8"
+    | "suzuki4"
+    | "suzuki6"
+    | "leapfrogKdk"
+    | "leapfrogDkd",
 ): Composition {
   return (mu, pos, vel, acc, softening, dt, steps): R =>
     call(() => {
-      if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
-        throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
+      stepsChecked(steps);
       const inputs = [mu.flat(), pos.flat(), vel.flat(), acc.flat()] as const;
       const result = engine().f64[name](mu.flat().length, softening, dt, steps, ...inputs);
       return [[...result.pos, ...result.vel, ...result.acc]];
@@ -295,3 +302,238 @@ export const angular_momentum = (mu: R, pos: R, vel: R): R =>
   call(() =>
     column(engine().f64.angularMomentum(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
   );
+
+function stepsChecked(steps: number): number {
+  if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
+    throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
+  return steps;
+}
+function lengthChecked(name: string, values: R, count: number): void {
+  if (values.flat().length !== count)
+    throw new NbodyError(STATUS.INVALID_INPUT, "invalid_input", name, "length must match mu");
+}
+/** Find the bulk position and velocity.
+ * @customfunction CENTER_OF_MASS
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @returns One row: pos (L), vel (L/t), each in body/component order. */
+export const center_of_mass = (mu: R, pos: R, vel: R): R =>
+  call(() =>
+    fields(engine().f64.centerOfMass(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
+  );
+/** Subtract the bulk position and velocity.
+ * @customfunction TO_CENTER_OF_MASS_FRAME
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @returns One row: pos (L), vel (L/t), each in body/component order. */
+export const to_center_of_mass_frame = (mu: R, pos: R, vel: R): R =>
+  call(() =>
+    fields(engine().f64.toCenterOfMassFrame(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
+  );
+/** G times the centered scalar moment of inertia.
+ * @customfunction MOMENT_OF_INERTIA
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @returns L^5/t^2. */
+export const moment_of_inertia = (mu: R, pos: R): number =>
+  call(() => engine().f64.momentOfInertia(mu.flat().length, mu.flat(), pos.flat()));
+/** G times the rate of the centered scalar moment.
+ * @customfunction MOMENT_OF_INERTIA_RATE
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @returns L^5/t^3. */
+export const moment_of_inertia_rate = (mu: R, pos: R, vel: R): number =>
+  call(() => engine().f64.momentOfInertiaRate(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
+/** G times the centered inertia tensor.
+ * @customfunction INERTIA_TENSOR
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @returns L^5/t^2, as a column in tensor row order. */
+export const inertia_tensor = (mu: R, pos: R): R =>
+  call(() => column(engine().f64.inertiaTensor(mu.flat().length, mu.flat(), pos.flat())));
+/** Convert body coordinates to Jacobi coordinates.
+ * @customfunction TO_JACOBI
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param out_pos Output positions in L; three components per body; contents ignored.
+ * @param out_vel Output velocities in L/t; three components per body; contents ignored.
+ * @returns One row: out_pos (L), out_vel (L/t), in body/component order. */
+export function to_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
+  return call(() => {
+    lengthChecked("out_pos", out_pos, 3 * mu.flat().length);
+    lengthChecked("out_vel", out_vel, 3 * mu.flat().length);
+    return fields(engine().f64.toJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
+  });
+}
+/** Convert Jacobi coordinates to body coordinates.
+ * @customfunction FROM_JACOBI
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param out_pos Output positions in L; three components per body; contents ignored.
+ * @param out_vel Output velocities in L/t; three components per body; contents ignored.
+ * @returns One row: out_pos (L), out_vel (L/t), in body/component order. */
+export function from_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
+  return call(() => {
+    lengthChecked("out_pos", out_pos, 3 * mu.flat().length);
+    lengthChecked("out_vel", out_vel, 3 * mu.flat().length);
+    return fields(engine().f64.fromJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
+  });
+}
+/** Advance a relative two-body state.
+ * @customfunction KEPLER_DRIFT
+ * @param gm Finite positive gravitational parameter in L^3/t^2.
+ * @param pos Three finite components in L; nonzero position.
+ * @param vel Three finite components in L/t.
+ * @param dt Signed finite interval in t; zero allowed.
+ * @returns One row: pos x/y/z (L), vel x/y/z (L/t). */
+export const kepler_drift = (gm: number, pos: R, vel: R, dt: number): R =>
+  call(() => fields(engine().f64.keplerDrift(gm, dt, pos.flat(), vel.flat())));
+/** Advance with fixed second-order leapfrog steps.
+ * @customfunction LEAPFROG_KDK
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @param dt Signed finite step size in t; zero allowed.
+ * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
+ * @returns One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. */
+export const leapfrog_kdk: Composition = composition("leapfrogKdk");
+/** Advance with fixed second-order leapfrog steps.
+ * @customfunction LEAPFROG_DKD
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @param dt Signed finite step size in t; zero allowed.
+ * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
+ * @returns One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. */
+export const leapfrog_dkd: Composition = composition("leapfrogDkd");
+/** Advance a hierarchy with Jacobi kick-drift-kick steps.
+ * @customfunction WISDOM_HOLMAN
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
+ * @param jpos Jacobi workspace in L; three components per body, contents unspecified.
+ * @param jvel Jacobi workspace in L/t; three components per body, contents unspecified.
+ * @param dt Signed finite step size in t; zero allowed.
+ * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
+ * @returns One row: pos (L), vel (L/t), acc (L/t^2), jpos (L), jvel (L/t), in body/component order. */
+export function wisdom_holman(
+  mu: R,
+  pos: R,
+  vel: R,
+  acc: R,
+  jpos: R,
+  jvel: R,
+  dt: number,
+  steps: number,
+): R {
+  return call(() => {
+    const args = [mu.flat(), pos.flat(), vel.flat(), acc.flat(), jpos.flat(), jvel.flat()] as const;
+    return fields(engine().f64.wisdomHolman(mu.flat().length, dt, stepsChecked(steps), ...args));
+  });
+}
+/** Advance leapfrog steps with retained summation corrections.
+ * @customfunction LEAPFROG_KDK_COMPENSATED
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
+ * @param corr Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @param dt Signed finite step size in t; zero allowed.
+ * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
+ * @returns One row: pos (L), vel (L/t), acc (L/t^2), pos_c (L), vel_c (L/t), in body/component order. */
+export function leapfrog_kdk_compensated(
+  mu: R,
+  pos: R,
+  vel: R,
+  acc: R,
+  corr: R,
+  softening: number,
+  dt: number,
+  steps: number,
+): R {
+  return call(() => {
+    lengthChecked("corr", corr, 6 * mu.flat().length);
+    const c = corr.flat(),
+      n = mu.flat().length,
+      width = 3 * n;
+    const args = [
+      mu.flat(),
+      pos.flat(),
+      vel.flat(),
+      acc.flat(),
+      c.slice(0, width),
+      c.slice(width),
+    ] as const;
+    const integrate = engine().f64.leapfrogKdkCompensated;
+    return fields(integrate(n, softening, dt, stepsChecked(steps), ...args));
+  });
+}
+/** Shortest positive-mass pair free-fall time.
+ * @customfunction MIN_FREE_FALL_TIME
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @returns t. */
+export const min_free_fall_time = (mu: R, pos: R): number =>
+  call(() => engine().f64.minFreeFallTime(mu.flat().length, mu.flat(), pos.flat()));
+/** Shortest pair crossing time with nonzero relative speed.
+ * @customfunction MIN_CROSSING_TIME
+ * @param pos Nonempty finite positions in L; three components per body.
+ * @param vel Finite velocities in L/t; three components per body, matching pos.
+ * @returns t. */
+export const min_crossing_time = (pos: R, vel: R): number =>
+  call(() => engine().f64.minCrossingTime(pos.flat().length / 3, pos.flat(), vel.flat()));
+/** Hill radius at periapsis.
+ * @customfunction HILL_RADIUS
+ * @param a Finite positive semimajor axis in L.
+ * @param e Finite dimensionless eccentricity in [0, 1).
+ * @param mu_body Finite nonnegative G times mass in L^3/t^2.
+ * @param mu_central Finite positive G times mass in L^3/t^2.
+ * @returns L. */
+export const hill_radius = (a: number, e: number, mu_body: number, mu_central: number): number =>
+  call(() => engine().f64.hillRadius(a, e, mu_body, mu_central));
+/** Ratio of twice kinetic energy to potential magnitude.
+ * @customfunction VIRIAL_RATIO
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @returns dimensionless units. */
+export const virial_ratio = (mu: R, pos: R, vel: R, softening: number): number =>
+  call(() =>
+    engine().f64.virialRatio(mu.flat().length, softening, mu.flat(), pos.flat(), vel.flat()),
+  );
+/** Signed isolated two-body semimajor axis.
+ * @customfunction PAIR_SEMI_MAJOR_AXIS
+ * @param mu_pair Finite positive total G times mass in L^3/t^2.
+ * @param dr Three finite relative position components in L; nonzero.
+ * @param dv Three finite relative velocity components in L/t.
+ * @returns L. */
+export const pair_semi_major_axis = (mu_pair: number, dr: R, dv: R): number =>
+  call(() => engine().f64.pairSemiMajorAxis(mu_pair, dr.flat(), dv.flat()));
+/** Isolated two-body eccentricity.
+ * @customfunction PAIR_ECCENTRICITY
+ * @param mu_pair Finite positive total G times mass in L^3/t^2.
+ * @param dr Three finite relative position components in L; nonzero.
+ * @param dv Three finite relative velocity components in L/t.
+ * @returns dimensionless units. */
+export const pair_eccentricity = (mu_pair: number, dr: R, dv: R): number =>
+  call(() => engine().f64.pairEccentricity(mu_pair, dr.flat(), dv.flat()));
+/** Shortest bound positive-mass pair period.
+ * @customfunction MIN_PAIR_PERIOD
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching pos.
+ * @returns t. */
+export const min_pair_period = (mu: R, pos: R, vel: R): number =>
+  call(() => engine().f64.minPairPeriod(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
