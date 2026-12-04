@@ -11,6 +11,7 @@
 #include <string.h>
 static unsigned registrations, frees, coerces, failures;
 static int reject_registration, reject_coercion;
+static const char *const functions[] = {"xll_kick", "xll_drift", "xll_add", "xll_sub"};
 static const char *const names[] = {"NBODY.KICK", "NBODY.DRIFT", "NBODY.ADD", "NBODY.SUB"};
 static int text_equal(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
@@ -35,6 +36,7 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
         unsigned index = registrations++;
         CHECK(count == 11);
         if (count != 11 || index >= 4) { return 1; }
+        CHECK(text_equal(args[1], functions[index]));
         CHECK(text_equal(args[3], names[index]));
         CHECK(text_equal(args[2], index < 2 ? "QQQB$" : "QQQ$"));
         CHECK(text_equal(args[6], "ricemath nbody"));
@@ -48,6 +50,7 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
     CHECK(result != NULL);
     if (result == NULL) { return; }
     CHECK(result->xltype == xltypeMulti);
+    CHECK(result->val.array.rows == 1);
     if (result->xltype != xltypeMulti) { return; }
     CHECK((size_t)result->val.array.rows * (size_t)result->val.array.columns == count);
     if (result->val.array.rows < 1 || result->val.array.columns < 1 || (size_t)result->val.array.rows * (size_t)result->val.array.columns != count || result->val.array.lparray == NULL) { return; }
@@ -58,8 +61,10 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
         memcpy(&expected_bits, &expected[i], sizeof(expected_bits)); CHECK(actual_bits == expected_bits);
     }
 }
-int main(void) {
-    HMODULE library = LoadLibraryW(L"target/xll/ricemath_nbody.xll");
+int main(int argc, char **argv) {
+    WCHAR path[1024];
+    if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
+    HMODULE library = LoadLibraryW(path);
     union { FARPROC raw; int (WINAPI *lifecycle)(void); XLOPER12 *(WINAPI *stage)(XLOPER12 *, XLOPER12 *, double); XLOPER12 *(WINAPI *vector)(XLOPER12 *, XLOPER12 *); } entry;
     XLOPER12 cells[6] = {0};
     XLOPER12 other[6] = {0};
