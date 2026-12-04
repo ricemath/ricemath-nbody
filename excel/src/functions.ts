@@ -1,3 +1,4 @@
+import type { Functions } from "../../wasm/js/nbody.js";
 import { NbodyError, STATUS } from "../../wasm/js/nbody.js";
 import { call, engine } from "./engine.ts";
 
@@ -67,6 +68,29 @@ type Range = number[][];
 
 function column(values: readonly number[]): Range {
   return values.map((value) => [value]);
+}
+
+function compose(
+  member: Functions["yoshida4"],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
+  softening: number,
+  dt: number,
+  steps: number,
+): Range {
+  const result = member(
+    mu.flat().length,
+    softening,
+    dt,
+    steps,
+    mu.flat(),
+    pos.flat(),
+    vel.flat(),
+    acc.flat(),
+  );
+  return [[...result.pos, ...result.vel, ...result.acc]];
 }
 
 /** Scale a three-component vector.
@@ -292,19 +316,7 @@ export function yoshida4(
   dt: number,
   steps: number,
 ): Range {
-  return call(() => {
-    const result = engine().f64.yoshida4(
-      mu.flat().length,
-      softening,
-      dt,
-      steps,
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-    );
-    return [[...result.pos, ...result.vel, ...result.acc]];
-  });
+  return call(() => compose(engine().f64.yoshida4, mu, pos, vel, acc, softening, dt, steps));
 }
 
 /** Advance a system by fixed symplectic composition steps.
@@ -327,19 +339,7 @@ export function triple_jump6(
   dt: number,
   steps: number,
 ): Range {
-  return call(() => {
-    const result = engine().f64.tripleJump6(
-      mu.flat().length,
-      softening,
-      dt,
-      steps,
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-    );
-    return [[...result.pos, ...result.vel, ...result.acc]];
-  });
+  return call(() => compose(engine().f64.tripleJump6, mu, pos, vel, acc, softening, dt, steps));
 }
 
 /** Advance a system by fixed symplectic composition steps.
@@ -362,19 +362,7 @@ export function triple_jump8(
   dt: number,
   steps: number,
 ): Range {
-  return call(() => {
-    const result = engine().f64.tripleJump8(
-      mu.flat().length,
-      softening,
-      dt,
-      steps,
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-    );
-    return [[...result.pos, ...result.vel, ...result.acc]];
-  });
+  return call(() => compose(engine().f64.tripleJump8, mu, pos, vel, acc, softening, dt, steps));
 }
 
 /** Advance a system by fixed symplectic composition steps.
@@ -397,19 +385,7 @@ export function suzuki4(
   dt: number,
   steps: number,
 ): Range {
-  return call(() => {
-    const result = engine().f64.suzuki4(
-      mu.flat().length,
-      softening,
-      dt,
-      steps,
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-    );
-    return [[...result.pos, ...result.vel, ...result.acc]];
-  });
+  return call(() => compose(engine().f64.suzuki4, mu, pos, vel, acc, softening, dt, steps));
 }
 
 /** Advance a system by fixed symplectic composition steps.
@@ -432,19 +408,7 @@ export function suzuki6(
   dt: number,
   steps: number,
 ): Range {
-  return call(() => {
-    const result = engine().f64.suzuki6(
-      mu.flat().length,
-      softening,
-      dt,
-      steps,
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-    );
-    return [[...result.pos, ...result.vel, ...result.acc]];
-  });
+  return call(() => compose(engine().f64.suzuki6, mu, pos, vel, acc, softening, dt, steps));
 }
 
 /** G times the system momentum.
