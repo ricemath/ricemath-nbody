@@ -33,5 +33,8 @@ The five new integration tests and the version-storage unit test pass, each in
 under 0.01 seconds. All-target C API clippy and workspace formatting checks pass.
 The first gate attempt passed Rust tests with and without default features,
 doctests, C smoke tests and embedded builds, then stopped because staticcheck's
-default cache directory was read-only. The final gate uses writable caches under
-`target/`; its outcome will be recorded after completion.
+default cache directory was read-only. The final gate used writable caches under
+`target/`, exited 0 and ended with `GATE GREEN`. It also passed Go checks,
+WebAssembly replay, Python tests and Perl tests. Its existing MATLAB tool checks
+printed `have: command not found` and skipped those checks; this test-only row
+does not change the gate.
