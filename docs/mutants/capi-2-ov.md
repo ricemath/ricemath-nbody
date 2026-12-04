@@ -23,4 +23,15 @@ progress guarantee.
 
 ## Validation
 
-Validation results will be recorded after the mutation runs and project gate.
+The required cargo-mutants 27.1.0 command was run twice. The first scan reported
+62 mutants: 55 caught, one missed (`VERSION_LEN`), five unviable and one timeout.
+The final scan, with all new tests present, reported 62 mutants: 56 caught, zero
+missed, five unviable and the documented `copy_text` timeout. Its exit status was
+3 because of that timeout. Both reported survivors are now caught.
+
+The five new integration tests and the version-storage unit test pass, each in
+under 0.01 seconds. All-target C API clippy and workspace formatting checks pass.
+The first gate attempt passed Rust tests with and without default features,
+doctests, C smoke tests and embedded builds, then stopped because staticcheck's
+default cache directory was read-only. The final gate uses writable caches under
+`target/`; its outcome will be recorded after completion.
