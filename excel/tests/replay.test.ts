@@ -129,7 +129,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
           : typeof actual === "number"
             ? [bits(actual)]
             : actual.flat().map(bits),
-        numbers(expected).map(bits),
+        expected === "-" ? [] : expected.split(","),
         `${name} ${label}`,
       );
     }
@@ -147,6 +147,8 @@ await test("Given boundary inputs, when dispatched, then shapes, integer checks 
     pos = [[-0, 0.25, -2]],
     vel = [[0, -0, 0.125]],
     acc = [[0, 0, 0]];
+  assert.deepEqual(numbers("-"), []);
+  assert.deepEqual(numbers("8000000000000000").map(bits), [bits(-0)]);
   const before = structuredClone({ mu, pos, vel, acc });
   assert.deepEqual(f.scale(-0, pos).flat().map(bits), engine().f64.scale(-0, pos.flat()).map(bits));
   for (const fn of [f.yoshida4, f.triple_jump6, f.triple_jump8, f.suzuki4, f.suzuki6]) {
