@@ -101,4 +101,7 @@ __declspec(dllexport) int WINAPI xlAutoClose(void);
 int WINAPI xlAutoClose(void) { free(cells); cells = NULL; capacity = 0; return 1; }
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
 XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
-    static XCHAR title[] = {14, r, i, c, e, m, a, t, h, 
+    static XCHAR title[] = {14, 'r', 'i', 'c', 'e', 'm', 'a', 't', 'h', ' ', 'n', 'b', 'o', 'd', 'y'};
+    if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error(xlerrValue); }
+    result.xltype = xltypeStr; result.val.str = title; return &result;
+}
