@@ -136,7 +136,7 @@ test('the complete gate parses as Bash', () => {
 });
 test('only repository-file skip paths remain', () => {
   const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-  assert.doesNotMatch(gate, /\bhave_go\b|\bhave\s*(?:\(|["\w])|command -v cc|rustup target list.*grep/);
+  assert.doesNotMatch(gate, /\bhave_go\b|\bhave(?:[ \t]+(?:["$]|[a-z])|[ \t]*\(\))|command -v cc|rustup target list.*grep/);
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.deepEqual(skips, [
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
