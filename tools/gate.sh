@@ -246,6 +246,11 @@ fi
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 EXCEL_T0=$SECONDS
+have() {
+  if command -v "$1" >/dev/null 2>&1; then return 0; fi
+  echo "SKIPPED: $1 is not installed"
+  return 1
+}
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   if have node; then node excel/tools/addin.mjs functions-json --check; fi
