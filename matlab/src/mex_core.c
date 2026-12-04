@@ -18,6 +18,62 @@ static mwSize count_of(char kind, const mxArray *a)
     return kind == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
 }
 
+/* Slice calls carry independent lengths; scalars and fixed vectors still broadcast. */
+static void slice_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int single,
+                       size_t *len)
+{
+    if ((size_t)nrhs != strlen(e->kinds) + 1u) {
+        fail("invalid_input", "wrong number of arguments");
+    }
+    for (size_t i = 0; e->kinds[i] != '\0'; i++) {
+        const mxArray *a = prhs[i + 1u];
+        const char k = e->kinds[i];
+        len[i] = (size_t)mxGetNumberOfElements(a);
+        if (mxIsComplex(a) || mxIsSparse(a) || (single ? !mxIsSingle(a) : !mxIsDouble(a))) {
+            fail("invalid_input", "arguments must be real full arrays of one class");
+        }
+        if (mxGetNumberOfDimensions(a) != 2 || (mxGetM(a) > 1 && mxGetN(a) > 1) ||
+            (k == 'b' && len[i] % 3u != 0u) || (k == 's' && len[i] != 1u)) {
+            fail("invalid_input", "expected a vector of complete bodies or a scalar");
+        }
+        if (k == 'u') {
+            const double value = mxGetScalar(a);
+            if (len[i] != 1u || !(value >= 0.0 && value < 4294967296.0) ||
+                value != (double)(uint32_t)value) {
+                fail("invalid_input", "steps must be an integer in [0, 2^32)");
+            }
+        }
+    }
+}
+
+static void status(int32_t code, const rm_nbody_error_detail *det)
+{
+    if (code != 0) {
+        char text[200];
+        const char *kind = rm_nbody_error_kind_name(code);
+        (void)snprintf(text, sizeof text, "%s: %s", det->field, det->reason);
+        fail(kind != NULL ? kind : "unknown_error", text);
+    }
+}
+
+static void slice_call(const rm_entry *e, int nrhs, const mxArray *prhs[], int single,
+                       mxArray *plhs[])
+{
+    size_t len[RM_MAXARGS] = {0};
+    const void *in[RM_MAXARGS];
+    double empty = 0.0;
+    rm_nbody_error_detail det = {0};
+    slice_args(e, nrhs, prhs, single, len);
+    const size_t count = e->outsize(len);
+    for (size_t i = 0; e->kinds[i] != '\0'; i++) {
+        in[i] = len[i] == 0u ? &empty : mxGetData(prhs[i + 1u]);
+    }
+    plhs[0] = mxCreateNumericMatrix((mwSize)count, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
+                                    mxREAL);
+    void *out = count == 0u ? &empty : mxGetData(plhs[0]);
+    status((single ? e->call32 : e->call64)(in, len, out, &det), &det);
+}
+
 /* Check the arguments and return the number of calls; broadcast of a size 1 argument. */
 static mwSize check_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int single)
 {
@@ -52,6 +108,7 @@ static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, 
     const size_t size = single ? sizeof(float) : sizeof(double);
     for (mwSize j = 0; j < n; j++) {
         const void *in[RM_MAXARGS];
+        const size_t len[RM_MAXARGS] = {0};
         rm_nbody_error_detail det;
         (void)memset(&det, 0, sizeof det);
         for (size_t i = 0; e->kinds[i] != '\0'; i++) {
@@ -60,19 +117,17 @@ static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, 
             in[i] = (const char *)mxGetData(a) + size * step * (size_t)j;
         }
         char *out = (char *)res + size * e->outlen * (size_t)j;
-        const int32_t code = (single ? e->call32 : e->call64)(in, out, &det);
-        if (code != 0) {
-            char text[200];
-            const char *kind = rm_nbody_error_kind_name(code);
-            (void)snprintf(text, sizeof text, "%s: %s", det.field, det.reason);
-            fail(kind != NULL ? kind : "unknown_error", text);
-        }
+        status((single ? e->call32 : e->call64)(in, len, out, &det), &det);
     }
 }
 
 static void command_call(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
     const int single = nrhs > 1 && mxIsSingle(prhs[1]);
+    if (e->outlen == 0u) {
+        slice_call(e, nrhs, prhs, single, plhs);
+        return;
+    }
     const mwSize n = check_args(e, nrhs, prhs, single);
     plhs[0] = mxCreateNumericMatrix((mwSize)e->outlen, n, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                     mxREAL);
