@@ -243,4 +243,47 @@ if have octave && have mkoctfile; then
   echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+EXCEL_T0=$SECONDS
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then
+  if have node; then node excel/tools/addin.mjs functions-json --check; fi
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else echo "SKIPPED: @types/node is not installed"; fi
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+# Require a named rule and a reason, even when eslint is unavailable.
+BAD_ESLINT=$(grep -rn 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line [@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- [^[:space:]].*' || true)
+if [ -n "$BAD_ESLINT" ]; then printf '%s\n' "$BAD_ESLINT"; echo "eslint-disable needs named rules and ' -- ' reason"; exit 1; fi
+if [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  if have eslint; then eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests; fi
+else echo "SKIPPED: typescript-eslint is not installed"; fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then
+  if have node; then node excel/tools/addin.mjs check-manifest; fi
+else echo "SKIPPED: excel/manifest.xml is not present"; fi
+
+step "Excel: custom functions under Node over the wasm module"
+if have node; then
+  if [ -f target/wasm/ricemath_nbody_wasm.wasm ]; then
+    RICEMATH_NBODY_WASM="$PWD/target/wasm/ricemath_nbody_wasm.wasm" RICEMATH_NBODY_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+  else echo "SKIPPED: WebAssembly target is not present"; fi
+fi
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then
+  if have node && have tsc; then node excel/tools/addin.mjs build target/excel/dist; fi
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+echo "Excel steps: $((SECONDS - EXCEL_T0)) s"
+
 printf '\nGATE GREEN\n'

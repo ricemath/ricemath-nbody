@@ -27,8 +27,10 @@ export function call<T>(fn: () => T): T {
   } catch (error: unknown) {
     if (!(error instanceof NbodyError)) throw error;
     const kind = error.status % 256;
-    const code = kind === STATUS.INVALID_INPUT || kind === STATUS.NO_VALUE
-      ? ExcelErrorCode.num : ExcelErrorCode.value;
+    const code =
+      kind === STATUS.INVALID_INPUT || kind === STATUS.NO_VALUE
+        ? ExcelErrorCode.num
+        : ExcelErrorCode.value;
     throw errorFactory(code, `${error.input ? `${error.input}: ` : ""}${error.reason}`);
   }
 }
