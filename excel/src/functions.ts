@@ -80,6 +80,8 @@ function compose(
   dt: number,
   steps: number,
 ): Range {
+  if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
+    throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
   const result = member(
     mu.flat().length,
     softening,
