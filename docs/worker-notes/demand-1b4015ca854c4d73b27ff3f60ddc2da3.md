@@ -13,3 +13,4 @@ Second scan reproduced the same copy_text timeout; workspace default tests and d
 Final mutation scan: 62 tested, 56 caught, zero missed, five unviable, one documented timeout. Gate stopped at staticcheck due to a read-only cache; rerunning with caches under target.
 Required post-mutation gate rerun is in progress with writable Go lint caches; production code remains unchanged.
 Post-mutation gate again passed Rust, C and embedded checks; Go checks are using the writable target cache.
+Writable-cache Go lint passed with zero issues; race tests and benchmark checks passed. Cross-platform builds are running.
