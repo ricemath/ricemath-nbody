@@ -5,9 +5,16 @@ function test_shapes()
 end
 
 %!test
-%! out = ricemath.nbody.kick([1; 2; 3], [4; 5; 6], 0.5);
-%! assert(size(out), [3 1]);
-%! assert(typecast(out, "uint64"), typecast([3; 4.5; 6], "uint64"));
+%! % Expected bits recorded from a direct Rust stages::kick run for these inputs.
+%! expected = hex2num(['4008000000000000'; '4012000000000000'; '4018000000000000']);
+%! for name = {'kick', 'drift'}
+%!   fun = str2func(['ricemath.nbody.' name{1}]);
+%!   for cls = {'double', 'single'}
+%!     out = fun(cast([1; 2; 3], cls{1}), cast([4; 5; 6], cls{1}), 0.5);
+%!     assert(size(out), [3 1]);
+%!     assert(num2hex(out), num2hex(cast(expected, cls{1})));
+%!   end
+%! end
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.kick(ones(4, 1), ones(3, 1), 1)
 
 %!function values = decode_bits(text)
