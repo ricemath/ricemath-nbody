@@ -2,167 +2,104 @@
 #ifndef RICEMATH_NBODY_MEX_TABLE_H
 #define RICEMATH_NBODY_MEX_TABLE_H
 #define RM_MAXARGS 8
-typedef int32_t (*rm_call64)(const double *const *in, double *out,
-                              rm_nbody_error_detail *det);
-typedef int32_t (*rm_call32)(const float *const *in, float *out,
-                              rm_nbody_error_detail *det);
+typedef int32_t (*rm_call)(const void *const *in, void *out, rm_nbody_error_detail *det);
 typedef struct {
     const char *name;
     const char *kinds;
     size_t outlen;
-    rm_call64 call64;
-    rm_call32 call32;
+    rm_call call64;
+    rm_call call32;
 } rm_entry;
-static int32_t rm_call64_add(const double *const *in, double *out,
+static int32_t rm_call64_add(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_add(in[0], in[1], out, det);
-}
-static int32_t rm_call32_add(const float *const *in, float *out,
+{ return rm_nbody_add((const double *)in[0], (const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_add(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_add_f32(in[0], in[1], out, det);
-}
-static int32_t rm_call64_changeover_weight(const double *const *in, double *out,
+{ return rm_nbody_add_f32((const float *)in[0], (const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_changeover_weight(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_changeover_weight(in[0][0], in[1][0], out, det);
-}
-static int32_t rm_call32_changeover_weight(const float *const *in, float *out,
+{ return rm_nbody_changeover_weight(*(const double *)in[0], *(const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_changeover_weight(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_changeover_weight_f32(in[0][0], in[1][0], out, det);
-}
-static int32_t rm_call64_changeover_weight_derivative(const double *const *in, double *out,
+{ return rm_nbody_changeover_weight_f32(*(const float *)in[0], *(const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_changeover_weight_derivative(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_changeover_weight_derivative(in[0][0], in[1][0], out, det);
-}
-static int32_t rm_call32_changeover_weight_derivative(const float *const *in, float *out,
+{ return rm_nbody_changeover_weight_derivative(*(const double *)in[0], *(const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_changeover_weight_derivative(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_changeover_weight_derivative_f32(in[0][0], in[1][0], out, det);
-}
-static int32_t rm_call64_cross(const double *const *in, double *out,
+{ return rm_nbody_changeover_weight_derivative_f32(*(const float *)in[0], *(const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_cross(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_cross(in[0], in[1], out, det);
-}
-static int32_t rm_call32_cross(const float *const *in, float *out,
+{ return rm_nbody_cross((const double *)in[0], (const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_cross(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_cross_f32(in[0], in[1], out, det);
-}
-static int32_t rm_call64_dot(const double *const *in, double *out,
+{ return rm_nbody_cross_f32((const float *)in[0], (const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_dot(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_dot(in[0], in[1], out, det);
-}
-static int32_t rm_call32_dot(const float *const *in, float *out,
+{ return rm_nbody_dot((const double *)in[0], (const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_dot(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_dot_f32(in[0], in[1], out, det);
-}
-static int32_t rm_call64_hill_radius(const double *const *in, double *out,
+{ return rm_nbody_dot_f32((const float *)in[0], (const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_hill_radius(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_hill_radius(in[0][0], in[1][0], in[2][0], in[3][0], out, det);
-}
-static int32_t rm_call32_hill_radius(const float *const *in, float *out,
+{ return rm_nbody_hill_radius(*(const double *)in[0], *(const double *)in[1], *(const double *)in[2], *(const double *)in[3], (double *)out, det); }
+static int32_t rm_call32_hill_radius(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_hill_radius_f32(in[0][0], in[1][0], in[2][0], in[3][0], out, det);
-}
-static int32_t rm_call64_kepler_drift(const double *const *in, double *out,
+{ return rm_nbody_hill_radius_f32(*(const float *)in[0], *(const float *)in[1], *(const float *)in[2], *(const float *)in[3], (float *)out, det); }
+static int32_t rm_call64_kepler_drift(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_kepler_drift(in[0][0], in[1], in[2], in[3][0], out, det);
-}
-static int32_t rm_call32_kepler_drift(const float *const *in, float *out,
+{ return rm_nbody_kepler_drift(*(const double *)in[0], (const double *)in[1], (const double *)in[2], *(const double *)in[3], (double *)out, det); }
+static int32_t rm_call32_kepler_drift(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_kepler_drift_f32(in[0][0], in[1], in[2], in[3][0], out, det);
-}
-static int32_t rm_call64_linear_closest_approach(const double *const *in, double *out,
+{ return rm_nbody_kepler_drift_f32(*(const float *)in[0], (const float *)in[1], (const float *)in[2], *(const float *)in[3], (float *)out, det); }
+static int32_t rm_call64_linear_closest_approach(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_linear_closest_approach(in[0], in[1], in[2], in[3], in[4][0], out, det);
-}
-static int32_t rm_call32_linear_closest_approach(const float *const *in, float *out,
+{ return rm_nbody_linear_closest_approach((const double *)in[0], (const double *)in[1], (const double *)in[2], (const double *)in[3], *(const double *)in[4], (double *)out, det); }
+static int32_t rm_call32_linear_closest_approach(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_linear_closest_approach_f32(in[0], in[1], in[2], in[3], in[4][0], out, det);
-}
-static int32_t rm_call64_merge_pair(const double *const *in, double *out,
+{ return rm_nbody_linear_closest_approach_f32((const float *)in[0], (const float *)in[1], (const float *)in[2], (const float *)in[3], *(const float *)in[4], (float *)out, det); }
+static int32_t rm_call64_merge_pair(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_merge_pair(in[0][0], in[1], in[2], in[3][0], in[4], in[5], out, det);
-}
-static int32_t rm_call32_merge_pair(const float *const *in, float *out,
+{ return rm_nbody_merge_pair(*(const double *)in[0], (const double *)in[1], (const double *)in[2], *(const double *)in[3], (const double *)in[4], (const double *)in[5], (double *)out, det); }
+static int32_t rm_call32_merge_pair(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_merge_pair_f32(in[0][0], in[1], in[2], in[3][0], in[4], in[5], out, det);
-}
-static int32_t rm_call64_mutual_hill_radius(const double *const *in, double *out,
+{ return rm_nbody_merge_pair_f32(*(const float *)in[0], (const float *)in[1], (const float *)in[2], *(const float *)in[3], (const float *)in[4], (const float *)in[5], (float *)out, det); }
+static int32_t rm_call64_mutual_hill_radius(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_mutual_hill_radius(in[0][0], in[1][0], in[2][0], in[3][0], in[4][0], out, det);
-}
-static int32_t rm_call32_mutual_hill_radius(const float *const *in, float *out,
+{ return rm_nbody_mutual_hill_radius(*(const double *)in[0], *(const double *)in[1], *(const double *)in[2], *(const double *)in[3], *(const double *)in[4], (double *)out, det); }
+static int32_t rm_call32_mutual_hill_radius(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_mutual_hill_radius_f32(in[0][0], in[1][0], in[2][0], in[3][0], in[4][0], out, det);
-}
-static int32_t rm_call64_norm(const double *const *in, double *out,
+{ return rm_nbody_mutual_hill_radius_f32(*(const float *)in[0], *(const float *)in[1], *(const float *)in[2], *(const float *)in[3], *(const float *)in[4], (float *)out, det); }
+static int32_t rm_call64_norm(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_norm(in[0], out, det);
-}
-static int32_t rm_call32_norm(const float *const *in, float *out,
+{ return rm_nbody_norm((const double *)in[0], (double *)out, det); }
+static int32_t rm_call32_norm(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_norm_f32(in[0], out, det);
-}
-static int32_t rm_call64_pair_eccentricity(const double *const *in, double *out,
+{ return rm_nbody_norm_f32((const float *)in[0], (float *)out, det); }
+static int32_t rm_call64_pair_eccentricity(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_pair_eccentricity(in[0][0], in[1], in[2], out, det);
-}
-static int32_t rm_call32_pair_eccentricity(const float *const *in, float *out,
+{ return rm_nbody_pair_eccentricity(*(const double *)in[0], (const double *)in[1], (const double *)in[2], (double *)out, det); }
+static int32_t rm_call32_pair_eccentricity(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_pair_eccentricity_f32(in[0][0], in[1], in[2], out, det);
-}
-static int32_t rm_call64_pair_semi_major_axis(const double *const *in, double *out,
+{ return rm_nbody_pair_eccentricity_f32(*(const float *)in[0], (const float *)in[1], (const float *)in[2], (float *)out, det); }
+static int32_t rm_call64_pair_semi_major_axis(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_pair_semi_major_axis(in[0][0], in[1], in[2], out, det);
-}
-static int32_t rm_call32_pair_semi_major_axis(const float *const *in, float *out,
+{ return rm_nbody_pair_semi_major_axis(*(const double *)in[0], (const double *)in[1], (const double *)in[2], (double *)out, det); }
+static int32_t rm_call32_pair_semi_major_axis(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_pair_semi_major_axis_f32(in[0][0], in[1], in[2], out, det);
-}
-static int32_t rm_call64_scale(const double *const *in, double *out,
+{ return rm_nbody_pair_semi_major_axis_f32(*(const float *)in[0], (const float *)in[1], (const float *)in[2], (float *)out, det); }
+static int32_t rm_call64_scale(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_scale(in[0][0], in[1], out, det);
-}
-static int32_t rm_call32_scale(const float *const *in, float *out,
+{ return rm_nbody_scale(*(const double *)in[0], (const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_scale(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_scale_f32(in[0][0], in[1], out, det);
-}
-static int32_t rm_call64_sub(const double *const *in, double *out,
+{ return rm_nbody_scale_f32(*(const float *)in[0], (const float *)in[1], (float *)out, det); }
+static int32_t rm_call64_sub(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_sub(in[0], in[1], out, det);
-}
-static int32_t rm_call32_sub(const float *const *in, float *out,
+{ return rm_nbody_sub((const double *)in[0], (const double *)in[1], (double *)out, det); }
+static int32_t rm_call32_sub(const void *const *in, void *out,
                             rm_nbody_error_detail *det)
-{
-    return rm_nbody_sub_f32(in[0], in[1], out, det);
-}
+{ return rm_nbody_sub_f32((const float *)in[0], (const float *)in[1], (float *)out, det); }
 static const rm_entry rm_table[] = {
     {"add", "vv", 3u, rm_call64_add, rm_call32_add},
     {"changeover_weight", "ss", 1u, rm_call64_changeover_weight, rm_call32_changeover_weight},

@@ -14,14 +14,10 @@ static void fail(const char *kind, const char *text)
     mexErrMsgIdAndTxt(id, "%s", text);
 }
 
-static const rm_entry *find_entry(const char *name)
+/* Number of calls an argument asks for: columns of a vector argument, else elements. */
+static mwSize count_of(char kind, const mxArray *a)
 {
-    for (size_t i = 0; i < RM_COUNT; i++) {
-        if (strcmp(rm_table[i].name, name) == 0) {
-            return &rm_table[i];
-        }
-    }
-    return NULL;
+    return kind == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
 }
 
 /* Check the arguments and return the number of calls; broadcast of a size 1 argument. */
@@ -38,19 +34,17 @@ static mwSize check_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int
         if (mxIsComplex(a) || mxIsSparse(a) || (single ? !mxIsSingle(a) : !mxIsDouble(a))) {
             fail("invalid_input", "arguments must be real full arrays of one class");
         }
-        const int vec = e->kinds[i] == 'v';
-        if (vec && (mxGetNumberOfDimensions(a) != 2 || mxGetM(a) != 3)) {
+        if (e->kinds[i] == 'v' && (mxGetNumberOfDimensions(a) != 2 || mxGetM(a) != 3)) {
             fail("invalid_input", "a vector argument must be a 3-by-N array");
         }
-        const mwSize cnt = vec ? mxGetN(a) : mxGetNumberOfElements(a);
-        if (cnt == 1) {
-            continue;
+        const mwSize cnt = count_of(e->kinds[i], a);
+        if (cnt != 1) {
+            if (have && cnt != n) {
+                fail("invalid_input", "argument sizes do not match");
+            }
+            n = cnt;
+            have = 1;
         }
-        if (have && cnt != n) {
-            fail("invalid_input", "argument sizes do not match");
-        }
-        n = cnt;
-        have = 1;
     }
     return n;
 }
@@ -63,41 +57,21 @@ static void raise_status(int32_t code, const rm_nbody_error_detail *det)
     fail(kind != NULL ? kind : "unknown_error", text);
 }
 
-static mwSize step_of(char kind, mwSize cnt)
+/* The element loop: one call of the export per broadcast element. */
+static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, void *res)
 {
-    return cnt == 1 ? 0 : (kind == 'v' ? 3 : 1);
-}
-
-static void run64(const rm_entry *e, const mxArray *prhs[], mwSize n, double *res)
-{
+    const size_t size = single ? sizeof(float) : sizeof(double);
     for (mwSize j = 0; j < n; j++) {
-        const double *in[RM_MAXARGS];
+        const void *in[RM_MAXARGS];
         rm_nbody_error_detail det;
         (void)memset(&det, 0, sizeof det);
         for (size_t i = 0; e->kinds[i] != '\0'; i++) {
             const mxArray *a = prhs[i + 1u];
-            const mwSize cnt = e->kinds[i] == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
-            in[i] = mxGetPr(a) + step_of(e->kinds[i], cnt) * j;
+            const size_t step = count_of(e->kinds[i], a) == 1 ? 0u : (e->kinds[i] == 'v' ? 3u : 1u);
+            in[i] = (const char *)mxGetData(a) + size * step * (size_t)j;
         }
-        const int32_t code = e->call64(in, res + (mwSize)e->outlen * j, &det);
-        if (code != 0) {
-            raise_status(code, &det);
-        }
-    }
-}
-
-static void run32(const rm_entry *e, const mxArray *prhs[], mwSize n, float *res)
-{
-    for (mwSize j = 0; j < n; j++) {
-        const float *in[RM_MAXARGS];
-        rm_nbody_error_detail det;
-        (void)memset(&det, 0, sizeof det);
-        for (size_t i = 0; e->kinds[i] != '\0'; i++) {
-            const mxArray *a = prhs[i + 1u];
-            const mwSize cnt = e->kinds[i] == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
-            in[i] = (const float *)mxGetData(a) + step_of(e->kinds[i], cnt) * j;
-        }
-        const int32_t code = e->call32(in, res + (mwSize)e->outlen * j, &det);
+        char *out = (char *)res + size * e->outlen * (size_t)j;
+        const int32_t code = (single ? e->call32 : e->call64)(in, out, &det);
         if (code != 0) {
             raise_status(code, &det);
         }
@@ -110,11 +84,7 @@ static void command_call(const rm_entry *e, int nrhs, const mxArray *prhs[], mxA
     const mwSize n = check_args(e, nrhs, prhs, single);
     plhs[0] = mxCreateNumericMatrix((mwSize)e->outlen, n, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                     mxREAL);
-    if (single) {
-        run32(e, prhs, n, (float *)mxGetData(plhs[0]));
-    } else {
-        run64(e, prhs, n, mxGetPr(plhs[0]));
-    }
+    run(e, prhs, n, single, mxGetData(plhs[0]));
 }
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -128,17 +98,20 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (strcmp(name, "version") == 0) {
         plhs[0] = mxCreateString(rm_nbody_version());
-    } else if (strcmp(name, "functions") == 0) {
+        return;
+    }
+    if (strcmp(name, "functions") == 0) {
         plhs[0] = mxCreateCellMatrix(1, (mwSize)RM_COUNT);
         for (size_t i = 0; i < RM_COUNT; i++) {
             mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
         }
-    } else {
-        const rm_entry *e = find_entry(name);
-        if (e == NULL) {
-            fail("invalid_input", "unknown function name");
-        } else {
-            command_call(e, nrhs, prhs, plhs);
+        return;
+    }
+    for (size_t i = 0; i < RM_COUNT; i++) {
+        if (strcmp(rm_table[i].name, name) == 0) {
+            command_call(&rm_table[i], nrhs, prhs, plhs);
+            return;
         }
     }
+    fail("invalid_input", "unknown function name");
 }
