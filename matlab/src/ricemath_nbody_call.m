@@ -9,29 +9,19 @@ function result = ricemath_nbody_call(name, varargin)
     %
     % Copyright (c) 2026 Kevin J. Rice
     args = varargin;
-    use_single = false;
-    for k = 1:numel(args)
-        a = args{k};
-        if ~(isnumeric(a) || islogical(a)) || ~isreal(a)
-            error('ricemath:nbody:invalid_input', '%s: argument %d must be a real numeric array', ...
-                  name, k);
-        end
-        use_single = use_single || isa(a, 'single');
-    end
     cls = 'double';
-    if use_single
-        cls = 'single';
-    end
     for k = 1:numel(args)
-        args{k} = cast(full(args{k}), cls);
-    end
-    result = ricemath_nbody_mex(name, args{:});
-    if size(result, 1) == 1 && numel(result) > 1
-        for k = 1:numel(args)
-            if numel(args{k}) == numel(result)
-                result = reshape(result, size(args{k}));
-                break;
-            end
+        if ~(isnumeric(args{k}) || islogical(args{k})) || ~isreal(args{k})
+            error('ricemath:nbody:invalid_input', '%s: argument %d must be real', name, k);
         end
+        if isa(args{k}, 'single')
+            cls = 'single';
+        end
+    end
+    args = cellfun(@(a) cast(full(a), cls), args, 'UniformOutput', false);
+    result = ricemath_nbody_mex(name, args{:});
+    shaped = find(cellfun(@numel, args) == numel(result), 1);
+    if size(result, 1) == 1 && numel(result) > 1 && ~isempty(shaped)
+        result = reshape(result, size(args{shaped}));
     end
 end

@@ -7,17 +7,12 @@ function failures = run_tests()
     % Errors: none.
     %
     % Copyright (c) 2026 Kevin J. Rice
-    here = fileparts(mfilename('fullpath'));
-    files = dir(fullfile(here, 'test_*.m'));
-    failures = 0;
+    files = dir(fullfile(fileparts(mfilename('fullpath')), 'test_*.m'));
+    failures = double(isempty(files));
     for k = 1:numel(files)
         [~, base] = fileparts(files(k).name);
         [passed, total] = test(base, 'quiet');
         printf('%s: %d of %d passed\n', base, passed, total);
         failures = failures + (total - passed);
-    end
-    if isempty(files)
-        failures = 1;
-        disp('no test_*.m file found');
     end
 end
