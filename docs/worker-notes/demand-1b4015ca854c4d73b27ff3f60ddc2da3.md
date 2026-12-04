@@ -5,3 +5,4 @@ Located both survivors: zero-length overlap guard and VERSION_LEN arithmetic; in
 Added stage boundary tests and an allocation-length test for the C version; initial mutation run is in progress.
 Focused tests are compiling; both reported mutations have specific observable assertions, and no equivalent mutant was found.
 All six new tests pass in under 0.01 seconds; C API all-target clippy and workspace formatting checks pass. Full gate and mutation scan are running.
+The mutation run reproduced the copy_text division-by-one timeout; the loop has no bound under that mutation. The gate passed prerequisites and reached workspace clippy.
