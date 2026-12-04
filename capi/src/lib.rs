@@ -2031,3 +2031,41 @@ export!(rm_nbody_wisdom_holman, f64, wisdom_holman_impl, mu: p, mu_len: l, pos: 
 export!(rm_nbody_wisdom_holman_f32, f32, wisdom_holman_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, jpos: w, jpos_len: l, jvel: w, jvel_len: l, dt: s, steps: c);
 export!(rm_nbody_leapfrog_kdk_compensated, f64, leapfrog_kdk_compensated_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, pos_c: w, pos_c_len: l, vel_c: w, vel_c_len: l, softening: s, dt: s, steps: c);
 export!(rm_nbody_leapfrog_kdk_compensated_f32, f32, leapfrog_kdk_compensated_impl, mu: p, mu_len: l, pos: w, pos_len: l, vel: w, vel_len: l, acc: w, acc_len: l, pos_c: w, pos_c_len: l, vel_c: w, vel_c_len: l, softening: s, dt: s, steps: c);
+
+#[cfg(test)]
+mod copy_text_tests {
+    use super::copy_text;
+    use core::ffi::c_char;
+
+    fn bytes(dst: &[c_char]) -> Vec<u8> {
+        dst.iter().map(|c| c.to_ne_bytes()[0]).collect()
+    }
+
+    #[test]
+    fn cut_inside_a_multibyte_char_backs_up_to_a_boundary() {
+        // "aé" is 3 bytes; a 3-byte buffer keeps 2 bytes, which cuts "é": only "a" stays.
+        let mut dst = [1 as c_char; 3];
+        copy_text("a\u{e9}", &mut dst);
+        assert_eq!(bytes(&dst), [b'a', 1, 1]);
+        // Two 2-byte chars in a 4-byte buffer: 3 bytes would cut, so 2 stay.
+        let mut dst = [0 as c_char; 4];
+        copy_text("\u{e9}\u{e9}", &mut dst);
+        assert_eq!(bytes(&dst), [0xc3, 0xa9, 0, 0]);
+        // A first char wider than the room gives an empty text.
+        let mut dst = [0 as c_char; 2];
+        copy_text("\u{e9}", &mut dst);
+        assert_eq!(bytes(&dst), [0, 0]);
+    }
+
+    #[test]
+    fn exact_length_keeps_the_final_nul_slot() {
+        let mut dst = [0 as c_char; 4];
+        copy_text("abcd", &mut dst);
+        assert_eq!(bytes(&dst), [b'a', b'b', b'c', 0]);
+        let mut dst = [0 as c_char; 5];
+        copy_text("abcd", &mut dst);
+        assert_eq!(bytes(&dst), [b'a', b'b', b'c', b'd', 0]);
+        let mut dst: [c_char; 0] = [];
+        copy_text("abcd", &mut dst);
+    }
+}
