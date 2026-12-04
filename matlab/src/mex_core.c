@@ -49,14 +49,6 @@ static mwSize check_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int
     return n;
 }
 
-static void raise_status(int32_t code, const rm_nbody_error_detail *det)
-{
-    char text[200];
-    const char *kind = rm_nbody_error_kind_name(code);
-    (void)snprintf(text, sizeof text, "%s: %s", det->field, det->reason);
-    fail(kind != NULL ? kind : "unknown_error", text);
-}
-
 /* The element loop: one call of the export per broadcast element. */
 static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, void *res)
 {
@@ -73,7 +65,10 @@ static void run(const rm_entry *e, const mxArray *prhs[], mwSize n, int single, 
         char *out = (char *)res + size * e->outlen * (size_t)j;
         const int32_t code = (single ? e->call32 : e->call64)(in, out, &det);
         if (code != 0) {
-            raise_status(code, &det);
+            char text[200];
+            const char *kind = rm_nbody_error_kind_name(code);
+            (void)snprintf(text, sizeof text, "%s: %s", det.field, det.reason);
+            fail(kind != NULL ? kind : "unknown_error", text);
         }
     }
 }
