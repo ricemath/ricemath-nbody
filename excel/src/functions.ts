@@ -318,22 +318,20 @@ function lengthChecked(name: string, values: R, count: number): void {
  * @param pos Finite positions in L; three components per body, matching mu.
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns One row: pos (L), vel (L/t), each in body/component order. */
-export function center_of_mass(mu: R, pos: R, vel: R): R {
-  return call(() =>
+export const center_of_mass = (mu: R, pos: R, vel: R): R =>
+  call(() =>
     fields(engine().f64.centerOfMass(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
   );
-}
 /** Subtract the bulk position and velocity.
  * @customfunction TO_CENTER_OF_MASS_FRAME
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
  * @param pos Finite positions in L; three components per body, matching mu.
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns One row: pos (L), vel (L/t), each in body/component order. */
-export function to_center_of_mass_frame(mu: R, pos: R, vel: R): R {
-  return call(() =>
+export const to_center_of_mass_frame = (mu: R, pos: R, vel: R): R =>
+  call(() =>
     fields(engine().f64.toCenterOfMassFrame(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
   );
-}
 /** G times the centered scalar moment of inertia.
  * @customfunction MOMENT_OF_INERTIA
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.
@@ -393,9 +391,8 @@ export function from_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
  * @param vel Three finite components in L/t.
  * @param dt Signed finite interval in t; zero allowed.
  * @returns One row: pos x/y/z (L), vel x/y/z (L/t). */
-export function kepler_drift(gm: number, pos: R, vel: R, dt: number): R {
-  return call(() => fields(engine().f64.keplerDrift(gm, dt, pos.flat(), vel.flat())));
-}
+export const kepler_drift = (gm: number, pos: R, vel: R, dt: number): R =>
+  call(() => fields(engine().f64.keplerDrift(gm, dt, pos.flat(), vel.flat())));
 /** Advance with fixed second-order leapfrog steps.
  * @customfunction LEAPFROG_KDK
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
