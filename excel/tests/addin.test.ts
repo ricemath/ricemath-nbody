@@ -51,7 +51,7 @@ await test("Given invalid manifests, when checked, then namespace, resources and
   fixture((dir) => {
     assert.equal(command(dir, "check-manifest").status, 0);
     const file = join(dir, "manifest.xml"), xml = readFileSync(file, "utf8");
-    for (const invalid of [xml.replace("NBODY", "WRONG"), xml.replace("functions.html", "missing.html"), xml.replace("</Hosts>", "</Broken>"), xml.replace("0.1.0.0", "0.2.0.0"), xml.replace(/<Id>[^<]+/, "<Id>bad")]) {
+    for (const invalid of [xml.replace('DefaultValue="NBODY"', 'DefaultValue="WRONG"'), xml.replace("functions.html", "missing.html"), xml.replace("</Hosts>", "</Broken>"), xml.replace("0.1.0.0", "0.2.0.0"), xml.replace(/<Id>[^<]+/, "<Id>bad")]) {
       writeFileSync(file, invalid);
       assert.notEqual(command(dir, "check-manifest").status, 0);
     }

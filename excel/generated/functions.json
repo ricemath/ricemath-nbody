@@ -1,0 +1,1497 @@
+{
+  "functions": [
+    {
+      "id": "KICK",
+      "name": "KICK",
+      "description": "Advance velocities with fixed accelerations.",
+      "parameters": [
+        {
+          "name": "vel",
+          "description": "Velocities in L/t; finite values, matching acc length, three components per body.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Accelerations in L/t^2; finite values, matching vel length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "h",
+          "description": "Signed finite interval in t.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DRIFT",
+      "name": "DRIFT",
+      "description": "Advance positions with fixed velocities.",
+      "parameters": [
+        {
+          "name": "pos",
+          "description": "Positions in L; finite values, matching vel length, three components per body.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Velocities in L/t; finite values, matching pos length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "h",
+          "description": "Signed finite interval in t.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ADD",
+      "name": "ADD",
+      "description": "Add two three-component vectors in the same units.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Three components in the same units as b; no checked range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Three components in the same units as a; no checked range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUB",
+      "name": "SUB",
+      "description": "Subtract the second three-component vector from the first.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Three components in the same units as b; no checked range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Three components in the same units as a; no checked range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SCALE",
+      "name": "SCALE",
+      "description": "Scale a three-component vector.",
+      "parameters": [
+        {
+          "name": "s",
+          "description": "Scalar; no checked range, in scalar units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DOT",
+      "name": "DOT",
+      "description": "Dot product of two vectors.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CROSS",
+      "name": "CROSS",
+      "description": "Right-handed cross product of two vectors.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NORM",
+      "name": "NORM",
+      "description": "Euclidean length of a vector.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Three components; no checked range, in input units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CLOSEST_PAIR",
+      "name": "CLOSEST_PAIR",
+      "description": "Find the first nearest pair.",
+      "parameters": [
+        {
+          "name": "pos",
+          "description": "Finite positions in L; at least two bodies, three components each.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_CLOSEST_APPROACH",
+      "name": "LINEAR_CLOSEST_APPROACH",
+      "description": "Closest approach along straight paths.",
+      "parameters": [
+        {
+          "name": "r1",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v1",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "r2",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v2",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dt",
+          "description": "Finite search duration in t, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_COLLISION_TIME",
+      "name": "LINEAR_COLLISION_TIME",
+      "description": "First sphere contact along straight paths.",
+      "parameters": [
+        {
+          "name": "r1",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v1",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "r2",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v2",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "radius_sum",
+          "description": "Finite sum of radii in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Finite search duration in t, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MERGE_PAIR",
+      "name": "MERGE_PAIR",
+      "description": "Merge two bodies conserving mass parameter and momentum.",
+      "parameters": [
+        {
+          "name": "mu1",
+          "description": "Finite nonnegative G times mass in L^3/t^2; total must be positive.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r1",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v1",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "mu2",
+          "description": "Finite nonnegative G times mass in L^3/t^2; total must be positive.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r2",
+          "description": "Finite position in L; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "v2",
+          "description": "Finite velocity in L/t; three components.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHANGEOVER_WEIGHT",
+      "name": "CHANGEOVER_WEIGHT",
+      "description": "Smooth encounter changeover weight.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite separation in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r_crit",
+          "description": "Finite critical radius in L, greater than zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CHANGEOVER_WEIGHT_DERIVATIVE",
+      "name": "CHANGEOVER_WEIGHT_DERIVATIVE",
+      "description": "Radial derivative of the changeover weight.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite separation in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r_crit",
+          "description": "Finite critical radius in L, greater than zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MUTUAL_HILL_RADIUS",
+      "name": "MUTUAL_HILL_RADIUS",
+      "description": "Mutual Hill radius about a central mass.",
+      "parameters": [
+        {
+          "name": "a1",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a2",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu1",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu2",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_central",
+          "description": "Finite positive G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ACCELERATIONS",
+      "name": "ACCELERATIONS",
+      "description": "Direct pair-sum gravitational accelerations.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ENERGY",
+      "name": "ENERGY",
+      "description": "G times total kinetic plus potential energy.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "YOSHIDA4",
+      "name": "YOSHIDA4",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRIPLE_JUMP6",
+      "name": "TRIPLE_JUMP6",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRIPLE_JUMP8",
+      "name": "TRIPLE_JUMP8",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUZUKI4",
+      "name": "SUZUKI4",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUZUKI6",
+      "name": "SUZUKI6",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MOMENTUM",
+      "name": "MOMENTUM",
+      "description": "G times the system momentum.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ANGULAR_MOMENTUM",
+      "name": "ANGULAR_MOMENTUM",
+      "description": "G times the system angular momentum.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CENTER_OF_MASS",
+      "name": "CENTER_OF_MASS",
+      "description": "Find the bulk position and velocity.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TO_CENTER_OF_MASS_FRAME",
+      "name": "TO_CENTER_OF_MASS_FRAME",
+      "description": "Subtract the bulk position and velocity.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MOMENT_OF_INERTIA",
+      "name": "MOMENT_OF_INERTIA",
+      "description": "G times the centered scalar moment of inertia.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MOMENT_OF_INERTIA_RATE",
+      "name": "MOMENT_OF_INERTIA_RATE",
+      "description": "G times the rate of the centered scalar moment.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INERTIA_TENSOR",
+      "name": "INERTIA_TENSOR",
+      "description": "G times the centered inertia tensor.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TO_JACOBI",
+      "name": "TO_JACOBI",
+      "description": "Convert body coordinates to Jacobi coordinates.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_pos",
+          "description": "Output positions in L; three components per body; contents ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_vel",
+          "description": "Output velocities in L/t; three components per body; contents ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FROM_JACOBI",
+      "name": "FROM_JACOBI",
+      "description": "Convert Jacobi coordinates to body coordinates.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_pos",
+          "description": "Output positions in L; three components per body; contents ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_vel",
+          "description": "Output velocities in L/t; three components per body; contents ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "KEPLER_DRIFT",
+      "name": "KEPLER_DRIFT",
+      "description": "Advance a relative two-body state.",
+      "parameters": [
+        {
+          "name": "gm",
+          "description": "Finite positive gravitational parameter in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pos",
+          "description": "Three finite components in L; nonzero position.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Three finite components in L/t.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite interval in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LEAPFROG_KDK",
+      "name": "LEAPFROG_KDK",
+      "description": "Advance with fixed second-order leapfrog steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite nonnegative Plummer length in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LEAPFROG_DKD",
+      "name": "LEAPFROG_DKD",
+      "description": "Advance with fixed second-order leapfrog steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite nonnegative Plummer length in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WISDOM_HOLMAN",
+      "name": "WISDOM_HOLMAN",
+      "description": "Advance a hierarchy with Jacobi kick-drift-kick steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "jpos",
+          "description": "Jacobi workspace in L; three components per body, contents unspecified.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "jvel",
+          "description": "Jacobi workspace in L/t; three components per body, contents unspecified.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LEAPFROG_KDK_COMPENSATED",
+      "name": "LEAPFROG_KDK_COMPENSATED",
+      "description": "Advance leapfrog steps with retained summation corrections.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "corr",
+          "description": "Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite nonnegative Plummer length in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MIN_FREE_FALL_TIME",
+      "name": "MIN_FREE_FALL_TIME",
+      "description": "Shortest positive-mass pair free-fall time.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MIN_CROSSING_TIME",
+      "name": "MIN_CROSSING_TIME",
+      "description": "Shortest pair crossing time with nonzero relative speed.",
+      "parameters": [
+        {
+          "name": "pos",
+          "description": "Nonempty finite positions in L; three components per body.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching pos.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HILL_RADIUS",
+      "name": "HILL_RADIUS",
+      "description": "Hill radius at periapsis.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "e",
+          "description": "Finite dimensionless eccentricity in [0, 1).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_body",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_central",
+          "description": "Finite positive G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VIRIAL_RATIO",
+      "name": "VIRIAL_RATIO",
+      "description": "Ratio of twice kinetic energy to potential magnitude.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite nonnegative Plummer length in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PAIR_SEMI_MAJOR_AXIS",
+      "name": "PAIR_SEMI_MAJOR_AXIS",
+      "description": "Signed isolated two-body semimajor axis.",
+      "parameters": [
+        {
+          "name": "mu_pair",
+          "description": "Finite positive total G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dr",
+          "description": "Three finite relative position components in L; nonzero.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dv",
+          "description": "Three finite relative velocity components in L/t.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PAIR_ECCENTRICITY",
+      "name": "PAIR_ECCENTRICITY",
+      "description": "Isolated two-body eccentricity.",
+      "parameters": [
+        {
+          "name": "mu_pair",
+          "description": "Finite positive total G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dr",
+          "description": "Three finite relative position components in L; nonzero.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dv",
+          "description": "Three finite relative velocity components in L/t.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MIN_PAIR_PERIOD",
+      "name": "MIN_PAIR_PERIOD",
+      "description": "Shortest bound positive-mass pair period.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching pos.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}
