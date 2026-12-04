@@ -1,8 +1,6 @@
 """Generate the MEX gateway table and the ricemath.nbody wrappers from the C header.
 
-Run with no argument to write matlab/generated/; --check fails with a diff when a file is
-changed or stale; --list prints the bound functions; --list-skipped the left-out ones.
-"""
+No argument writes matlab/generated/; --check diffs; --list and --list-skipped print names."""
 
 import difflib
 import pathlib
@@ -105,27 +103,21 @@ def adapter(name: str, kinds: str, ctype: str, tag: str, suffix: str) -> str:
 
 def table(funcs: dict[str, tuple[str, Params]]) -> str:
     """Return the text of the gateway table header."""
-    text = TABLE
+    text, rows = TABLE, ""
     for name, (kinds, _) in funcs.items():
-        text += adapter(name, kinds, "double", "64", "")
-        text += adapter(name, kinds, "float", "32", "_f32")
-    text += "static const rm_entry rm_table[] = {\n"
-    for name, (kinds, _) in funcs.items():
-        n = OUT_LEN.get(name, 1)
-        text += f'    {{"{name}", "{kinds}", {n}u, rm_call64_{name}, rm_call32_{name}}},\n'
-    return text + f"}};\n#define RM_COUNT {len(funcs)}u\n#endif\n"
+        text += adapter(name, kinds, "double", "64", "") + adapter(name, kinds, "float", "32", "_f32")
+        rows += f'    {{"{name}", "{kinds}", {OUT_LEN.get(name, 1)}u, rm_call64_{name}, rm_call32_{name}}},\n'
+    return text + f"static const rm_entry rm_table[] = {{\n{rows}}};\n#define RM_COUNT {len(funcs)}u\n#endif\n"
 
 
 def wrapper(name: str, kinds: str, params: Params) -> str:
     """Return the text of the wrapper file of one function."""
     ins = [p for _, p in params[:-1] if p != "out"]
     kind_text = {"s": "real array, one value per call", "v": "real 3-by-N array of vectors"}
-    pairs = zip(kinds, ins, strict=True)
-    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {UNITS}" for k, p in pairs)
-    args = "".join(", " + p for p in ins)
+    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {UNITS}" for k, p in zip(kinds, ins, strict=True))
     n = OUT_LEN.get(name, 1)
     outs = f"{n} value(s) per call; one value keeps the input shape, else {n}-by-N."
-    return fill(name, ", ".join(ins), desc, outs, args)
+    return fill(name, ", ".join(ins), desc, outs, "".join(", " + p for p in ins))
 
 
 def fill(name: str, sig: str, desc: str, outs: str, args: str) -> str:
