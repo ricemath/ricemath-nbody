@@ -1,7 +1,8 @@
-function out = leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)
+function varargout = leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)
     % LEAPFROG_KDK_COMPENSATED  Rice math n-body function leapfrog_kdk_compensated (C export rm_nbody_leapfrog_kdk_compensated).
     %
     %   out = ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)
+    %   [out, err] = ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)
     %
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
     %   mu  real vector, one value per body; use consistent units, mu = G m.
@@ -15,9 +16,10 @@ function out = leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softeni
     %   steps  integer step count in [0, 2^32); use consistent units, mu = G m.
     % Outputs:
     %   out  column vector packed in this order: pos, vel, acc, pos_c, vel_c
+    %   err  [] on success; otherwise status, kind_name, message and set fields.
     % Errors:
-    %   ricemath:nbody:<kind name> with the detail text of the C library.
+    %   One output throws ricemath:nbody:<kind name>. Two outputs do not throw.
     %
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_nbody_call('leapfrog_kdk_compensated', mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps);
+    [varargout{1:max(nargout, 1)}] = ricemath_nbody_call('leapfrog_kdk_compensated', mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps);
 end
