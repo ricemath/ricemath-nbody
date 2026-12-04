@@ -1,6 +1,4 @@
-"""Generate the MEX gateway table and the ricemath.nbody wrappers from the C header.
-
-No argument writes matlab/generated/; --check diffs; --list and --list-skipped print names."""
+"""Write matlab/generated/ from the C header; --check, --list and --list-skipped."""
 
 import difflib
 import pathlib
@@ -103,17 +101,19 @@ def adapter(name: str, kinds: str, ctype: str, tag: str, suffix: str) -> str:
 def table(funcs: dict[str, tuple[str, Params]]) -> str:
     """Return the text of the gateway table header."""
     text, rows = TABLE, ""
-    for name, (kinds, _) in funcs.items():
-        text += adapter(name, kinds, "double", "64", "") + adapter(name, kinds, "float", "32", "_f32")
-        rows += f'    {{"{name}", "{kinds}", {OUT_LEN.get(name, 1)}u, rm_call64_{name}, rm_call32_{name}}},\n'
-    return text + f"static const rm_entry rm_table[] = {{\n{rows}}};\n#define RM_COUNT {len(funcs)}u\n#endif\n"
+    for n, (k, _) in funcs.items():
+        text += adapter(n, k, "double", "64", "") + adapter(n, k, "float", "32", "_f32")
+        rows += f'    {{"{n}", "{k}", {OUT_LEN.get(n, 1)}u, rm_call64_{n}, rm_call32_{n}}},\n'
+    tail = f"}};\n#define RM_COUNT {len(funcs)}u\n#endif\n"
+    return text + "static const rm_entry rm_table[] = {\n" + rows + tail
 
 
 def wrapper(name: str, kinds: str, params: Params) -> str:
     """Return the text of the wrapper file of one function."""
     ins = [p for _, p in params[:-1] if p != "out"]
     kind_text = {"s": "real array, one value per call", "v": "real 3-by-N array of vectors"}
-    desc = "\n".join(f"    %   {p}  {kind_text[k]}; use one set of units, mu = G m." for k, p in zip(kinds, ins, strict=True))
+    unit = "use one set of units, mu = G m."
+    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {unit}" for k, p in zip(kinds, ins, strict=1))
     n = OUT_LEN.get(name, 1)
     outs = f"{n} value(s) per call; one value keeps the input shape, else {n}-by-N."
     return fill(name, ", ".join(ins), desc, outs, "".join(", " + p for p in ins))
