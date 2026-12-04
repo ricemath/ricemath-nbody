@@ -63,7 +63,9 @@ export function sub(a: number[][], b: number[][]): number[][] {
   );
 }
 
-function column(values: readonly number[]): number[][] {
+type Range = number[][];
+
+function column(values: readonly number[]): Range {
   return values.map((value) => [value]);
 }
 
@@ -73,7 +75,7 @@ function column(values: readonly number[]): number[][] {
  * @param a Three components; no checked range, in input units.
  * @returns Column in scalar times input units.
  */
-export function scale(s: number, a: number[][]): number[][] {
+export function scale(s: number, a: Range): Range {
   return call(() => column(engine().f64.scale(s, a.flat())));
 }
 
@@ -83,7 +85,7 @@ export function scale(s: number, a: number[][]): number[][] {
  * @param b Three components; no checked range, in input units.
  * @returns Scalar in the product of input units.
  */
-export function dot(a: number[][], b: number[][]): number {
+export function dot(a: Range, b: Range): number {
   return call(() => engine().f64.dot(a.flat(), b.flat()));
 }
 
@@ -93,7 +95,7 @@ export function dot(a: number[][], b: number[][]): number {
  * @param b Three components; no checked range, in input units.
  * @returns Column in the product of input units.
  */
-export function cross(a: number[][], b: number[][]): number[][] {
+export function cross(a: Range, b: Range): Range {
   return call(() => column(engine().f64.cross(a.flat(), b.flat())));
 }
 
@@ -102,7 +104,7 @@ export function cross(a: number[][], b: number[][]): number[][] {
  * @param a Three components; no checked range, in input units.
  * @returns Length in input units.
  */
-export function norm(a: number[][]): number {
+export function norm(a: Range): number {
   return call(() => engine().f64.norm(a.flat()));
 }
 
@@ -111,7 +113,7 @@ export function norm(a: number[][]): number {
  * @param pos Finite positions in L; at least two bodies, three components each.
  * @returns One row: i, j (zero-based), distance (L).
  */
-export function closest_pair(pos: number[][]): number[][] {
+export function closest_pair(pos: Range): Range {
   return call(() => {
     const result = engine().f64.closestPair(pos.flat().length / 3, pos.flat());
     return [[result.i, result.j, result.distance]];
@@ -128,12 +130,12 @@ export function closest_pair(pos: number[][]): number[][] {
  * @returns One row: time (t), distance (L).
  */
 export function linear_closest_approach(
-  r1: number[][],
-  v1: number[][],
-  r2: number[][],
-  v2: number[][],
+  r1: Range,
+  v1: Range,
+  r2: Range,
+  v2: Range,
   dt: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.linearClosestApproach(
       r1.flat(),
@@ -157,13 +159,13 @@ export function linear_closest_approach(
  * @returns Contact time in t, or FALSE when there is no contact.
  */
 export function linear_collision_time(
-  r1: number[][],
-  v1: number[][],
-  r2: number[][],
-  v2: number[][],
+  r1: Range,
+  v1: Range,
+  r2: Range,
+  v2: Range,
   radius_sum: number,
   dt: number,
-): number | boolean {
+): number | false {
   return call(
     () =>
       engine().f64.linearCollisionTime(
@@ -189,12 +191,12 @@ export function linear_collision_time(
  */
 export function merge_pair(
   mu1: number,
-  r1: number[][],
-  v1: number[][],
+  r1: Range,
+  v1: Range,
   mu2: number,
-  r2: number[][],
-  v2: number[][],
-): number[][] {
+  r2: Range,
+  v2: Range,
+): Range {
   return call(() => {
     const result = engine().f64.mergePair(mu1, r1.flat(), v1.flat(), mu2, r2.flat(), v2.flat());
     return [[result.mu, ...result.pos, ...result.vel]];
@@ -248,12 +250,7 @@ export function mutual_hill_radius(
  * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
  * @returns Acceleration column in L/t^2, body then component order.
  */
-export function accelerations(
-  mu: number[][],
-  pos: number[][],
-  softening: number,
-  acc: number[][],
-): number[][] {
+export function accelerations(mu: Range, pos: Range, softening: number, acc: Range): Range {
   return call(() => {
     if (acc.flat().length !== 3 * mu.flat().length)
       throw new NbodyError(STATUS.INVALID_INPUT, "invalid_input", "acc", "length must match mu");
@@ -269,12 +266,7 @@ export function accelerations(
  * @param softening Finite Plummer length in L, at least zero.
  * @returns G times energy in L^5/t^4.
  */
-export function energy(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  softening: number,
-): number {
+export function energy(mu: Range, pos: Range, vel: Range, softening: number): number {
   return call(() =>
     engine().f64.energy(mu.flat().length, softening, mu.flat(), pos.flat(), vel.flat()),
   );
@@ -292,14 +284,14 @@ export function energy(
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
 export function yoshida4(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  acc: number[][],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
   softening: number,
   dt: number,
   steps: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.yoshida4(
       mu.flat().length,
@@ -327,14 +319,14 @@ export function yoshida4(
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
 export function triple_jump6(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  acc: number[][],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
   softening: number,
   dt: number,
   steps: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.tripleJump6(
       mu.flat().length,
@@ -362,14 +354,14 @@ export function triple_jump6(
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
 export function triple_jump8(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  acc: number[][],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
   softening: number,
   dt: number,
   steps: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.tripleJump8(
       mu.flat().length,
@@ -397,14 +389,14 @@ export function triple_jump8(
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
 export function suzuki4(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  acc: number[][],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
   softening: number,
   dt: number,
   steps: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.suzuki4(
       mu.flat().length,
@@ -432,14 +424,14 @@ export function suzuki4(
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order.
  */
 export function suzuki6(
-  mu: number[][],
-  pos: number[][],
-  vel: number[][],
-  acc: number[][],
+  mu: Range,
+  pos: Range,
+  vel: Range,
+  acc: Range,
   softening: number,
   dt: number,
   steps: number,
-): number[][] {
+): Range {
   return call(() => {
     const result = engine().f64.suzuki6(
       mu.flat().length,
@@ -461,7 +453,7 @@ export function suzuki6(
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns Three-component column in L^4/t^3.
  */
-export function momentum(mu: number[][], vel: number[][]): number[][] {
+export function momentum(mu: Range, vel: Range): Range {
   return call(() => column(engine().f64.momentum(mu.flat().length, mu.flat(), vel.flat())));
 }
 
@@ -472,7 +464,7 @@ export function momentum(mu: number[][], vel: number[][]): number[][] {
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns Three-component column in L^5/t^3.
  */
-export function angular_momentum(mu: number[][], pos: number[][], vel: number[][]): number[][] {
+export function angular_momentum(mu: Range, pos: Range, vel: Range): Range {
   return call(() =>
     column(engine().f64.angularMomentum(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
   );
