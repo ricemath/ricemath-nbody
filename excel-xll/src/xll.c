@@ -1,11 +1,7 @@
 #include <minwindef.h>
-#include <windef.h>
-#include <winnt.h>
 #include <libloaderapi.h>
 #include "xll_abi.h"
 #include <corecrt.h>
-#include <minwindef.h>
-#include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "ricemath_nbody.h"
@@ -105,7 +101,6 @@ int WINAPI xlAutoOpen(void) {
 #define STAGE "QQQB$"
 #define VECTOR "QQQ$"
 #define UDF(name, id, shape, help, args) if (!register_udf(&module, "xll_" #name, shape, "NBODY." #id, help, args)) { ok = 0; }
-#include "udf_list.h"
 #undef UDF
 #undef STAGE
 #undef VECTOR
