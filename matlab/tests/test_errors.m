@@ -11,7 +11,7 @@ end
 %! assert(err.status, 513);
 %! assert(err.kind_name, 'invalid_input');
 %! assert(err.field, 'e');
-%! assert(err.reason, 'must be finite and in [0, 1)');
+%! assert(err.reason, 'must be finite, at least 0 and below 1');
 %! assert(err.message, ['invalid input e: ' err.reason]);
 %! caught = false;
 %! try
