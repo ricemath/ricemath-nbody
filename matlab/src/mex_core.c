@@ -1,6 +1,7 @@
 /* MEX gateway over the C library: one entry point, dispatch by name (generated table). */
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "mex.h"
 #include "ricemath_nbody.h"
@@ -64,11 +65,15 @@ static void format_message(int32_t code, const rm_nbody_error_detail *det, char 
     }
     if (det->field[0] != '\0') {
         (void)snprintf(text, n, "%s: %s", det->field, det->reason);
-        return;
-    }
-    {
+    } else {
         const char *name = rm_nbody_error_kind_name(code);
         (void)snprintf(text, n, "%s: %s", name != NULL ? name : "unknown_error", det->reason);
+    }
+    if ((det->set & 8u) != 0u) {
+        append_number(text, n, "expected_value", det->expected_value);
+    }
+    if ((det->set & 16u) != 0u) {
+        append_number(text, n, "found_value", det->found_value);
     }
 }
 
@@ -116,12 +121,14 @@ static void add_field(mxArray *s, const char *name, mxArray *value)
     mxSetFieldByNumber(s, 0, field, value);
 }
 
-static void add_number(mxArray *s, const char *name, double value)
+static void append_number(char *text, size_t n, const char *label, double value)
 {
-    char text[64];
-    format_number(text, sizeof text, value);
-    add_field(s, name, f64_scalar(value));
-    (void)text;
+    char num[64];
+    const size_t used = strlen(text);
+    format_number(num, sizeof num, value);
+    if (used < n) {
+        (void)snprintf(text + used, n - used, " %s %s", label, num);
+    }
 }
 
 static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
@@ -131,6 +138,12 @@ static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
     char text[256];
     mxArray *s = mxCreateStructMatrix(1, 1, 5, names);
     format_message(code, det, text, sizeof text);
+    if ((det->set & 8u) != 0u) {
+        append_number(text, sizeof text, "expected_value", det->expected_value);
+    }
+    if ((det->set & 16u) != 0u) {
+        append_number(text, sizeof text, "found_value", det->found_value);
+    }
     mxSetField(s, 0, "status", mxCreateDoubleScalar((double)code));
     mxSetField(s, 0, "kind_name", mxCreateString(kind != NULL ? kind : "unknown"));
     mxSetField(s, 0, "message", mxCreateString(text));
@@ -146,10 +159,10 @@ static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
         add_field(s, "index", u64_scalar(det->index));
     }
     if ((det->set & 8u) != 0u) {
-        add_number(s, "expected_value", det->expected_value);
+        add_field(s, "expected_value", f64_scalar(det->expected_value));
     }
     if ((det->set & 16u) != 0u) {
-        add_number(s, "found_value", det->found_value);
+        add_field(s, "found_value", f64_scalar(det->found_value));
     }
     return s;
 }
