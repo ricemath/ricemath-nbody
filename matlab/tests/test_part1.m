@@ -4,6 +4,7 @@ function test_part1()
     % Copyright (c) 2026 Kevin J. Rice
     disp('run this file through run_tests()');
 end
+
 %!test
 %! assert(typecast(ricemath.nbody.dot([1; 2; 3], [4; 5; 6]), 'uint64'), typecast(32, 'uint64'));
 %! c = ricemath.nbody.cross([1; 0; 0], [0; 1; 0]);
