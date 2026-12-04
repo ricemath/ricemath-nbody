@@ -269,7 +269,7 @@ test('MEX lint keeps compiler system headers out of cppcheck inputs', () => {
     for (const tool of ['gcc', 'clang-tidy', 'cppcheck']) {
       writeFileSync(join(temp, tool), `#!/bin/bash\nprintf '%s\\n' '#${tool}' "$@"\n`, { mode: 0o755 });
     }
-    writeFileSync(join(temp, 'mkoctfile'), '#!/bin/bash\nprintf /external/octave/include\\n\n', { mode: 0o755 });
+    writeFileSync(join(temp, 'mkoctfile'), '#!/bin/bash\nprintf "%s\\n" /external/octave/include\n', { mode: 0o755 });
     const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
     const block = gate.split('step "MATLAB: MEX gateway C lint"')[1].split('\nstep ')[0];
     const result = spawnSync('/bin/bash', ['-euc', block], {
