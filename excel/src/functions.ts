@@ -440,15 +440,8 @@ export function wisdom_holman(
   steps: number,
 ): R {
   return call(() => {
-    const inputs = [
-      mu.flat(),
-      pos.flat(),
-      vel.flat(),
-      acc.flat(),
-      jpos.flat(),
-      jvel.flat(),
-    ] as const;
-    return fields(engine().f64.wisdomHolman(mu.flat().length, dt, stepsChecked(steps), ...inputs));
+    const args = [mu.flat(), pos.flat(), vel.flat(), acc.flat(), jpos.flat(), jvel.flat()] as const;
+    return fields(engine().f64.wisdomHolman(mu.flat().length, dt, stepsChecked(steps), ...args));
   });
 }
 /** Advance leapfrog steps with retained summation corrections.
@@ -475,8 +468,9 @@ export function leapfrog_kdk_compensated(
   return call(() => {
     lengthChecked("corr", corr, 6 * mu.flat().length);
     const c = corr.flat(),
-      width = 3 * mu.flat().length;
-    const inputs = [
+      n = mu.flat().length,
+      width = 3 * n;
+    const args = [
       mu.flat(),
       pos.flat(),
       vel.flat(),
@@ -484,15 +478,8 @@ export function leapfrog_kdk_compensated(
       c.slice(0, width),
       c.slice(width),
     ] as const;
-    return fields(
-      engine().f64.leapfrogKdkCompensated(
-        mu.flat().length,
-        softening,
-        dt,
-        stepsChecked(steps),
-        ...inputs,
-      ),
-    );
+    const integrate = engine().f64.leapfrogKdkCompensated;
+    return fields(integrate(n, softening, dt, stepsChecked(steps), ...args));
   });
 }
 /** Shortest positive-mass pair free-fall time.

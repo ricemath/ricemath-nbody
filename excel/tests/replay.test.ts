@@ -94,7 +94,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   const ids = [...source.matchAll(/@customfunction (\w+)/g)].map((match) => match[1]);
   const members = Object.keys(engine().f64).filter((name) => name !== "call");
-  for (const member of members) {
+  function binding(member: string): void {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     assert.ok(
       adapters[name] && Object.hasOwn(f, name),
@@ -102,6 +102,8 @@ await test("Given native results, when bound Excel functions run, then bits and 
     );
     assert.equal(ids.filter((id) => id === name.toUpperCase()).length, 1, member);
   }
+  assert.throws(() => binding("missingMember"), /missingMember/);
+  for (const member of members) binding(member);
   assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
