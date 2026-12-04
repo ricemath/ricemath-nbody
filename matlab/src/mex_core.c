@@ -47,6 +47,36 @@ static void slice_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int s
     }
 }
 
+/* Shortest %g text in 1..17 digits whose strtod bits match value; %.17g remains. */
+static void format_number(char *dst, size_t n, double value)
+{
+    int prec;
+    for (prec = 1; prec <= 17; prec++) {
+        char spec[8];
+        double back;
+        uint64_t bits;
+        uint64_t got;
+        (void)snprintf(spec, sizeof spec, "%%.%dg", prec);
+        (void)snprintf(dst, n, spec, value);
+        back = strtod(dst, NULL);
+        memcpy(&bits, &value, sizeof bits);
+        memcpy(&got, &back, sizeof got);
+        if (bits == got) {
+            return;
+        }
+    }
+}
+
+static void append_number(char *text, size_t n, const char *label, double value)
+{
+    char num[64];
+    const size_t used = strlen(text);
+    format_number(num, sizeof num, value);
+    if (used < n) {
+        (void)snprintf(text + used, n - used, " %s %s", label, num);
+    }
+}
+
 /* Display wording: "invalid input <field>: <reason>" and "no value: <reason>". */
 static void format_message(int32_t code, const rm_nbody_error_detail *det, char *text, size_t n)
 {
@@ -77,26 +107,6 @@ static void format_message(int32_t code, const rm_nbody_error_detail *det, char 
     }
 }
 
-/* Shortest %g text in 1..17 digits whose strtod bits match value; %.17g remains. */
-static void format_number(char *dst, size_t n, double value)
-{
-    int prec;
-    for (prec = 1; prec <= 17; prec++) {
-        char spec[8];
-        double back;
-        uint64_t bits;
-        uint64_t got;
-        (void)snprintf(spec, sizeof spec, "%%.%dg", prec);
-        (void)snprintf(dst, n, spec, value);
-        back = strtod(dst, NULL);
-        memcpy(&bits, &value, sizeof bits);
-        memcpy(&got, &back, sizeof got);
-        if (bits == got) {
-            return;
-        }
-    }
-}
-
 static mxArray *f64_scalar(double value)
 {
     mxArray *a = mxCreateDoubleMatrix(1, 1, mxREAL);
@@ -121,16 +131,6 @@ static void add_field(mxArray *s, const char *name, mxArray *value)
     mxSetFieldByNumber(s, 0, field, value);
 }
 
-static void append_number(char *text, size_t n, const char *label, double value)
-{
-    char num[64];
-    const size_t used = strlen(text);
-    format_number(num, sizeof num, value);
-    if (used < n) {
-        (void)snprintf(text + used, n - used, " %s %s", label, num);
-    }
-}
-
 static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
 {
     const char *names[] = {"status", "kind_name", "message", "field", "reason"};
@@ -138,12 +138,6 @@ static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
     char text[256];
     mxArray *s = mxCreateStructMatrix(1, 1, 5, names);
     format_message(code, det, text, sizeof text);
-    if ((det->set & 8u) != 0u) {
-        append_number(text, sizeof text, "expected_value", det->expected_value);
-    }
-    if ((det->set & 16u) != 0u) {
-        append_number(text, sizeof text, "found_value", det->found_value);
-    }
     mxSetField(s, 0, "status", mxCreateDoubleScalar((double)code));
     mxSetField(s, 0, "kind_name", mxCreateString(kind != NULL ? kind : "unknown"));
     mxSetField(s, 0, "message", mxCreateString(text));

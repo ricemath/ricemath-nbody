@@ -52,7 +52,7 @@ WRAPPER = f"""function varargout = {{name}}({{sig}})
     %   One output throws ricemath:nbody:<kind name>. Two outputs do not throw.
     %
     % {COPYRIGHT}
-    [varargout{{1:max(nargout, 1)}}] = ricemath_nbody_call('{{name}}'{{args}});
+    [varargout{{{{1:max(nargout, 1)}}}}] = ricemath_nbody_call('{{name}}'{{args}});
 end
 """
 
