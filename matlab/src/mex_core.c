@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-
 #include "mex.h"
 #include "ricemath_nbody.h"
 #include "ricemath_nbody_mex_table.h"
