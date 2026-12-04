@@ -50,13 +50,13 @@ macro_rules! stage_boundaries {
                 let mut detail = dirty_detail();
                 // SAFETY: changed covers two vectors; empty is aligned and valid
                 // for zero vectors, even inside that range; detail is separate.
-                let code = unsafe {
-                    capi::$export(changed, 2, empty, 0, 0.5, &raw mut detail)
-                };
+                let code = unsafe { capi::$export(changed, 2, empty, 0, 0.5, &raw mut detail) };
                 assert_eq!(code, 0);
                 check_detail(&detail, 0, "", "");
-                assert_eq!(actual.map(|v| v.map(<$float>::to_bits)),
-                    expected.map(|v| v.map(<$float>::to_bits)));
+                assert_eq!(
+                    actual.map(|v| v.map(<$float>::to_bits)),
+                    expected.map(|v| v.map(<$float>::to_bits))
+                );
             }
 
             // Given a nonempty overlapping input, when the same export runs,
@@ -67,30 +67,39 @@ macro_rules! stage_boundaries {
             let mut detail = dirty_detail();
             // SAFETY: both ranges are valid; the export rejects their overlap
             // before making slices; detail has separate writable storage.
-            let code = unsafe {
-                capi::$export(changed, 2, overlap, 1, 0.5, &raw mut detail)
-            };
+            let code = unsafe { capi::$export(changed, 2, overlap, 1, 0.5, &raw mut detail) };
             assert_eq!(code, 769);
             assert_eq!(capi::rm_nbody_error_kind(code), 1);
-            check_detail(&detail, code, $field,
-                "the array overlaps another array argument");
-            assert_eq!(actual.map(|v| v.map(<$float>::to_bits)),
-                initial.map(|v| v.map(<$float>::to_bits)));
+            check_detail(
+                &detail,
+                code,
+                $field,
+                "the array overlaps another array argument",
+            );
+            assert_eq!(
+                actual.map(|v| v.map(<$float>::to_bits)),
+                initial.map(|v| v.map(<$float>::to_bits))
+            );
 
             // Given adjacent nonempty ranges, when a stage runs, then it
             // succeeds with exactly the core result.
             let mut actual = initial;
             let [mut expected, input] = initial;
-            ricemath_nbody::stages::$core(core::slice::from_mut(&mut expected),
-                core::slice::from_ref(&input), 0.5);
+            ricemath_nbody::stages::$core(
+                core::slice::from_mut(&mut expected),
+                core::slice::from_ref(&input),
+                0.5,
+            );
             let changed = actual.as_mut_ptr();
             let adjacent = changed.wrapping_add(1).cast_const();
             // SAFETY: each range covers one vector and the ranges are disjoint;
             // the optional detail pointer is null.
             let code = unsafe { capi::$export(changed, 1, adjacent, 1, 0.5, null_mut()) };
             assert_eq!(code, 0);
-            assert_eq!(actual.map(|v| v.map(<$float>::to_bits)),
-                [expected, input].map(|v| v.map(<$float>::to_bits)));
+            assert_eq!(
+                actual.map(|v| v.map(<$float>::to_bits)),
+                [expected, input].map(|v| v.map(<$float>::to_bits))
+            );
         }
     };
 }
@@ -104,8 +113,15 @@ stage_boundaries!(drift_empty_f32, f32, rm_nbody_drift_f32, drift, "vel");
 fn every_kind_has_its_exact_exported_name() {
     // Given every defined kind and an unknown kind, when plain and packed codes
     // reach the exported helpers, then their low byte and exact names agree.
-    for (kind, name) in [(0, c"ok"), (1, c"invalid_input"), (2, c"no_value"),
-        (3, c"null_pointer"), (4, c"panic"), (5, c"unknown_error"), (255, c"unknown")] {
+    for (kind, name) in [
+        (0, c"ok"),
+        (1, c"invalid_input"),
+        (2, c"no_value"),
+        (3, c"null_pointer"),
+        (4, c"panic"),
+        (5, c"unknown_error"),
+        (255, c"unknown"),
+    ] {
         for prefix in [0, 1792, -256] {
             let code = prefix + kind;
             assert_eq!(capi::rm_nbody_error_kind(code), kind);
