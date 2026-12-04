@@ -3,3 +3,4 @@ I will add tests only in the authorized test files and document equivalent mutat
 I will verify focused tests and the project gate without changing production behavior.
 Located both survivors: zero-length overlap guard and VERSION_LEN arithmetic; inspecting exported callers before writing tests.
 Added stage boundary tests and an allocation-length test for the C version; initial mutation run is in progress.
+Focused tests are compiling; both reported mutations have specific observable assertions, and no equivalent mutant was found.

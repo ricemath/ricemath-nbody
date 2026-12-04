@@ -2044,8 +2044,10 @@ mod copy_text_tests {
         // Check storage before reading: a missing terminator must fail without
         // a CStr scan beyond the mutated allocation.
         assert_eq!(super::VERSION_Z.len(), ricemath_nbody::VERSION.len() + 1);
-        assert_eq!(super::VERSION_Z.split_last(),
-            Some((&0, ricemath_nbody::VERSION.as_bytes())));
+        assert_eq!(
+            super::VERSION_Z.split_last(),
+            Some((&0, ricemath_nbody::VERSION.as_bytes()))
+        );
         assert_eq!(super::rm_nbody_version(), super::VERSION_Z.as_ptr().cast());
     }
 
