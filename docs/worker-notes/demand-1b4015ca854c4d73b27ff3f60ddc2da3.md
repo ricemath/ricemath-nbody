@@ -8,3 +8,4 @@ All six new tests pass in under 0.01 seconds; C API all-target clippy and worksp
 The mutation run reproduced the copy_text division-by-one timeout; the loop has no bound under that mutation. The gate passed prerequisites and reached workspace clippy.
 First scan completed: 62 mutants, 1 missed (VERSION_LEN), 55 caught, 5 unviable, 1 timeout. Started the required second scan with all new tests present.
 Scope review against the starting head confirms only 14 lines inside cfg(test), the new integration test, mutation report, and required worker notes changed.
+Workspace default-feature tests and doctests passed in the gate; no_std checks are compiling. Second mutation scan remains in progress.
