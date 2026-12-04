@@ -137,7 +137,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         const rm_entry *e = find_entry(name);
         if (e == NULL) {
             fail("invalid_input", "unknown function name");
+        } else {
+            command_call(e, nrhs, prhs, plhs);
         }
-        command_call(e, nrhs, prhs, plhs);
     }
 }
