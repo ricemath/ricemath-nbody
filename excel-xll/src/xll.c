@@ -101,6 +101,8 @@ int WINAPI xlAutoOpen(void) {
 #define STAGE "QQQB$"
 #define VECTOR "QQQ$"
 #define UDF(name, id, shape, help, args) if (!register_udf(&module, "xll_" #name, shape, "NBODY." #id, help, args)) { ok = 0; }
+#include "udf_list.h" // NOLINT(readability-duplicate-include): X-macro expansion generates registration separately.
+
 #undef UDF
 #undef STAGE
 #undef VECTOR
