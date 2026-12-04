@@ -158,7 +158,8 @@ def adapter(
             if k in "ab"
         }
     )
-    body, offset = ["    (void)len;"], "0u"
+    indices = [p for t, p in params if t == "size_t *"]
+    body, offset = ["    (void)len;"], f"{len(indices)}u"
     for p, size, i in outputs(name, params):
         expr[p] = f"(({ctype} *)out + {offset})"
         if i is not None:
@@ -169,7 +170,6 @@ def adapter(
         if p + "_len" not in expr:
             expr[p + "_len"] = "len[0]"
         offset += " + " + size
-    indices = [p for t, p in params if t == "size_t *"]
     for p in indices:
         body.append(f"    size_t {p} = 0u;")
         expr[p] = "&" + p
@@ -186,10 +186,6 @@ def adapter(
         for i, p in enumerate(indices):
             body.append(
                 f"    if (code == 0) {{ (({ctype} *)out)[{i}] = ({ctype}){p}; }}"
-            )
-        if name in {"closest_pair", "linear_collision_time"}:
-            body[-len(indices) - 1] = body[-len(indices) - 1].replace(
-                "out + 0u", f"out + {len(indices)}u"
             )
     body.append("    return code;")
     return (

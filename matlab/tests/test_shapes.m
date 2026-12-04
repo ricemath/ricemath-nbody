@@ -102,3 +102,17 @@ end
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.momentum([], [])
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.drift(ones(4, 1), ones(3, 1), 1)
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.closest_pair(ones(2, 3))
+
+%!test
+%! r = [2; 0; 0]; z = zeros(3, 1); v = [-1; 0; 0];
+%! assert(ricemath.nbody.linear_collision_time(z, z, r, v, 1, 4), [1; 1]);
+%! assert(ricemath.nbody.linear_collision_time(z, z, r, -v, 1, 4), [0; 0]);
+%! for steps = [-1, 0.5, NaN, Inf, 2^32]
+%!   caught = false;
+%!   try
+%!     ricemath.nbody.leapfrog_kdk(1, z, z, z, 0, 0, steps);
+%!   catch err
+%!     caught = strcmp(err.identifier, 'ricemath:nbody:invalid_input');
+%!   end
+%!   assert(caught);
+%! end
