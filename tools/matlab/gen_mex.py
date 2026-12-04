@@ -28,10 +28,22 @@ OUT_LEN = {
 }
 PROTO = re.compile(r"^int32_t rm_nbody_(\w+)\((.*)\);$")
 DETAIL = ("rm_nbody_error_detail *", "detail")
-CALL64 = "typedef int32_t (*rm_call64)(const double *const *in, double *out,"
-CALL32 = "typedef int32_t (*rm_call32)(const float *const *in, float *out,"
 UNITS = "use one consistent set of units, with mu = G m."
 Params = list[tuple[str, str]]
+VERSION_M = f"""function v = version()
+    % VERSION  Version text of the C library (rm_nbody_version).
+    %
+    %   v = ricemath.nbody.version()
+    %
+    % Outputs:
+    %   v  character row vector, as in Cargo.toml.
+    % Errors:
+    %   none.
+    %
+    % {COPYRIGHT}
+    v = ricemath_nbody_mex('version');
+end
+"""
 
 
 def parse() -> dict[str, Params]:
@@ -41,7 +53,9 @@ def parse() -> dict[str, Params]:
         m = PROTO.match(line)
         if m:
             args = [a.strip().replace("*", "* ") for a in m.group(2).split(",")]
-            protos[m.group(1)] = [(a.rsplit(" ", 1)[0], a.rsplit(" ", 1)[1]) for a in args]
+            protos[m.group(1)] = [
+                (a.rsplit(" ", 1)[0], a.rsplit(" ", 1)[1]) for a in args
+            ]
     return protos
 
 
@@ -56,13 +70,18 @@ def classify(params: Params) -> tuple[str | None, str]:
         elif ctype == "const double *" and not pname.endswith("_len"):
             kinds += "v"
         elif (ctype, pname) != ("double *", "out"):
-            return None, f"argument {pname} is a slice, a buffer, a count or an index output"
+            return (
+                None,
+                f"argument {pname} is a slice, a buffer, a count or an index output",
+            )
     if ("double *", "out") not in params:
         return None, "no out argument"
     return kinds, ""
 
 
-def bound(protos: dict[str, Params]) -> tuple[dict[str, tuple[str, Params]], dict[str, str]]:
+def bound(
+    protos: dict[str, Params],
+) -> tuple[dict[str, tuple[str, Params]], dict[str, str]]:
     """Return (bound, skipped): {name: (kinds, params)} and {name: reason}."""
     ok, skipped = {}, {}
     for name, params in sorted(protos.items()):
@@ -80,14 +99,15 @@ def bound(protos: dict[str, Params]) -> tuple[dict[str, tuple[str, Params]], dic
 
 def adapter(name: str, kinds: str, ctype: str, tag: str, suffix: str) -> list[str]:
     """Return the C lines of the adapter of one export."""
-    parts = [f"in[{i}][0]" if k == "s" else f"in[{i}]" for i, k in enumerate(kinds)]
-    args = ", ".join([*parts, "out", "det"])
+    parts = [
+        f"*(const {ctype} *)in[{i}]" if k == "s" else f"(const {ctype} *)in[{i}]"
+        for i, k in enumerate(kinds)
+    ]
+    args = ", ".join([*parts, f"({ctype} *)out", "det"])
     return [
-        f"static int32_t rm_call{tag}_{name}(const {ctype} *const *in, {ctype} *out,",
+        f"static int32_t rm_call{tag}_{name}(const void *const *in, void *out,",
         "                            rm_nbody_error_detail *det)",
-        "{",
-        f"    return rm_nbody_{name}{suffix}({args});",
-        "}",
+        f"{{ return rm_nbody_{name}{suffix}({args}); }}",
     ]
 
 
@@ -98,16 +118,13 @@ def table(funcs: dict[str, tuple[str, Params]]) -> str:
         "#ifndef RICEMATH_NBODY_MEX_TABLE_H",
         "#define RICEMATH_NBODY_MEX_TABLE_H",
         "#define RM_MAXARGS 8",
-        CALL64,
-        "                              rm_nbody_error_detail *det);",
-        CALL32,
-        "                              rm_nbody_error_detail *det);",
+        "typedef int32_t (*rm_call)(const void *const *in, void *out, rm_nbody_error_detail *det);",
         "typedef struct {",
         "    const char *name;",
         "    const char *kinds;",
         "    size_t outlen;",
-        "    rm_call64 call64;",
-        "    rm_call32 call32;",
+        "    rm_call call64;",
+        "    rm_call call32;",
         "} rm_entry;",
     ]
     for name, (kinds, _) in funcs.items():
@@ -116,7 +133,9 @@ def table(funcs: dict[str, tuple[str, Params]]) -> str:
     lines.append("static const rm_entry rm_table[] = {")
     for name, (kinds, _) in funcs.items():
         n = OUT_LEN.get(name, 1)
-        lines.append(f'    {{"{name}", "{kinds}", {n}u, rm_call64_{name}, rm_call32_{name}}},')
+        lines.append(
+            f'    {{"{name}", "{kinds}", {n}u, rm_call64_{name}, rm_call32_{name}}},'
+        )
     return "\n".join([*lines, "};", f"#define RM_COUNT {len(funcs)}u", "#endif", ""])
 
 
@@ -127,7 +146,11 @@ def wrapper(name: str, kinds: str, params: Params) -> str:
     n = OUT_LEN.get(name, 1)
     desc = []
     for kind, p in zip(kinds, ins, strict=True):
-        what = "real array, one value per call" if kind == "s" else "real 3-by-N array of vectors"
+        what = (
+            "real array, one value per call"
+            if kind == "s"
+            else "real 3-by-N array of vectors"
+        )
         desc.append(f"    %   {p}  {what}; {UNITS}")
     return "\n".join(
         [
@@ -151,35 +174,15 @@ def wrapper(name: str, kinds: str, params: Params) -> str:
     )
 
 
-def version_wrapper() -> str:
-    """Return the text of the version wrapper."""
-    return "\n".join(
-        [
-            "function v = version()",
-            "    % VERSION  Version text of the C library (rm_nbody_version).",
-            "    %",
-            "    %   v = ricemath.nbody.version()",
-            "    %",
-            "    % Outputs:",
-            "    %   v  character row vector, as in Cargo.toml.",
-            "    % Errors:",
-            "    %   none.",
-            "    %",
-            f"    % {COPYRIGHT}",
-            "    v = ricemath_nbody_mex('version');",
-            "end",
-            "",
-        ]
-    )
-
-
-def files() -> tuple[dict[pathlib.Path, str], dict[str, tuple[str, Params]], dict[str, str]]:
+def files() -> tuple[
+    dict[pathlib.Path, str], dict[str, tuple[str, Params]], dict[str, str]
+]:
     """Return the generated files and the bound and skipped functions."""
     ok, skipped = bound(parse())
     out = {
         OUT / "ricemath_nbody_mex_table.h": table(ok),
         OUT / "miss_hit.cfg": "enable: false\n",
-        PKG / "version.m": version_wrapper(),
+        PKG / "version.m": VERSION_M,
     }
     for name, (kinds, params) in ok.items():
         out[PKG / f"{name}.m"] = wrapper(name, kinds, params)
@@ -194,7 +197,9 @@ def check(out: dict[pathlib.Path, str]) -> int:
         if have != text:
             bad = 1
             old, new = have.splitlines(keepends=True), text.splitlines(keepends=True)
-            sys.stdout.writelines(difflib.unified_diff(old, new, str(path), "generated"))
+            sys.stdout.writelines(
+                difflib.unified_diff(old, new, str(path), "generated")
+            )
     for path in sorted(PKG.glob("*.m")):
         if path not in out:
             bad = 1
