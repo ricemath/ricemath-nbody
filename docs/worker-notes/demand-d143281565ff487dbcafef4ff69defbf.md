@@ -12,3 +12,4 @@ Strict C lint also exposed an existing nested conditional and Octave size-type m
 Focused MATLAB suite passes 9/9 shape blocks plus 6/6 scalar blocks in 7.8 seconds; strict gcc and clang-tidy pass. Full gate stopped at a read-only staticcheck cache, so rerunning with a writable XDG cache under target.
 Rerunning the full gate with writable caches. The correctly scoped cppcheck command found duplicate adjacent success checks in generated index adapters; consolidated them into one block and regenerated the header.
 All MATLAB tests still pass after strict-C fixes. Corrected the generated index success block after an initial text replacement did not match formatting; checking regenerated files again.
+Writable caches resolved the first gate failure and Go linters now report zero issues. Correctly scoped cppcheck and all MATLAB tests pass; the unchanged gate remains under observation through its remaining language steps.
