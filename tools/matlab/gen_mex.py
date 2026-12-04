@@ -141,10 +141,12 @@ def wrapper(name: str, kinds: str, params: Params) -> str:
     """Return the text of the wrapper file of one function."""
     ins = [p for _, p in params[:-1] if p != "out"]
     kind_text = {"s": "real array, one value per call", "v": "real 3-by-N array of vectors"}
-    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {UNITS}" for k, p in zip(kinds, ins, strict=True))
+    pairs = zip(kinds, ins, strict=True)
+    desc = "\n".join(f"    %   {p}  {kind_text[k]}; {UNITS}" for k, p in pairs)
     args = "".join(", " + p for p in ins)
     n = OUT_LEN.get(name, 1)
-    return WRAPPER.format(name=name, upper=name.upper(), sig=", ".join(ins), desc=desc, n=n, args=args)
+    sig = ", ".join(ins)
+    return WRAPPER.format(name=name, upper=name.upper(), sig=sig, desc=desc, n=n, args=args)
 
 
 def files() -> tuple[dict[pathlib.Path, str], dict[str, tuple[str, Params]], dict[str, str]]:
@@ -167,8 +169,8 @@ def check(out: dict[pathlib.Path, str]) -> int:
         have = path.read_text() if path.exists() else ""
         if have != text:
             bad = 1
-            diff = difflib.unified_diff(have.splitlines(True), text.splitlines(True), str(path), "generated")
-            sys.stdout.writelines(diff)
+            old, new = have.splitlines(keepends=True), text.splitlines(keepends=True)
+            sys.stdout.writelines(difflib.unified_diff(old, new, str(path), "generated"))
     for path in sorted(set(PKG.glob("*.m")) - set(out)):
         bad = 1
         sys.stdout.write(f"stale file: {path}\n")
