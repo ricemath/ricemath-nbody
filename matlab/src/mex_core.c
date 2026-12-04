@@ -46,14 +46,142 @@ static void slice_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int s
     }
 }
 
+/* Display wording: "invalid input <field>: <reason>" and "no value: <reason>". */
+static void format_message(int32_t code, const rm_nbody_error_detail *det, char *text, size_t n)
+{
+    const int kind = code & 255;
+    if (kind == 1 && det->field[0] != '\0') {
+        (void)snprintf(text, n, "invalid input %s: %s", det->field, det->reason);
+        return;
+    }
+    if (kind == 1) {
+        (void)snprintf(text, n, "invalid input: %s", det->reason);
+        return;
+    }
+    if (kind == 2) {
+        (void)snprintf(text, n, "no value: %s", det->reason);
+        return;
+    }
+    if (det->field[0] != '\0') {
+        (void)snprintf(text, n, "%s: %s", det->field, det->reason);
+        return;
+    }
+    {
+        const char *name = rm_nbody_error_kind_name(code);
+        (void)snprintf(text, n, "%s: %s", name != NULL ? name : "unknown_error", det->reason);
+    }
+}
+
+/* Shortest %g text in 1..17 digits whose strtod bits match value; %.17g remains. */
+static void format_number(char *dst, size_t n, double value)
+{
+    int prec;
+    for (prec = 1; prec <= 17; prec++) {
+        char spec[8];
+        double back;
+        uint64_t bits;
+        uint64_t got;
+        (void)snprintf(spec, sizeof spec, "%%.%dg", prec);
+        (void)snprintf(dst, n, spec, value);
+        back = strtod(dst, NULL);
+        memcpy(&bits, &value, sizeof bits);
+        memcpy(&got, &back, sizeof got);
+        if (bits == got) {
+            return;
+        }
+    }
+}
+
+static mxArray *f64_scalar(double value)
+{
+    mxArray *a = mxCreateDoubleMatrix(1, 1, mxREAL);
+    memcpy(mxGetData(a), &value, sizeof value);
+    return a;
+}
+
+static mxArray *u64_scalar(uint64_t value)
+{
+    mxArray *a = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+    memcpy(mxGetData(a), &value, sizeof value);
+    return a;
+}
+
+static void add_field(mxArray *s, const char *name, mxArray *value)
+{
+    const int field = mxAddField(s, name);
+    if (field < 0) {
+        mxDestroyArray(value);
+        fail("unknown_error", "the error struct could not be built");
+    }
+    mxSetFieldByNumber(s, 0, field, value);
+}
+
+static void add_number(mxArray *s, const char *name, double value)
+{
+    char text[64];
+    format_number(text, sizeof text, value);
+    add_field(s, name, f64_scalar(value));
+    (void)text;
+}
+
+static mxArray *detail_array(int32_t code, const rm_nbody_error_detail *det)
+{
+    const char *names[] = {"status", "kind_name", "message", "field", "reason"};
+    const char *kind = rm_nbody_error_kind_name(code);
+    char text[256];
+    mxArray *s = mxCreateStructMatrix(1, 1, 5, names);
+    format_message(code, det, text, sizeof text);
+    mxSetField(s, 0, "status", mxCreateDoubleScalar((double)code));
+    mxSetField(s, 0, "kind_name", mxCreateString(kind != NULL ? kind : "unknown"));
+    mxSetField(s, 0, "message", mxCreateString(text));
+    mxSetField(s, 0, "field", mxCreateString(det->field));
+    mxSetField(s, 0, "reason", mxCreateString(det->reason));
+    if ((det->set & 1u) != 0u) {
+        add_field(s, "expected", u64_scalar(det->expected));
+    }
+    if ((det->set & 2u) != 0u) {
+        add_field(s, "found", u64_scalar(det->found));
+    }
+    if ((det->set & 4u) != 0u) {
+        add_field(s, "index", u64_scalar(det->index));
+    }
+    if ((det->set & 8u) != 0u) {
+        add_number(s, "expected_value", det->expected_value);
+    }
+    if ((det->set & 16u) != 0u) {
+        add_number(s, "found_value", det->found_value);
+    }
+    return s;
+}
+
 static void status(int32_t code, const rm_nbody_error_detail *det)
 {
     if (code != 0) {
-        char text[200];
+        char text[256];
         const char *kind = rm_nbody_error_kind_name(code);
-        (void)snprintf(text, sizeof text, "%s: %s", det->field, det->reason);
+        format_message(code, det, text, sizeof text);
         fail(kind != NULL ? kind : "unknown_error", text);
     }
+}
+
+/* One output throws. Two outputs return [] and the detail, or [] for err. */
+static void deliver(int nlhs, mxArray *plhs[], int32_t code, const rm_nbody_error_detail *det)
+{
+    if (code == 0) {
+        if (nlhs > 1) {
+            plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL);
+        }
+        return;
+    }
+    if (nlhs > 1) {
+        if (plhs[0] != NULL) {
+            mxDestroyArray(plhs[0]);
+        }
+        plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+        plhs[1] = detail_array(code, det);
+        return;
+    }
+    status(code, det);
 }
 
 static void slice_call(const rm_entry *e, int nrhs, const mxArray *prhs[], int single,

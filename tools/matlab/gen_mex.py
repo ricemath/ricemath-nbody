@@ -37,20 +37,22 @@ typedef struct {
     rm_call call32;
 } rm_entry;
 """
-WRAPPER = f"""function out = {{name}}({{sig}})
+WRAPPER = f"""function varargout = {{name}}({{sig}})
     % {{upper}}  Rice math n-body function {{name}} (C export rm_nbody_{{name}}).
     %
     %   out = ricemath.nbody.{{name}}({{sig}})
+    %   [out, err] = ricemath.nbody.{{name}}({{sig}})
     %
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
 {{desc}}
     % Outputs:
     %   out  {{outs}}
+    %   err  [] on success; otherwise status, kind_name, message and set fields.
     % Errors:
-    %   ricemath:nbody:<kind name> with the detail text of the C library.
+    %   One output throws ricemath:nbody:<kind name>. Two outputs do not throw.
     %
     % {COPYRIGHT}
-    out = ricemath_nbody_call('{{name}}'{{args}});
+    [varargout{{1:max(nargout, 1)}}] = ricemath_nbody_call('{{name}}'{{args}});
 end
 """
 
