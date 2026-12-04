@@ -141,3 +141,123 @@ test('only repository-file skip paths remain', () => {
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
   ]);
 });
+
+function runReleaseCheck(change = () => {}) {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-release-'));
+  try {
+    for (const name of ['CITATION.cff', '.zenodo.json']) {
+      copyFileSync(join(root, name), join(temp, name));
+    }
+    change(temp);
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const marker = 'step "release files: CITATION.cff and .zenodo.json"';
+    assert.ok(gate.includes(marker), 'release validation step exists');
+    const block = gate.split(marker)[1].split('\nstep ')[0];
+    return spawnSync('/bin/bash', ['-euc', block], {
+      cwd: temp, encoding: 'utf8', timeout: 5000,
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+test('real release files pass the release gate step', () => {
+  const result = runReleaseCheck();
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const name of ['CITATION.cff', '.zenodo.json']) {
+  test(`filled doi in ${name} fails the release gate step`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, name);
+      const text = readFileSync(path, 'utf8');
+      writeFileSync(path, name.endsWith('.json')
+        ? JSON.stringify({ ...JSON.parse(text), doi: 'filled' })
+        : `${text}\ndoi: "filled"\n`);
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /doi/);
+  });
+}
+
+test('CI runs setup, prerequisite tests and the gate with pinned actions', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(workflow, /^name: gate$/m);
+  assert.match(workflow, /^on: \[push, pull_request\]$/m);
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /runs-on: ubuntu-24\.04/);
+  assert.match(workflow, /toolchain: 1\.100\.1/);
+  assert.match(workflow, /components: clippy, rustfmt/);
+  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /go-version: '1\.26\.11'/);
+  assert.match(workflow, /cache: false/);
+  assert.match(workflow, /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/);
+  const actions = workflow.split('\n').filter((line) => line.includes('uses:'));
+  assert.equal(actions.length, 4);
+  for (const action of actions) {
+    assert.match(action, /uses: [\w/-]+@[a-f0-9]{40} # \S+/);
+  }
+  const result = spawnSync('/bin/bash', ['-n', join(root, '.github/workflows/gate-setup.sh')], {
+    encoding: 'utf8', timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const [field, value] of [
+  ['title', 'different-title'], ['license', 'MIT'], ['doi', null],
+  ['publication_date', 'filled'], ['creators', [{ name: 'Rice, Kevin J.', orcid: 'filled' }]],
+  ['creators', []],
+]) {
+  test(`invalid Zenodo ${field} ${JSON.stringify(value)} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, '.zenodo.json');
+      const data = JSON.parse(readFileSync(path, 'utf8'));
+      writeFileSync(path, JSON.stringify({ ...data, [field]: value }));
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /gate: ERROR: release files:/);
+  });
+}
+for (const field of ['orcid', 'date-released']) {
+  test(`filled CFF ${field} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, 'CITATION.cff');
+      writeFileSync(path, `${readFileSync(path, 'utf8')}\n${field}: "filled"\n`);
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(field));
+  });
+}
+for (const [before, after] of [
+  ['cff-version: 1.2.0', 'cff-version: 1.1.0'],
+  ['title: "ricemath-nbody"', 'title: ""'],
+  ['license: "MIT OR Apache-2.0"', 'license: "MIT"'],
+]) {
+  test(`invalid CFF ${after} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, 'CITATION.cff');
+      writeFileSync(path, readFileSync(path, 'utf8').replace(before, after));
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /gate: ERROR: release files:/);
+  });
+}
+test('explicit empty CFF owner fields pass', () => {
+  const result = runReleaseCheck((temp) => {
+    const path = join(temp, 'CITATION.cff');
+    writeFileSync(path, `${readFileSync(path, 'utf8')}\norcid: ""\ndoi: ""\ndate-released: ""\n`);
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+test('malformed Zenodo JSON fails', () => {
+  const result = runReleaseCheck((temp) => writeFileSync(join(temp, '.zenodo.json'), '{'));
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /gate: ERROR: release files: .zenodo.json:/);
+});
