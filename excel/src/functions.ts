@@ -64,10 +64,16 @@ export function sub(a: number[][], b: number[][]): number[][] {
 }
 
 type R = number[][];
-function column(values: readonly number[]): R {
-  return values.map((value) => [value]);
-}
-type Composition = (...args: [R, R, R, R, number, number, number]) => R;
+const column = (values: readonly number[]): R => values.map((value) => [value]);
+type Composition = (
+  mu: R,
+  pos: R,
+  vel: R,
+  acc: R,
+  softening: number,
+  dt: number,
+  steps: number,
+) => R;
 function composition(
   name: "yoshida4" | "tripleJump6" | "tripleJump8" | "suzuki4" | "suzuki6",
 ): Composition {
@@ -215,11 +221,8 @@ export function accelerations(mu: R, pos: R, softening: number, acc: R): R {
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @param softening Finite Plummer length in L, at least zero.
  * @returns G times energy in L^5/t^4. */
-export function energy(mu: R, pos: R, vel: R, softening: number): number {
-  return call(() =>
-    engine().f64.energy(mu.flat().length, softening, mu.flat(), pos.flat(), vel.flat()),
-  );
-}
+export const energy = (mu: R, pos: R, vel: R, softening: number): number =>
+  call(() => engine().f64.energy(mu.flat().length, softening, mu.flat(), pos.flat(), vel.flat()));
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction YOSHIDA4
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
@@ -288,8 +291,7 @@ export const momentum = (mu: R, vel: R): R =>
  * @param pos Finite positions in L; three components per body, matching mu.
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns Three-component column in L^5/t^3. */
-export function angular_momentum(mu: R, pos: R, vel: R): R {
-  return call(() =>
+export const angular_momentum = (mu: R, pos: R, vel: R): R =>
+  call(() =>
     column(engine().f64.angularMomentum(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
   );
-}
