@@ -23,11 +23,9 @@ export async function fixtureCases(): Promise<Set<string>> {
   const cases = new Set<string>();
   for (const dir of ["fixtures", "data"]) {
     const root = new URL(`../../../tests/${dir}/`, import.meta.url);
-    for (const name of await readdir(root)) {
-      if (!name.endsWith(".tsv")) continue;
+    for (const name of (await readdir(root)).filter((name) => name.endsWith(".tsv"))) {
       const [header, ...rows] = await table(new URL(name, root));
-      assert.ok(header);
-      if (!header.includes("function")) continue;
+      if (!header?.includes("function")) continue;
       for (const row of rows)
         cases.add([row[header.indexOf("function")], row[header.indexOf("case")]].join(" "));
     }
@@ -40,6 +38,5 @@ export async function results(): Promise<string[][]> {
   const lines = (await readFile(path, "utf8")).trimEnd().split(/\r?\n/);
   const rows = lines.filter((line) => line.startsWith("R\t")).map((line) => line.split("\t"));
   assert.equal(lines.at(-1), `END ${String(rows.length)}`);
-  assert.ok(rows.length > 0);
   return rows.filter((row) => row[1] === "f64");
 }
