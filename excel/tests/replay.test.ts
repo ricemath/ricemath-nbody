@@ -102,7 +102,9 @@ await test("Given native results, when bound Excel functions run, then bits and 
     );
     assert.equal(ids.filter((id) => id === name.toUpperCase()).length, 1, member);
   }
-  assert.throws(() => binding("missingMember"), /missingMember/);
+  assert.throws((): void => {
+    binding("missingMember");
+  }, /missingMember/);
   for (const member of members) binding(member);
   assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   for (const row of rows) {
