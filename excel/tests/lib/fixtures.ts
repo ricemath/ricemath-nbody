@@ -32,6 +32,7 @@ export async function fixtureCases(): Promise<Set<string>> {
       if (!name.endsWith(".tsv")) continue;
       const [header, ...rows] = await table(new URL(name, root));
       assert.ok(header);
+      if (!header.includes("function")) continue;
       for (const row of rows)
         cases.add([row[header.indexOf("function")], row[header.indexOf("case")]].join(" "));
     }
