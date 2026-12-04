@@ -1,0 +1,74 @@
+#include "xll_abi.h"
+#include "ricemath_nbody.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+static unsigned registrations, frees, coerces, failures;
+static int reject_registration, reject_coercion;
+static const char *const names[] = {"NBODY.KICK", "NBODY.DRIFT", "NBODY.ADD", "NBODY.SUB"};
+static int text_equal(const XLOPER12 *value, const char *text) {
+    size_t len = strlen(text);
+    if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
+    for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
+    return 1;
+}
+#define CHECK(test) do { if (!(test)) { ++failures; fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #test); } } while (0)
+__declspec(dllexport) int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args);
+int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args) {
+    static XCHAR module[] = {7, h, a, r, n, e, s, s};
+    if (function == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
+    if (function == xlFree) { ++frees; return xlretSuccess; }
+    if (function == xlCoerce) {
+        ++coerces;
+        if (reject_coercion || count != 2 || args[0]->xltype != xltypeMulti) { return 1; }
+        CHECK(args[1]->xltype == xltypeInt && args[1]->val.w == xltypeMulti);
+        *result = *args[0]; return xlretSuccess;
+    }
+    if (function == xlfRegister) {
+        unsigned index = registrations++;
+        CHECK(count == 11);
+        if (count != 11 || index >= 4) { return 1; }
+        CHECK(text_equal(args[3], names[index]));
+        CHECK(text_equal(args[2], index < 2 ? "QQQB$" : "QQQ$"));
+        CHECK(text_equal(args[6], "ricemath nbody"));
+        CHECK(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
+        result->xltype = reject_registration ? xltypeErr : xltypeNum;
+        result->val.num = 1; return xlretSuccess;
+    }
+    return 1;
+}
+static void check_result(const XLOPER12 *result, const double *expected, size_t count) {
+    CHECK(result != NULL);
+    if (result == NULL) { return; }
+    CHECK(result->xltype == xltypeMulti);
+    if (result->xltype != xltypeMulti) { return; }
+    CHECK((size_t)result->val.array.rows * (size_t)result->val.array.columns == count);
+    for (size_t i = 0; i < count; ++i) {
+        CHECK(result->val.array.lparray[i].xltype == xltypeNum);
+        CHECK(memcmp(&result->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+    }
+}
+int main(void) {
+    HMODULE library = LoadLibraryW(L"target/xll/ricemath_nbody.xll");
+    union { FARPROC raw; int (WINAPI *lifecycle)(void); XLOPER12 *(WINAPI *stage)(XLOPER12 *, XLOPER12 *, double); XLOPER12 *(WINAPI *vector)(XLOPER12 *, XLOPER12 *); } entry;
+    XLOPER12 cells[6] = {0}, other[6] = {0}, a = {0}, b = {0};
+    double input[6] = {1, -2, 3, 4, 5, -6}, rhs[6] = {2, 3, -4, 5, -6, 7}, expected[6];
+    CHECK(library != NULL); if (library == NULL) { return 1; }
+    entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
+    if (entry.raw == NULL) { return 1; }
+    CHECK(entry.lifecycle() == 1); CHECK(registrations == 4); CHECK(frees == 1);
+    for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
+    a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
+    b = a; b.val.array.lparray = other;
+#define STAGE(name) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { memcpy(expected, input, sizeof(input)); CHECK(rm_nbody_##name(expected, 2, rhs, 2, -0.25, NULL) == 0); check_result(entry.stage(&a, &b, -0.25), expected, 6); CHECK(entry.stage(&a, &b, NAN)->val.err == xlerrNum); } } while (0)
+    STAGE(kick); STAGE(drift);
+    a.val.array.rows = 1; b.val.array.rows = 1;
+#define VECTOR(name) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(rm_nbody_##name(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
+    VECTOR(add); VECTOR(sub);
+    CHECK(coerces > 0); CHECK(frees > coerces);
+    entry.raw = GetProcAddress(library, "xlAutoOpen"); registrations = 0; reject_registration = 1; CHECK(entry.lifecycle() == 0);
+    entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
+    CHECK(FreeLibrary(library) != 0);
+    printf("XLL harness: %u failures, four UDFs checked\n", failures);
+    return failures == 0 ? 0 : 1;
+}
