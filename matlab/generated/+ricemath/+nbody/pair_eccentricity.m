@@ -3,12 +3,12 @@ function out = pair_eccentricity(mu_pair, dr, dv)
     %
     %   out = ricemath.nbody.pair_eccentricity(mu_pair, dr, dv)
     %
-    % Inputs (real; scalars broadcast; a single input calls the _f32 export and gives single):
-    %   mu_pair  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   dr  a real 3-by-N array, one vector per column; use one consistent set of units, with mu = G m.
-    %   dv  a real 3-by-N array, one vector per column; use one consistent set of units, with mu = G m.
+    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
+    %   mu_pair  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   dr  real 3-by-N array of vectors; use one consistent set of units, with mu = G m.
+    %   dv  real 3-by-N array of vectors; use one consistent set of units, with mu = G m.
     % Outputs:
-    %   out  1 value(s) per call; shape of the input kept for one value, else 1-by-N.
+    %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:
     %   ricemath:nbody:<kind name> with the detail text of the C library.
     %

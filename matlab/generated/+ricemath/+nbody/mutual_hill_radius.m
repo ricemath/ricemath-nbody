@@ -3,14 +3,14 @@ function out = mutual_hill_radius(a1, a2, mu1, mu2, mu_central)
     %
     %   out = ricemath.nbody.mutual_hill_radius(a1, a2, mu1, mu2, mu_central)
     %
-    % Inputs (real; scalars broadcast; a single input calls the _f32 export and gives single):
-    %   a1  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   a2  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   mu1  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   mu2  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   mu_central  a real array, one value per call; use one consistent set of units, with mu = G m.
+    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
+    %   a1  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   a2  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   mu1  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   mu2  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   mu_central  real array, one value per call; use one consistent set of units, with mu = G m.
     % Outputs:
-    %   out  1 value(s) per call; shape of the input kept for one value, else 1-by-N.
+    %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:
     %   ricemath:nbody:<kind name> with the detail text of the C library.
     %

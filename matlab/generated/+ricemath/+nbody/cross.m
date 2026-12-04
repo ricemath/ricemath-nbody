@@ -3,11 +3,11 @@ function out = cross(a, b)
     %
     %   out = ricemath.nbody.cross(a, b)
     %
-    % Inputs (real; scalars broadcast; a single input calls the _f32 export and gives single):
-    %   a  a real 3-by-N array, one vector per column; use one consistent set of units, with mu = G m.
-    %   b  a real 3-by-N array, one vector per column; use one consistent set of units, with mu = G m.
+    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
+    %   a  real 3-by-N array of vectors; use one consistent set of units, with mu = G m.
+    %   b  real 3-by-N array of vectors; use one consistent set of units, with mu = G m.
     % Outputs:
-    %   out  3 value(s) per call; shape of the input kept for one value, else 3-by-N.
+    %   out  3 value(s) per call; one value keeps the input shape, else 3-by-N.
     % Errors:
     %   ricemath:nbody:<kind name> with the detail text of the C library.
     %

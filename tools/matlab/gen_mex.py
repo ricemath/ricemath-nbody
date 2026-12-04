@@ -1,9 +1,9 @@
 """Generate the MEX gateway table and the ricemath.nbody wrappers from the C header.
 
-python3 -I tools/matlab/gen_mex.py            write matlab/generated/
-python3 -I tools/matlab/gen_mex.py --check    fail with a diff when a file is changed or stale
-python3 -I tools/matlab/gen_mex.py --list     print the bound functions
-python3 -I tools/matlab/gen_mex.py --list-skipped   print the left-out functions and the reason
+python3 -I tools/matlab/gen_mex.py                 write matlab/generated/
+python3 -I tools/matlab/gen_mex.py --check         fail with a diff when a file is changed or stale
+python3 -I tools/matlab/gen_mex.py --list          print the bound functions
+python3 -I tools/matlab/gen_mex.py --list-skipped  print the left-out functions and the reason
 """
 
 import difflib
@@ -18,51 +18,58 @@ PKG = OUT / "+ricemath" / "+nbody"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 # Number of values of the output `out`; one when the name is not here.
 OUT_LEN = {
-    "add": 3, "sub": 3, "scale": 3, "cross": 3, "linear_closest_approach": 2,
-    "merge_pair": 7, "kepler_drift": 6,
+    "add": 3,
+    "sub": 3,
+    "scale": 3,
+    "cross": 3,
+    "linear_closest_approach": 2,
+    "merge_pair": 7,
+    "kepler_drift": 6,
 }
-PROTO = re.compile(r"^(?:int32_t|const char \*) rm_nbody_(\w+)\((.*)\);$")
+PROTO = re.compile(r"^int32_t rm_nbody_(\w+)\((.*)\);$")
+DETAIL = ("rm_nbody_error_detail *", "detail")
+CALL64 = "typedef int32_t (*rm_call64)(const double *const *in, double *out,"
+CALL32 = "typedef int32_t (*rm_call32)(const float *const *in, float *out,"
+UNITS = "use one consistent set of units, with mu = G m."
+Params = list[tuple[str, str]]
 
 
-def parse():
+def parse() -> dict[str, Params]:
     """Return {name: [(ctype, pname), ...]} for each prototype of the header."""
     protos = {}
     for line in HEADER.read_text().splitlines():
         m = PROTO.match(line)
         if m:
-            args = [a.strip() for a in m.group(2).split(",")]
-            protos[m.group(1)] = [] if args == ["void"] else [tuple(a.replace("*", "* ").rsplit(" ", 1)) for a in args]
+            args = [a.strip().replace("*", "* ") for a in m.group(2).split(",")]
+            protos[m.group(1)] = [(a.rsplit(" ", 1)[0], a.rsplit(" ", 1)[1]) for a in args]
     return protos
 
 
-def classify(params):
-    """Return (kinds, why): kinds is 's' (scalar) or 'v' (3 values) per input; why is the reason to skip."""
+def classify(params: Params) -> tuple[str | None, str]:
+    """Return (kinds, why): 's' scalar or 'v' three values per input; why is the skip reason."""
     kinds = ""
-    if not params or params[-1] != ("rm_nbody_error_detail *", "detail"):
+    if not params or params[-1] != DETAIL:
         return None, "no detail argument"
     for ctype, pname in params[:-1]:
         if ctype == "double":
             kinds += "s"
         elif ctype == "const double *" and not pname.endswith("_len"):
             kinds += "v"
-        elif (ctype, pname) == ("double *", "out"):
-            continue
-        else:
+        elif (ctype, pname) != ("double *", "out"):
             return None, f"argument {pname} is a slice, a buffer, a count or an index output"
     if ("double *", "out") not in params:
         return None, "no out argument"
     return kinds, ""
 
 
-def bound(protos):
-    """Return (bound, skipped): bound is {name: (kinds, params)}, skipped is {name: reason}."""
+def bound(protos: dict[str, Params]) -> tuple[dict[str, tuple[str, Params]], dict[str, str]]:
+    """Return (bound, skipped): {name: (kinds, params)} and {name: reason}."""
     ok, skipped = {}, {}
     for name, params in sorted(protos.items()):
-        if name.endswith("_f32") or name in ("error_kind", "error_kind_name", "version"):
+        if name.endswith("_f32"):
             continue
         kinds, why = classify(params)
-        f32 = protos.get(name + "_f32")
-        if kinds is not None and f32 is None:
+        if kinds is not None and name + "_f32" not in protos:
             kinds, why = None, "no _f32 export"
         if kinds is None:
             skipped[name] = why
@@ -71,108 +78,137 @@ def bound(protos):
     return ok, skipped
 
 
-def call_args(kinds, ctype):
-    """The C call arguments of an adapter for the element type `ctype`."""
-    parts = []
-    for i, k in enumerate(kinds):
-        parts.append(f"in[{i}][0]" if k == "s" else f"in[{i}]")
-    return ", ".join(parts + ["out", "det"]), ctype
+def adapter(name: str, kinds: str, ctype: str, tag: str, suffix: str) -> list[str]:
+    """Return the C lines of the adapter of one export."""
+    parts = [f"in[{i}][0]" if k == "s" else f"in[{i}]" for i, k in enumerate(kinds)]
+    args = ", ".join([*parts, "out", "det"])
+    return [
+        f"static int32_t rm_call{tag}_{name}(const {ctype} *const *in, {ctype} *out,",
+        "                            rm_nbody_error_detail *det)",
+        "{",
+        f"    return rm_nbody_{name}{suffix}({args});",
+        "}",
+    ]
 
 
-def table(funcs):
-    lines = ["/* Generated by python3 -I tools/matlab/gen_mex.py. Do not edit by hand. */",
-             "#ifndef RICEMATH_NBODY_MEX_TABLE_H", "#define RICEMATH_NBODY_MEX_TABLE_H",
-             "#define RM_MAXARGS 8",
-             "typedef int32_t (*rm_call64)(const double *const *in, double *out, rm_nbody_error_detail *det);",
-             "typedef int32_t (*rm_call32)(const float *const *in, float *out, rm_nbody_error_detail *det);",
-             "typedef struct {", "    const char *name;", "    const char *kinds;", "    size_t outlen;",
-             "    rm_call64 call64;", "    rm_call32 call32;", "} rm_entry;"]
+def table(funcs: dict[str, tuple[str, Params]]) -> str:
+    """Return the text of the gateway table header."""
+    lines = [
+        "/* Generated by python3 -I tools/matlab/gen_mex.py. Do not edit by hand. */",
+        "#ifndef RICEMATH_NBODY_MEX_TABLE_H",
+        "#define RICEMATH_NBODY_MEX_TABLE_H",
+        "#define RM_MAXARGS 8",
+        CALL64,
+        "                              rm_nbody_error_detail *det);",
+        CALL32,
+        "                              rm_nbody_error_detail *det);",
+        "typedef struct {",
+        "    const char *name;",
+        "    const char *kinds;",
+        "    size_t outlen;",
+        "    rm_call64 call64;",
+        "    rm_call32 call32;",
+        "} rm_entry;",
+    ]
     for name, (kinds, _) in funcs.items():
-        args = call_args(kinds, "")[0]
-        for tag, ctype, suffix in (("64", "double", ""), ("32", "float", "_f32")):
-            lines += [f"static int32_t rm_call{tag}_{name}(const {ctype} *const *in, {ctype} *out, "
-                      "rm_nbody_error_detail *det)", "{",
-                      f"    return rm_nbody_{name}{suffix}({args});", "}"]
+        lines += adapter(name, kinds, "double", "64", "")
+        lines += adapter(name, kinds, "float", "32", "_f32")
     lines.append("static const rm_entry rm_table[] = {")
     for name, (kinds, _) in funcs.items():
-        lines.append(f'    {{"{name}", "{kinds}", {OUT_LEN.get(name, 1)}u, rm_call64_{name}, rm_call32_{name}}},')
-    lines += ["};", f"#define RM_COUNT {len(funcs)}u", "#endif", ""]
-    return "\n".join(lines)
+        n = OUT_LEN.get(name, 1)
+        lines.append(f'    {{"{name}", "{kinds}", {n}u, rm_call64_{name}, rm_call32_{name}}},')
+    return "\n".join([*lines, "};", f"#define RM_COUNT {len(funcs)}u", "#endif", ""])
 
 
-def wrapper(name, kinds, params):
-    ins = [p for c, p in params[:-1] if p != "out"]
+def wrapper(name: str, kinds: str, params: Params) -> str:
+    """Return the text of the wrapper file of one function."""
+    ins = [p for _, p in params[:-1] if p != "out"]
     sig = ", ".join(ins)
     n = OUT_LEN.get(name, 1)
     desc = []
-    for (kind, p) in zip(kinds, ins):
-        what = "a real array, one value per call" if kind == "s" else "a real 3-by-N array, one vector per column"
-        desc.append(f"%   {p}  {what}; use one consistent set of units, with mu = G m.")
-    return "\n".join([
-        f"function out = {name}({sig})",
-        f"    % {name.upper()}  Rice math n-body function {name} (C export rm_nbody_{name}).",
-        "    %",
-        f"    %   out = ricemath.nbody.{name}({sig})",
-        "    %",
-        "    % Inputs (real; scalars broadcast; a single input calls the _f32 export and gives single):",
-        *[f"    {d}" for d in desc],
-        "    % Outputs:",
-        f"    %   out  {n} value(s) per call; shape of the input kept for one value, else {n}-by-N.",
-        "    % Errors:",
-        "    %   ricemath:nbody:<kind name> with the detail text of the C library.",
-        "    %",
-        f"    % {COPYRIGHT}",
-        f"    out = ricemath_nbody_call('{name}'{''.join(', ' + p for p in ins)});",
-        "end", ""])
+    for kind, p in zip(kinds, ins, strict=True):
+        what = "real array, one value per call" if kind == "s" else "real 3-by-N array of vectors"
+        desc.append(f"    %   {p}  {what}; {UNITS}")
+    return "\n".join(
+        [
+            f"function out = {name}({sig})",
+            f"    % {name.upper()}  Rice math n-body function {name} (C export rm_nbody_{name}).",
+            "    %",
+            f"    %   out = ricemath.nbody.{name}({sig})",
+            "    %",
+            "    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):",
+            *desc,
+            "    % Outputs:",
+            f"    %   out  {n} value(s) per call; one value keeps the input shape, else {n}-by-N.",
+            "    % Errors:",
+            "    %   ricemath:nbody:<kind name> with the detail text of the C library.",
+            "    %",
+            f"    % {COPYRIGHT}",
+            f"    out = ricemath_nbody_call('{name}'{''.join(', ' + p for p in ins)});",
+            "end",
+            "",
+        ]
+    )
 
 
-def version_wrapper():
-    return "\n".join([
-        "function v = version()",
-        "    % VERSION  Version text of the C library (rm_nbody_version).",
-        "    %",
-        "    %   v = ricemath.nbody.version()",
-        "    %",
-        "    % Outputs:",
-        "    %   v  character row vector, as in Cargo.toml.",
-        "    % Errors:",
-        "    %   none.",
-        "    %",
-        f"    % {COPYRIGHT}",
-        "    v = ricemath_nbody_mex('version');",
-        "end", ""])
+def version_wrapper() -> str:
+    """Return the text of the version wrapper."""
+    return "\n".join(
+        [
+            "function v = version()",
+            "    % VERSION  Version text of the C library (rm_nbody_version).",
+            "    %",
+            "    %   v = ricemath.nbody.version()",
+            "    %",
+            "    % Outputs:",
+            "    %   v  character row vector, as in Cargo.toml.",
+            "    % Errors:",
+            "    %   none.",
+            "    %",
+            f"    % {COPYRIGHT}",
+            "    v = ricemath_nbody_mex('version');",
+            "end",
+            "",
+        ]
+    )
 
 
-def files():
+def files() -> tuple[dict[pathlib.Path, str], dict[str, tuple[str, Params]], dict[str, str]]:
+    """Return the generated files and the bound and skipped functions."""
     ok, skipped = bound(parse())
-    out = {OUT / "ricemath_nbody_mex_table.h": table(ok), OUT / "miss_hit.cfg": "enable: false\n",
-           PKG / "version.m": version_wrapper()}
+    out = {
+        OUT / "ricemath_nbody_mex_table.h": table(ok),
+        OUT / "miss_hit.cfg": "enable: false\n",
+        PKG / "version.m": version_wrapper(),
+    }
     for name, (kinds, params) in ok.items():
         out[PKG / f"{name}.m"] = wrapper(name, kinds, params)
     return out, ok, skipped
 
 
-def check(out):
-    bad = False
+def check(out: dict[pathlib.Path, str]) -> int:
+    """Print a diff for each changed or stale file; return 1 when there is one."""
+    bad = 0
     for path, text in out.items():
         have = path.read_text() if path.exists() else ""
         if have != text:
-            bad = True
-            sys.stdout.writelines(difflib.unified_diff(have.splitlines(True), text.splitlines(True),
-                                                       str(path), "generated"))
-    for path in PKG.glob("*.m") if PKG.exists() else []:
+            bad = 1
+            old, new = have.splitlines(keepends=True), text.splitlines(keepends=True)
+            sys.stdout.writelines(difflib.unified_diff(old, new, str(path), "generated"))
+    for path in sorted(PKG.glob("*.m")):
         if path not in out:
-            bad = True
-            print(f"stale file: {path}")
-    return 1 if bad else 0
+            bad = 1
+            sys.stdout.write(f"stale file: {path}\n")
+    return bad
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the command named by the arguments; return the exit code."""
     out, ok, skipped = files()
     if "--list" in argv:
-        print("\n".join(sorted(["version", *ok])))
+        sys.stdout.write("\n".join(sorted(["version", *ok])) + "\n")
     elif "--list-skipped" in argv:
-        print("\n".join(f"{n}: {w}" for n, w in skipped.items()))
+        sys.stdout.write("".join(f"{n}: {w}\n" for n, w in skipped.items()))
     elif "--check" in argv:
         return check(out)
     else:
