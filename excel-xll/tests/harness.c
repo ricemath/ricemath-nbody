@@ -15,12 +15,12 @@ static int text_equal(const XLOPER12 *value, const char *text) {
 #define CHECK(test) do { if (!(test)) { ++failures; fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #test); } } while (0)
 __declspec(dllexport) int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args);
 int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args) {
-    static XCHAR module[] = {7, h, a, r, n, e, s, s};
+    static XCHAR module[] = {7, 'h', 'a', 'r', 'n', 'e', 's', 's'};
     if (function == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
     if (function == xlFree) { ++frees; return xlretSuccess; }
     if (function == xlCoerce) {
-        ++coerces;
         if (reject_coercion || count != 2 || args[0]->xltype != xltypeMulti) { return 1; }
+        ++coerces;
         CHECK(args[1]->xltype == xltypeInt && args[1]->val.w == xltypeMulti);
         *result = *args[0]; return xlretSuccess;
     }
