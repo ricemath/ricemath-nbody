@@ -1,0 +1,143 @@
+// Gate prerequisites fail before builds, using an isolated tool PATH.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const tools = [
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
+  'gofumpt', 'goimports', 'golangci-lint', 'node', 'perl', 'perlcritic',
+  'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
+];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
+
+function runGate(options = {}) {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-gate-'));
+  try {
+    const bin = join(temp, 'bin');
+    const workflows = join(temp, '.github/workflows');
+    mkdirSync(bin);
+    mkdirSync(join(temp, 'tools'));
+    if (options.workflow !== undefined) {
+      mkdirSync(workflows, { recursive: true });
+      writeFileSync(join(workflows, 'ci.yml'), options.workflow);
+    }
+    copyFileSync(join(root, 'tools/gate.sh'), join(temp, 'tools/gate.sh'));
+    symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+    for (const tool of tools) {
+      if (tool === options.missingTool) continue;
+      let body = 'exit 0';
+      if (tool === 'cargo') {
+        body = `
+if [[ "\${ALLOW_COMPONENTS:-}" == 1 && "$2" == --version ]]; then
+  if [[ "$1" == "\${MISSING_COMPONENT:-}" ]]; then exit 8; fi
+  exit 0
+fi
+printf 'unexpected cargo invocation\\n' >&2
+exit 73`;
+      } else if (tool === 'rustup') {
+        body = `
+[[ "$*" == 'target list --installed' ]] || exit 8
+[[ "\${BROKEN_RUSTUP:-}" != 1 ]] || exit 9
+printf '%s\\n' ${targets.filter((target) => target !== options.missingTarget).join(' ')}`;
+      } else if (tool === 'perl') {
+        body = `
+case "$1" in
+  -MFFI::Platypus) [[ "\${MISSING_MODULE:-}" == FFI::Platypus ]] && exit 8 ;;
+  -MTest2::V0) [[ "\${MISSING_MODULE:-}" == Test2::V0 ]] && exit 8 ;;
+esac
+exit 0`;
+      } else if (tool === 'python3' && options.missingModule === 'pytest') {
+        body = 'exit 8';
+      }
+      writeFileSync(join(bin, tool), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+    }
+    return spawnSync('/bin/bash', ['tools/gate.sh'], {
+      cwd: temp,
+      env: {
+        HOME: temp,
+        PATH: bin,
+        BROKEN_RUSTUP: options.brokenRustup ? '1' : '',
+        ALLOW_COMPONENTS: options.allowComponents ? '1' : '',
+        MISSING_COMPONENT: options.missingComponent ?? '',
+        MISSING_MODULE: options.missingModule ?? '',
+      },
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function assertFailure(result, message) {
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN/);
+  assert.doesNotMatch(result.stdout + result.stderr, /unexpected cargo invocation/);
+}
+
+for (const tool of tools) {
+  test(`missing tool ${tool} fails before cargo`, () => {
+    assertFailure(runGate({ missingTool: tool }), `required tool ${tool} is not installed`);
+  });
+}
+for (const target of targets) {
+  test(`missing target ${target} fails before cargo`, () => {
+    assertFailure(runGate({ missingTarget: target }),
+      `required Rust target ${target} is not installed (rustup target add ${target})`);
+  });
+}
+test('rustup listing failure is explicit', () => {
+  assertFailure(runGate({ brokenRustup: true }), 'cannot list installed Rust targets');
+});
+for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest']) {
+  test(`missing module ${module} fails before cargo`, () => {
+    const language = module === 'pytest' ? 'Python' : 'Perl';
+    assertFailure(runGate({ missingModule: module }), `required ${language} module ${module} is missing`);
+  });
+}
+for (const component of ['fmt', 'clippy']) {
+  test(`missing ${component} component fails explicitly`, () => {
+    const name = component === 'fmt' ? 'rustfmt' : 'clippy';
+    assertFailure(runGate({ allowComponents: true, missingComponent: component }),
+      `required Rust component ${name} is not installed`);
+  });
+}
+test('unpinned workflow action fails', () => {
+  assertFailure(runGate({ allowComponents: true, workflow: 'steps:\n  - uses: actions/checkout@v4\n' }),
+    'workflow action must use a full commit hash and tag');
+});
+for (const [name, workflow] of [
+  ['no workflow folder', undefined],
+  ['pinned workflow action', 'steps:\n  - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v4\n'],
+  ['pinned action subpath', 'steps:\n  - uses: owner/repo/path@0123456789ABCDEF0123456789ABCDEF01234567 # v1\n'],
+]) {
+  test(`${name} passes workflow check`, () => {
+    const result = runGate({ allowComponents: true, workflow });
+    assert.ifError(result.error);
+    assert.equal(result.status, 73, result.stdout + result.stderr);
+    assert.match(result.stdout, /workflow actions are pinned by full commit hash/);
+    assert.match(result.stderr, /unexpected cargo invocation/);
+    assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|gate: ERROR:/);
+  });
+}
+
+test('the complete gate parses as Bash', () => {
+  const result = spawnSync('/bin/bash', ['-n', join(root, 'tools/gate.sh')], { encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+test('only repository-file skip paths remain', () => {
+  const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+  assert.doesNotMatch(gate, /\bhave_go\b|\bhave\(\)|command -v cc|rustup target list.*grep/);
+  const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
+  assert.deepEqual(skips, [
+    'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
+  ]);
+});
