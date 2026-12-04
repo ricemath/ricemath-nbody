@@ -183,10 +183,10 @@ def adapter(
     ]
     body.append(f"    const int32_t code = rm_nbody_{name}{suffix}({', '.join(args)});")
     if indices:
+        body.append("    if (code == 0) {")
         for i, p in enumerate(indices):
-            body.append(
-                f"    if (code == 0) {{ (({ctype} *)out)[{i}] = ({ctype}){p}; }}"
-            )
+            body.append(f"        (({ctype} *)out)[{i}] = ({ctype}){p};")
+        body.append("    }")
     body.append("    return code;")
     return (
         f"static int32_t rm_call{tag}_{name}(const void *const *in, const size_t *len, void *out,\n"

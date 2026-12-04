@@ -117,8 +117,10 @@ static int32_t rm_call64_closest_pair(const void *const *in, const size_t *len, 
     size_t out_i = 0u;
     size_t out_j = 0u;
     const int32_t code = rm_nbody_closest_pair((const double *)in[0], len[0] / 3u, &out_i, &out_j, ((double *)out + 2u), det);
-    if (code == 0) { ((double *)out)[0] = (double)out_i; }
-    if (code == 0) { ((double *)out)[1] = (double)out_j; }
+    if (code == 0) {
+        ((double *)out)[0] = (double)out_i;
+        ((double *)out)[1] = (double)out_j;
+    }
     return code;
 }
 static int32_t rm_call32_closest_pair(const void *const *in, const size_t *len, void *out,
@@ -128,8 +130,10 @@ static int32_t rm_call32_closest_pair(const void *const *in, const size_t *len, 
     size_t out_i = 0u;
     size_t out_j = 0u;
     const int32_t code = rm_nbody_closest_pair_f32((const float *)in[0], len[0] / 3u, &out_i, &out_j, ((float *)out + 2u), det);
-    if (code == 0) { ((float *)out)[0] = (float)out_i; }
-    if (code == 0) { ((float *)out)[1] = (float)out_j; }
+    if (code == 0) {
+        ((float *)out)[0] = (float)out_i;
+        ((float *)out)[1] = (float)out_j;
+    }
     return code;
 }
 static size_t rm_size_cross(const size_t *len)
@@ -400,7 +404,9 @@ static int32_t rm_call64_linear_collision_time(const void *const *in, const size
     (void)len;
     size_t out_present = 0u;
     const int32_t code = rm_nbody_linear_collision_time((const double *)in[0], (const double *)in[1], (const double *)in[2], (const double *)in[3], *(const double *)in[4], *(const double *)in[5], &out_present, ((double *)out + 1u), det);
-    if (code == 0) { ((double *)out)[0] = (double)out_present; }
+    if (code == 0) {
+        ((double *)out)[0] = (double)out_present;
+    }
     return code;
 }
 static int32_t rm_call32_linear_collision_time(const void *const *in, const size_t *len, void *out,
@@ -409,7 +415,9 @@ static int32_t rm_call32_linear_collision_time(const void *const *in, const size
     (void)len;
     size_t out_present = 0u;
     const int32_t code = rm_nbody_linear_collision_time_f32((const float *)in[0], (const float *)in[1], (const float *)in[2], (const float *)in[3], *(const float *)in[4], *(const float *)in[5], &out_present, ((float *)out + 1u), det);
-    if (code == 0) { ((float *)out)[0] = (float)out_present; }
+    if (code == 0) {
+        ((float *)out)[0] = (float)out_present;
+    }
     return code;
 }
 static size_t rm_size_merge_pair(const size_t *len)
