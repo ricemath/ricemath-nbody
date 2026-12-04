@@ -10,7 +10,8 @@ import test from 'node:test';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'node', 'perl', 'perlcritic',
+  'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
+  'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
@@ -135,7 +136,7 @@ test('the complete gate parses as Bash', () => {
 });
 test('only repository-file skip paths remain', () => {
   const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-  assert.doesNotMatch(gate, /\bhave_go\b|\bhave\(\)|command -v cc|rustup target list.*grep/);
+  assert.doesNotMatch(gate, /\bhave_go\b|\bhave\s*(?:\(|["\w])|command -v cc|rustup target list.*grep/);
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.deepEqual(skips, [
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
