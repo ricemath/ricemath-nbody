@@ -1,12 +1,8 @@
 #include <minwindef.h>
-#include <windef.h>
-#include <winnt.h>
 #include <libloaderapi.h>
 #include "xll_abi.h"
-#include "ricemath_nbody.h" // IWYU pragma: keep
+#include "ricemath_nbody.h"
 #include <corecrt.h>
-#include <minwindef.h>
-#include <libloaderapi.h>
 #include <windows.h>
 #include <stddef.h>
 #include <math.h>
@@ -78,11 +74,11 @@ int main(void) {
     for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
     a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
     b = a; b.val.array.lparray = other;
-#define STAGE(name) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { memcpy(expected, input, sizeof(input)); CHECK(rm_nbody_##name(expected, 2, rhs, 2, -0.25, NULL) == 0); check_result(entry.stage(&a, &b, -0.25), expected, 6); CHECK(entry.stage(&a, &b, NAN)->val.err == xlerrNum); } } while (0)
-    STAGE(kick); STAGE(drift);
+#define STAGE(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { memcpy(expected, input, sizeof(input)); CHECK(core(expected, 2, rhs, 2, -0.25, NULL) == 0); check_result(entry.stage(&a, &b, -0.25), expected, 6); CHECK(entry.stage(&a, &b, NAN)->val.err == xlerrNum); } } while (0)
+    STAGE(kick, rm_nbody_kick); STAGE(drift, rm_nbody_drift);
     a.val.array.rows = 1; b.val.array.rows = 1;
-#define VECTOR(name) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(rm_nbody_##name(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
-    VECTOR(add); VECTOR(sub);
+#define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
+    VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
     CHECK(coerces > 0); CHECK(frees > coerces);
     entry.raw = GetProcAddress(library, "xlAutoOpen"); registrations = 0; reject_registration = 1; CHECK(entry.lifecycle() == 0);
     entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
