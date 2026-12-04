@@ -50,6 +50,7 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
     CHECK(result->xltype == xltypeMulti);
     if (result->xltype != xltypeMulti) { return; }
     CHECK((size_t)result->val.array.rows * (size_t)result->val.array.columns == count);
+    if (result->val.array.rows < 1 || result->val.array.columns < 1 || (size_t)result->val.array.rows * (size_t)result->val.array.columns != count || result->val.array.lparray == NULL) { return; }
     for (size_t i = 0; i < count; ++i) {
         CHECK(result->val.array.lparray[i].xltype == xltypeNum);
         uint64_t actual_bits = 0; uint64_t expected_bits = 0;
