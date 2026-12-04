@@ -12,64 +12,52 @@ setEngine(wrapper);
 const row = (value: Record<string, readonly number[]>): number[][] => [Object.values(value).flat()];
 for (const dt of [0.01, -0.02]) {
   await test(`Given valid ranges, when part 3 runs at dt=${String(dt)}, then all 19 match wrapper bits`, (): void => {
-    const mu = [[1, 0.001 + dt / 10]],
+    const mu = [[1, 0.001 + dt / 100]],
       pos = [
-        [0, -0, 0],
-        [1, 0.1, 0],
+        [-0, 0, 0],
+        [1, dt, 0],
       ],
       vel = [
         [0, 0, 0],
-        [0, 0.8, 0.1],
+        [0, 0.8, dt],
       ];
-    const acc = [
-        [0, 0, 0],
-        [0, 0, 0],
-      ],
+    const acc = pos.map(() => [0, 0, 0]),
       corr = [...acc, ...acc];
-    const [m, p, v, a] = [mu.flat(), pos.flat(), vel.flat(), acc.flat()];
-    assert.ok(a);
-    const w = wrapper.f64;
+    const sys = [mu, pos, vel] as const,
+      m = mu.flat(),
+      p = pos.flat(),
+      v = vel.flat(),
+      a = acc.flat();
+    const args = [2, m, p, v] as const,
+      w = wrapper.f64;
+    const rp = [p.slice(3)],
+      rv = [v.slice(3)];
     const pairs = [
-      [f.center_of_mass(mu, pos, vel), row(w.centerOfMass(2, m, p, v))],
-      [f.to_center_of_mass_frame(mu, pos, vel), row(w.toCenterOfMassFrame(2, m, p, v))],
+      [f.center_of_mass(...sys), row(w.centerOfMass(...args))],
+      [f.to_center_of_mass_frame(...sys), row(w.toCenterOfMassFrame(...args))],
       [f.moment_of_inertia(mu, pos), w.momentOfInertia(2, m, p)],
-      [f.moment_of_inertia_rate(mu, pos, vel), w.momentOfInertiaRate(2, m, p, v)],
+      [f.moment_of_inertia_rate(...sys), w.momentOfInertiaRate(...args)],
       [f.inertia_tensor(mu, pos), w.inertiaTensor(2, m, p).map((x) => [x])],
-      [f.to_jacobi(mu, pos, vel, acc, acc), row(w.toJacobi(2, m, p, v))],
-      [f.from_jacobi(mu, pos, vel, acc, acc), row(w.fromJacobi(2, m, p, v))],
+      [f.to_jacobi(...sys, acc, acc), row(w.toJacobi(...args))],
+      [f.from_jacobi(...sys, acc, acc), row(w.fromJacobi(...args))],
+      [f.kepler_drift(1, rp, rv, dt), row(w.keplerDrift(1, dt, p.slice(3), v.slice(3)))],
       [
-        f.kepler_drift(1, [pos[1] ?? []], [vel[1] ?? []], dt),
-        row(w.keplerDrift(1, dt, p.slice(3), v.slice(3))),
-      ],
-      [
-        f.wisdom_holman(mu, pos, vel, acc, acc, acc, dt, 2),
+        f.wisdom_holman(...sys, acc, acc, acc, dt, 2),
         row(w.wisdomHolman(2, dt, 2, m, p, v, a, a, a)),
       ],
+      [f.leapfrog_kdk(...sys, acc, 0.01, dt, 2), row(w.leapfrogKdk(2, 0.01, dt, 2, m, p, v, a))],
+      [f.leapfrog_dkd(...sys, acc, 0.01, dt, 2), row(w.leapfrogDkd(2, 0.01, dt, 2, m, p, v, a))],
       [
-        f.leapfrog_kdk(mu, pos, vel, acc, 0.01, dt, 2),
-        row(w.leapfrogKdk(2, 0.01, dt, 2, m, p, v, a)),
-      ],
-      [
-        f.leapfrog_dkd(mu, pos, vel, acc, 0.01, dt, 2),
-        row(w.leapfrogDkd(2, 0.01, dt, 2, m, p, v, a)),
-      ],
-      [
-        f.leapfrog_kdk_compensated(mu, pos, vel, acc, corr, 0.01, dt, 2),
+        f.leapfrog_kdk_compensated(...sys, acc, corr, 0.01, dt, 2),
         row(w.leapfrogKdkCompensated(2, 0.01, dt, 2, m, p, v, a, a, a)),
       ],
       [f.min_free_fall_time(mu, pos), w.minFreeFallTime(2, m, p)],
       [f.min_crossing_time(pos, vel), w.minCrossingTime(2, p, v)],
       [f.hill_radius(2, 0.1 + dt, 0.001, 1), w.hillRadius(2, 0.1 + dt, 0.001, 1)],
-      [f.virial_ratio(mu, pos, vel, 0.01), w.virialRatio(2, 0.01, m, p, v)],
-      [
-        f.pair_semi_major_axis(1 + dt, [pos[1] ?? []], [vel[1] ?? []]),
-        w.pairSemiMajorAxis(1 + dt, p.slice(3), v.slice(3)),
-      ],
-      [
-        f.pair_eccentricity(1 + dt, [pos[1] ?? []], [vel[1] ?? []]),
-        w.pairEccentricity(1 + dt, p.slice(3), v.slice(3)),
-      ],
-      [f.min_pair_period(mu, pos, vel), w.minPairPeriod(2, m, p, v)],
+      [f.virial_ratio(...sys, 0.01), w.virialRatio(2, 0.01, m, p, v)],
+      [f.pair_semi_major_axis(1 + dt, rp, rv), w.pairSemiMajorAxis(1 + dt, p.slice(3), v.slice(3))],
+      [f.pair_eccentricity(1 + dt, rp, rv), w.pairEccentricity(1 + dt, p.slice(3), v.slice(3))],
+      [f.min_pair_period(...sys), w.minPairPeriod(...args)],
     ];
     for (const [actual, expected] of pairs)
       assert.deepEqual(

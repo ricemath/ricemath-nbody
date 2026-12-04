@@ -86,7 +86,6 @@ for (const name of [
   adapters[name] = (a): Output =>
     f[name](...system(a, 4), r(a, 4 + 7 * at(a, 0)), at(a, 1), at(a, 2), at(a, 3));
 await test("Given native results, when bound Excel functions run, then bits and mapped errors match", async (t): Promise<void> => {
-  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   const [rows, cases] = await Promise.all([results(), fixtureCases()]);
   const path = process.env.RICEMATH_NBODY_WASM;
   assert.ok(path, "RICEMATH_NBODY_WASM must name the built module");
@@ -97,9 +96,13 @@ await test("Given native results, when bound Excel functions run, then bits and 
   const members = Object.keys(engine().f64).filter((name) => name !== "call");
   for (const member of members) {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-    assert.ok(adapters[name], `missing custom function for wrapper member ${member}`);
+    assert.ok(
+      adapters[name] && Object.hasOwn(f, name),
+      `missing custom function for wrapper member ${member}`,
+    );
     assert.equal(ids.filter((id) => id === name.toUpperCase()).length, 1, member);
   }
+  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
     assert.ok(name && label && args && expected && status && detail);
