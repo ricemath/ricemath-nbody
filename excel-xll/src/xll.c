@@ -1,6 +1,6 @@
 #include "xll_abi.h"
 #include "ricemath_nbody.h"
-#include <math.h>
+#include <float.h>
 #include <stdlib.h>
 #include <string.h>
 static Excel12v excel;
@@ -23,7 +23,7 @@ static int read_range(XLOPER12 *input, double **values, size_t *count) {
             code = 0;
             for (size_t i = 0; i < *count; ++i) {
                 const XLOPER12 *cell = &multi.val.array.lparray[i];
-                if (cell->xltype != xltypeNum || !isfinite(cell->val.num)) { code = xlerrNum; break; }
+                if (cell->xltype != xltypeNum || !(cell->val.num >= -DBL_MAX && cell->val.num <= DBL_MAX)) { code = xlerrNum; break; }
                 (*values)[i] = cell->val.num;
             }
         }
@@ -50,7 +50,7 @@ static XLOPER12 *calculate(XLOPER12 *a, XLOPER12 *b, double h, Stage stage, Vect
     size_t n = 0, m = 0;
     int code = read_range(a, &left, &n);
     if (code == 0) { code = read_range(b, &right, &m); }
-    if (code == 0 && (n % 3 != 0 || n != m || (vector != NULL && n != 3) || !isfinite(h))) { code = xlerrNum; }
+    if (code == 0 && (n % 3 != 0 || n != m || (vector != NULL && n != 3) || !(h >= -DBL_MAX && h <= DBL_MAX))) { code = xlerrNum; }
     XLOPER12 *answer;
     if (code != 0) { answer = error(code); }
     else if (stage != NULL) { int32_t status = stage(left, n / 3, right, m / 3, h, NULL); answer = output(left, n, status); }
