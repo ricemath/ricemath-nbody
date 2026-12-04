@@ -7,3 +7,4 @@ Plan: read AGENTS.md, PLAN.md, the call helper, replay/error tests, and the fixt
 Next: inspect the branch state and the named MATLAB files.
 - 2026-12-04T18:56:52Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
 - 2026-12-04T18:57:55Z launcher: no commit for 61 s; 154 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
+- 2026-12-04T18:58:57Z launcher: no commit for 60 s; 216 s elapsed. Files changed so far: docs/worker-notes/demand-d2d34db0d35b48129d09a6feafeb71f8.md.
