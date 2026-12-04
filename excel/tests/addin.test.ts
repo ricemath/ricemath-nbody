@@ -71,13 +71,18 @@ await test("Given invalid manifests, when checked, then namespace, resources and
     ]) {
       writeFileSync(file, invalid);
       assert.notEqual(command(dir, "check-manifest").status, 0);
+      assert.notEqual(command(dir, "build", join(dir, "dist")).status, 0);
     }
   });
 });
 await test("Given metadata, when registration loads, then its map has exactly every id", async (): Promise<void> => {
   const associations: string[] = [];
   Object.assign(globalThis, {
-    Office: { onReady: (): void => {} },
+    Office: {
+      onReady: (): void => {
+        associations.push("ready");
+      },
+    },
     CustomFunctions: {
       associate: (id: string): void => {
         associations.push(id);
@@ -90,5 +95,5 @@ await test("Given metadata, when registration loads, then its map has exactly ev
   const { registrations } = await import("../src/register.ts");
   assert.deepEqual(Object.keys(registrations).sort(), functions.map((f) => f.id).sort());
   assert.ok(Object.values(registrations).every((fn) => typeof fn === "function"));
-  assert.deepEqual(associations, []);
+  assert.deepEqual(associations, ["ready"]);
 });
