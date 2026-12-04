@@ -250,9 +250,7 @@ python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 BAD_MH=$(grep -rnE 'mh:ignore_style|pragma Justify' matlab tools/matlab 2>/dev/null | grep -vE 'mh:ignore_style -- .+|pragma Justify\([a-z_]+, "[a-z_]+", ".+"\)' || true)
 if [ -n "$BAD_MH" ]; then printf '%s\n' "$BAD_MH"; echo "a miss_hit exception needs a reason"; exit 1; fi
-for t in mh_style mh_lint mh_metric; do
-  if have "$t"; then "$t" --ci matlab; fi
-done
+for t in mh_style mh_lint mh_metric; do if have "$t"; then "$t" --ci matlab; fi; done
 
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
@@ -264,11 +262,7 @@ if have mkoctfile; then
 fi
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if ! command -v octave >/dev/null 2>&1; then
-  echo "SKIPPED: octave is not installed; MEX build and Octave tests"
-elif ! command -v mkoctfile >/dev/null 2>&1; then
-  echo "SKIPPED: mkoctfile is not installed; MEX build and Octave tests"
-else
+if have octave && have mkoctfile; then
   MATLAB_T0=$SECONDS
   cargo build --offline --locked $J --release -p ricemath-nbody-capi
   mkdir -p target/matlab

@@ -36,20 +36,6 @@ typedef struct {{
     rm_call call32;
 }} rm_entry;
 """
-VERSION_M = f"""function v = version()
-    % VERSION  Version text of the C library (rm_nbody_version).
-    %
-    %   v = ricemath.nbody.version()
-    %
-    % Outputs:
-    %   v  character row vector, as in Cargo.toml.
-    % Errors:
-    %   none.
-    %
-    % {COPYRIGHT}
-    v = ricemath_nbody_mex('version');
-end
-"""
 WRAPPER = f"""function out = {{name}}({{sig}})
     % {{upper}}  Rice math n-body function {{name}} (C export rm_nbody_{{name}}).
     %
@@ -58,7 +44,7 @@ WRAPPER = f"""function out = {{name}}({{sig}})
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
 {{desc}}
     % Outputs:
-    %   out  {{n}} value(s) per call; one value keeps the input shape, else {{n}}-by-N.
+    %   out  {{outs}}
     % Errors:
     %   ricemath:nbody:<kind name> with the detail text of the C library.
     %
