@@ -93,6 +93,7 @@ adapters.angular_momentum = (a): Output =>
   );
 
 await test("Given native results, when bound Excel functions run, then bits and mapped errors match", async (t): Promise<void> => {
+  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   const rows = await results();
   const path = process.env.RICEMATH_NBODY_WASM;
   assert.ok(path, "RICEMATH_NBODY_WASM must name the built module");
@@ -148,7 +149,7 @@ await test("Given boundary inputs, when dispatched, then shapes, integer checks 
     vel = [[0, -0, 0.125]],
     acc = [[0, 0, 0]];
   assert.deepEqual(numbers("-"), []);
-  assert.deepEqual(numbers("8000000000000000").map(bits), [bits(-0)]);
+  assert.deepEqual(numbers(bits(-0)).map(bits), [bits(-0)]);
   const before = structuredClone({ mu, pos, vel, acc });
   assert.deepEqual(f.scale(-0, pos).flat().map(bits), engine().f64.scale(-0, pos.flat()).map(bits));
   for (const fn of [f.yoshida4, f.triple_jump6, f.triple_jump8, f.suzuki4, f.suzuki6]) {
