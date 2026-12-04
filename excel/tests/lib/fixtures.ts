@@ -18,8 +18,10 @@ export function numbers(field: string): number[] {
 }
 
 export async function table(url: URL): Promise<string[][]> {
-  return (await readFile(url, "utf8")).split(/\r?\n/)
-    .filter((line) => line !== "" && !line.startsWith("#")).map((line) => line.split("\t"));
+  return (await readFile(url, "utf8"))
+    .split(/\r?\n/)
+    .filter((line) => line !== "" && !line.startsWith("#"))
+    .map((line) => line.split("\t"));
 }
 
 export async function fixtureCases(): Promise<Set<string>> {
@@ -30,7 +32,8 @@ export async function fixtureCases(): Promise<Set<string>> {
       if (!name.endsWith(".tsv")) continue;
       const [header, ...rows] = await table(new URL(name, root));
       assert.ok(header);
-      for (const row of rows) cases.add(`${row[header.indexOf("function")]} ${row[header.indexOf("case")]}`);
+      for (const row of rows)
+        cases.add(`${row[header.indexOf("function")]} ${row[header.indexOf("case")]}`);
     }
   }
   return cases;
