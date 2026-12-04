@@ -15,7 +15,7 @@ static void fail(const char *kind, const char *text)
 
 static mwSize count_of(char kind, const mxArray *a)
 {
-    return kind == 'v' ? mxGetN(a) : mxGetNumberOfElements(a);
+    return kind == 'v' ? mxGetN(a) : (mwSize)mxGetNumberOfElements(a);
 }
 
 /* Slice calls carry independent lengths; scalars and fixed vectors still broadcast. */
