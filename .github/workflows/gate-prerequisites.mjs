@@ -204,3 +204,60 @@ test('CI runs setup, prerequisite tests and the gate with pinned actions', () =>
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
+
+for (const [field, value] of [
+  ['title', 'different-title'], ['license', 'MIT'], ['doi', null],
+  ['publication_date', 'filled'], ['creators', [{ name: 'Rice, Kevin J.', orcid: 'filled' }]],
+  ['creators', []],
+]) {
+  test(`invalid Zenodo ${field} ${JSON.stringify(value)} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, '.zenodo.json');
+      const data = JSON.parse(readFileSync(path, 'utf8'));
+      writeFileSync(path, JSON.stringify({ ...data, [field]: value }));
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /gate: ERROR: release files:/);
+  });
+}
+for (const field of ['orcid', 'date-released']) {
+  test(`filled CFF ${field} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, 'CITATION.cff');
+      writeFileSync(path, `${readFileSync(path, 'utf8')}\n${field}: "filled"\n`);
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(field));
+  });
+}
+for (const [before, after] of [
+  ['cff-version: 1.2.0', 'cff-version: 1.1.0'],
+  ['title: "ricemath-nbody"', 'title: ""'],
+  ['license: "MIT OR Apache-2.0"', 'license: "MIT"'],
+]) {
+  test(`invalid CFF ${after} fails`, () => {
+    const result = runReleaseCheck((temp) => {
+      const path = join(temp, 'CITATION.cff');
+      writeFileSync(path, readFileSync(path, 'utf8').replace(before, after));
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /gate: ERROR: release files:/);
+  });
+}
+test('explicit empty CFF owner fields pass', () => {
+  const result = runReleaseCheck((temp) => {
+    const path = join(temp, 'CITATION.cff');
+    writeFileSync(path, `${readFileSync(path, 'utf8')}\norcid: ""\ndoi: ""\ndate-released: ""\n`);
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+test('malformed Zenodo JSON fails', () => {
+  const result = runReleaseCheck((temp) => writeFileSync(join(temp, '.zenodo.json'), '{'));
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /gate: ERROR: release files: .zenodo.json:/);
+});
