@@ -8,9 +8,8 @@ import { bits, fixtureCases, numbers, results } from "./lib/fixtures.ts";
 type R = number[][];
 type Output = number | false | R;
 function at(a: number[], index: number): number {
-  const value = a[index];
-  assert.ok(value !== undefined);
-  return value;
+  assert.ok(index < a.length);
+  return a[index] ?? NaN;
 }
 const r = (a: number[], start = 0, end = a.length): R => a.slice(start, end).map((v) => [v]);
 const paths = (a: number[]): [R, R, R, R] => [r(a, 0, 3), r(a, 3, 6), r(a, 6, 9), r(a, 9, 12)];
