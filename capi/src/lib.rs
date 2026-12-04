@@ -2037,6 +2037,18 @@ mod copy_text_tests {
     use super::copy_text;
     use core::ffi::c_char;
 
+    #[test]
+    fn version_storage_includes_its_terminator() {
+        // Given the core version, when the C version is exported, then its
+        // backing array contains exactly those bytes followed by one nul.
+        // Check storage before reading: a missing terminator must fail without
+        // a CStr scan beyond the mutated allocation.
+        assert_eq!(super::VERSION_Z.len(), ricemath_nbody::VERSION.len() + 1);
+        assert_eq!(super::VERSION_Z.split_last(),
+            Some((&0, ricemath_nbody::VERSION.as_bytes())));
+        assert_eq!(super::rm_nbody_version(), super::VERSION_Z.as_ptr().cast());
+    }
+
     fn bytes(dst: &[c_char]) -> Vec<u8> {
         dst.iter().map(|c| c.to_ne_bytes()[0]).collect()
     }
