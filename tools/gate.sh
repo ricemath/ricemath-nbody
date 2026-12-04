@@ -268,11 +268,12 @@ if [ -n "$BAD_MH" ]; then printf '%s\n' "$BAD_MH"; echo "a miss_hit exception ne
 for t in mh_style mh_lint mh_metric; do "$t" matlab; done
 
 step "MATLAB: MEX gateway C lint"
-M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+M_PROJECT_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+M_INC="$M_PROJECT_INC -isystem $(mkoctfile -p OCTINCLUDEDIR)"
 M_FILE=matlab/src/mex_core.c
 gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
 clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
-cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC "$M_FILE"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_PROJECT_INC "$M_FILE"
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
 MATLAB_T0=$SECONDS
