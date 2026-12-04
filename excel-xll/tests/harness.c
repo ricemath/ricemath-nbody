@@ -2,7 +2,6 @@
 #include <libloaderapi.h>
 #include "xll_abi.h"
 #include "ricemath_nbody.h"
-#include <corecrt.h>
 #include <windows.h>
 #include <stddef.h>
 #include <math.h>
