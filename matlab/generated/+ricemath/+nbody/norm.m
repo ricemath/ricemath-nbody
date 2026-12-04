@@ -4,7 +4,7 @@ function out = norm(a)
     %   out = ricemath.nbody.norm(a)
     %
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
-    %   a  real 3-by-N array of vectors; use one consistent set of units, with mu = G m.
+    %   a  real 3-by-N array of vectors; use one set of units, mu = G m.
     % Outputs:
     %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:

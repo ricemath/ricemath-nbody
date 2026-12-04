@@ -4,8 +4,8 @@ function out = changeover_weight(r, r_crit)
     %   out = ricemath.nbody.changeover_weight(r, r_crit)
     %
     % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
-    %   r  real array, one value per call; use one consistent set of units, with mu = G m.
-    %   r_crit  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   r  real array, one value per call; use one set of units, mu = G m.
+    %   r_crit  real array, one value per call; use one set of units, mu = G m.
     % Outputs:
     %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:

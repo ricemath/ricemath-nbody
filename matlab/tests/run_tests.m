@@ -3,8 +3,7 @@ function failures = run_tests()
     %
     %   failures = run_tests()
     %
-    % Outputs: failures, the number of failed %!test blocks (0 means green).
-    % Errors: none.
+    % Outputs: failures, the failed %!test blocks (0 is green). Errors: none.
     %
     % Copyright (c) 2026 Kevin J. Rice
     files = dir(fullfile(fileparts(mfilename('fullpath')), 'test_*.m'));
