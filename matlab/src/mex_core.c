@@ -191,7 +191,7 @@ static void deliver(int nlhs, mxArray *plhs[], int32_t code, const rm_nbody_erro
     status(code, det);
 }
 
-static void slice_call(const rm_entry *e, int nrhs, const mxArray *prhs[], int single,
+static void slice_call(const rm_entry *e, int nlhs, int nrhs, const mxArray *prhs[], int single,
                        mxArray *plhs[])
 {
     size_t len[RM_MAXARGS] = {0};
@@ -206,7 +206,7 @@ static void slice_call(const rm_entry *e, int nrhs, const mxArray *prhs[], int s
     plhs[0] = mxCreateNumericMatrix((mwSize)count, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                     mxREAL);
     void *out = count == 0u ? &empty : mxGetData(plhs[0]);
-    status((single ? e->call32 : e->call64)(in, len, out, &det), &det);
+    deliver(nlhs, plhs, (single ? e->call32 : e->call64)(in, len, out, &det), &det);
 }
 
 /* Check the arguments and return the number of calls; broadcast of a size 1 argument. */
@@ -238,7 +238,8 @@ static size_t check_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int
     return n;
 }
 
-static void run(const rm_entry *e, const mxArray *prhs[], size_t n, int single, void *res)
+static int32_t run(const rm_entry *e, const mxArray *prhs[], size_t n, int single, void *res,
+                   rm_nbody_error_detail *det_out)
 {
     const size_t size = single ? sizeof(float) : sizeof(double);
     for (size_t j = 0; j < n; j++) {
@@ -253,27 +254,35 @@ static void run(const rm_entry *e, const mxArray *prhs[], size_t n, int single, 
             in[i] = (const char *)mxGetData(a) + size * step * j;
         }
         char *out = (char *)res + size * e->outlen * j;
-        status((single ? e->call32 : e->call64)(in, len, out, &det), &det);
+        const int32_t code = (single ? e->call32 : e->call64)(in, len, out, &det);
+        if (code != 0) {
+            *det_out = det;
+            return code;
+        }
     }
+    return 0;
 }
 
-static void command_call(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
+static void command_call(const rm_entry *e, int nlhs, int nrhs, const mxArray *prhs[],
+                         mxArray *plhs[])
 {
     const int single = nrhs > 1 && mxIsSingle(prhs[1]);
+    rm_nbody_error_detail det;
     if (e->outlen == 0u) {
-        slice_call(e, nrhs, prhs, single, plhs);
+        slice_call(e, nlhs, nrhs, prhs, single, plhs);
         return;
     }
     const size_t n = check_args(e, nrhs, prhs, single);
+    (void)memset(&det, 0, sizeof det);
     plhs[0] = mxCreateNumericMatrix((mwSize)e->outlen, (mwSize)n, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                     mxREAL);
-    run(e, prhs, n, single, mxGetData(plhs[0]));
+    deliver(nlhs, plhs, run(e, prhs, n, single, mxGetData(plhs[0]), &det), &det);
 }
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
-    if (nrhs < 1 || !mxIsChar(prhs[0]) || nlhs > 1) {
+    if (nrhs < 1 || !mxIsChar(prhs[0]) || nlhs > 2) {
         fail("invalid_input", "usage: ricemath_nbody_mex(name, arguments...)");
     }
     if (mxGetString(prhs[0], name, sizeof name) != 0) {
@@ -281,6 +290,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (strcmp(name, "version") == 0) {
         plhs[0] = mxCreateString(rm_nbody_version());
+        if (nlhs > 1) {
+            plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL);
+        }
         return;
     }
     const int list = strcmp(name, "functions") == 0;
@@ -291,7 +303,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (list) {
             mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
         } else if (strcmp(rm_table[i].name, name) == 0) {
-            command_call(&rm_table[i], nrhs, prhs, plhs);
+            command_call(&rm_table[i], nlhs, nrhs, prhs, plhs);
             return;
         }
     }
