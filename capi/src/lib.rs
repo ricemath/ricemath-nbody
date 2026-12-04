@@ -2044,25 +2044,25 @@ mod copy_text_tests {
     #[test]
     fn cut_inside_a_multibyte_char_backs_up_to_a_boundary() {
         // "aé" is 3 bytes; a 3-byte buffer keeps 2 bytes, which cuts "é": only "a" stays.
-        let mut dst = [1 as c_char; 3];
+        let mut dst: [c_char; 3] = [1; 3];
         copy_text("a\u{e9}", &mut dst);
         assert_eq!(bytes(&dst), [b'a', 1, 1]);
         // Two 2-byte chars in a 4-byte buffer: 3 bytes would cut, so 2 stay.
-        let mut dst = [0 as c_char; 4];
+        let mut dst: [c_char; 4] = [0; 4];
         copy_text("\u{e9}\u{e9}", &mut dst);
         assert_eq!(bytes(&dst), [0xc3, 0xa9, 0, 0]);
         // A first char wider than the room gives an empty text.
-        let mut dst = [0 as c_char; 2];
+        let mut dst: [c_char; 2] = [0; 2];
         copy_text("\u{e9}", &mut dst);
         assert_eq!(bytes(&dst), [0, 0]);
     }
 
     #[test]
     fn exact_length_keeps_the_final_nul_slot() {
-        let mut dst = [0 as c_char; 4];
+        let mut dst: [c_char; 4] = [0; 4];
         copy_text("abcd", &mut dst);
         assert_eq!(bytes(&dst), [b'a', b'b', b'c', 0]);
-        let mut dst = [0 as c_char; 5];
+        let mut dst: [c_char; 5] = [0; 5];
         copy_text("abcd", &mut dst);
         assert_eq!(bytes(&dst), [b'a', b'b', b'c', b'd', 0]);
         let mut dst: [c_char; 0] = [];

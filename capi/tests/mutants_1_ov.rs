@@ -10,17 +10,12 @@ fn kick(buf: &mut [[f64; 3]; 8], vel: (usize, usize), acc: (usize, usize)) -> (i
     let base = buf.as_mut_ptr();
     // SAFETY: the zeroed detail is a plain C struct; all-zero bytes are valid for it.
     let mut detail: ricemath_nbody_capi::RmNbodyErrorDetail = unsafe { core::mem::zeroed() };
+    // SAFETY: the offset lies inside `buf`.
+    let vel_ptr = unsafe { base.add(vel.0) };
+    // SAFETY: the offset lies inside `buf`.
+    let acc_ptr = unsafe { base.add(acc.0).cast_const() };
     // SAFETY: both ranges lie inside `buf`; the C call reads or writes only `len` values.
-    let code = unsafe {
-        rm_nbody_kick(
-            base.add(vel.0),
-            vel.1,
-            base.add(acc.0).cast_const(),
-            acc.1,
-            0.0,
-            &raw mut detail,
-        )
-    };
+    let code = unsafe { rm_nbody_kick(vel_ptr, vel.1, acc_ptr, acc.1, 0.0, &raw mut detail) };
     assert_eq!(code, detail.code);
     (code, detail.code)
 }
