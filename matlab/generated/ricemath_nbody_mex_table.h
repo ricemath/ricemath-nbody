@@ -2,7 +2,8 @@
 #ifndef RICEMATH_NBODY_MEX_TABLE_H
 #define RICEMATH_NBODY_MEX_TABLE_H
 #define RM_MAXARGS 16
-typedef int32_t (*rm_call)(const void *const *in, const size_t *len, void *out, rm_nbody_error_detail *det);
+typedef int32_t (*rm_call)(const void *const *in, const size_t *len, void *out,
+                           rm_nbody_error_detail *det);
 typedef struct {
     const char *name;
     const char *kinds;
@@ -169,7 +170,8 @@ static int32_t rm_call64_drift(const void *const *in, const size_t *len, void *o
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[0] != 0u) { (void)memcpy(((double *)out + 0u), in[0], sizeof(double) * len[0]); }
+    if (len[0] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[0], sizeof(double) * len[0]); }
     const int32_t code = rm_nbody_drift(((double *)out + 0u), len[0] / 3u, (const double *)in[1], len[1] / 3u, *(const double *)in[2], det);
     return code;
 }
@@ -177,7 +179,8 @@ static int32_t rm_call32_drift(const void *const *in, const size_t *len, void *o
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[0] != 0u) { (void)memcpy(((float *)out + 0u), in[0], sizeof(float) * len[0]); }
+    if (len[0] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[0], sizeof(float) * len[0]); }
     const int32_t code = rm_nbody_drift_f32(((float *)out + 0u), len[0] / 3u, (const float *)in[1], len[1] / 3u, *(const float *)in[2], det);
     return code;
 }
@@ -267,7 +270,8 @@ static int32_t rm_call64_kick(const void *const *in, const size_t *len, void *ou
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[0] != 0u) { (void)memcpy(((double *)out + 0u), in[0], sizeof(double) * len[0]); }
+    if (len[0] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[0], sizeof(double) * len[0]); }
     const int32_t code = rm_nbody_kick(((double *)out + 0u), len[0] / 3u, (const double *)in[1], len[1] / 3u, *(const double *)in[2], det);
     return code;
 }
@@ -275,7 +279,8 @@ static int32_t rm_call32_kick(const void *const *in, const size_t *len, void *ou
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[0] != 0u) { (void)memcpy(((float *)out + 0u), in[0], sizeof(float) * len[0]); }
+    if (len[0] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[0], sizeof(float) * len[0]); }
     const int32_t code = rm_nbody_kick_f32(((float *)out + 0u), len[0] / 3u, (const float *)in[1], len[1] / 3u, *(const float *)in[2], det);
     return code;
 }
@@ -285,9 +290,12 @@ static int32_t rm_call64_leapfrog_dkd(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_leapfrog_dkd((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -295,9 +303,12 @@ static int32_t rm_call32_leapfrog_dkd(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_leapfrog_dkd_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -307,9 +318,12 @@ static int32_t rm_call64_leapfrog_kdk(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_leapfrog_kdk((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -317,9 +331,12 @@ static int32_t rm_call32_leapfrog_kdk(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_leapfrog_kdk_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -329,11 +346,16 @@ static int32_t rm_call64_leapfrog_kdk_compensated(const void *const *in, const s
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
-    if (len[4] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(double) * len[4]); }
-    if (len[5] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(double) * len[5]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[4] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(double) * len[4]); }
+    if (len[5] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(double) * len[5]); }
     const int32_t code = rm_nbody_leapfrog_kdk_compensated((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, ((double *)out + 0u + len[1] + len[2] + len[3]), len[4] / 3u, ((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), len[5] / 3u, *(const double *)in[6], *(const double *)in[7], (uint32_t)(*(const double *)in[8]), det);
     return code;
 }
@@ -341,11 +363,16 @@ static int32_t rm_call32_leapfrog_kdk_compensated(const void *const *in, const s
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
-    if (len[4] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(float) * len[4]); }
-    if (len[5] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(float) * len[5]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[4] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(float) * len[4]); }
+    if (len[5] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(float) * len[5]); }
     const int32_t code = rm_nbody_leapfrog_kdk_compensated_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, ((float *)out + 0u + len[1] + len[2] + len[3]), len[4] / 3u, ((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), len[5] / 3u, *(const float *)in[6], *(const float *)in[7], (uint32_t)(*(const float *)in[8]), det);
     return code;
 }
@@ -599,9 +626,12 @@ static int32_t rm_call64_suzuki4(const void *const *in, const size_t *len, void 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_suzuki4((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -609,9 +639,12 @@ static int32_t rm_call32_suzuki4(const void *const *in, const size_t *len, void 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_suzuki4_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -621,9 +654,12 @@ static int32_t rm_call64_suzuki6(const void *const *in, const size_t *len, void 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_suzuki6((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -631,9 +667,12 @@ static int32_t rm_call32_suzuki6(const void *const *in, const size_t *len, void 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_suzuki6_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -643,8 +682,10 @@ static int32_t rm_call64_to_center_of_mass_frame(const void *const *in, const si
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
     const int32_t code = rm_nbody_to_center_of_mass_frame((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, det);
     return code;
 }
@@ -652,8 +693,10 @@ static int32_t rm_call32_to_center_of_mass_frame(const void *const *in, const si
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
     const int32_t code = rm_nbody_to_center_of_mass_frame_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, det);
     return code;
 }
@@ -679,9 +722,12 @@ static int32_t rm_call64_triple_jump6(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_triple_jump6((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -689,9 +735,12 @@ static int32_t rm_call32_triple_jump6(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_triple_jump6_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -701,9 +750,12 @@ static int32_t rm_call64_triple_jump8(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_triple_jump8((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -711,9 +763,12 @@ static int32_t rm_call32_triple_jump8(const void *const *in, const size_t *len, 
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_triple_jump8_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
@@ -739,11 +794,16 @@ static int32_t rm_call64_wisdom_holman(const void *const *in, const size_t *len,
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
-    if (len[4] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(double) * len[4]); }
-    if (len[5] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(double) * len[5]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[4] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(double) * len[4]); }
+    if (len[5] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(double) * len[5]); }
     const int32_t code = rm_nbody_wisdom_holman((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, ((double *)out + 0u + len[1] + len[2] + len[3]), len[4] / 3u, ((double *)out + 0u + len[1] + len[2] + len[3] + len[4]), len[5] / 3u, *(const double *)in[6], (uint32_t)(*(const double *)in[7]), det);
     return code;
 }
@@ -751,11 +811,16 @@ static int32_t rm_call32_wisdom_holman(const void *const *in, const size_t *len,
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
-    if (len[4] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(float) * len[4]); }
-    if (len[5] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(float) * len[5]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[4] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3]), in[4], sizeof(float) * len[4]); }
+    if (len[5] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), in[5], sizeof(float) * len[5]); }
     const int32_t code = rm_nbody_wisdom_holman_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, ((float *)out + 0u + len[1] + len[2] + len[3]), len[4] / 3u, ((float *)out + 0u + len[1] + len[2] + len[3] + len[4]), len[5] / 3u, *(const float *)in[6], (uint32_t)(*(const float *)in[7]), det);
     return code;
 }
@@ -765,9 +830,12 @@ static int32_t rm_call64_yoshida4(const void *const *in, const size_t *len, void
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
     const int32_t code = rm_nbody_yoshida4((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
     return code;
 }
@@ -775,9 +843,12 @@ static int32_t rm_call32_yoshida4(const void *const *in, const size_t *len, void
                             rm_nbody_error_detail *det)
 {
     (void)len;
-    if (len[1] != 0u) { (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
-    if (len[2] != 0u) { (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
-    if (len[3] != 0u) { (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
     const int32_t code = rm_nbody_yoshida4_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
