@@ -1,4 +1,7 @@
 #include "xll_abi.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include "ricemath_nbody.h"
 #include <float.h>
 #include <stdlib.h>
