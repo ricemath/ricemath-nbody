@@ -262,3 +262,36 @@ test('malformed Zenodo JSON fails', () => {
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /gate: ERROR: release files: .zenodo.json:/);
 });
+
+test('MEX lint keeps compiler system headers out of cppcheck inputs', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-mex-lint-'));
+  try {
+    for (const tool of ['gcc', 'clang-tidy', 'cppcheck']) {
+      writeFileSync(join(temp, tool), `#!/bin/bash\nprintf '%s\\n' '#${tool}' "$@"\n`, { mode: 0o755 });
+    }
+    writeFileSync(join(temp, 'mkoctfile'), '#!/bin/bash\nprintf /external/octave/include\\n\n', { mode: 0o755 });
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const block = gate.split('step "MATLAB: MEX gateway C lint"')[1].split('\nstep ')[0];
+    const result = spawnSync('/bin/bash', ['-euc', block], {
+      cwd: root, env: { PATH: temp }, encoding: 'utf8', timeout: 5000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    for (const tool of ['gcc', 'clang-tidy', 'cppcheck']) {
+      const args = result.stdout.split(`#${tool}\n`)[1].split('\n#')[0].trim().split('\n');
+      for (const include of ['-Icapi/include', '-Imatlab/src', '-Imatlab/generated']) {
+        assert.ok(args.includes(include), `${tool} needs ${include}`);
+      }
+      assert.ok(args.includes('matlab/src/mex_core.c'), `${tool} checks the gateway`);
+      if (tool === 'cppcheck') {
+        assert.ok(!args.includes('-isystem'));
+        assert.ok(!args.includes('/external/octave/include'));
+      } else {
+        assert.ok(args.includes('-isystem'));
+        assert.ok(args.includes('/external/octave/include'));
+      }
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
