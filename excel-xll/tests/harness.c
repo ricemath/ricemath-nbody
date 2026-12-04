@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <winnt.h>
 #include <winnls.h>
+#include <stringapiset.h>
 #include <stddef.h>
 #include <math.h>
 #include <stdint.h>
