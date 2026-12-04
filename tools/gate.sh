@@ -55,6 +55,49 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+from pathlib import Path
+import re
+import sys
+
+
+def require(condition, message):
+    if not condition:
+        sys.exit("gate: ERROR: release files: " + message)
+
+
+cff = Path("CITATION.cff").read_text(encoding="utf-8")
+require(re.search(r'^cff-version: (?:1\.2\.0|"1\.2\.0")$', cff, re.M),
+        "CITATION.cff cff-version must be 1.2.0")
+title = re.search(r'^title: (.+)$', cff, re.M)
+require(title is not None, "CITATION.cff title is required")
+title = title.group(1).strip()
+if title.startswith('"'):
+    title = json.loads(title)
+require(bool(title), "CITATION.cff title must not be empty")
+require(re.search(r'^license: "MIT OR Apache-2\.0"$', cff, re.M),
+        "CITATION.cff license must be MIT OR Apache-2.0")
+for field, value in re.findall(
+        r'^\s*(?:-\s*)?(orcid|doi|date-released)\s*:[ \t]*([^\n]*)$', cff, re.M):
+    require(value.strip() == '""', "CITATION.cff " + field + " must be absent or empty string")
+try:
+    zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+except (ValueError, OSError) as error:
+    sys.exit("gate: ERROR: release files: .zenodo.json: " + str(error))
+require(isinstance(zenodo, dict), ".zenodo.json must be an object")
+require(zenodo.get("title") == title, ".zenodo.json title must match CITATION.cff")
+require(zenodo.get("license") == "MIT OR Apache-2.0", ".zenodo.json license must be MIT OR Apache-2.0")
+for field in ("doi", "publication_date"):
+    require(zenodo.get(field) == "", ".zenodo.json " + field + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), ".zenodo.json creators must be a nonempty list")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "",
+            ".zenodo.json creator orcid must be empty")
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
