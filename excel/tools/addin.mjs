@@ -77,7 +77,7 @@ function xmlTags(xml) {
   for (const token of xml
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<\?xml[^?]*\?>/, "")
-    .match(/<[^>]*>|[^<]+/g) ?? []) {
+    .match(/<[^>]*>|[^<]+|</g) ?? []) {
     if (!token.startsWith("<")) {
       if (
         (!stack.length && token.trim()) ||
@@ -93,6 +93,8 @@ function xmlTags(xml) {
     } else {
       if (!stack.length && ++roots > 1) fail("Multiple XML roots");
       const attributes = [...tag[3].matchAll(/([\w:.-]+)="([^"]*)"/g)];
+      if (attributes.some((a) => /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(a[2])))
+        fail("Malformed XML attribute");
       if (new Set(attributes.map((a) => a[1])).size !== attributes.length)
         fail("Duplicate XML attribute");
       tags.push({ name: tag[2], attrs: Object.fromEntries(attributes.map((a) => [a[1], a[2]])) });
@@ -121,7 +123,7 @@ function checkManifest() {
   )
     fail("Namespace must be NBODY");
   const urls = tags.filter(
-    (t) => t.name === "bt:Url" || (t.name === "SourceLocation" && t.attrs.DefaultValue),
+    (t) => t.name === "bt:Url" || /^https?:/.test(t.attrs.DefaultValue ?? ""),
   );
   const ids = new Set(urls.map((t) => t.attrs.id));
   for (const tag of tags)
