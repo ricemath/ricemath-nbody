@@ -9,3 +9,4 @@ The mutation run reproduced the copy_text division-by-one timeout; the loop has 
 First scan completed: 62 mutants, 1 missed (VERSION_LEN), 55 caught, 5 unviable, 1 timeout. Started the required second scan with all new tests present.
 Scope review against the starting head confirms only 14 lines inside cfg(test), the new integration test, mutation report, and required worker notes changed.
 Workspace default-feature tests and doctests passed in the gate; no_std checks are compiling. Second mutation scan remains in progress.
+Second scan reproduced the same copy_text timeout; workspace default tests and doctests passed, and no_std tests are running without failures.
