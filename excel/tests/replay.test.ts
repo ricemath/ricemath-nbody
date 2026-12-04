@@ -9,18 +9,14 @@ type R = number[][];
 type Output = number | false | R;
 function at(a: number[], index: number): number {
   const value = a[index];
-  assert.notEqual(value, undefined);
-  return value ?? NaN;
+  assert.ok(value !== undefined);
+  return value;
 }
 const r = (a: number[], start = 0, end = a.length): R => a.slice(start, end).map((v) => [v]);
 const paths = (a: number[]): [R, R, R, R] => [r(a, 0, 3), r(a, 3, 6), r(a, 6, 9), r(a, 9, 12)];
-function system(a: number[], offset: number): [R, R, R] {
+function system(a: number[], k: number): [R, R, R] {
   const n = at(a, 0);
-  return [
-    r(a, offset, offset + n),
-    r(a, offset + n, offset + 4 * n),
-    r(a, offset + 4 * n, offset + 7 * n),
-  ];
+  return [r(a, k, k + n), r(a, k + n, k + 4 * n), r(a, k + 4 * n, k + 7 * n)];
 }
 const adapters: Record<string, (a: number[]) => Output> = {
   add: (a) => f.add(r(a, 0, 3), r(a, 3)),
@@ -39,13 +35,10 @@ const adapters: Record<string, (a: number[]) => Output> = {
   mutual_hill_radius: (a) => f.mutual_hill_radius(at(a, 0), at(a, 1), at(a, 2), at(a, 3), at(a, 4)),
   kick: (a) => f.kick(r(a, 2, 2 + 3 * at(a, 0)), r(a, 2 + 3 * at(a, 0)), at(a, 1)),
   drift: (a) => f.drift(r(a, 2, 2 + 3 * at(a, 0)), r(a, 2 + 3 * at(a, 0)), at(a, 1)),
-  accelerations: (a) =>
-    f.accelerations(
-      r(a, 2, 2 + at(a, 0)),
-      r(a, 2 + at(a, 0)),
-      at(a, 1),
-      r(Array<number>(3 * at(a, 0)).fill(0)),
-    ),
+  accelerations: (a) => {
+    const [mu, pos] = system(a, 2);
+    return f.accelerations(mu, pos, at(a, 1), r(Array<number>(3 * at(a, 0)).fill(0)));
+  },
   energy: (a) => f.energy(...system(a, 2), at(a, 1)),
   momentum: (a) => f.momentum(r(a, 1, 1 + at(a, 0)), r(a, 1 + at(a, 0))),
   angular_momentum: (a) => f.angular_momentum(...system(a, 1)),
@@ -81,16 +74,12 @@ await test("Given native results, when bound Excel functions run, then bits and 
           code: kind === 1 || kind === 2 ? ExcelErrorCode.num : ExcelErrorCode.value,
           ...(detail === "-" ? {} : { message: new RegExp(`^${detail}:`) }),
         },
-        `${name} ${label}`,
+        label,
       );
     } else {
       const actual = invoke();
       const values = actual === false ? [] : [actual].flat(2);
-      assert.deepEqual(
-        values.map(bits),
-        expected === "-" ? [] : expected.split(","),
-        `${name} ${label}`,
-      );
+      assert.deepEqual(values.map(bits), expected === "-" ? [] : expected.split(","), label);
     }
     seen.add(name);
     replayed++;

@@ -67,15 +67,7 @@ type R = number[][];
 function column(values: readonly number[]): R {
   return values.map((value) => [value]);
 }
-type Composition = (
-  mu: R,
-  pos: R,
-  vel: R,
-  acc: R,
-  softening: number,
-  dt: number,
-  steps: number,
-) => R;
+type Composition = (...args: [R, R, R, R, number, number, number]) => R;
 function composition(
   name: "yoshida4" | "tripleJump6" | "tripleJump8" | "suzuki4" | "suzuki6",
 ): Composition {
@@ -83,16 +75,8 @@ function composition(
     call(() => {
       if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
         throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
-      const result = engine().f64[name](
-        mu.flat().length,
-        softening,
-        dt,
-        steps,
-        mu.flat(),
-        pos.flat(),
-        vel.flat(),
-        acc.flat(),
-      );
+      const inputs = [mu.flat(), pos.flat(), vel.flat(), acc.flat()] as const;
+      const result = engine().f64[name](mu.flat().length, softening, dt, steps, ...inputs);
       return [[...result.pos, ...result.vel, ...result.acc]];
     });
 }
@@ -139,13 +123,8 @@ export function closest_pair(pos: R): R {
  * @returns One row: time (t), distance (L). */
 export function linear_closest_approach(r1: R, v1: R, r2: R, v2: R, dt: number): R {
   return call(() => {
-    const result = engine().f64.linearClosestApproach(
-      r1.flat(),
-      v1.flat(),
-      r2.flat(),
-      v2.flat(),
-      dt,
-    );
+    const closest = engine().f64.linearClosestApproach;
+    const result = closest(r1.flat(), v1.flat(), r2.flat(), v2.flat(), dt);
     return [[result.time, result.distance]];
   });
 }
@@ -166,17 +145,10 @@ export function linear_collision_time(
   radius_sum: number,
   dt: number,
 ): number | false {
-  return call(
-    () =>
-      engine().f64.linearCollisionTime(
-        r1.flat(),
-        v1.flat(),
-        r2.flat(),
-        v2.flat(),
-        radius_sum,
-        dt,
-      ) ?? false,
-  );
+  return call(() => {
+    const collision = engine().f64.linearCollisionTime;
+    return collision(r1.flat(), v1.flat(), r2.flat(), v2.flat(), radius_sum, dt) ?? false;
+  });
 }
 /** Merge two bodies conserving mass parameter and momentum.
  * @customfunction MERGE_PAIR
