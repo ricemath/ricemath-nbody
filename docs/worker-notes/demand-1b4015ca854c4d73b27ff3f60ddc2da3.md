@@ -1,3 +1,4 @@
 I will inspect the two reported C API survivors and the copy_text timeout.
 I will add tests only in the authorized test files and document equivalent mutations.
 I will verify focused tests and the project gate without changing production behavior.
+Located both survivors: zero-length overlap guard and VERSION_LEN arithmetic; inspecting exported callers before writing tests.
