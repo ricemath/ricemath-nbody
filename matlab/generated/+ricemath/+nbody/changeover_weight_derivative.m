@@ -3,11 +3,11 @@ function out = changeover_weight_derivative(r, r_crit)
     %
     %   out = ricemath.nbody.changeover_weight_derivative(r, r_crit)
     %
-    % Inputs (real; scalars broadcast; a single input calls the _f32 export and gives single):
-    %   r  a real array, one value per call; use one consistent set of units, with mu = G m.
-    %   r_crit  a real array, one value per call; use one consistent set of units, with mu = G m.
+    % Inputs (real; size 1 broadcasts; single input calls the _f32 export):
+    %   r  real array, one value per call; use one consistent set of units, with mu = G m.
+    %   r_crit  real array, one value per call; use one consistent set of units, with mu = G m.
     % Outputs:
-    %   out  1 value(s) per call; shape of the input kept for one value, else 1-by-N.
+    %   out  1 value(s) per call; one value keeps the input shape, else 1-by-N.
     % Errors:
     %   ricemath:nbody:<kind name> with the detail text of the C library.
     %
