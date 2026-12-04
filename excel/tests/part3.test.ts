@@ -13,21 +13,12 @@ const row = (value: Record<string, readonly number[]>): number[][] => [Object.va
 for (const dt of [0.01, -0.02]) {
   await test(`Given valid ranges, when part 3 runs at dt=${String(dt)}, then all 19 match wrapper bits`, (): void => {
     const mu = [[1, 0.001 + dt / 100]],
-      pos = [
-        [-0, 0, 0],
-        [1, dt, 0],
-      ],
-      vel = [
-        [0, 0, 0],
-        [0, 0.8, dt],
-      ];
-    const acc = pos.map(() => [0, 0, 0]),
+      pos = [[-0, 0, 0, 1, dt, 0]],
+      vel = [[0, 0, 0, 0, 0.8, dt]];
+    const acc = [[0, 0, 0, 0, 0, 0]],
       corr = [...acc, ...acc];
-    const sys = [mu, pos, vel] as const,
-      m = mu.flat(),
-      p = pos.flat(),
-      v = vel.flat(),
-      a = acc.flat();
+    const sys = [mu, pos, vel] as const;
+    const [m, p, v, a] = [mu.flat(), pos.flat(), vel.flat(), acc.flat()] as const;
     const args = [2, m, p, v] as const,
       w = wrapper.f64;
     const rp = [p.slice(3)],
@@ -77,4 +68,24 @@ await test("Given invalid module inputs, when part 3 runs, then Excel errors nam
     (): number | number[][] => f.hill_radius(-1, 0, 1, 1),
   ])
     assert.throws(invoke, { code: ExcelErrorCode.num, message: /^(mu|a):/ });
+});
+await test("Given invalid counts and lengths, when dispatched, then Excel errors identify them", (): void => {
+  const m = [[1]],
+    z = [[0, 0, 0]];
+  for (const steps of [-1, 0.5, NaN, Infinity, 4294967296]) {
+    for (const fn of [f.leapfrog_kdk, f.leapfrog_dkd])
+      assert.throws(() => fn(m, z, z, z, 0, 0, steps), { code: ExcelErrorCode.value });
+    assert.throws(() => f.wisdom_holman(m, z, z, z, z, z, 0, steps), {
+      code: ExcelErrorCode.value,
+    });
+    assert.throws(() => f.leapfrog_kdk_compensated(m, z, z, z, [...z, ...z], 0, 0, steps), {
+      code: ExcelErrorCode.value,
+    });
+  }
+  for (const fn of [f.to_jacobi, f.from_jacobi])
+    assert.throws(() => fn(m, z, z, [], z), { code: ExcelErrorCode.num, message: /^out_pos:/ });
+  assert.throws(() => f.leapfrog_kdk_compensated(m, z, z, z, z, 0, 0, 0), {
+    code: ExcelErrorCode.num,
+    message: /^corr:/,
+  });
 });
