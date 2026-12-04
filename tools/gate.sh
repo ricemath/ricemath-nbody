@@ -27,7 +27,8 @@ require_target() {
 }
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
-  golangci-lint node perl perlcritic perltidy podchecker prove python3 ruff \
+  golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
+  perltidy podchecker prove python3 ruff \
   rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -264,27 +265,23 @@ python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 BAD_MH=$(grep -rnE 'mh:ignore_style|pragma Justify' matlab tools/matlab 2>/dev/null | grep -vE 'mh:ignore_style -- .+|pragma Justify\([a-z_]+, "[a-z_]+", ".+"\)' || true)
 if [ -n "$BAD_MH" ]; then printf '%s\n' "$BAD_MH"; echo "a miss_hit exception needs a reason"; exit 1; fi
-for t in mh_style mh_lint mh_metric; do if have "$t"; then "$t" matlab; fi; done
+for t in mh_style mh_lint mh_metric; do "$t" matlab; done
 
 step "MATLAB: MEX gateway C lint"
-if have mkoctfile; then
-  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
-  M_FILE=matlab/src/mex_core.c
-  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC "$M_FILE"; fi
-fi
+M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+M_FILE=matlab/src/mex_core.c
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC "$M_FILE"
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if have octave && have mkoctfile; then
-  MATLAB_T0=$SECONDS
-  cargo build --offline --locked $J --release -p ricemath-nbody-capi
-  mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_mex.mex
-  cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/matlab/fixture_results.tsv
-  RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-  echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
-fi
+MATLAB_T0=$SECONDS
+cargo build --offline --locked $J --release -p ricemath-nbody-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 PATH="$JS_TOOLS/node_modules/.bin:$PATH"
