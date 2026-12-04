@@ -1,0 +1,12 @@
+NBODY-MATLAB-1: MEX gateway generator, wrappers, miss_hit config and MATLAB gate steps
+
+tools/matlab/gen_mex.py writes matlab/generated/ (gateway table, 15 wrappers plus version);
+functions with a slice, buffer or index output are listed by --list-skipped for part 2.
+matlab/src/mex_core.c is the one MEX translation unit. Four MATLAB gate steps added before
+GATE GREEN; AGENTS.md section 6 item 9 added.
+
+Not run on the writing host: Octave, mkoctfile, miss_hit, cargo build (none available or
+allowed), so the Octave tests and the MATLAB step timing (0 s, SKIPPED) are unverified.
+Signatures at base b79ed2d: no change found.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
