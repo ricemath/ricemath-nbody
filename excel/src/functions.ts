@@ -64,6 +64,7 @@ export function sub(a: number[][], b: number[][]): number[][] {
 }
 
 type R = number[][];
+const fields = (value: Record<string, readonly number[]>): R => [Object.values(value).flat()];
 const column = (values: readonly number[]): R => values.map((value) => [value]);
 type Composition = (
   mu: R,
@@ -86,8 +87,7 @@ function composition(
 ): Composition {
   return (mu, pos, vel, acc, softening, dt, steps): R =>
     call(() => {
-      if (!Number.isInteger(steps) || steps < 0 || steps > 4294967295)
-        throw new NbodyError(STATUS.BAD_CALL, "bad_call", "steps", "must be a u32 integer");
+      stepsChecked(steps);
       const inputs = [mu.flat(), pos.flat(), vel.flat(), acc.flat()] as const;
       const result = engine().f64[name](mu.flat().length, softening, dt, steps, ...inputs);
       return [[...result.pos, ...result.vel, ...result.acc]];
@@ -319,10 +319,9 @@ function lengthChecked(name: string, values: R, count: number): void {
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns One row: pos (L), vel (L/t), each in body/component order. */
 export function center_of_mass(mu: R, pos: R, vel: R): R {
-  return call(() => {
-    const r = engine().f64.centerOfMass(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
-    return [[...r.pos, ...r.vel]];
-  });
+  return call(() =>
+    fields(engine().f64.centerOfMass(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
+  );
 }
 /** Subtract the bulk position and velocity.
  * @customfunction TO_CENTER_OF_MASS_FRAME
@@ -331,10 +330,9 @@ export function center_of_mass(mu: R, pos: R, vel: R): R {
  * @param vel Finite velocities in L/t; three components per body, matching mu.
  * @returns One row: pos (L), vel (L/t), each in body/component order. */
 export function to_center_of_mass_frame(mu: R, pos: R, vel: R): R {
-  return call(() => {
-    const r = engine().f64.toCenterOfMassFrame(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
-    return [[...r.pos, ...r.vel]];
-  });
+  return call(() =>
+    fields(engine().f64.toCenterOfMassFrame(mu.flat().length, mu.flat(), pos.flat(), vel.flat())),
+  );
 }
 /** G times the centered scalar moment of inertia.
  * @customfunction MOMENT_OF_INERTIA
@@ -370,8 +368,7 @@ export function to_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
   return call(() => {
     lengthChecked("out_pos", out_pos, 3 * mu.flat().length);
     lengthChecked("out_vel", out_vel, 3 * mu.flat().length);
-    const r = engine().f64.toJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
-    return [[...r.out_pos, ...r.out_vel]];
+    return fields(engine().f64.toJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
   });
 }
 /** Convert Jacobi coordinates to body coordinates.
@@ -386,8 +383,7 @@ export function from_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
   return call(() => {
     lengthChecked("out_pos", out_pos, 3 * mu.flat().length);
     lengthChecked("out_vel", out_vel, 3 * mu.flat().length);
-    const r = engine().f64.fromJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
-    return [[...r.out_pos, ...r.out_vel]];
+    return fields(engine().f64.fromJacobi(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
   });
 }
 /** Advance a relative two-body state.
@@ -398,10 +394,7 @@ export function from_jacobi(mu: R, pos: R, vel: R, out_pos: R, out_vel: R): R {
  * @param dt Signed finite interval in t; zero allowed.
  * @returns One row: pos x/y/z (L), vel x/y/z (L/t). */
 export function kepler_drift(gm: number, pos: R, vel: R, dt: number): R {
-  return call(() => {
-    const r = engine().f64.keplerDrift(gm, dt, pos.flat(), vel.flat());
-    return [[...r.pos, ...r.vel]];
-  });
+  return call(() => fields(engine().f64.keplerDrift(gm, dt, pos.flat(), vel.flat())));
 }
 /** Advance with fixed second-order leapfrog steps.
  * @customfunction LEAPFROG_KDK
@@ -447,18 +440,15 @@ export function wisdom_holman(
   steps: number,
 ): R {
   return call(() => {
-    const r = engine().f64.wisdomHolman(
-      mu.flat().length,
-      dt,
-      stepsChecked(steps),
+    const inputs = [
       mu.flat(),
       pos.flat(),
       vel.flat(),
       acc.flat(),
       jpos.flat(),
       jvel.flat(),
-    );
-    return [[...r.pos, ...r.vel, ...r.acc, ...r.jpos, ...r.jvel]];
+    ] as const;
+    return fields(engine().f64.wisdomHolman(mu.flat().length, dt, stepsChecked(steps), ...inputs));
   });
 }
 /** Advance leapfrog steps with retained summation corrections.
@@ -486,19 +476,23 @@ export function leapfrog_kdk_compensated(
     lengthChecked("corr", corr, 6 * mu.flat().length);
     const c = corr.flat(),
       width = 3 * mu.flat().length;
-    const r = engine().f64.leapfrogKdkCompensated(
-      mu.flat().length,
-      softening,
-      dt,
-      stepsChecked(steps),
+    const inputs = [
       mu.flat(),
       pos.flat(),
       vel.flat(),
       acc.flat(),
       c.slice(0, width),
       c.slice(width),
+    ] as const;
+    return fields(
+      engine().f64.leapfrogKdkCompensated(
+        mu.flat().length,
+        softening,
+        dt,
+        stepsChecked(steps),
+        ...inputs,
+      ),
     );
-    return [[...r.pos, ...r.vel, ...r.acc, ...r.pos_c, ...r.vel_c]];
   });
 }
 /** Shortest positive-mass pair free-fall time.
@@ -511,7 +505,7 @@ export const min_free_fall_time = (mu: R, pos: R): number =>
 /** Shortest pair crossing time with nonzero relative speed.
  * @customfunction MIN_CROSSING_TIME
  * @param pos Nonempty finite positions in L; three components per body.
- * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching pos.
  * @returns t. */
 export const min_crossing_time = (pos: R, vel: R): number =>
   call(() => engine().f64.minCrossingTime(pos.flat().length / 3, pos.flat(), vel.flat()));
@@ -555,7 +549,7 @@ export const pair_eccentricity = (mu_pair: number, dr: R, dv: R): number =>
  * @customfunction MIN_PAIR_PERIOD
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
  * @param pos Finite positions in L; three components per body, matching mu.
- * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching pos.
  * @returns t. */
 export const min_pair_period = (mu: R, pos: R, vel: R): number =>
   call(() => engine().f64.minPairPeriod(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));

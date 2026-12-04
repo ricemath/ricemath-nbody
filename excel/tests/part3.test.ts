@@ -9,10 +9,10 @@ const path = process.env.RICEMATH_NBODY_WASM;
 assert.ok(path);
 const wrapper = await load(await readFile(path));
 setEngine(wrapper);
-const row = (value: object): number[][] => [Object.values(value).flat() as number[]];
+const row = (value: Record<string, readonly number[]>): number[][] => [Object.values(value).flat()];
 for (const dt of [0.01, -0.02]) {
   await test(`Given valid ranges, when part 3 runs at dt=${String(dt)}, then all 19 match wrapper bits`, (): void => {
-    const mu = [[1, 0.001]],
+    const mu = [[1, 0.001 + dt / 10]],
       pos = [
         [0, -0, 0],
         [1, 0.1, 0],
@@ -27,7 +27,7 @@ for (const dt of [0.01, -0.02]) {
       ],
       corr = [...acc, ...acc];
     const [m, p, v, a] = [mu.flat(), pos.flat(), vel.flat(), acc.flat()];
-    assert.ok(m && p && v && a);
+    assert.ok(a);
     const w = wrapper.f64;
     const pairs = [
       [f.center_of_mass(mu, pos, vel), row(w.centerOfMass(2, m, p, v))],
@@ -81,10 +81,12 @@ for (const dt of [0.01, -0.02]) {
 }
 await test("Given invalid module inputs, when part 3 runs, then Excel errors name the input", (): void => {
   for (const invoke of [
-    () => f.center_of_mass([[-1]], [[0, 0, 0]], [[0, 0, 0]]),
-    () => f.to_jacobi([[0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]]),
-    () => f.leapfrog_kdk([[-1]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], 0, 0, 0),
-    () => f.hill_radius(-1, 0, 1, 1),
+    (): number | number[][] => f.center_of_mass([[-1]], [[0, 0, 0]], [[0, 0, 0]]),
+    (): number | number[][] =>
+      f.to_jacobi([[0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]]),
+    (): number | number[][] =>
+      f.leapfrog_kdk([[-1]], [[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]], 0, 0, 0),
+    (): number | number[][] => f.hill_radius(-1, 0, 1, 1),
   ])
     assert.throws(invoke, { code: ExcelErrorCode.num, message: /^(mu|a):/ });
 });
