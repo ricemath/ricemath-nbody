@@ -1,7 +1,0 @@
-NBODY-MATLAB-1: cut MATLAB part 1 to the 400-line budget; fix miss_hit cfg and gate
-
-Trim gen_mex.py, mex_core.c and tests; fix ruff docstring and line length; correct the
-miss_hit metric syntax; mh_style takes no --ci. Gate green. The Octave, mkoctfile,
-clang-tidy and cppcheck steps were SKIPPED here (tools not installed).
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
