@@ -1,6 +1,5 @@
 function test_part1()
     % TEST_PART1  Tests of the MEX gateway and the wrappers of part 1; run them with run_tests.
-    %
     % Expected values (dot 32, cross unit z, circular orbit eccentricity 0) follow the mathematics.
     % Copyright (c) 2026 Kevin J. Rice
     disp('run this file through run_tests()');
