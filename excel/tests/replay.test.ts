@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../../wasm/js/nbody.js";
-import { ExcelErrorCode, setEngine } from "../src/engine.ts";
+import { ExcelErrorCode, engine, setEngine } from "../src/engine.ts";
 import * as f from "../src/functions.ts";
 import { bits, fixtureCases, numbers, results } from "./lib/fixtures.ts";
 
@@ -140,4 +140,29 @@ await test("Given native results, when bound Excel functions run, then bits and 
   t.diagnostic(
     `Excel replay: ${String(replayed)} f64 lines with equal bits or mapped errors; ${String(unbound)} unbound f64 lines`,
   );
+});
+
+await test("Given boundary inputs, when dispatched, then shapes, integer checks and copies hold", (): void => {
+  const mu = [[1]],
+    pos = [[-0, 0.25, -2]],
+    vel = [[0, -0, 0.125]],
+    acc = [[0, 0, 0]];
+  const before = structuredClone({ mu, pos, vel, acc });
+  assert.deepEqual(f.scale(-0, pos).flat().map(bits), engine().f64.scale(-0, pos.flat()).map(bits));
+  for (const fn of [f.yoshida4, f.triple_jump6, f.triple_jump8, f.suzuki4, f.suzuki6]) {
+    for (const steps of [-1, 0.5, NaN, Infinity, 4294967296])
+      assert.throws(() => fn(mu, pos, vel, acc, 0, 0, steps), { code: ExcelErrorCode.value });
+    const result = fn(mu, pos, vel, acc, 0, -0.25, 0);
+    assert.equal(result.length, 1);
+    assert.deepEqual(
+      result.flat().map(bits),
+      [...pos.flat(), ...vel.flat(), ...acc.flat()].map(bits),
+    );
+  }
+  assert.throws(() => f.accelerations(mu, pos, 0, []), {
+    code: ExcelErrorCode.num,
+    message: /^acc:/,
+  });
+  assert.deepEqual(f.accelerations(mu, pos, 0, [[NaN, Infinity, 0]]), [[0], [0], [0]]);
+  assert.deepEqual({ mu, pos, vel, acc }, before);
 });
