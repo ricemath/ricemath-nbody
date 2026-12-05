@@ -1,25 +1,25 @@
-function test_replay()
+function helpers = test_replay()
     % TEST_REPLAY  Replay native fixture_results lines through the public wrappers.
     % Copyright (c) 2026 Kevin J. Rice
-    disp('run this file through run_tests()');
+    helpers = struct('replay_file', @replay_file, 'decode_bits', @decode_bits);
 end
 
 function path = result_path()
     path = getenv('RICEMATH_NBODY_RESULTS');
     if isempty(path)
         error('ricemath:nbody:invalid_input', ...
-            'RICEMATH_NBODY_RESULTS is not set: it must name fixture_results.tsv');
+              'RICEMATH_NBODY_RESULTS is not set: it must name fixture_results.tsv');
     end
     if exist(path, 'file') ~= 2
         error('ricemath:nbody:invalid_input', ...
-            'RICEMATH_NBODY_RESULTS names %s, which is not a file', path);
+              'RICEMATH_NBODY_RESULTS names %s, which is not a file', path);
     end
 end
 
 function report = replay_file()
     lines = strsplit(fileread(result_path()), '\n');
     report = struct('rows', 0, 'errors', 0, 'end_count', NaN, ...
-        'differences', {{}}, 'missing', {{}});
+                    'differences', {{}}, 'missing', {{}});
     seen = struct();
     ended = false;
     for k = 1:numel(lines)
@@ -92,14 +92,18 @@ function diff = compare_row(fields, line_no)
         diff = sprintf('line %d function %s: %s', line_no, name, thrown.message);
         return
     end
+    % Native optional times omit the presence flag used by the MATLAB wrapper.
+    if strcmp(name, 'linear_collision_time') && isempty(err)
+        result = result(2:1 + result(1));
+    end
     [got_status, got_detail, got_bits] = outcome_of(result, err, fields{2});
     want = translate_status(name, str2double(fields{7}), fields{8});
     if got_status ~= want
         diff = sprintf('line %d function %s: status %g, native %g', ...
-            line_no, name, got_status, want);
+                       line_no, name, got_status, want);
     elseif ~strcmp(got_detail, fields{8})
         diff = sprintf('line %d function %s: detail %s, native %s', ...
-            line_no, name, got_detail, fields{8});
+                       line_no, name, got_detail, fields{8});
     elseif ~strcmp(got_bits, fields{6})
         diff = sprintf('line %d function %s: bits differ', line_no, name);
     end
@@ -240,7 +244,7 @@ end
 
 function rows = layout_rows()
     step = ['n s:softening s:dt i:steps m:mu a:pos a:vel a:acc|' ...
-        'mu pos vel acc softening dt steps'];
+            'mu pos vel acc softening dt steps'];
     rows.accelerations = 'n s:softening m:mu a:pos|mu pos softening';
     rows.energy = 'n s:softening m:mu a:pos a:vel|mu pos vel softening';
     rows.momentum = 'n m:mu a:vel|mu vel';
@@ -282,10 +286,10 @@ function rows = layout_rows()
     rows.inertia_tensor = 'n m:mu a:pos|mu pos';
     rows.kepler_drift = 's:gm s:dt x:pos x:vel|gm pos vel dt';
     rows.wisdom_holman = ['n s:dt i:steps m:mu a:pos a:vel a:acc a:jpos a:jvel|' ...
-        'mu pos vel acc jpos jvel dt steps'];
+                          'mu pos vel acc jpos jvel dt steps'];
     rows.leapfrog_kdk_compensated = ...
         ['n s:softening s:dt i:steps m:mu a:pos a:vel a:acc a:pos_c a:vel_c|' ...
-        'mu pos vel acc pos_c vel_c softening dt steps'];
+         'mu pos vel acc pos_c vel_c softening dt steps'];
     rows.pair_semi_major_axis = 's:mu_pair x:dr x:dv|mu_pair dr dv';
     rows.pair_eccentricity = 's:mu_pair x:dr x:dv|mu_pair dr dv';
     rows.min_pair_period = 'n m:mu a:pos a:vel|mu pos vel';
@@ -349,6 +353,11 @@ function missing = note_missing(missing, seen, precision, name)
         missing{end + 1} = [precision ' ' name];
     end
 end
+
+%!shared replay_file, decode_bits
+%! helpers = test_replay();
+%! replay_file = helpers.replay_file;
+%! decode_bits = helpers.decode_bits;
 
 %!test
 %! % Given RICEMATH_NBODY_RESULTS unset, replay fails and names that variable.
