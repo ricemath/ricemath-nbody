@@ -8,3 +8,4 @@ Confirmed the changed-output criterion by altering one documented line only in t
 Gate passed std and no_std Rust suites, doctests, documentation build, microcontroller build, and C smoke/example checks. Remaining binding checks are running; no further source changes needed so far.
 Gate stopped at Go staticcheck because its default cache is read-only. Retrying the unchanged gate with XDG_CACHE_HOME directed to target/cache, a writable build directory.
 The gate rerun uses only an environment override for writable caches; repository configuration is unchanged. The documentation test suite and explicit changed-line failure check remain green as expected.
+Writable-cache rerun passed Go staticcheck and golangci-lint with 0 issues. Go race tests and subsequent binding checks are still running.
