@@ -10,3 +10,4 @@ Gate stopped at Go staticcheck because its default cache is read-only. Retrying 
 The gate rerun uses only an environment override for writable caches; repository configuration is unchanged. The documentation test suite and explicit changed-line failure check remain green as expected.
 Writable-cache rerun passed Go staticcheck and golangci-lint with 0 issues. Go race tests and subsequent binding checks are still running.
 Go race tests and benchmark smoke checks passed; gate is cross-compiling Go targets. The only task edits remain the synchronous callback and the generated example output, plus this required work record.
+Go cross builds and wasm fixture replay passed (8265 rows, equal bits across all 43 functions). Gate reached Python and later bindings; continuing to wait for the final Excel checks.
