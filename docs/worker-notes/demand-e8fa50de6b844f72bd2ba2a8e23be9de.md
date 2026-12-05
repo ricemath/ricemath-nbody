@@ -12,3 +12,4 @@ Writable-cache rerun passed Go staticcheck and golangci-lint with 0 issues. Go r
 Go race tests and benchmark smoke checks passed; gate is cross-compiling Go targets. The only task edits remain the synchronous callback and the generated example output, plus this required work record.
 Go cross builds and wasm fixture replay passed (8265 rows, equal bits across all 43 functions). Gate reached Python and later bindings; continuing to wait for the final Excel checks.
 Python tests passed (264), Perl tests passed (150), and MATLAB lint passed. Gate is building and exercising the MEX gateway before its Excel steps.
+MATLAB package installation test passed; fixture replay continues. Waiting for the existing gate process to finish before handing over.
