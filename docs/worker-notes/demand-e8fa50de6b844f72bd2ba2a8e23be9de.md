@@ -3,3 +3,5 @@ Inspect the repository rules and the existing example and documentation tests be
 Keep changes within the authorized files, preserve acceptance coverage, and run focused tests followed by tools/gate.sh.
 Reproduced require-await at docs.test.ts:54 and removed async from the synchronous, explicitly typed callback; the test remains awaited. Found an empty documented output block and will populate it by running the example against the built wasm module.
 The focused documentation suite first failed with “docs/excel.md output line 1 differs” for the empty output block. Inserted the actual example stdout; all four focused tests now pass. Full gate is running.
+The retained lint finding is resolved without an exception. The README already contains its Excel bindings bullet, so it needs no edit. Gate has passed prerequisite checks, format checks, Rust lint and C/JavaScript/Python/shell lint; runtime checks continue.
+Confirmed the changed-output criterion by altering one documented line only in the test process's readFile result: docs.test.ts failed and named output line 1; disk content stayed unchanged. Rust runtime tests and doctests passed; no_std checks are running.
