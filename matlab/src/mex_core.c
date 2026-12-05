@@ -11,7 +11,11 @@ static void fail(const char *kind, const char *text)
 {
     char id[64];
     (void)snprintf(id, sizeof id, "ricemath:nbody:%s", kind);
-    mexErrMsgIdAndTxt(id, "%s", text);
+    mxArray *args[] = {mxCreateString(id), mxCreateString("%s"), mxCreateString(text)};
+    (void)mexCallMATLAB(0, NULL, 3, args, "error");
+    for (size_t i = 0; i < 3u; i++) {
+        mxDestroyArray(args[i]);
+    }
 }
 
 static size_t count_of(char kind, const mxArray *a)
