@@ -75,7 +75,11 @@ int main(int argc, char **argv) {
     double input[6] = {1, -2, 3, 4, 5, -6};
     const double rhs[6] = {2, 3, -4, 5, -6, 7};
     double expected[6];
-    CHECK(library != NULL); if (library == NULL) { return 1; }
+    CHECK(library != NULL);
+    if (library == NULL) {
+        fprintf(stderr, "LoadLibraryW failed: Windows error %lu\n", GetLastError());
+        return 1;
+    }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
     if (entry.raw == NULL) { return 1; }
     CHECK(entry.lifecycle() == 1); CHECK(registrations == 4); CHECK(frees == 1);
