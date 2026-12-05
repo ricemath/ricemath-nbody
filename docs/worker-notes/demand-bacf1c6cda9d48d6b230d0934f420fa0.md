@@ -3,3 +3,4 @@ The task is to clear the truncation lint while preserving conversion bits and pu
 I will add a focused regression test, lower only the matching lint baseline, and run the declared gate.
 The sole baseline entry is the intentional narrowing cast; added boundary and lint-removal regression tests before implementing an integer round-to-even conversion.
 The lint-removal regression failed on the original code as intended; the replacement passes boundary tests. Clippy caught a test-only midpoint expression, now fixed with the standard midpoint method; expanded checks across all f32 exponents and 4096 independently parsed samples.
+All four focused tests pass in 0.27 seconds; workspace Clippy and the lint checker pass with zero baseline exceptions. The gate has passed fixture integrity, formatting, Clippy, and lint self-tests and is building the C checks.
