@@ -11,7 +11,11 @@ static void fail(const char *kind, const char *text)
 {
     char id[64];
     (void)snprintf(id, sizeof id, "ricemath:nbody:%s", kind);
-    mexErrMsgIdAndTxt(id, "%s", text);
+    mxArray *args[] = {mxCreateString(id), mxCreateString("%s"), mxCreateString(text)};
+    (void)mexCallMATLAB(0, NULL, 3, args, "error");
+    for (size_t i = 0; i < 3u; i++) {
+        mxDestroyArray(args[i]);
+    }
 }
 
 static size_t count_of(char kind, const mxArray *a)
@@ -47,17 +51,34 @@ static void slice_args(const rm_entry *e, int nrhs, const mxArray *prhs[], int s
     }
 }
 
-/* Shortest %g text in 1..17 digits whose strtod bits match value; %.17g remains. */
+/* Shortest %g text in 1..17 digits whose strtod bits match value; %.17g remains.
+   Each format is a literal so -Wformat can check the argument. */
 static void format_number(char *dst, size_t n, double value)
 {
     int prec;
     for (prec = 1; prec <= 17; prec++) {
-        char spec[8];
         double back;
         uint64_t bits;
         uint64_t got;
-        (void)snprintf(spec, sizeof spec, "%%.%dg", prec);
-        (void)snprintf(dst, n, spec, value);
+        switch (prec) {
+        case 1: (void)snprintf(dst, n, "%.1g", value); break;
+        case 2: (void)snprintf(dst, n, "%.2g", value); break;
+        case 3: (void)snprintf(dst, n, "%.3g", value); break;
+        case 4: (void)snprintf(dst, n, "%.4g", value); break;
+        case 5: (void)snprintf(dst, n, "%.5g", value); break;
+        case 6: (void)snprintf(dst, n, "%.6g", value); break;
+        case 7: (void)snprintf(dst, n, "%.7g", value); break;
+        case 8: (void)snprintf(dst, n, "%.8g", value); break;
+        case 9: (void)snprintf(dst, n, "%.9g", value); break;
+        case 10: (void)snprintf(dst, n, "%.10g", value); break;
+        case 11: (void)snprintf(dst, n, "%.11g", value); break;
+        case 12: (void)snprintf(dst, n, "%.12g", value); break;
+        case 13: (void)snprintf(dst, n, "%.13g", value); break;
+        case 14: (void)snprintf(dst, n, "%.14g", value); break;
+        case 15: (void)snprintf(dst, n, "%.15g", value); break;
+        case 16: (void)snprintf(dst, n, "%.16g", value); break;
+        default: (void)snprintf(dst, n, "%.17g", value); break;
+        }
         back = strtod(dst, NULL);
         memcpy(&bits, &value, sizeof bits);
         memcpy(&got, &back, sizeof got);
@@ -195,7 +216,7 @@ static void slice_call(const rm_entry *e, int nlhs, int nrhs, const mxArray *prh
                        mxArray *plhs[])
 {
     size_t len[RM_MAXARGS] = {0};
-    const void *in[RM_MAXARGS];
+    const void *in[RM_MAXARGS] = {0};
     double empty = 0.0;
     rm_nbody_error_detail det = {0};
     slice_args(e, nrhs, prhs, single, len);
@@ -243,7 +264,7 @@ static int32_t run(const rm_entry *e, const mxArray *prhs[], size_t n, int singl
 {
     const size_t size = single ? sizeof(float) : sizeof(double);
     for (size_t j = 0; j < n; j++) {
-        const void *in[RM_MAXARGS];
+        const void *in[RM_MAXARGS] = {0};
         const size_t len[RM_MAXARGS] = {0};
         rm_nbody_error_detail det;
         (void)memset(&det, 0, sizeof det);
