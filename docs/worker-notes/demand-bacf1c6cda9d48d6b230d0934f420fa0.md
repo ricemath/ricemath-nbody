@@ -26,3 +26,4 @@ Gate rerun remains active with writable caches under target/; awaiting remaining
 Gate rerun remains active with writable caches under target/; awaiting remaining checks.
 Gate rerun remains active with writable caches under target/; awaiting remaining checks.
 Gate rerun finished with exit code 0.
+Complete: the unchanged gate ended GATE GREEN with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/. All focused tests, fixture integrity, Rust/std/no_std, C, Go, WebAssembly, Python, Perl, MATLAB and Excel checks passed; native/Wasm and MATLAB each replayed 8265 rows with equal bits. The public API is unchanged and the lint baseline is reduced from one exception to zero.
