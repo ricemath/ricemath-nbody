@@ -102,8 +102,9 @@ function result(layout, values) {
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
  */
 export async function load(source) {
+  // Keep the caller's backing buffer; WebAssembly.compile validates it at runtime.
   const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(
-    source instanceof ArrayBuffer ? source : new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
+    /** @type {BufferSource} */ (source instanceof ArrayBuffer ? source : new Uint8Array(source.buffer, source.byteOffset, source.byteLength)));
   const instance = await WebAssembly.instantiate(module, {});
   const exports = /** @type {ABI} */ (instance.exports);
   /** @param {number} ptr */

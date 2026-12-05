@@ -1,11 +1,13 @@
-function result = ricemath_nbody_call(name, varargin)
+function [result, err] = ricemath_nbody_call(name, varargin)
     % RICEMATH_NBODY_CALL  Call one function of the MEX gateway for a ricemath.nbody wrapper.
     %
     %   result = ricemath_nbody_call(name, arg1, arg2, ...)
+    %   [result, err] = ricemath_nbody_call(name, arg1, arg2, ...)
     %
     % Inputs: real numeric arrays; a single input makes the call use the _f32 export.
-    % Outputs: double or single; one value per call keeps the shape of the broadcast input.
-    % Errors: ricemath:nbody:<kind name> with the detail text of the C library.
+    % One output throws on a C status. Two outputs do not: result is [] and err holds
+    % status, kind_name, message and the set detail fields. err is [] on success.
+    % The message uses the Rust Display wording.
     %
     % Copyright (c) 2026 Kevin J. Rice
     args = varargin;
@@ -19,7 +21,14 @@ function result = ricemath_nbody_call(name, varargin)
         end
     end
     args = cellfun(@(a) cast(full(a), cls), args, 'UniformOutput', false);
-    result = ricemath_nbody_mex(name, args{:});
+    if nargout > 1
+        [result, err] = ricemath_nbody_mex(name, args{:});
+    else
+        result = ricemath_nbody_mex(name, args{:});
+    end
+    if isempty(result)
+        return
+    end
     shaped = find(cellfun(@numel, args) == numel(result), 1);
     if size(result, 1) == 1 && numel(result) > 1 && ~isempty(shaped)
         result = reshape(result, size(args{shaped}));

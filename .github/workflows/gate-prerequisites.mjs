@@ -10,7 +10,8 @@ import test from 'node:test';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'node', 'perl', 'perlcritic',
+  'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
+  'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
@@ -135,9 +136,13 @@ test('the complete gate parses as Bash', () => {
 });
 test('only repository-file and optional XLL skip paths remain', () => {
   const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+<<<<<<< HEAD
   const [required, xll] = gate.split('XLL_CC=x86_64-w64-mingw32-gcc');
   assert.ok(xll, 'optional XLL gate steps exist');
   assert.doesNotMatch(required, /\bhave_go\b|\bhave\(\)|command -v cc|rustup target list.*grep/);
+=======
+  assert.doesNotMatch(gate, /\bhave_go\b|\bhave(?:[ \t]+(?:["$]|[a-z])|[ \t]*\(\))|command -v cc|rustup target list.*grep/);
+>>>>>>> origin/dev-001
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.deepEqual(skips, [
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
@@ -293,4 +298,37 @@ test('malformed Zenodo JSON fails', () => {
   assert.ifError(result.error);
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /gate: ERROR: release files: .zenodo.json:/);
+});
+
+test('MEX lint keeps compiler system headers out of cppcheck inputs', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-mex-lint-'));
+  try {
+    for (const tool of ['gcc', 'clang-tidy', 'cppcheck']) {
+      writeFileSync(join(temp, tool), `#!/bin/bash\nprintf '%s\\n' '#${tool}' "$@"\n`, { mode: 0o755 });
+    }
+    writeFileSync(join(temp, 'mkoctfile'), '#!/bin/bash\nprintf "%s\\n" /external/octave/include\n', { mode: 0o755 });
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const block = gate.split('step "MATLAB: MEX gateway C lint"')[1].split('\nstep ')[0];
+    const result = spawnSync('/bin/bash', ['-euc', block], {
+      cwd: root, env: { PATH: temp }, encoding: 'utf8', timeout: 5000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    for (const tool of ['gcc', 'clang-tidy', 'cppcheck']) {
+      const args = result.stdout.split(`#${tool}\n`)[1].split('\n#')[0].trim().split('\n');
+      for (const include of ['-Icapi/include', '-Imatlab/src', '-Imatlab/generated']) {
+        assert.ok(args.includes(include), `${tool} needs ${include}`);
+      }
+      assert.ok(args.includes('matlab/src/mex_core.c'), `${tool} checks the gateway`);
+      if (tool === 'cppcheck') {
+        assert.ok(!args.includes('-isystem'));
+        assert.ok(!args.includes('/external/octave/include'));
+      } else {
+        assert.ok(args.includes('-isystem'));
+        assert.ok(args.includes('/external/octave/include'));
+      }
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
