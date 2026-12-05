@@ -4,6 +4,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 
 | Source | Version | Licence | May read | Use |
 |---|---|---|---|---|
+| Microsoft Excel C API reference (public documentation on Microsoft Learn) | public reference | interoperability facts only; no text copied | not read in this row (offline) | used for interoperability facts only; no documentation text, SDK header (xlcall.h) or sample code is copied; the Excel XLL SDK files are not used. Owner-approved 2026-12-04. |
 | mpmath | 1.4.1 | BSD-3-Clause | documentation | the oracle (routes O and S), imported by `tools/oracle/formulas.py` |
 | numpy | 2.5.5 | BSD-3-Clause | documentation | route X values (float64 vector forms) and the float model of the stated operations (float32 and float64 scalars) |
 | scipy (`scipy.integrate.solve_ivp`) | 1.18.1 | BSD-3-Clause | documentation | route X values of the integrators; source not read |
