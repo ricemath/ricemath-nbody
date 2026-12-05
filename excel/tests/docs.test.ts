@@ -51,7 +51,7 @@ await test("Given functions.json, when compared, then the document names every i
   }
 });
 
-await test("Given the document, when read, then it has the sections and no TODO", async (): Promise<void> => {
+await test("Given the document, when read, then it has the sections and no TODO", (): void => {
   for (const title of [
     "Status",
     "Functions",
