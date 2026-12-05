@@ -134,6 +134,7 @@ the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs
 A pure Go port of every function is in `go/` (package `nbody`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 MATLAB and Octave: the package `ricemath.nbody` calls the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
+- [Excel add-in](docs/excel.md)
 
 ## JavaScript and WebAssembly
 
