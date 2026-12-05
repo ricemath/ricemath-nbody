@@ -14,3 +14,4 @@ Go cross builds and wasm fixture replay passed (8265 rows, equal bits across all
 Python tests passed (264), Perl tests passed (150), and MATLAB lint passed. Gate is building and exercising the MEX gateway before its Excel steps.
 MATLAB package installation test passed; fixture replay continues. Waiting for the existing gate process to finish before handing over.
 Second gate passed through MATLAB (8265 replay lines, 0 differences), then found Prettier formatting needed after the callback edit. Applied Prettier to docs.test.ts and started the full Excel test suite before the final gate rerun.
+All 17 Excel tests passed in 2.9 seconds, including 4130 fixture rows. ESLint passes after formatting. Final complete gate rerun is running with the writable cache override.
