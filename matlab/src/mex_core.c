@@ -212,7 +212,7 @@ static void slice_call(const rm_entry *e, int nlhs, int nrhs, const mxArray *prh
                        mxArray *plhs[])
 {
     size_t len[RM_MAXARGS] = {0};
-    const void *in[RM_MAXARGS];
+    const void *in[RM_MAXARGS] = {0};
     double empty = 0.0;
     rm_nbody_error_detail det = {0};
     slice_args(e, nrhs, prhs, single, len);
@@ -260,7 +260,7 @@ static int32_t run(const rm_entry *e, const mxArray *prhs[], size_t n, int singl
 {
     const size_t size = single ? sizeof(float) : sizeof(double);
     for (size_t j = 0; j < n; j++) {
-        const void *in[RM_MAXARGS];
+        const void *in[RM_MAXARGS] = {0};
         const size_t len[RM_MAXARGS] = {0};
         rm_nbody_error_detail det;
         (void)memset(&det, 0, sizeof det);
