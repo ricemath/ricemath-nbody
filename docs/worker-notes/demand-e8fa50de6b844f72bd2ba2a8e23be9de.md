@@ -15,3 +15,4 @@ Python tests passed (264), Perl tests passed (150), and MATLAB lint passed. Gate
 MATLAB package installation test passed; fixture replay continues. Waiting for the existing gate process to finish before handing over.
 Second gate passed through MATLAB (8265 replay lines, 0 differences), then found Prettier formatting needed after the callback edit. Applied Prettier to docs.test.ts and started the full Excel test suite before the final gate rerun.
 All 17 Excel tests passed in 2.9 seconds, including 4130 fixture rows. ESLint passes after formatting. Final complete gate rerun is running with the writable cache override.
+Final gate rerun passed Rust, C, Go and WebAssembly checks; progressing through Python, Perl and MATLAB. No additional edits since Prettier formatting.
