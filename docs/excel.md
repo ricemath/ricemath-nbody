@@ -122,6 +122,13 @@ node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_n
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
+=NBODY.NORM(A1:C1) -> 13
+=NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0) -> -0.05
+=NBODY.HILL_RADIUS(1, 0.1, 0.001, 1) -> 0.0624025146916
+=NBODY.CLOSEST_PAIR(A2:I2) -> 0 1 1
+=NBODY.CHANGEOVER_WEIGHT(0.5, 1) -> 0.396687496825
+=NBODY.HILL_RADIUS(-1, 0.1, 0.001, 1) -> #NUM! (a: must be finite and above 0)
+=NBODY.ADD(A1:B1, A1:C1) -> #VALUE! (too few values)
 ```
 
 The source:
