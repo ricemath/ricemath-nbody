@@ -1,0 +1,9 @@
+Name: ricemath-nbody
+Version: 0.1.0
+Date: 2026-12-04
+Title: Rice math n-body functions
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Description: N-body functions of the Rice math library through a MEX gateway to the C library.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
