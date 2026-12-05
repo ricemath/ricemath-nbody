@@ -7,6 +7,7 @@ const result = spawnSync('x86_64-w64-mingw32-objdump', [
 ], { encoding: 'utf8' });
 assert.ifError(result.error);
 assert.equal(result.status, 0, result.stderr);
-assert.match(result.stdout, /DLL Name:/);
-assert.doesNotMatch(result.stdout, /DLL Name:\s*(?:libgcc_s[^\s]*|libwinpthread[^\s]*)\.dll/i);
+const imports = result.stdout.split('\n').filter((line) => line.includes('DLL Name:')).join('\n');
+assert.match(imports, /DLL Name:/);
+assert.doesNotMatch(imports, /DLL Name:\s*(?:libgcc_s[^\s]*|libwinpthread[^\s]*)\.dll/i);
 console.log('XLL imports: no external GCC runtime DLLs');
