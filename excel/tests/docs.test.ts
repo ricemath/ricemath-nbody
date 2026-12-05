@@ -20,7 +20,9 @@ await test("Given the example, when run, then its output equals the block of the
   assert.ok(path, "RICEMATH_NBODY_WASM must name the built wasm module");
   const at = doc.indexOf(marker);
   assert.ok(at >= 0, "marker line not found in docs/excel.md");
-  const expected = block(at + marker.length, "```").trimEnd().split("\n");
+  const expected = block(at + marker.length, "```")
+    .trimEnd()
+    .split("\n");
   const { stdout } = await run(
     process.execPath,
     ["--experimental-strip-types", exampleUrl.pathname, path],
