@@ -18,3 +18,4 @@ All 17 Excel tests passed in 2.9 seconds, including 4130 fixture rows. ESLint pa
 Final gate rerun passed Rust, C, Go and WebAssembly checks; progressing through Python, Perl and MATLAB. No additional edits since Prettier formatting.
 Final rerun again passed Python (264 tests) and Perl (150 tests), then MATLAB lint and gateway compilation. Waiting on MATLAB replay and the final Excel steps.
 MATLAB package check passed in the final rerun; its fixture replay remains active. No new errors reported.
+Complete: XDG_CACHE_HOME="$PWD/target/cache" nice -n 10 tools/gate.sh exited 0 with last line GATE GREEN. All 17 Excel tests passed, including documentation checks; the changed-output check failed as expected and named line 1. Final changes fix require-await, apply Prettier, and populate the documented output from the example execution.
