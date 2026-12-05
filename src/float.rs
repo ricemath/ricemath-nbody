@@ -136,12 +136,45 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the rounding of f64 to f32 is the purpose of this function"
-)]
+// Round a significand right by 29..=53 bits, with ties going to the even result.
+fn round_significand(significand: u64, shift: u64) -> u64 {
+    let retained = significand >> shift;
+    let discarded = significand & ((1_u64 << shift) - 1);
+    let halfway = 1_u64 << (shift - 1);
+    retained + u64::from(discarded > halfway || (discarded == halfway && retained & 1 != 0))
+}
+
 fn f64_to_f32(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    let sign = (bits >> 32) & 0x8000_0000;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    let magnitude = if exponent == 0x7ff {
+        // Preserve the sign and high payload bits, and quiet signaling NaNs.
+        let payload = if fraction == 0 {
+            0
+        } else {
+            (fraction >> 29) | 0x0040_0000
+        };
+        0x7f80_0000 | payload
+    } else if exponent > 1150 {
+        0x7f80_0000 // Overflow to infinity.
+    } else if exponent < 873 {
+        0 // Smaller than half the least f32 subnormal, including f64 subnormals.
+    } else {
+        let significand = fraction | (1_u64 << 52);
+        if exponent < 897 {
+            // Subnormals share exponent -126; include the hidden bit in rounding.
+            round_significand(significand, 926 - exponent)
+        } else {
+            // The hidden bit supplies one exponent unit; a rounding carry can
+            // advance the exponent, including from the largest finite value to infinity.
+            ((exponent - 897) << 23) + round_significand(significand, 29)
+        }
+    };
+    // The assembled result occupies exactly 32 bits, without a narrowing cast.
+    let [a, b, c, d, _, _, _, _] = (sign | magnitude).to_le_bytes();
+    f32::from_bits(u32::from_le_bytes([a, b, c, d]))
 }
 
 macro_rules! impl_float {
