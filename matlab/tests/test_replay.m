@@ -92,6 +92,14 @@ function diff = compare_row(fields, line_no)
         diff = sprintf('line %d function %s: %s', line_no, name, thrown.message);
         return
     end
+    % Native optional times omit the presence flag used by the MATLAB wrapper.
+    if strcmp(name, 'linear_collision_time') && isempty(err)
+        if result(1) == 0
+            result = [];
+        else
+            result = result(2);
+        end
+    end
     [got_status, got_detail, got_bits] = outcome_of(result, err, fields{2});
     want = translate_status(name, str2double(fields{7}), fields{8});
     if got_status ~= want
