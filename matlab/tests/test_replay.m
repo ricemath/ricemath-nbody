@@ -1,7 +1,7 @@
-function test_replay()
+function helpers = test_replay()
     % TEST_REPLAY  Replay native fixture_results lines through the public wrappers.
     % Copyright (c) 2026 Kevin J. Rice
-    disp('run this file through run_tests()');
+    helpers = struct('replay_file', @replay_file, 'decode_bits', @decode_bits);
 end
 
 function path = result_path()
@@ -349,6 +349,11 @@ function missing = note_missing(missing, seen, precision, name)
         missing{end + 1} = [precision ' ' name];
     end
 end
+
+%!shared replay_file, decode_bits
+%! helpers = test_replay();
+%! replay_file = helpers.replay_file;
+%! decode_bits = helpers.decode_bits;
 
 %!test
 %! % Given RICEMATH_NBODY_RESULTS unset, replay fails and names that variable.
