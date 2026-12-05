@@ -2,3 +2,4 @@ I will inspect the float conversion and the repository plan before changing code
 The task is to clear the truncation lint while preserving conversion bits and public signatures.
 I will add a focused regression test, lower only the matching lint baseline, and run the declared gate.
 The sole baseline entry is the intentional narrowing cast; added boundary and lint-removal regression tests before implementing an integer round-to-even conversion.
+The lint-removal regression failed on the original code as intended; the replacement passes boundary tests. Clippy caught a test-only midpoint expression, now fixed with the standard midpoint method; expanded checks across all f32 exponents and 4096 independently parsed samples.
