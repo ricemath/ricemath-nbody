@@ -13,3 +13,5 @@ Gate remains active; waiting for completion without further source changes.
 Gate remains active; waiting for completion without further source changes.
 Gate remains active; waiting for completion without further source changes.
 Gate remains active; waiting for completion without further source changes.
+Gate finished with exit code 1.
+The gate passed Rust/std/no_std, documentation, microcontroller, and C checks, then staticcheck failed because its default cache is read-only. Rerunning the unchanged gate with XDG and Go lint caches under target/ to address the environment restriction.
