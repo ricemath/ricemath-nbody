@@ -38,27 +38,81 @@ const adapters: Record<string, (a: number[]) => Output> = {
   energy: (a) => f.energy(...system(a, 2), at(a, 1)),
   momentum: (a) => f.momentum(r(a, 1, 1 + at(a, 0)), r(a, 1 + at(a, 0))),
   angular_momentum: (a) => f.angular_momentum(...system(a, 1)),
+  center_of_mass: (a) => f.center_of_mass(...system(a, 1)),
+  to_center_of_mass_frame: (a) => f.to_center_of_mass_frame(...system(a, 1)),
+  moment_of_inertia: (a) => f.moment_of_inertia(...(system(a, 1).slice(0, 2) as [R, R])),
+  moment_of_inertia_rate: (a) => f.moment_of_inertia_rate(...system(a, 1)),
+  inertia_tensor: (a) => f.inertia_tensor(...(system(a, 1).slice(0, 2) as [R, R])),
+  to_jacobi: (a) =>
+    f.to_jacobi(...system(a, 1), r(a, 1 + at(a, 0), 1 + 4 * at(a, 0)), r(a, 1 + 4 * at(a, 0))),
+  from_jacobi: (a) =>
+    f.from_jacobi(...system(a, 1), r(a, 1 + at(a, 0), 1 + 4 * at(a, 0)), r(a, 1 + 4 * at(a, 0))),
+  kepler_drift: (a) => f.kepler_drift(at(a, 0), r(a, 2, 5), r(a, 5), at(a, 1)),
+  wisdom_holman: (a) =>
+    f.wisdom_holman(
+      ...system(a, 3),
+      r(a, 3 + 7 * at(a, 0), 3 + 10 * at(a, 0)),
+      r(a, 3 + 10 * at(a, 0), 3 + 13 * at(a, 0)),
+      r(a, 3 + 13 * at(a, 0)),
+      at(a, 1),
+      at(a, 2),
+    ),
+  leapfrog_kdk_compensated: (a) =>
+    f.leapfrog_kdk_compensated(
+      ...system(a, 4),
+      r(a, 4 + 7 * at(a, 0), 4 + 10 * at(a, 0)),
+      r(a, 4 + 10 * at(a, 0)),
+      at(a, 1),
+      at(a, 2),
+      at(a, 3),
+    ),
+  min_free_fall_time: (a) => f.min_free_fall_time(...(system(a, 1).slice(0, 2) as [R, R])),
+  min_crossing_time: (a) => f.min_crossing_time(r(a, 1, 1 + 3 * at(a, 0)), r(a, 1 + 3 * at(a, 0))),
+  hill_radius: (a) => f.hill_radius(at(a, 0), at(a, 1), at(a, 2), at(a, 3)),
+  virial_ratio: (a) => f.virial_ratio(...system(a, 2), at(a, 1)),
+  pair_semi_major_axis: (a) => f.pair_semi_major_axis(at(a, 0), r(a, 1, 4), r(a, 4)),
+  pair_eccentricity: (a) => f.pair_eccentricity(at(a, 0), r(a, 1, 4), r(a, 4)),
+  min_pair_period: (a) => f.min_pair_period(...system(a, 1)),
 };
-for (const name of ["yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6"] as const)
+for (const name of [
+  "yoshida4",
+  "triple_jump6",
+  "triple_jump8",
+  "suzuki4",
+  "suzuki6",
+  "leapfrog_kdk",
+  "leapfrog_dkd",
+] as const)
   adapters[name] = (a): Output =>
     f[name](...system(a, 4), r(a, 4 + 7 * at(a, 0)), at(a, 1), at(a, 2), at(a, 3));
 await test("Given native results, when bound Excel functions run, then bits and mapped errors match", async (t): Promise<void> => {
-  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   const [rows, cases] = await Promise.all([results(), fixtureCases()]);
   const path = process.env.RICEMATH_NBODY_WASM;
   assert.ok(path, "RICEMATH_NBODY_WASM must name the built module");
   setEngine(await load(await readFile(path)));
   const seen = new Set<string>();
-  let unbound = 0;
+  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  const ids = [...source.matchAll(/@customfunction (\w+)/g)].map((match) => match[1]);
+  const members = Object.keys(engine().f64).filter((name) => name !== "call");
+  function binding(member: string): void {
+    const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    assert.ok(
+      adapters[name] && Object.hasOwn(f, name),
+      `missing custom function for wrapper member ${member}`,
+    );
+    assert.equal(ids.filter((id) => id === name.toUpperCase()).length, 1, member);
+  }
+  assert.throws((): void => {
+    binding("missingMember");
+  }, /missingMember/);
+  for (const member of members) binding(member);
+  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
     assert.ok(name && label && args && expected && status && detail);
     assert.ok(label === "generated_system" || cases.has(`${name} ${label}`));
     const adapter = adapters[name];
-    if (!adapter) {
-      unbound++;
-      continue;
-    }
+    assert.ok(adapter, `missing custom function for wrapper member ${name}`);
     const invoke = (): Output => adapter(numbers(args));
     if (Number(status) !== 0) {
       const kind = Number(status) % 256;
@@ -79,7 +133,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   }
   assert.deepEqual([...seen].sort(), Object.keys(adapters).sort());
   t.diagnostic(
-    `Excel replay: ${String(rows.length - unbound)} f64 lines with equal bits or mapped errors; ${String(unbound)} unbound f64 lines`,
+    `Excel replay: ${String(rows.length)} f64 lines with equal bits or mapped errors; all wrapper members bound`,
   );
 });
 await test("Given boundary inputs, when dispatched, then shapes, integer checks and copies hold", (): void => {
