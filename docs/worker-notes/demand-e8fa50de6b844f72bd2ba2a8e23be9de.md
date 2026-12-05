@@ -6,3 +6,4 @@ The focused documentation suite first failed with “docs/excel.md output line 1
 The retained lint finding is resolved without an exception. The README already contains its Excel bindings bullet, so it needs no edit. Gate has passed prerequisite checks, format checks, Rust lint and C/JavaScript/Python/shell lint; runtime checks continue.
 Confirmed the changed-output criterion by altering one documented line only in the test process's readFile result: docs.test.ts failed and named output line 1; disk content stayed unchanged. Rust runtime tests and doctests passed; no_std checks are running.
 Gate passed std and no_std Rust suites, doctests, documentation build, microcontroller build, and C smoke/example checks. Remaining binding checks are running; no further source changes needed so far.
+Gate stopped at Go staticcheck because its default cache is read-only. Retrying the unchanged gate with XDG_CACHE_HOME directed to target/cache, a writable build directory.
