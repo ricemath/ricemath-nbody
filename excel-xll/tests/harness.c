@@ -1,4 +1,5 @@
 #include <minwindef.h>
+#include <errhandlingapi.h>
 #include <libloaderapi.h>
 #include "xll_abi.h"
 #include "ricemath_nbody.h"
@@ -67,6 +68,7 @@ int main(int argc, char **argv) {
     WCHAR path[1024];
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
     HMODULE library = LoadLibraryW(path);
+    DWORD load_error = library == NULL ? GetLastError() : 0;
     union { FARPROC raw; int (WINAPI *lifecycle)(void); XLOPER12 *(WINAPI *stage)(XLOPER12 *, XLOPER12 *, double); XLOPER12 *(WINAPI *vector)(XLOPER12 *, XLOPER12 *); } entry;
     XLOPER12 cells[6] = {0};
     XLOPER12 other[6] = {0};
@@ -77,7 +79,7 @@ int main(int argc, char **argv) {
     double expected[6];
     CHECK(library != NULL);
     if (library == NULL) {
-        fprintf(stderr, "LoadLibraryW failed: Windows error %lu\n", GetLastError());
+        fprintf(stderr, "LoadLibraryW failed: Windows error %lu\n", load_error);
         return 1;
     }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
