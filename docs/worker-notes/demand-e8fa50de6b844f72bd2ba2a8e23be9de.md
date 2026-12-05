@@ -1,0 +1,3 @@
+Continue the existing Excel documentation implementation and resolve the retained require-await lint finding.
+Inspect the repository rules and the existing example and documentation tests before editing.
+Keep changes within the authorized files, preserve acceptance coverage, and run focused tests followed by tools/gate.sh.
