@@ -35,49 +35,7 @@ typedef struct { const char *name, *layout; Invoke invoke; unsigned valid; } Rep
 /* Wire descriptors: N body count, s scalar, m mass range, v body vectors,
  * f fixed vector. Digits select formal array/scalar slots, z supplies zero work. */
 static Replay replays[] = {
-    {"accelerations", "Ns0m0v1z2", invoke_SHAPE1, 0},
-    {"energy", "Ns0m0v1v2", invoke_SHAPE2, 0},
-    {"momentum", "Nm0v1", invoke_SHAPE3, 0},
-    {"angular_momentum", "Nm0v1v2", invoke_SHAPE4, 0},
-    {"center_of_mass", "m0v1v2f3f4", invoke_SHAPE5, 0},
-    {"to_center_of_mass_frame", "Nm0v1v2", invoke_SHAPE6, 0},
-    {"min_free_fall_time", "Nm0v1", invoke_SHAPE7, 0},
-    {"min_crossing_time", "Nv0v1", invoke_SHAPE8, 0},
-    {"hill_radius", "s0s1s2s3", invoke_SHAPE9, 0},
-    {"virial_ratio", "Ns0m0v1v2", invoke_SHAPE2, 0},
-    {"leapfrog_kdk", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"leapfrog_dkd", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"yoshida4", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"triple_jump6", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"triple_jump8", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"to_jacobi", "Nm0v1v2z3z4", invoke_SHAPE11, 0},
-    {"from_jacobi", "Nm0v1v2z3z4", invoke_SHAPE11, 0},
-    {"closest_pair", "Nv0", invoke_SHAPE12, 0},
-    {"linear_closest_approach", "f0f1f2f3s0", invoke_SHAPE13, 0},
-    {"scale", "s0f0", invoke_SHAPE14, 0},
-    {"dot", "f0f1", invoke_SHAPE15, 0},
-    {"cross", "f0f1", invoke_SHAPE16, 0},
-    {"norm", "f0", invoke_SHAPE17, 0},
-    {"changeover_weight", "s0s1", invoke_SHAPE18, 0},
-    {"changeover_weight_derivative", "s0s1", invoke_SHAPE18, 0},
-    {"mutual_hill_radius", "s0s1s2s3s4", invoke_SHAPE19, 0},
-    {"linear_collision_time", "f0f1f2f3s0s1", invoke_SHAPE20, 0},
-    {"merge_pair", "s0f0f1s1f2f3", invoke_SHAPE21, 0},
-    {"suzuki4", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"suzuki6", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0},
-    {"moment_of_inertia", "Nm0v1", invoke_SHAPE7, 0},
-    {"moment_of_inertia_rate", "Nm0v1v2", invoke_SHAPE22, 0},
-    {"inertia_tensor", "Nm0v1", invoke_SHAPE23, 0},
-    {"pair_semi_major_axis", "s0f0f1", invoke_SHAPE24, 0},
-    {"pair_eccentricity", "s0f0f1", invoke_SHAPE24, 0},
-    {"min_pair_period", "Nm0v1v2", invoke_SHAPE22, 0},
-    {"kepler_drift", "s0s1f0f1", invoke_SHAPE25, 0},
-    {"wisdom_holman", "Ns0s1m0v1v2v3v4v5", invoke_SHAPE26, 0},
-    {"leapfrog_kdk_compensated", "Ns0s1s2m0v1v2v3v4v5", invoke_SHAPE27, 0},
-    {"kick", "Ns0v0v1", invoke_STAGE, 0},
-    {"drift", "Ns0v0v1", invoke_STAGE, 0},
-    {"add", "f0f1", invoke_VECTOR, 0},
-    {"sub", "f0f1", invoke_VECTOR, 0},
+    {"accelerations", "Ns0m0v1z2", invoke_SHAPE1, 0}, {"energy", "Ns0m0v1v2", invoke_SHAPE2, 0}, {"momentum", "Nm0v1", invoke_SHAPE3, 0}, {"angular_momentum", "Nm0v1v2", invoke_SHAPE4, 0}, {"center_of_mass", "m0v1v2f3f4", invoke_SHAPE5, 0}, {"to_center_of_mass_frame", "Nm0v1v2", invoke_SHAPE6, 0}, {"min_free_fall_time", "Nm0v1", invoke_SHAPE7, 0}, {"min_crossing_time", "Nv0v1", invoke_SHAPE8, 0}, {"hill_radius", "s0s1s2s3", invoke_SHAPE9, 0}, {"virial_ratio", "Ns0m0v1v2", invoke_SHAPE2, 0}, {"leapfrog_kdk", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"leapfrog_dkd", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"yoshida4", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"triple_jump6", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"triple_jump8", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"to_jacobi", "Nm0v1v2z3z4", invoke_SHAPE11, 0}, {"from_jacobi", "Nm0v1v2z3z4", invoke_SHAPE11, 0}, {"closest_pair", "Nv0", invoke_SHAPE12, 0}, {"linear_closest_approach", "f0f1f2f3s0", invoke_SHAPE13, 0}, {"scale", "s0f0", invoke_SHAPE14, 0}, {"dot", "f0f1", invoke_SHAPE15, 0}, {"cross", "f0f1", invoke_SHAPE16, 0}, {"norm", "f0", invoke_SHAPE17, 0}, {"changeover_weight", "s0s1", invoke_SHAPE18, 0}, {"changeover_weight_derivative", "s0s1", invoke_SHAPE18, 0}, {"mutual_hill_radius", "s0s1s2s3s4", invoke_SHAPE19, 0}, {"linear_collision_time", "f0f1f2f3s0s1", invoke_SHAPE20, 0}, {"merge_pair", "s0f0f1s1f2f3", invoke_SHAPE21, 0}, {"suzuki4", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"suzuki6", "Ns0s1s2m0v1v2v3", invoke_SHAPE10, 0}, {"moment_of_inertia", "Nm0v1", invoke_SHAPE7, 0}, {"moment_of_inertia_rate", "Nm0v1v2", invoke_SHAPE22, 0}, {"inertia_tensor", "Nm0v1", invoke_SHAPE23, 0}, {"pair_semi_major_axis", "s0f0f1", invoke_SHAPE24, 0}, {"pair_eccentricity", "s0f0f1", invoke_SHAPE24, 0}, {"min_pair_period", "Nm0v1v2", invoke_SHAPE22, 0}, {"kepler_drift", "s0s1f0f1", invoke_SHAPE25, 0}, {"wisdom_holman", "Ns0s1m0v1v2v3v4v5", invoke_SHAPE26, 0}, {"leapfrog_kdk_compensated", "Ns0s1s2m0v1v2v3v4v5", invoke_SHAPE27, 0}, {"kick", "Ns0v0v1", invoke_STAGE, 0}, {"drift", "Ns0v0v1", invoke_STAGE, 0}, {"add", "f0f1", invoke_VECTOR, 0}, {"sub", "f0f1", invoke_VECTOR, 0},
 };
 static int hex_values(char *field, double *values, size_t *count) {
     *count = 0;
@@ -92,8 +50,8 @@ static int hex_values(char *field, double *values, size_t *count) {
     return 1;
 }
 static XLOPER12 *replay_call(Replay *row, FARPROC address, const double *input, size_t length) {
-    XLOPER12 ranges[6] = {0}, cells[4096] = {0}; double scalars[5] = {0};
-    size_t offset = 0, used = 0, bodies = 0;
+    XLOPER12 ranges[6] = {0}; XLOPER12 cells[4096] = {0}; double scalars[5] = {0};
+    size_t offset = 0; size_t used = 0; size_t bodies = 0;
     for (const char *p = row->layout; *p != '\0'; ++p) {
         if (*p == 'N') {
             if (offset >= length || !(input[offset] >= 0 && input[offset] <= 256)) { return NULL; }
@@ -101,13 +59,14 @@ static XLOPER12 *replay_call(Replay *row, FARPROC address, const double *input, 
         }
         char kind = *p++; size_t slot = (size_t)(*p - '0');
         if (kind == 's') { if (offset >= length) { return NULL; } scalars[slot] = input[offset++]; continue; }
-        size_t count = kind == 'f' ? 3 : (kind == 'm' ? bodies : bodies * 3);
+        size_t count = bodies * 3; if (kind == 'f') { count = 3; } if (kind == 'm') { count = bodies; }
         if (used + count > 4096 || (kind != 'z' && offset + count > length)) { return NULL; }
         ranges[slot].xltype = xltypeMulti; ranges[slot].val.array.rows = 1; ranges[slot].val.array.columns = (int32_t)count; ranges[slot].val.array.lparray = cells + used;
         for (size_t i = 0; i < count; ++i) { cells[used++].xltype = xltypeNum; cells[used - 1].val.num = kind == 'z' ? 0 : input[offset++]; }
     }
     return offset == length ? row->invoke(address, ranges, scalars) : NULL;
 }
+static uint64_t replay_bits(double value) { uint64_t bits = 0; memcpy(&bits, &value, sizeof(bits)); return bits; }
 static int same_result(const XLOPER12 *got, const double *want, size_t count, int32_t status) {
     if (got == NULL) { return 0; }
     if (status != 0 || count == 0) {
@@ -115,11 +74,11 @@ static int same_result(const XLOPER12 *got, const double *want, size_t count, in
         int code = status == 0 || kind == RM_NBODY_INVALID_INPUT || kind == RM_NBODY_NO_VALUE ? xlerrNum : xlerrValue;
         return got->xltype == xltypeErr && got->val.err == code;
     }
-    if (count == 1) { return got->xltype == xltypeNum && memcmp(&got->val.num, want, sizeof(double)) == 0; }
+    if (count == 1) { return got->xltype == xltypeNum && replay_bits(got->val.num) == replay_bits(*want); }
     if (got->xltype != xltypeMulti || got->val.array.rows != 1 || got->val.array.columns != (int32_t)count || got->val.array.lparray == NULL) { return 0; }
     for (size_t i = 0; i < count; ++i) {
         const XLOPER12 *cell = &got->val.array.lparray[i];
-        if (cell->xltype != xltypeNum || memcmp(&cell->val.num, &want[i], sizeof(double)) != 0) { return 0; }
+        if (cell->xltype != xltypeNum || replay_bits(cell->val.num) != replay_bits(want[i])) { return 0; }
     }
     return 1;
 }
@@ -130,7 +89,7 @@ static unsigned replay_line(HMODULE library, char **f, unsigned *skipped) {
         char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", row->name);
         FARPROC address = GetProcAddress(library, symbol);
         if (address == NULL) { ++*skipped; return 0; }
-        double input[2048], want[2048]; size_t length = 0, count = 0;
+        double input[2048]; double want[2048]; size_t length = 0; size_t count = 0;
         if (!hex_values(f[4], input, &length) || !hex_values(f[5], want, &count)) { return 1; }
         char *end = NULL; errno = 0; long status = strtol(f[6], &end, 10);
         if (end == NULL || *end != '\0' || errno != 0 || status < 0) { return 1; }
@@ -140,17 +99,30 @@ static unsigned replay_line(HMODULE library, char **f, unsigned *skipped) {
     }
     ++*skipped; return 0;
 }
+static unsigned replay_coverage(HMODULE library) {
+    unsigned differences = 0;
+    for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) {
+        char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replays[i].name); int registered = 0;
+        for (size_t j = 0; j < sizeof(functions) / sizeof(*functions); ++j) { if (strcmp(symbol, functions[j]) == 0) { registered = 1; } }
+        if (!registered || GetProcAddress(library, symbol) == NULL || replays[i].valid == 0) { fprintf(stderr, "missing C export UDF or valid replay: rm_nbody_%s\n", replays[i].name); ++differences; }
+    }
+    return differences;
+}
+static int replay_fields(char *line, char **fields) {
+    char *part = line; size_t count = 0;
+    while (part != NULL && count < 8) { fields[count++] = part; char *next = strchr(part, '\t'); if (next != NULL) { *next++ = '\0'; } part = next; }
+    return count == 8 && part == NULL && strcmp(fields[0], "R") == 0;
+}
 static int replay(HMODULE library, const char *path) {
     FILE *file = fopen(path, "r");
     if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
-    char line[65536]; unsigned differences = 0, skipped = 0, rows = 0, f64 = 0, expected = 0; int ended = 0;
+    char line[65536]; unsigned differences = 0; unsigned skipped = 0; unsigned rows = 0; unsigned f64 = 0; unsigned long expected = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (ended) { ++differences; break; }
         line[strcspn(line, "\r\n")] = '\0';
-        if (sscanf(line, "END %u", &expected) == 1) { ended = 1; continue; }
-        char *fields[8]; char *part = line; size_t count = 0;
-        while (part != NULL && count < 8) { fields[count++] = part; char *next = strchr(part, '\t'); if (next != NULL) { *next++ = '\0'; } part = next; }
-        if (count != 8 || part != NULL || strcmp(fields[0], "R") != 0) { ++differences; continue; }
+        if (strncmp(line, "END ", 4) == 0) { char *end = NULL; errno = 0; expected = strtoul(line + 4, &end, 10); ended = end != line + 4 && *end == '\0' && errno == 0; continue; }
+        char *fields[8];
+        if (!replay_fields(line, fields)) { ++differences; continue; }
         ++rows; if (strcmp(fields[1], "f64") == 0) { ++f64; }
         unsigned bad = replay_line(library, fields, &skipped);
         if (bad != 0 && differences < 10) { fprintf(stderr, "replay difference: %s %s %s\n", fields[1], fields[2], fields[3]); }
@@ -158,11 +130,7 @@ static int replay(HMODULE library, const char *path) {
     }
     if (ferror(file) || !ended || expected != rows) { ++differences; }
     (void)fclose(file);
-    for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) {
-        char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replays[i].name); int registered = 0;
-        for (size_t j = 0; j < sizeof(functions) / sizeof(*functions); ++j) { if (strcmp(symbol, functions[j]) == 0) { registered = 1; } }
-        if (!registered || GetProcAddress(library, symbol) == NULL || replays[i].valid == 0) { fprintf(stderr, "missing C export UDF or valid replay: rm_nbody_%s\n", replays[i].name); ++differences; }
-    }
+    differences += replay_coverage(library);
     printf("XLL replay: %u f64 lines, %u unregistered lines, %u differences (%u total rows)\n", f64, skipped, differences, rows);
     return differences == 0 ? 0 : 1;
 }
