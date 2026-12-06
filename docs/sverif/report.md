@@ -1,7 +1,6 @@
 # SVERIF-2 report: release 0.1 checked against docs/sverif/dod.md
 
 Grade: C (the lowest grade of the findings). This row is a partial check: see F3.
-
 ## Findings
 
 - F1 (grade C, D5.9): the cgo binding (go/cgo/nbodycgo.go) has no function for ChangeoverWeight, ChangeoverWeightDerivative, MutualHillRadius, LinearCollisionTime, MergePair, MomentOfInertia, MomentOfInertiaRate, InertiaTensor, PairSemiMajorAxis, PairEccentricity, MinPairPeriod, KeplerDrift, WisdomHolman, LeapfrogKdkCompensated, Suzuki4, Suzuki6. The pure Go and C bindings have them. The task service was not read, so it is not known whether an open binding row adds them; if one does, F1 is not a finding. Proof: ignored test `cgo_binding_has_every_function`.
@@ -20,17 +19,7 @@ test result: FAILED. 0 passed; 1 failed
 
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.5 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.7 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.9 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.10 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D1.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D1.12 | no | no (F4): src/lib.rs re-exports 21 functions at the root; the 16 later functions are reachable only by module path although the lib.rs comment says "of every module". |
 | D1.13 | yes | yes: `grep -rnE "todo!|unimplemented!|panic!" src/` printed nothing; all 15 spec files have `status: implemented`. |
 | D1.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
@@ -38,87 +27,27 @@ test result: FAILED. 0 passed; 1 failed
 | D1.16 | SKIPPED | Cargo metadata not re-read in this row. |
 | D2.1 | SKIPPED | partial: energy yes (fresh rows, both types); accelerations not freshly drawn (SKIPPED, time). |
 | D2.2 | yes | yes (momentum only; angular_momentum, center_of_mass, frame not freshly drawn): 10 fresh rows per type, tests/sverif.rs fresh_points_f64/f32 pass within 16*eps*scale. |
-| D2.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.5 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D2.3, D2.4, D2.5, D2.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D2.7 | SKIPPED | partial: hill_radius yes (fresh rows incl. e near 0 and near 1, both types); the other three time scales SKIPPED (time). |
-| D2.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.9 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.10 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.12 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.13 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.15 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.16 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D2.17 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D2.8, D2.9, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D2.17 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D3.1 | SKIPPED | partial: tests/sverif.rs checks NaN/inf for momentum only; other functions SKIPPED (time). |
 | D3.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D3.3 | SKIPPED | partial: length mismatch checked for energy and momentum; others SKIPPED. |
 | D3.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D3.5 | SKIPPED | partial: coincident bodies, zero softening, energy gives NoValue (yes); gravity not checked. |
-| D3.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.7 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.9 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.10 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.12 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D3.6, D3.7, D3.8, D3.9, D3.10, D3.11, D3.12 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D3.13 | SKIPPED | partial: a=0, e=1, e=NaN rejected by hill_radius (yes); other boundaries SKIPPED. |
-| D3.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.15 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.16 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.17 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.18 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.19 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D3.20 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D3.14, D3.15, D3.16, D3.17, D3.18, D3.19, D3.20 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D3.21 | SKIPPED | partial: InvalidInput and NoValue both reached through energy/hill_radius/momentum (yes). |
-| D4.1 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.5 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.7 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.9 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.10 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.12 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.13 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.15 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.16 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.17 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.18 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.19 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D4.20 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.1 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.5 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.7 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D4.1, D4.2, D4.3, D4.4, D4.5, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.13, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D5.1, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D5.9 | no | no (F1): go/cgo/nbodycgo.go has no func for 16 functions (ChangeoverWeight .. Suzuki6); ignored test `cgo_binding_has_every_function` fails. |
-| D5.10 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D5.10, D5.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D5.12 | no | no (F2): capi/tests/replay.rs replays only tests/fixtures/cases*.tsv; the 16 later functions (tests/data/*.tsv) have no C replay and no cgo replay. |
-| D5.13 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D5.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D5.13, D5.14 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D6.1 | SKIPPED | partial: `python3 -I tools/lint/check_fn_docs.py` prints "public function rustdoc sections: ok"; the doc text itself was not read (SKIPPED). |
-| D6.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D6.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D6.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D6.2, D6.3, D6.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D6.5 | SKIPPED | partial: same lint ok; the text of each # Errors section was not read (SKIPPED). |
-| D6.6 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D6.7 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D7.1 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D7.2 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D7.3 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
-| D7.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
+| D6.6, D6.7, D7.1, D7.2, D7.3, D7.4 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
 | D7.5 | SKIPPED | yes: the one ignored test names F1 and the requirement D5.9; the repository has no other ignored test in tests/sverif.rs. |
 | D7.6 | yes | yes: `cargo test --offline --test sverif` finished in 0.00 s. |
 | D7.7 | yes | `tools/gate.sh` exit 0 with last line GATE GREEN (see the end of this row) |
