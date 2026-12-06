@@ -132,8 +132,8 @@ static unsigned replay_line(HMODULE library, char **f, unsigned *skipped) {
         if (address == NULL) { ++*skipped; return 0; }
         double input[2048], want[2048]; size_t length = 0, count = 0;
         if (!hex_values(f[4], input, &length) || !hex_values(f[5], want, &count)) { return 1; }
-        char *end = NULL; long status = strtol(f[6], &end, 10);
-        if (end == NULL || *end != '\0' || status < 0 || status > INT32_MAX) { return 1; }
+        char *end = NULL; errno = 0; long status = strtol(f[6], &end, 10);
+        if (end == NULL || *end != '\0' || errno != 0 || status < 0) { return 1; }
         int equal = same_result(replay_call(row, address, input, length), want, count, (int32_t)status);
         if (equal && status == 0 && count > 0) { ++row->valid; }
         return equal ? 0 : 1;
