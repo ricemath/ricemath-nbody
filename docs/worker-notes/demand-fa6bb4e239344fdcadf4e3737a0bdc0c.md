@@ -12,3 +12,4 @@ The second gate passed lint accounting and reached core tests. README comparison
 README output comparisons were affected by command-output shortening. Verified its unchanged content with a Git blob SHA-1 comparison after removing the one added bullet; owner-step document checks also pass.
 The document now covers all 43 registered functions and the generated native example values; the full gate is still compiling Rust tests. No protected source, gate, fixture, or licence file was edited.
 The full gate passed core, C API, wasm native tests and Rust doctests, and matched the validation report; it has moved to no_std host tests.
+Added a temporary native test driver using C-library adapters to exercise the unchanged docs.c parser while Wine is unavailable; it checks positive output, missing-document failure and changed-example diagnostics, restoring the document after mutation.
