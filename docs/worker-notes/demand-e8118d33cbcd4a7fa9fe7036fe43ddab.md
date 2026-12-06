@@ -1,2 +1,3 @@
 Plan: extend fresh_points.py with oracle rows for more functions (angular_momentum, center_of_mass, timescales, accelerations, pair elements...), replay in tests/sverif.rs. mpmath absent -> decimal fallback.
 - 2026-12-06T23:57:19Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: docs/worker-notes/demand-e8118d33cbcd4a7fa9fe7036fe43ddab.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+- 2026-12-06T23:58:29Z launcher: no commit for 69 s; 222 s elapsed. Files changed so far: docs/worker-notes/demand-e8118d33cbcd4a7fa9fe7036fe43ddab.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
