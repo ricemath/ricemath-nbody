@@ -5,3 +5,5 @@ Found an inline copy of replay.c in harness.c; restored the existing include to 
 Gate reached lint standard v1: restoring replay.c exposed the one-exception baseline; checking whether docs.c needs a separate suppression. Focused link needs Rust native-static-libs rather than the fallback libraries; Wine also hits a read-only runtime path.
 Kept the inline replay to honor the fixed exception baseline; reused invoke_SHAPE helpers in docs.c and reflowed prose to cut the total line budget. Corrected a truncated git-shim read using the system git binary.
 Reduced the complete task diff to 381 added lines including notes (229 C lines); GCC -Werror build passes. The gate is running; checking XLL lint and the Wine runner next.
+GCC, clang-tidy, cppcheck and both Wine runner regression tests pass. README differs by exactly one bullet; documentation reflow preserves all words. Actual Wine harness is blocked by the read-only /run/user/1000/wine directory.
+Full gate passed Rust checks and C smoke tests, then stopped at staticcheck writing its read-only home cache. Rerunning with XDG_CACHE_HOME under target to keep generated caches in the checkout.
