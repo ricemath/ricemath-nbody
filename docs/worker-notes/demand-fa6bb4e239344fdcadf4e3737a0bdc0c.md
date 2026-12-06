@@ -4,3 +4,5 @@ I will prove the missing-document and changed-example failures, then run the pro
 Only the four task files and this required worker note will change; no Git writes or publishing.
 Inspected XLL registration, export shapes, ABI assertions and Wine runner; added the document test before writing the document.
 - 2026-12-06T16:22:49Z launcher: no commit for 60 s; 153 s elapsed. Files changed so far: docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
+Started the focused cross-build; a shell extraction attempt failed, so reran the gate's exact XLL build commands through Python without changing tools.
+The XLL and harness compile with gate flags. Wine startup failed on read-only /run/user/1000; investigating an environment-only workaround while keeping all protected paths unchanged.
