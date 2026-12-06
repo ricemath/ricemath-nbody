@@ -18,3 +18,4 @@ The second full gate stopped at Go staticcheck because its default cache directo
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
+The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
