@@ -1,0 +1,29 @@
+name: energy_error
+module: gravity
+status: proposed
+row: NBODY-ENERGY-ERROR
+functions: [relative_energy_error]
+signatures: |
+  pub fn relative_energy_error<T: Float>(e0: T, e: T) -> Result<T, Error>
+summary: "relative drift |e - e0| / |e0| to check an integration"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "|e - e0| / |e0|"
+range_note: "e0 and e finite; e0 != 0 else NoValue"
+citations:
+  - source: "Newtonian point-mass relations as textbooks give them; no source text read"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/energy_error.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/energy_error.rs
+  - route: P
+    what: "zero for e == e0; symmetric scaling; sign of the energy does not matter"
+    test: tests/energy_error.rs
+types: [f32, f64]
