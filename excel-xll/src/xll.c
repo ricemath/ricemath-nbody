@@ -65,6 +65,117 @@ static XLOPER12 *calculate(XLOPER12 *a, XLOPER12 *b, double h, Stage stage, Vect
     else { int32_t status = vector(left, right, out, NULL); answer = output(out, 3, status); }
     free(left); free(right); return answer;
 }
+/* Each call owns its coerced ranges and workspace; only the returned cells are TLS. */
+typedef struct { double *p[6]; size_t n[6]; double *s, *out; size_t count; } Call;
+static void collect(Call *c, size_t index) {
+    size_t count = c->n[index] * 3;
+    memcpy(c->out + c->count, c->p[index], count * sizeof(double)); c->count += count;
+}
+static int call_range(Call *c, size_t i, XLOPER12 *range, char kind, size_t *largest) {
+    int code;
+        size_t length = 0; code = read_range(range, &c->p[i], &length);
+        size_t width = kind == 'm' ? 1 : 3;
+        if (code == 0 && (length % width != 0 || (kind == 'f' && length != 3))) { code = xlerrNum; }
+        c->n[i] = length / width; if (length > *largest) { *largest = length; }
+    return code;
+}
+static XLOPER12 *evaluate(XLOPER12 **ranges, double *scalars, const char *layout, int step, int32_t (*core)(Call *)) {
+    Call c = {0}; c.s = scalars;
+    size_t largest = 3; size_t count = strlen(layout); int code = 0;
+    if (step >= 0 && !(scalars[step] >= 0 && scalars[step] <= UINT32_MAX && (double)(uint32_t)scalars[step] == scalars[step])) { return error(xlerrNum); }
+    for (size_t i = 0; i < count && code == 0; ++i) { code = call_range(&c, i, ranges[i], layout[i], &largest); }
+    if (code == 0 && largest <= (SIZE_MAX / sizeof(double) - 16) / 6) { c.out = calloc(largest * 6 + 16, sizeof(double)); }
+    XLOPER12 *answer;
+    if (code != 0 || c.out == NULL) { answer = error(code != 0 ? code : xlerrValue); }
+    else {
+        int32_t status = core(&c);
+        if (status == 0 && c.count == 1) { result.xltype = xltypeNum; result.val.num = c.out[0]; answer = &result; }
+        else { answer = output(c.out, c.count, status); }
+    }
+    for (size_t i = 0; i < count; ++i) { free(c.p[i]); }
+    free(c.out); return answer;
+}
+#define SHAPE1(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->s[0], c->p[2], c->n[2], NULL);  collect(c, 2); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, XLOPER12 *acc); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, XLOPER12 *acc) { return evaluate(((XLOPER12 *[]) {mu, pos, acc}), ((double[]) {softening}), "mvv", -1, core_##name); }
+#define SHAPE2(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->s[0], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, double softening); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, double softening) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {softening}), "mvv", -1, core_##name); }
+#define SHAPE3(name) \
+static int32_t core_##name(Call *c) {  c->count = 3; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, vel}), ((double[]) {0}), "mv", -1, core_##name); }
+#define SHAPE4(name) \
+static int32_t core_##name(Call *c) {  c->count = 3; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
+#define SHAPE5(name) \
+static int32_t core_##name(Call *c) { c->count = 6; return rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, c->out + 3, NULL); } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
+#define SHAPE6(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], NULL);  collect(c, 1); collect(c, 2); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
+#define SHAPE7(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {0}), "mv", -1, core_##name); }
+#define SHAPE8(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {pos, vel}), ((double[]) {0}), "vv", -1, core_##name); }
+#define SHAPE9(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->s[0], c->s[1], c->s[2], c->s[3], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double e, double mu_body, double mu_central); XLOPER12 *WINAPI xll_##name(double a, double e, double mu_body, double mu_central) { return evaluate(((XLOPER12 *[]) {NULL}), ((double[]) {a, e, mu_body, mu_central}), "", -1, core_##name); }
+#define SHAPE10(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->s[0], c->s[1], (uint32_t)c->s[2], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc}), ((double[]) {softening, dt, steps}), "mvvv", 2, core_##name); }
+#define SHAPE11(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], NULL);  collect(c, 3); collect(c, 4); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *out_pos, XLOPER12 *out_vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *out_pos, XLOPER12 *out_vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, out_pos, out_vel}), ((double[]) {0}), "mvvvv", -1, core_##name); }
+#define SHAPE12(name) \
+static int32_t core_##name(Call *c) { size_t i = 0; size_t j = 0; c->count = 3; int32_t status = rm_nbody_##name(c->p[0], c->n[0], &i, &j, c->out + 2, NULL); c->out[0] = (double)i; c->out[1] = (double)j; return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *pos); XLOPER12 *WINAPI xll_##name(XLOPER12 *pos) { return evaluate(((XLOPER12 *[]) {pos}), ((double[]) {0}), "v", -1, core_##name); }
+#define SHAPE13(name) \
+static int32_t core_##name(Call *c) {  c->count = 2; int32_t status = rm_nbody_##name(c->p[0], c->p[1], c->p[2], c->p[3], c->s[0], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *r1, XLOPER12 *v1, XLOPER12 *r2, XLOPER12 *v2, double dt); XLOPER12 *WINAPI xll_##name(XLOPER12 *r1, XLOPER12 *v1, XLOPER12 *r2, XLOPER12 *v2, double dt) { return evaluate(((XLOPER12 *[]) {r1, v1, r2, v2}), ((double[]) {dt}), "ffff", -1, core_##name); }
+#define SHAPE14(name) \
+static int32_t core_##name(Call *c) {  c->count = 3; int32_t status = rm_nbody_##name(c->s[0], c->p[0], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double s, XLOPER12 *a); XLOPER12 *WINAPI xll_##name(double s, XLOPER12 *a) { return evaluate(((XLOPER12 *[]) {a}), ((double[]) {s}), "f", -1, core_##name); }
+#define SHAPE15(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->p[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return evaluate(((XLOPER12 *[]) {a, b}), ((double[]) {0}), "ff", -1, core_##name); }
+#define SHAPE16(name) \
+static int32_t core_##name(Call *c) {  c->count = 3; int32_t status = rm_nbody_##name(c->p[0], c->p[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return evaluate(((XLOPER12 *[]) {a, b}), ((double[]) {0}), "ff", -1, core_##name); }
+#define SHAPE17(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a); XLOPER12 *WINAPI xll_##name(XLOPER12 *a) { return evaluate(((XLOPER12 *[]) {a}), ((double[]) {0}), "f", -1, core_##name); }
+#define SHAPE18(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->s[0], c->s[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double r, double r_crit); XLOPER12 *WINAPI xll_##name(double r, double r_crit) { return evaluate(((XLOPER12 *[]) {NULL}), ((double[]) {r, r_crit}), "", -1, core_##name); }
+#define SHAPE19(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->s[0], c->s[1], c->s[2], c->s[3], c->s[4], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a1, double a2, double mu1, double mu2, double mu_central); XLOPER12 *WINAPI xll_##name(double a1, double a2, double mu1, double mu2, double mu_central) { return evaluate(((XLOPER12 *[]) {NULL}), ((double[]) {a1, a2, mu1, mu2, mu_central}), "", -1, core_##name); }
+#define SHAPE20(name) \
+static int32_t core_##name(Call *c) { size_t present = 0; c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->p[1], c->p[2], c->p[3], c->s[0], c->s[1], &present, c->out, NULL); if (status == 0 && present == 0) { return RM_NBODY_NO_VALUE; } return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *r1, XLOPER12 *v1, XLOPER12 *r2, XLOPER12 *v2, double radius_sum, double dt); XLOPER12 *WINAPI xll_##name(XLOPER12 *r1, XLOPER12 *v1, XLOPER12 *r2, XLOPER12 *v2, double radius_sum, double dt) { return evaluate(((XLOPER12 *[]) {r1, v1, r2, v2}), ((double[]) {radius_sum, dt}), "ffff", -1, core_##name); }
+#define SHAPE21(name) \
+static int32_t core_##name(Call *c) {  c->count = 7; int32_t status = rm_nbody_##name(c->s[0], c->p[0], c->p[1], c->s[1], c->p[2], c->p[3], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double mu1, XLOPER12 *r1, XLOPER12 *v1, double mu2, XLOPER12 *r2, XLOPER12 *v2); XLOPER12 *WINAPI xll_##name(double mu1, XLOPER12 *r1, XLOPER12 *v1, double mu2, XLOPER12 *r2, XLOPER12 *v2) { return evaluate(((XLOPER12 *[]) {r1, v1, r2, v2}), ((double[]) {mu1, mu2}), "ffff", -1, core_##name); }
+#define SHAPE22(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
+#define SHAPE23(name) \
+static int32_t core_##name(Call *c) {  c->count = 9; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {0}), "mv", -1, core_##name); }
+#define SHAPE24(name) \
+static int32_t core_##name(Call *c) {  c->count = 1; int32_t status = rm_nbody_##name(c->s[0], c->p[0], c->p[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double mu_pair, XLOPER12 *dr, XLOPER12 *dv); XLOPER12 *WINAPI xll_##name(double mu_pair, XLOPER12 *dr, XLOPER12 *dv) { return evaluate(((XLOPER12 *[]) {dr, dv}), ((double[]) {mu_pair}), "ff", -1, core_##name); }
+#define SHAPE25(name) \
+static int32_t core_##name(Call *c) {  c->count = 6; int32_t status = rm_nbody_##name(c->s[0], c->p[0], c->p[1], c->s[1], c->out, NULL);  return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double gm, XLOPER12 *pos, XLOPER12 *vel, double dt); XLOPER12 *WINAPI xll_##name(double gm, XLOPER12 *pos, XLOPER12 *vel, double dt) { return evaluate(((XLOPER12 *[]) {pos, vel}), ((double[]) {gm, dt}), "ff", -1, core_##name); }
+#define SHAPE26(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], c->p[5], c->n[5], c->s[0], (uint32_t)c->s[1], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); collect(c, 4); collect(c, 5); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *jpos, XLOPER12 *jvel, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *jpos, XLOPER12 *jvel, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, jpos, jvel}), ((double[]) {dt, steps}), "mvvvvv", 1, core_##name); }
+#define SHAPE27(name) \
+static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], c->p[5], c->n[5], c->s[0], c->s[1], (uint32_t)c->s[2], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); collect(c, 4); collect(c, 5); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, pos_c, vel_c}), ((double[]) {softening, dt, steps}), "mvvvvv", 2, core_##name); }
 #define STAGE(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h) { return calculate(a, b, h, rm_nbody_##name, NULL); }
 #define VECTOR(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return calculate(a, b, 0, NULL, rm_nbody_##name); }
 #define UDF(name, id, shape, help, args) shape(name)
@@ -97,9 +208,36 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define STAGE "QQQB$"
-#define VECTOR "QQQ$"
-#define UDF(name, id, shape, help, args) if (!register_udf(&module, "xll_" #name, shape, "NBODY." #id, help, args)) { ok = 0; }
+#define SHAPE1_TYPE "QQQBQ$"
+#define SHAPE2_TYPE "QQQQB$"
+#define SHAPE3_TYPE "QQQ$"
+#define SHAPE4_TYPE "QQQQ$"
+#define SHAPE5_TYPE "QQQQ$"
+#define SHAPE6_TYPE "QQQQ$"
+#define SHAPE7_TYPE "QQQ$"
+#define SHAPE8_TYPE "QQQ$"
+#define SHAPE9_TYPE "QBBBB$"
+#define SHAPE10_TYPE "QQQQQBBB$"
+#define SHAPE11_TYPE "QQQQQQ$"
+#define SHAPE12_TYPE "QQ$"
+#define SHAPE13_TYPE "QQQQQB$"
+#define SHAPE14_TYPE "QBQ$"
+#define SHAPE15_TYPE "QQQ$"
+#define SHAPE16_TYPE "QQQ$"
+#define SHAPE17_TYPE "QQ$"
+#define SHAPE18_TYPE "QBB$"
+#define SHAPE19_TYPE "QBBBBB$"
+#define SHAPE20_TYPE "QQQQQBB$"
+#define SHAPE21_TYPE "QBQQBQQ$"
+#define SHAPE22_TYPE "QQQQ$"
+#define SHAPE23_TYPE "QQQ$"
+#define SHAPE24_TYPE "QBQQ$"
+#define SHAPE25_TYPE "QBQQB$"
+#define SHAPE26_TYPE "QQQQQQQBB$"
+#define SHAPE27_TYPE "QQQQQQQBBB$"
+#define STAGE_TYPE "QQQB$"
+#define VECTOR_TYPE "QQQ$"
+#define UDF(name, id, shape, help, args) ok &= register_udf(&module, "xll_" #name, shape##_TYPE, "NBODY." #id, help, args);
 #define UDF_TABLE "udf_list.h"
 #include UDF_TABLE
 #undef UDF_TABLE
