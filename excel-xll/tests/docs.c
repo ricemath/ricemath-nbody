@@ -1,5 +1,4 @@
-/* Included by harness.c so the gate builds and lints both test helpers. */
-#include "replay.c"
+/* Included by harness.c so the gate builds and lints the document check. */
 static int docs_line(FILE *document, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, document) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0';

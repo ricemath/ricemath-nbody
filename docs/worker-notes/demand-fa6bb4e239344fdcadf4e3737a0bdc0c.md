@@ -29,3 +29,4 @@ The gate rerun continues with writable target/ caches; the final Wine execution 
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
 The cache-adjusted gate passed the other bindings and XLL cross-build, then clang-tidy rejected the docs.c macro include. Fixing the include arrangement without increasing the lint-exception baseline.
 - 2026-12-06T16:42:45Z launcher: no commit for 61 s; 1349 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
+Nested C includes also trigger clang-tidy, so I inlined the unchanged existing replay helper in harness.c and reserved its existing single include exception for docs.c. This keeps the baseline unchanged and all C within the row limit.
