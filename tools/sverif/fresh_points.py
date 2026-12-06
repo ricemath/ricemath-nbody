@@ -7,7 +7,6 @@ Usage: python3 -I tools/sverif/fresh_points.py
 
 import contextlib
 import importlib
-import random
 import struct
 import sys
 from decimal import Decimal, getcontext
@@ -22,6 +21,23 @@ Row = tuple[str, str, str, int, str, str]
 def to_type(x: float, ty: str) -> float:
     """Round x to the float type ty ('f32' or 'f64')."""
     return struct.unpack("f", struct.pack("f", x))[0] if ty == "f32" else float(x)
+
+
+class Lcg:
+    """A small deterministic generator (64-bit linear congruential)."""
+
+    def __init__(self, seed: int) -> None:
+        """Start from a seed."""
+        self.state = seed
+
+    def random(self) -> float:
+        """Return the next number in [0, 1)."""
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % 2**64
+        return (self.state >> 11) / 2**53
+
+    def uniform(self, lo: float, hi: float) -> float:
+        """Return a number in [lo, hi)."""
+        return lo + (hi - lo) * self.random()
 
 
 def dec(x: float) -> Decimal:
@@ -104,7 +120,7 @@ def flat(xs: list[list[float]]) -> list[float]:
 
 def main() -> None:
     """Draw fresh inputs, evaluate the oracle and write the tsv."""
-    rng = random.Random(20261206)  # noqa: S311
+    rng = Lcg(20261206)
     known = fixture_numbers()
     rows: list[Row] = []
     for ty in ("f64", "f32"):
