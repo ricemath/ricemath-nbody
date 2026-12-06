@@ -15,3 +15,4 @@ Go race tests and benchmarks passed; gate is building the Go platform matrix wit
 Go platform builds and WebAssembly replay passed (8265 rows); Python binding tests passed (264 tests). Gate has reached Perl lint and formatting.
 - 2026-12-06T16:57:01Z launcher: no commit for 60 s; 656 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Perl tests passed (150 tests); MATLAB generation and lint checks passed, and Octave package checks reached their passing result. Waiting for the remaining gate steps.
+Octave fixture replay passed: 8265 lines, zero differences, all three replay tests passed.
