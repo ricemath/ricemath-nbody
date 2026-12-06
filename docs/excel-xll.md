@@ -217,8 +217,12 @@ encounter CHANGEOVER_WEIGHT with `r=0.5`, `r_crit=2`, and timescales HILL_RADIUS
 with `a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS
 with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits
 (`%.12g`, which omits unnecessary trailing zeros). The expected output below is
-captured from those calls, not a separately computed reference fixture.
+checked against those exported calls by the harness. It is not an oracle fixture.
 
 <!-- expected output of the XLL harness example -->
 ```text
+NBODY.NORM({1,2,3}) = 3.74165738677
+NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605
+NBODY.HILL_RADIUS(1,0.1,0.001,1) = 0.0624025146916
+NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!
 ```
