@@ -1,7 +1,9 @@
 /* Included by harness.c so the gate builds and lints the document check. */
 static int docs_line(FILE *document, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, document) == NULL) { return 0; }
-    line[strcspn(line, "\r\n")] = '\0';
+    size_t end = strcspn(line, "\r\n");
+    if (end >= capacity) { return 0; }
+    line[end] = '\0';
     return 1;
 }
 static int docs_compare(FILE *document, const char *actual, unsigned number) {
