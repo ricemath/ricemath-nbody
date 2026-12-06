@@ -171,6 +171,9 @@ func parityLater[T nbody.Float](t *testing.T, ref, got later[T], suffix string) 
 		}
 		agree(t, row[0]+" "+row[1], []T{a}, []T{b}, ea, eb)
 	}
+}
+
+func parityStepping[T nbody.Float](t *testing.T, ref, got later[T], suffix string) {
 	for _, row := range table(t, "kepler_drift"+suffix+".tsv").Rows {
 		a := list[T](t, row[2])
 		x, e1 := ref.Kepler(a[0], v3(a, 1), v3(a, 4), a[7])
@@ -233,6 +236,12 @@ func clone[T nbody.Float](s [][3]T) [][3]T { return append([][3]T(nil), s...) }
 
 // Given the fixtures of tests/data, when each of the 16 later functions runs in pure Go and through cgo, then the two agree.
 func TestLaterFunctionsAgreeWithPureGo(t *testing.T) {
-	t.Run("float64", func(t *testing.T) { parityLater(t, purePure[float64](), rustLater64(), "") })
-	t.Run("float32", func(t *testing.T) { parityLater(t, purePure[float32](), rustLater32(), "_f32") })
+	t.Run("float64", func(t *testing.T) {
+		parityLater(t, purePure[float64](), rustLater64(), "")
+		parityStepping(t, purePure[float64](), rustLater64(), "")
+	})
+	t.Run("float32", func(t *testing.T) {
+		parityLater(t, purePure[float32](), rustLater32(), "_f32")
+		parityStepping(t, purePure[float32](), rustLater32(), "_f32")
+	})
 }
