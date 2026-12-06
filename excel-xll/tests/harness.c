@@ -161,9 +161,9 @@ static int replay(HMODULE library, const char *path) {
     char line[65536]; unsigned differences = 0; unsigned skipped = 0; unsigned rows = 0; unsigned f64 = 0; unsigned long expected = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (ended) { ++differences; break; }
-        size_t end = strcspn(line, "\r\n");
-        if (end >= sizeof(line)) { ++differences; break; }
-        line[end] = '\0';
+        size_t trim = strcspn(line, "\r\n");
+        if (trim >= sizeof(line)) { ++differences; break; }
+        line[trim] = '\0';
         if (strncmp(line, "END ", 4) == 0) { char *end = NULL; errno = 0; expected = strtoul(line + 4, &end, 10); ended = end != line + 4 && *end == '\0' && errno == 0; continue; }
         char *fields[8];
         if (!replay_fields(line, fields)) { ++differences; continue; }
