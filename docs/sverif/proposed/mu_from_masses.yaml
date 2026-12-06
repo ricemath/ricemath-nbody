@@ -1,0 +1,29 @@
+name: mu_from_masses
+module: invariants
+status: proposed
+row: NBODY-MU-FROM-MASSES
+functions: [mu_from_masses]
+signatures: |
+  pub fn mu_from_masses<T: Float>(mass: &[T], g: T, out: &mut [T]) -> Result<(), Error>
+summary: "convenience: mu_i = G m_i for users who hold masses and G"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "out_i = g * m_i"
+range_note: "n >= 1 and equal lengths; g > 0 finite; m >= 0 finite"
+citations:
+  - source: "Definition mu = G m (design point N2 of PLAN.md)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/mu_from_masses.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/mu_from_masses.rs
+  - route: P
+    what: "exact product bits; linearity in g; zero mass gives zero"
+    test: tests/mu_from_masses.rs
+types: [f32, f64]

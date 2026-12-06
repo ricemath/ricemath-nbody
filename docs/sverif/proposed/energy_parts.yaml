@@ -1,0 +1,30 @@
+name: energy_parts
+module: gravity
+status: proposed
+row: NBODY-ENERGY-PARTS
+functions: [kinetic_energy, potential_energy]
+signatures: |
+  pub fn kinetic_energy<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<T, Error>
+  pub fn potential_energy<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T) -> Result<T, Error>
+summary: "G times the kinetic and the potential energy as separate sums"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "sum mu v^2 / 2; -sum_{i<j} mu_i mu_j / sqrt(r^2 + eps^2); same softening as energy"
+range_note: "n >= 1; mu >= 0 finite; softening >= 0; NoValue for two bodies at one position with softening 0"
+citations:
+  - source: "Newtonian point-mass relations as textbooks give them; no source text read"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/energy_parts.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/energy_parts.rs
+  - route: P
+    what: "kinetic plus potential equals energy to k eps scale; mass scaling; translation invariance"
+    test: tests/energy_parts.rs
+types: [f32, f64]
