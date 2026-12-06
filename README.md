@@ -135,6 +135,7 @@ A pure Go port of every function is in `go/` (package `nbody`, standard library 
 Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 MATLAB and Octave: the package `ricemath.nbody` calls the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 
 ## JavaScript and WebAssembly
 
