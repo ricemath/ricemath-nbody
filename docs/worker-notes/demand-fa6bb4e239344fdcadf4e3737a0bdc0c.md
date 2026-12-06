@@ -9,3 +9,5 @@ The XLL and harness compile with gate flags. Wine startup failed on read-only /r
 GCC cross-build, clang-tidy and cppcheck passed. A private runtime namespace is unavailable; the full gate is running, and Wine remains blocked by the read-only server directory.
 Removed the new include exception using the established include-macro pattern; lint accounting and both Node Wine-runner tests now pass. Populated example numbers by calling the native C library; Wine will compare them through actual XLL exports on a writable host.
 The second gate passed lint accounting and reached core tests. README comparison against the dependency head differed because it predates later binding docs; checking the actual checkout base instead.
+README output comparisons were affected by command-output shortening. Verified its unchanged content with a Git blob SHA-1 comparison after removing the one added bullet; owner-step document checks also pass.
+The document now covers all 43 registered functions and the generated native example values; the full gate is still compiling Rust tests. No protected source, gate, fixture, or licence file was edited.
