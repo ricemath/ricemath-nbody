@@ -105,7 +105,7 @@ static unsigned replay_line(HMODULE library, char **f, unsigned *skipped) {
         char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", row->name);
         FARPROC address = GetProcAddress(library, symbol);
         if (address == NULL) { ++*skipped; return 0; }
-        double input[2048]; double want[2048]; size_t length = 0; size_t count = 0;
+        double input[2048] = {0}; double want[2048] = {0}; size_t length = 0; size_t count = 0;
         if (!hex_values(f[4], input, &length) || !hex_values(f[5], want, &count)) { return 1; }
         char *end = NULL; errno = 0; long status = strtol(f[6], &end, 10);
         if (end == NULL || *end != '\0' || errno != 0 || status < 0) { return 1; }
