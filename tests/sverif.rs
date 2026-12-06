@@ -119,3 +119,31 @@ fn momentum_rejects_nonfinite_and_length_mismatch() {
         Err(Error::InvalidInput { .. })
     ));
 }
+
+#[test]
+#[ignore = "SVERIF F1: the cgo binding lacks the 17 functions added after the first 21 (D5.9)"]
+fn cgo_binding_has_every_function() {
+    let src = include_str!("../go/cgo/nbodycgo.go");
+    let missing: Vec<&str> = [
+        "ChangeoverWeight(",
+        "ChangeoverWeightDerivative(",
+        "MutualHillRadius(",
+        "LinearCollisionTime(",
+        "MergePair(",
+        "MomentOfInertia(",
+        "MomentOfInertiaRate(",
+        "InertiaTensor(",
+        "PairSemiMajorAxis(",
+        "PairEccentricity(",
+        "MinPairPeriod(",
+        "KeplerDrift(",
+        "WisdomHolman(",
+        "LeapfrogKdkCompensated(",
+        "Suzuki4(",
+        "Suzuki6(",
+    ]
+    .into_iter()
+    .filter(|name| !src.contains(&format!("func {name}")))
+    .collect();
+    assert!(missing.is_empty(), "cgo lacks: {missing:?}");
+}
