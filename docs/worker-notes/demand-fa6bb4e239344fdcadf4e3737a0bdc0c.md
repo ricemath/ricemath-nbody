@@ -13,3 +13,4 @@ Workspace cache resolved staticcheck; gate now passes Go lint and has reached Go
 Go race tests and benchmarks passed; gate is building the Go platform matrix with the workspace cache. XLL focused checks remain green apart from the blocked Wine execution.
 - 2026-12-06T16:55:25Z launcher: no commit for 60 s; 559 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Go platform builds and WebAssembly replay passed (8265 rows); Python binding tests passed (264 tests). Gate has reached Perl lint and formatting.
+- 2026-12-06T16:57:01Z launcher: no commit for 60 s; 656 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
