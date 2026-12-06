@@ -36,8 +36,8 @@ type detail = C.rm_nbody_error_detail
 func pd(s []float64) *C.double { return (*C.double)(base64(s)) }
 func pf(s []float32) *C.float  { return (*C.float)(base32(s)) }
 
-func pd3(s [][3]float64) *C.double { return &(*[3]C.double)(base64v(s))[0] }
-func pf3(s [][3]float32) *C.float  { return &(*[3]C.float)(base32v(s))[0] }
+func pd3(s [][3]float64) *C.double { return (*C.double)(&base64v(s)[0]) }
+func pf3(s [][3]float32) *C.float  { return (*C.float)(&base32v(s)[0]) }
 func n[E any](s []E) C.size_t   { return C.size_t(len(s)) }
 
 // call runs f with its own error record and maps the status to an error.
