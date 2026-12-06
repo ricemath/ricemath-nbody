@@ -25,7 +25,7 @@ static const char *const names[] = {
 #undef UDF
 };
 #include "replay.c" // NOLINT(bugprone-suspicious-include): replay tests share the gate translation unit.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): document tests share the gate translation unit.
+#include "docs.c"
 static int text_equal(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
