@@ -7,12 +7,13 @@ Usage: python3 -I tools/sverif/fresh_points.py
 
 import contextlib
 import importlib
+from itertools import chain
 import struct
 import sys
-from decimal import Decimal, getcontext
+from decimal import Context, Decimal, setcontext
 from pathlib import Path
 
-getcontext().prec = 60
+setcontext(Context(prec=60))
 ROOT = Path(__file__).resolve().parents[2]
 DATE = "2026-12-06"
 Row = tuple[str, str, str, int, str, str]
@@ -20,7 +21,7 @@ Row = tuple[str, str, str, int, str, str]
 
 def to_type(x: float, ty: str) -> float:
     """Round x to the float type ty ('f32' or 'f64')."""
-    return struct.unpack("f", struct.pack("f", x))[0] if ty == "f32" else float(x)
+    return struct.unpack("f", struct.pack("f", x))[0] if ty == "f32" else x
 
 
 class Lcg:
@@ -82,7 +83,7 @@ def momentum(
     rows = []
     for c in range(3):
         terms = [dec(m) * dec(v[c]) for m, v in zip(mu, vel, strict=True)]
-        rows.append((c, sum(terms), sum(abs(t) for t in terms)))
+        rows.append((c, sum(terms, Decimal(0)), sum((abs(t) for t in terms), Decimal(0))))
     return rows
 
 
@@ -92,15 +93,16 @@ def energy(
     """Kinetic minus softened potential, with scale kinetic plus potential."""
     kin = (
         sum(
-            dec(m) * sum(dec(x) * dec(x) for x in v)
-            for m, v in zip(mu, vel, strict=True)
+            (dec(m) * sum((dec(x) * dec(x) for x in v), Decimal(0))
+             for m, v in zip(mu, vel, strict=True)),
+            Decimal(0),
         )
         / 2
     )
     pot = Decimal(0)
     for i in range(len(mu)):
         for j in range(i + 1, len(mu)):
-            d2 = sum((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3))
+            d2 = sum(((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3)), Decimal(0))
             pot += dec(mu[i]) * dec(mu[j]) / (d2 + dec(soft) ** 2).sqrt()
     return [(0, kin - pot, kin + pot)]
 
@@ -115,7 +117,7 @@ def hill(
 
 def flat(xs: list[list[float]]) -> list[float]:
     """Flatten a list of 3-vectors."""
-    return [x for v in xs for x in v]
+    return list(chain.from_iterable(xs))
 
 
 def main() -> None:
