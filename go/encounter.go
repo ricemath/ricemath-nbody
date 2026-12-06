@@ -2,7 +2,7 @@ package nbody
 
 // ClosestPair returns the first pair minimizing squared separation and its distance in length units.
 // InvalidInputError names pos for nonfinite parts or fewer than two bodies; NoValueError means nonfinite distance.
-func ClosestPair[T Float](pos [][3]T) (int, int, T, error) {
+func ClosestPair[T Float](pos [][3]T) (first, second int, distance T, err error) {
 	if err := checkVectors("pos", pos, len(pos)); err != nil {
 		return 0, 0, 0, err
 	}
@@ -75,7 +75,7 @@ func LinearClosestApproach[T Float](r1, v1, r2, v2 [3]T, dt T) ([2]T, error) {
 // LinearCollisionTime solves |r2-r1+(v2-v1)t|=radiusSum on [0,dt], returning (time,hit,error), with overlap at zero.
 // Positions/radii use length units, velocities length/time, dt time. InvalidInputError checks finite vectors,
 // then finite radius_sum>=0 and dt>=0; NoValueError means nonfinite collision time.
-func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (T, bool, error) {
+func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (time T, hit bool, err error) {
 	if err := checkEncounterVectors(r1, v1, r2, v2); err != nil {
 		return 0, false, err
 	}
@@ -111,7 +111,7 @@ func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (T, bool
 
 // MergePair returns mu1+mu2, r1+(mu2/(mu1+mu2))*(r2-r1), and likewise velocity, in L^3/time^2, L, L/time.
 // InvalidInputError checks mu1,r1,v1,mu2,r2,v2 for finite values and masses>=0; NoValueError means zero/nonfinite total mass.
-func MergePair[T Float](mu1 T, r1, v1 [3]T, mu2 T, r2, v2 [3]T) (T, [3]T, [3]T, error) {
+func MergePair[T Float](mu1 T, r1, v1 [3]T, mu2 T, r2, v2 [3]T) (mass T, pos, vel [3]T, err error) {
 	if err := checkEncounterScalar("mu1", mu1, false); err != nil {
 		return 0, [3]T{}, [3]T{}, err
 	}

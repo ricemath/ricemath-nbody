@@ -27,27 +27,19 @@ import "C"
 import (
 	"fmt"
 	"strings"
-	"unsafe"
 
 	nbody "github.com/ricemath/ricemath-nbody-rust/go"
 )
 
 type detail = C.rm_nbody_error_detail
 
-// spare gives C a valid, aligned address for an empty slice (C rejects null).
-var spare [4]float64
+func pd(s []float64) *C.double { return (*C.double)(base64(s)) }
+func pf(s []float32) *C.float  { return (*C.float)(base32(s)) }
 
-// base returns the address of the first element, or a valid address if s is empty.
-func base[E any](s []E) unsafe.Pointer {
-	if len(s) == 0 {
-		return unsafe.Pointer(&spare[0]) // C boundary: the C library rejects null pointers
-	}
-	return unsafe.Pointer(&s[0]) // C boundary: pass the first element of a Go slice
-}
+func pd3(s [][3]float64) *C.double { return (*C.double)(&base64v(s)[0]) }
+func pf3(s [][3]float32) *C.float  { return (*C.float)(&base32v(s)[0]) }
 
-func pd[E any](s []E) *C.double { return (*C.double)(base(s)) }
-func pf[E any](s []E) *C.float  { return (*C.float)(base(s)) }
-func n[E any](s []E) C.size_t   { return C.size_t(len(s)) }
+func n[E any](s []E) C.size_t { return C.size_t(len(s)) }
 
 // call runs f with its own error record and maps the status to an error.
 // params lists the C parameter names before detail, in order.
@@ -80,13 +72,13 @@ const (
 
 func integrate64(w C.int, mu []float64, pos, vel, acc [][3]float64, softening, dt float64, steps uint32) error {
 	return call(pInteg, func(d *detail) C.int32_t {
-		return C.integ64(w, pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), pd(acc), n(acc), C.double(softening), C.double(dt), C.uint32_t(steps), d)
+		return C.integ64(w, pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(acc), n(acc), C.double(softening), C.double(dt), C.uint32_t(steps), d)
 	})
 }
 
 func integrate32(w C.int, mu []float32, pos, vel, acc [][3]float32, softening, dt float32, steps uint32) error {
 	return call(pInteg, func(d *detail) C.int32_t {
-		return C.integ32(w, pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), pf(acc), n(acc), C.float(softening), C.float(dt), C.uint32_t(steps), d)
+		return C.integ32(w, pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(acc), n(acc), C.float(softening), C.float(dt), C.uint32_t(steps), d)
 	})
 }
 
@@ -143,7 +135,7 @@ func TripleJump8F32(mu []float32, pos, vel, acc [][3]float32, softening, dt floa
 // Accelerations fills acc with the accelerations of the bodies.
 func Accelerations(mu []float64, pos [][3]float64, softening float64, acc [][3]float64) error {
 	return call("mu mu_len pos pos_len softening acc acc_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_accelerations(pd(mu), n(mu), pd(pos), n(pos), C.double(softening), pd(acc), n(acc), d)
+		return C.rm_nbody_accelerations(pd(mu), n(mu), pd3(pos), n(pos), C.double(softening), pd3(acc), n(acc), d)
 	})
 }
 
@@ -151,7 +143,7 @@ func Accelerations(mu []float64, pos [][3]float64, softening float64, acc [][3]f
 func Energy(mu []float64, pos, vel [][3]float64, softening float64) (float64, error) {
 	var out C.double
 	err := call(pBodies+" softening", func(d *detail) C.int32_t {
-		return C.rm_nbody_energy(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), C.double(softening), &out, d)
+		return C.rm_nbody_energy(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), C.double(softening), &out, d)
 	})
 	return float64(out), err
 }
@@ -160,7 +152,7 @@ func Energy(mu []float64, pos, vel [][3]float64, softening float64) (float64, er
 func VirialRatio(mu []float64, pos, vel [][3]float64, softening float64) (float64, error) {
 	var out C.double
 	err := call(pBodies+" softening", func(d *detail) C.int32_t {
-		return C.rm_nbody_virial_ratio(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), C.double(softening), &out, d)
+		return C.rm_nbody_virial_ratio(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), C.double(softening), &out, d)
 	})
 	return float64(out), err
 }
@@ -169,7 +161,7 @@ func VirialRatio(mu []float64, pos, vel [][3]float64, softening float64) (float6
 func Momentum(mu []float64, vel [][3]float64) ([3]float64, error) {
 	var out [3]float64
 	err := call("mu mu_len vel vel_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_momentum(pd(mu), n(mu), pd(vel), n(vel), pd(out[:]), d)
+		return C.rm_nbody_momentum(pd(mu), n(mu), pd3(vel), n(vel), pd(out[:]), d)
 	})
 	return out, err
 }
@@ -178,7 +170,7 @@ func Momentum(mu []float64, vel [][3]float64) ([3]float64, error) {
 func AngularMomentum(mu []float64, pos, vel [][3]float64) ([3]float64, error) {
 	var out [3]float64
 	err := call(pBodies, func(d *detail) C.int32_t {
-		return C.rm_nbody_angular_momentum(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), pd(out[:]), d)
+		return C.rm_nbody_angular_momentum(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd(out[:]), d)
 	})
 	return out, err
 }
@@ -187,7 +179,7 @@ func AngularMomentum(mu []float64, pos, vel [][3]float64) ([3]float64, error) {
 func CenterOfMass(mu []float64, pos, vel [][3]float64) ([2][3]float64, error) {
 	var out [2][3]float64
 	err := call(pBodies+" out_pos out_vel", func(d *detail) C.int32_t {
-		return C.rm_nbody_center_of_mass(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), pd(out[0][:]), pd(out[1][:]), d)
+		return C.rm_nbody_center_of_mass(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd(out[0][:]), pd(out[1][:]), d)
 	})
 	return out, err
 }
@@ -195,7 +187,7 @@ func CenterOfMass(mu []float64, pos, vel [][3]float64) ([2][3]float64, error) {
 // ToCenterOfMassFrame shifts pos and vel in place to the center-of-mass frame.
 func ToCenterOfMassFrame(mu []float64, pos, vel [][3]float64) error {
 	return call(pBodies, func(d *detail) C.int32_t {
-		return C.rm_nbody_to_center_of_mass_frame(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), d)
+		return C.rm_nbody_to_center_of_mass_frame(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), d)
 	})
 }
 
@@ -203,7 +195,7 @@ func ToCenterOfMassFrame(mu []float64, pos, vel [][3]float64) error {
 func MinFreeFallTime(mu []float64, pos [][3]float64) (float64, error) {
 	var out C.double
 	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_min_free_fall_time(pd(mu), n(mu), pd(pos), n(pos), &out, d)
+		return C.rm_nbody_min_free_fall_time(pd(mu), n(mu), pd3(pos), n(pos), &out, d)
 	})
 	return float64(out), err
 }
@@ -212,7 +204,7 @@ func MinFreeFallTime(mu []float64, pos [][3]float64) (float64, error) {
 func MinCrossingTime(pos, vel [][3]float64) (float64, error) {
 	var out C.double
 	err := call("pos pos_len vel vel_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_min_crossing_time(pd(pos), n(pos), pd(vel), n(vel), &out, d)
+		return C.rm_nbody_min_crossing_time(pd3(pos), n(pos), pd3(vel), n(vel), &out, d)
 	})
 	return float64(out), err
 }
@@ -229,23 +221,23 @@ func HillRadius(a, e, muBody, muCentral float64) (float64, error) {
 // ToJacobi writes the Jacobi coordinates of the bodies to outPos and outVel.
 func ToJacobi(mu []float64, pos, vel, outPos, outVel [][3]float64) error {
 	return call(pJacobi, func(d *detail) C.int32_t {
-		return C.rm_nbody_to_jacobi(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), pd(outPos), n(outPos), pd(outVel), n(outVel), d)
+		return C.rm_nbody_to_jacobi(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(outPos), n(outPos), pd3(outVel), n(outVel), d)
 	})
 }
 
 // FromJacobi writes the body coordinates of Jacobi arrays to outPos and outVel.
 func FromJacobi(mu []float64, pos, vel, outPos, outVel [][3]float64) error {
 	return call(pJacobi, func(d *detail) C.int32_t {
-		return C.rm_nbody_from_jacobi(pd(mu), n(mu), pd(pos), n(pos), pd(vel), n(vel), pd(outPos), n(outPos), pd(outVel), n(outVel), d)
+		return C.rm_nbody_from_jacobi(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(outPos), n(outPos), pd3(outVel), n(outVel), d)
 	})
 }
 
 // ClosestPair returns the first closest pair of bodies and their distance.
-func ClosestPair(pos [][3]float64) (int, int, float64, error) {
+func ClosestPair(pos [][3]float64) (first, second int, distance float64, err error) {
 	var i, j C.size_t
 	var out C.double
-	err := call("pos pos_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_closest_pair(pd(pos), n(pos), &i, &j, &out, d)
+	err = call("pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_closest_pair(pd3(pos), n(pos), &i, &j, &out, d)
 	})
 	return int(i), int(j), float64(out), err
 }
@@ -262,7 +254,7 @@ func LinearClosestApproach(r1, v1, r2, v2 [3]float64, dt float64) ([2]float64, e
 // AccelerationsF32 is the float32 form of Accelerations.
 func AccelerationsF32(mu []float32, pos [][3]float32, softening float32, acc [][3]float32) error {
 	return call("mu mu_len pos pos_len softening acc acc_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_accelerations_f32(pf(mu), n(mu), pf(pos), n(pos), C.float(softening), pf(acc), n(acc), d)
+		return C.rm_nbody_accelerations_f32(pf(mu), n(mu), pf3(pos), n(pos), C.float(softening), pf3(acc), n(acc), d)
 	})
 }
 
@@ -270,7 +262,7 @@ func AccelerationsF32(mu []float32, pos [][3]float32, softening float32, acc [][
 func EnergyF32(mu []float32, pos, vel [][3]float32, softening float32) (float32, error) {
 	var out C.float
 	err := call(pBodies+" softening", func(d *detail) C.int32_t {
-		return C.rm_nbody_energy_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), C.float(softening), &out, d)
+		return C.rm_nbody_energy_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), C.float(softening), &out, d)
 	})
 	return float32(out), err
 }
@@ -279,7 +271,7 @@ func EnergyF32(mu []float32, pos, vel [][3]float32, softening float32) (float32,
 func VirialRatioF32(mu []float32, pos, vel [][3]float32, softening float32) (float32, error) {
 	var out C.float
 	err := call(pBodies+" softening", func(d *detail) C.int32_t {
-		return C.rm_nbody_virial_ratio_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), C.float(softening), &out, d)
+		return C.rm_nbody_virial_ratio_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), C.float(softening), &out, d)
 	})
 	return float32(out), err
 }
@@ -288,7 +280,7 @@ func VirialRatioF32(mu []float32, pos, vel [][3]float32, softening float32) (flo
 func MomentumF32(mu []float32, vel [][3]float32) ([3]float32, error) {
 	var out [3]float32
 	err := call("mu mu_len vel vel_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_momentum_f32(pf(mu), n(mu), pf(vel), n(vel), pf(out[:]), d)
+		return C.rm_nbody_momentum_f32(pf(mu), n(mu), pf3(vel), n(vel), pf(out[:]), d)
 	})
 	return out, err
 }
@@ -297,7 +289,7 @@ func MomentumF32(mu []float32, vel [][3]float32) ([3]float32, error) {
 func AngularMomentumF32(mu []float32, pos, vel [][3]float32) ([3]float32, error) {
 	var out [3]float32
 	err := call(pBodies, func(d *detail) C.int32_t {
-		return C.rm_nbody_angular_momentum_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), pf(out[:]), d)
+		return C.rm_nbody_angular_momentum_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf(out[:]), d)
 	})
 	return out, err
 }
@@ -306,7 +298,7 @@ func AngularMomentumF32(mu []float32, pos, vel [][3]float32) ([3]float32, error)
 func CenterOfMassF32(mu []float32, pos, vel [][3]float32) ([2][3]float32, error) {
 	var out [2][3]float32
 	err := call(pBodies+" out_pos out_vel", func(d *detail) C.int32_t {
-		return C.rm_nbody_center_of_mass_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), pf(out[0][:]), pf(out[1][:]), d)
+		return C.rm_nbody_center_of_mass_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf(out[0][:]), pf(out[1][:]), d)
 	})
 	return out, err
 }
@@ -314,7 +306,7 @@ func CenterOfMassF32(mu []float32, pos, vel [][3]float32) ([2][3]float32, error)
 // ToCenterOfMassFrameF32 is the float32 form of ToCenterOfMassFrame.
 func ToCenterOfMassFrameF32(mu []float32, pos, vel [][3]float32) error {
 	return call(pBodies, func(d *detail) C.int32_t {
-		return C.rm_nbody_to_center_of_mass_frame_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), d)
+		return C.rm_nbody_to_center_of_mass_frame_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), d)
 	})
 }
 
@@ -322,7 +314,7 @@ func ToCenterOfMassFrameF32(mu []float32, pos, vel [][3]float32) error {
 func MinFreeFallTimeF32(mu []float32, pos [][3]float32) (float32, error) {
 	var out C.float
 	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_min_free_fall_time_f32(pf(mu), n(mu), pf(pos), n(pos), &out, d)
+		return C.rm_nbody_min_free_fall_time_f32(pf(mu), n(mu), pf3(pos), n(pos), &out, d)
 	})
 	return float32(out), err
 }
@@ -331,7 +323,7 @@ func MinFreeFallTimeF32(mu []float32, pos [][3]float32) (float32, error) {
 func MinCrossingTimeF32(pos, vel [][3]float32) (float32, error) {
 	var out C.float
 	err := call("pos pos_len vel vel_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_min_crossing_time_f32(pf(pos), n(pos), pf(vel), n(vel), &out, d)
+		return C.rm_nbody_min_crossing_time_f32(pf3(pos), n(pos), pf3(vel), n(vel), &out, d)
 	})
 	return float32(out), err
 }
@@ -348,23 +340,23 @@ func HillRadiusF32(a, e, muBody, muCentral float32) (float32, error) {
 // ToJacobiF32 is the float32 form of ToJacobi.
 func ToJacobiF32(mu []float32, pos, vel, outPos, outVel [][3]float32) error {
 	return call(pJacobi, func(d *detail) C.int32_t {
-		return C.rm_nbody_to_jacobi_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), pf(outPos), n(outPos), pf(outVel), n(outVel), d)
+		return C.rm_nbody_to_jacobi_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(outPos), n(outPos), pf3(outVel), n(outVel), d)
 	})
 }
 
 // FromJacobiF32 is the float32 form of FromJacobi.
 func FromJacobiF32(mu []float32, pos, vel, outPos, outVel [][3]float32) error {
 	return call(pJacobi, func(d *detail) C.int32_t {
-		return C.rm_nbody_from_jacobi_f32(pf(mu), n(mu), pf(pos), n(pos), pf(vel), n(vel), pf(outPos), n(outPos), pf(outVel), n(outVel), d)
+		return C.rm_nbody_from_jacobi_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(outPos), n(outPos), pf3(outVel), n(outVel), d)
 	})
 }
 
 // ClosestPairF32 is the float32 form of ClosestPair.
-func ClosestPairF32(pos [][3]float32) (int, int, float32, error) {
+func ClosestPairF32(pos [][3]float32) (first, second int, distance float32, err error) {
 	var i, j C.size_t
 	var out C.float
-	err := call("pos pos_len", func(d *detail) C.int32_t {
-		return C.rm_nbody_closest_pair_f32(pf(pos), n(pos), &i, &j, &out, d)
+	err = call("pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_closest_pair_f32(pf3(pos), n(pos), &i, &j, &out, d)
 	})
 	return int(i), int(j), float32(out), err
 }

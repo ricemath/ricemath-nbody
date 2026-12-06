@@ -58,7 +58,7 @@ func Accelerations[T Float](mu []T, pos [][3]T, softening T, acc [][3]T) error {
 // sum_i<j mu_i*mu_j/sqrt(r_ij^2+softening^2), in L^5/t^4.
 // InvalidInputError checks mu, pos, vel, then softening in that order.
 // NoValueError denotes zero squared separation or a nonfinite energy.
-func Energy[T Float](mu []T, pos [][3]T, vel [][3]T, softening T) (T, error) {
+func Energy[T Float](mu []T, pos, vel [][3]T, softening T) (T, error) {
 	if err := checkMu(mu); err != nil {
 		return 0, err
 	}

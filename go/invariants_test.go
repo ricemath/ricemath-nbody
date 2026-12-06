@@ -168,7 +168,7 @@ func testInertiaProperties[T Float](t *testing.T) {
 	}
 }
 
-func invariantSystem[T Float]() ([]T, [][3]T, [][3]T) {
+func invariantSystem[T Float]() (mu []T, pos, vel [][3]T) {
 	return []T{3, 4, 5}, [][3]T{{1, 3, 0.5}, {-2, -1, 0}, {1, -1, -0.25}}, [][3]T{{0.1, 0, 0}, {0, -0.2, 0.05}, {0.3, 0.1, 0}}
 }
 
