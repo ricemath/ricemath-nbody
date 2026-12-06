@@ -17,3 +17,4 @@ Go platform builds and WebAssembly replay passed (8265 rows); Python binding tes
 Perl tests passed (150 tests); MATLAB generation and lint checks passed, and Octave package checks reached their passing result. Waiting for the remaining gate steps.
 Octave fixture replay passed: 8265 lines, zero differences, all three replay tests passed.
 Excel lint, build and all 17 Node tests passed; gate XLL cross-build and DLL import checks passed. Gate is running XLL clang-tidy/cppcheck before the blocked Wine step.
+Finished: budget fix complete, 395 total added lines including this record and 229 C lines. Full gate passed through XLL build/import/lint and runner tests, then exited 1 because Wine cannot write /run/user/1000/wine; GATE GREEN was not reached. No git writes or protected-path changes made.
