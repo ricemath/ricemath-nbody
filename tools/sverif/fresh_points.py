@@ -36,6 +36,7 @@ class Lcg:
         self.state = (self.state * 6364136223846793005 + 1442695040888963407) % 2**64
         return (self.state >> 11) / 2**53
 
+
 def fmt(v: float | Decimal) -> str:
     """Write a value with 17 significant digits."""
     return f"{float(v):.17g}"
@@ -52,16 +53,12 @@ def fixture_numbers() -> set[float]:
     return out
 
 
-def momentum(
-    mu: list[float], vel: list[list[float]]
-) -> list[tuple[int, Decimal, Decimal]]:
+def momentum(mu: list[float], vel: list[list[float]]) -> list[tuple[int, Decimal, Decimal]]:
     """Per component: total momentum and the sum of the absolute terms."""
     rows = []
     for c in range(3):
         terms = [Decimal(m) * Decimal(v[c]) for m, v in zip(mu, vel, strict=True)]
-        rows.append(
-            (c, sum(terms, Decimal(0)), sum((abs(t) for t in terms), Decimal(0)))
-        )
+        rows.append((c, sum(terms, Decimal(0)), sum((abs(t) for t in terms), Decimal(0))))
     return rows
 
 
@@ -82,19 +79,109 @@ def energy(
     pot = Decimal(0)
     for i in range(len(mu)):
         for j in range(i + 1, len(mu)):
-            d2 = sum(
-                ((Decimal(pos[j][c]) - Decimal(pos[i][c])) ** 2 for c in range(3)), Decimal(0)
-            )
+            d2 = sum(((Decimal(pos[j][c]) - Decimal(pos[i][c])) ** 2 for c in range(3)), Decimal(0))
             pot += Decimal(mu[i]) * Decimal(mu[j]) / (d2 + Decimal(soft) ** 2).sqrt()
     return [(0, kin - pot, kin + pot)]
 
 
-def hill(
-    a: float, e: float, mb: float, mc: float
-) -> list[tuple[int, Decimal, Decimal]]:
+def hill(a: float, e: float, mb: float, mc: float) -> list[tuple[int, Decimal, Decimal]]:
     """Hill radius a (1 - e) cbrt(mb / (3 mc))."""
     v = Decimal(a) * (1 - Decimal(e)) * (Decimal(mb) / (3 * Decimal(mc))).ln().__truediv__(3).exp()
     return [(0, v, abs(v))]
+
+
+Out = list[tuple[int, Decimal, Decimal]]
+
+
+def _d(v: list[float]) -> list[Decimal]:
+    return [Decimal(x) for x in v]
+
+
+def _sub(a: list[float], b: list[float]) -> list[Decimal]:
+    return [Decimal(x) - Decimal(y) for x, y in zip(a, b, strict=True)]
+
+
+def _cross(a: list[Decimal], b: list[Decimal]) -> list[Decimal]:
+    return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+
+
+def angular(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
+    """Sum of mu (pos x vel), scale the sum of the absolute terms."""
+    terms = [
+        [Decimal(m) * c for c in _cross(_d(p), _d(v))] for m, p, v in zip(mu, pos, vel, strict=True)
+    ]
+    return [
+        (c, sum((t[c] for t in terms), Decimal(0)), sum((abs(t[c]) for t in terms), Decimal(0)))
+        for c in range(3)
+    ]
+
+
+def com(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
+    """Mass-weighted mean position (index 0 to 2) and velocity (3 to 5)."""
+    total = sum(_d(mu), Decimal(0))
+    out: Out = []
+    for k, arr in enumerate((pos, vel)):
+        for c in range(3):
+            terms = [Decimal(m) * Decimal(a[c]) for m, a in zip(mu, arr, strict=True)]
+            out.append(
+                (
+                    3 * k + c,
+                    sum(terms, Decimal(0)) / total,
+                    sum((abs(t) for t in terms), Decimal(0)) / total,
+                )
+            )
+    return out
+
+
+def free_fall(mu: list[float], pos: list[list[float]]) -> Out:
+    """Smallest r sqrt(r / (mu_i + mu_j)) over pairs."""
+    best = None
+    for i in range(len(mu)):
+        for j in range(i + 1, len(mu)):
+            r = sum((x * x for x in _sub(pos[j], pos[i])), Decimal(0)).sqrt()
+            t = r * (r / (Decimal(mu[i]) + Decimal(mu[j]))).sqrt()
+            best = t if best is None else min(best, t)
+    assert best is not None
+    return [(0, best, best)]
+
+
+def crossing(pos: list[list[float]], vel: list[list[float]]) -> Out:
+    """Smallest sqrt(dr.dr / dv.dv) over pairs."""
+    best = None
+    for i in range(len(pos)):
+        for j in range(i + 1, len(pos)):
+            dr = sum((x * x for x in _sub(pos[j], pos[i])), Decimal(0))
+            dv = sum((x * x for x in _sub(vel[j], vel[i])), Decimal(0))
+            t = (dr / dv).sqrt()
+            best = t if best is None else min(best, t)
+    assert best is not None
+    return [(0, best, best)]
+
+
+def accel(mu: list[float], pos: list[list[float]], soft: float) -> Out:
+    """Softened acceleration of each body (index 3 i + c)."""
+    out: Out = []
+    for i in range(len(mu)):
+        terms: list[list[Decimal]] = []
+        for j in range(len(mu)):
+            if j != i:
+                d = _sub(pos[j], pos[i])
+                d2 = sum((x * x for x in d), Decimal(0)) + Decimal(soft) ** 2
+                w = Decimal(mu[j]) / (d2 * d2.sqrt())
+                terms.append([w * x for x in d])
+        out.extend(
+            (
+                3 * i + c,
+                sum((t[c] for t in terms), Decimal(0)),
+                sum((abs(t[c]) for t in terms), Decimal(0)),
+            )
+            for c in range(3)
+        )
+    return out
 
 
 def main() -> None:
@@ -132,6 +219,27 @@ def main() -> None:
                     energy(mu, pos, vel, soft),
                 ),
                 ("hill_radius", [a, e, mb, mc], hill(a, e, mb, mc)),
+                (
+                    "angular_momentum",
+                    [n, *mu, *flat_(pos), *flat_(vel)],
+                    angular(mu, pos, vel),
+                ),
+                (
+                    "center_of_mass",
+                    [n, *mu, *flat_(pos), *flat_(vel)],
+                    com(mu, pos, vel),
+                ),
+                ("min_free_fall_time", [n, *mu, *flat_(pos)], free_fall(mu, pos)),
+                (
+                    "min_crossing_time",
+                    [n, *flat_(pos), *flat_(vel)],
+                    crossing(pos, vel),
+                ),
+                (
+                    "accelerations",
+                    [n, soft, *mu, *flat_(pos)],
+                    accel(mu, pos, soft),
+                ),
             ]
             for name, inputs, outs in cases:
                 text = " ".join(fmt(x) for x in inputs)
@@ -139,10 +247,7 @@ def main() -> None:
     clash = [x for x in rows if all(float(t) in known for t in x[2].split()[2:])]
     if clash:
         sys.exit(f"input row equals a fixture row: {clash[0]!r}")
-    head = (
-        f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} "
-        "upstream none\n"
-    )
+    head = f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream none\n"
     cols = "function\ttype\tinputs\tindex\toracle\tscale\tupstream\n"
     body = "".join("\t".join(map(str, x)) + "\t-\n" for x in rows)
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(head + cols + body)
