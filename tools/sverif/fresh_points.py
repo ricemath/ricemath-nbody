@@ -7,10 +7,10 @@ Usage: python3 -I tools/sverif/fresh_points.py
 
 import contextlib
 import importlib
-from itertools import chain
 import struct
 import sys
 from decimal import Context, Decimal, setcontext
+from itertools import chain
 from pathlib import Path
 
 setcontext(Context(prec=60))
@@ -83,7 +83,9 @@ def momentum(
     rows = []
     for c in range(3):
         terms = [dec(m) * dec(v[c]) for m, v in zip(mu, vel, strict=True)]
-        rows.append((c, sum(terms, Decimal(0)), sum((abs(t) for t in terms), Decimal(0))))
+        rows.append(
+            (c, sum(terms, Decimal(0)), sum((abs(t) for t in terms), Decimal(0)))
+        )
     return rows
 
 
@@ -93,8 +95,10 @@ def energy(
     """Kinetic minus softened potential, with scale kinetic plus potential."""
     kin = (
         sum(
-            (dec(m) * sum((dec(x) * dec(x) for x in v), Decimal(0))
-             for m, v in zip(mu, vel, strict=True)),
+            (
+                dec(m) * sum((dec(x) * dec(x) for x in v), Decimal(0))
+                for m, v in zip(mu, vel, strict=True)
+            ),
             Decimal(0),
         )
         / 2
@@ -102,7 +106,9 @@ def energy(
     pot = Decimal(0)
     for i in range(len(mu)):
         for j in range(i + 1, len(mu)):
-            d2 = sum(((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3)), Decimal(0))
+            d2 = sum(
+                ((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3)), Decimal(0)
+            )
             pot += dec(mu[i]) * dec(mu[j]) / (d2 + dec(soft) ** 2).sqrt()
     return [(0, kin - pot, kin + pot)]
 
