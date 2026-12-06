@@ -27,23 +27,11 @@ import "C"
 import (
 	"fmt"
 	"strings"
-	"unsafe"
 
 	nbody "github.com/ricemath/ricemath-nbody-rust/go"
 )
 
 type detail = C.rm_nbody_error_detail
-
-// spare gives C a valid, aligned address for an empty slice (C rejects null).
-var spare [4]float64
-
-// base returns the address of the first element, or a valid address if s is empty.
-func base[E any](s []E) unsafe.Pointer {
-	if len(s) == 0 {
-		return unsafe.Pointer(&spare[0]) // C boundary: the C library rejects null pointers
-	}
-	return unsafe.Pointer(&s[0]) // C boundary: pass the first element of a Go slice
-}
 
 func pd[E any](s []E) *C.double { return (*C.double)(base(s)) }
 func pf[E any](s []E) *C.float  { return (*C.float)(base(s)) }
