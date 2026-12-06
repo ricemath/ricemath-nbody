@@ -20,28 +20,25 @@ static int docs_example(HMODULE library, FILE *document) {
     const double vector[] = {1, 2, 3};
     char lines[4][512] = {{0}};
     replay_range(&range, cells, 3, vector);
-    union {
-        FARPROC raw;
-        XLOPER12 *(WINAPI *norm)(XLOPER12 *);
-        XLOPER12 *(WINAPI *weight)(double, double);
-        XLOPER12 *(WINAPI *hill)(double, double, double, double);
-    } entry;
-    entry.raw = GetProcAddress(library, "xll_norm");
-    if (entry.raw == NULL) { return 0; }
-    const XLOPER12 *answer = entry.norm(&range);
+    FARPROC entry = GetProcAddress(library, "xll_norm");
+    if (entry == NULL) { return 0; }
+    const XLOPER12 *answer = invoke_SHAPE17(entry, &range, NULL);
     if (answer == NULL || answer->xltype != xltypeNum) { return 0; }
     (void)snprintf(lines[0], sizeof(lines[0]), "NBODY.NORM({1,2,3}) = %.12g", answer->val.num);
-    entry.raw = GetProcAddress(library, "xll_changeover_weight");
-    if (entry.raw == NULL) { return 0; }
-    answer = entry.weight(0.5, 2);
+    entry = GetProcAddress(library, "xll_changeover_weight");
+    if (entry == NULL) { return 0; }
+    const double weight[] = {0.5, 2};
+    answer = invoke_SHAPE18(entry, NULL, weight);
     if (answer == NULL || answer->xltype != xltypeNum) { return 0; }
     (void)snprintf(lines[1], sizeof(lines[1]), "NBODY.CHANGEOVER_WEIGHT(0.5,2) = %.12g", answer->val.num);
-    entry.raw = GetProcAddress(library, "xll_hill_radius");
-    if (entry.raw == NULL) { return 0; }
-    answer = entry.hill(1, 0.1, 0.001, 1);
+    entry = GetProcAddress(library, "xll_hill_radius");
+    if (entry == NULL) { return 0; }
+    double hill[] = {1, 0.1, 0.001, 1};
+    answer = invoke_SHAPE9(entry, NULL, hill);
     if (answer == NULL || answer->xltype != xltypeNum) { return 0; }
     (void)snprintf(lines[2], sizeof(lines[2]), "NBODY.HILL_RADIUS(1,0.1,0.001,1) = %.12g", answer->val.num);
-    answer = entry.hill(1, 1, 0.001, 1);
+    hill[1] = 1;
+    answer = invoke_SHAPE9(entry, NULL, hill);
     if (answer == NULL || answer->xltype != xltypeErr || answer->val.err != xlerrNum) { return 0; }
     (void)snprintf(lines[3], sizeof(lines[3]), "NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!");
     for (size_t i = 0; i < 4; ++i) { puts(lines[i]); }
