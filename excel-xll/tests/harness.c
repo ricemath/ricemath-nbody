@@ -25,6 +25,7 @@ static const char *const names[] = {
 #undef UDF
 };
 #include "replay.c" // NOLINT(bugprone-suspicious-include)
+#include "docs.c" // NOLINT(bugprone-suspicious-include)
 static int text_equal(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
@@ -103,6 +104,7 @@ int main(int argc, char **argv) {
 #define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); CHECK(isnan(cells[0].val.num)); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
     VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
     CHECK(replay(library, argv[2]) == 0);
+    CHECK(docs_check(library));
     CHECK(coerces > 0); CHECK(frees > coerces);
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1; CHECK(entry.lifecycle() == 0);
     entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
