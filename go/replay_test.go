@@ -134,7 +134,7 @@ func errorMatches(want string, got error) bool {
 
 // replayRows computes each consecutive case once. O: |y-o| <= k*eps*scale;
 // X: |y-x| <= k*eps*scale+|x-o|. Zero scale is exact; worst uses eps*scale.
-func replayRows[T Float](all []replayCase[T], function string, f func(replayCase[T]) ([]T, error)) (report, string) {
+func replayRows[T Float](all []replayCase[T], function string, f func(replayCase[T]) ([]T, error)) (result report, details string) {
 	var r report
 	failures := "failed rows:\n"
 	fail := func(ok bool, detail any) {
