@@ -1,0 +1,29 @@
+name: virial_radius
+module: timescales
+status: proposed
+row: NBODY-VIRIAL-RADIUS
+functions: [virial_radius]
+signatures: |
+  pub fn virial_radius<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T) -> Result<T, Error>
+summary: "virial radius from total mass squared over twice the absolute potential"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "(sum mu)^2 / (2 |sum_{i<j} mu_i mu_j / sqrt(r^2 + eps^2)|)"
+range_note: "n >= 2; mu >= 0 finite; NoValue when the potential is 0"
+citations:
+  - source: "Newtonian point-mass relations as textbooks give them; no source text read"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/virial_radius.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/virial_radius.rs
+  - route: P
+    what: "scales with the length unit; translation invariance; two equal bodies at separation d give a value that the oracle makes"
+    test: tests/virial_radius.rs
+types: [f32, f64]

@@ -1,0 +1,29 @@
+name: suggest_step
+module: timescales
+status: proposed
+row: NBODY-SUGGEST-STEP
+functions: [suggest_step]
+signatures: |
+  pub fn suggest_step<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], eta: T) -> Result<T, Error>
+summary: "fixed step as eta times the smaller of the shortest free-fall and crossing time"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "eta * min(min_free_fall_time, min_crossing_time)"
+range_note: "eta > 0 finite; inputs as the two time-scale functions; NoValue when neither time exists"
+citations:
+  - source: "Common practice of step choice by a fraction of the shortest dynamical time; no source text read"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/suggest_step.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/suggest_step.rs
+  - route: P
+    what: "linear in eta; equals eta times the smaller time exactly; time scaling of a system"
+    test: tests/suggest_step.rs
+types: [f32, f64]
