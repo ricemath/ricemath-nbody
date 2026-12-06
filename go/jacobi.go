@@ -84,7 +84,7 @@ func transformJacobi[T Float](mu []T, pos, vel, outPos, outVel [][3]T, transform
 	return transform(mu, vel, outVel)
 }
 
-func stumpff[T Float](z T) (T, T) {
+func stumpff[T Float](z T) (c, s T) {
 	if abs(z) < T(0.1) {
 		c, s := T(0.5), T(1)/T(6)
 		dc, ds := c, s
