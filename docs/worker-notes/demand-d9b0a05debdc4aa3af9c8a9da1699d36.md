@@ -1,2 +1,3 @@
 Plan: write docs/sverif/expansion.md (15 candidates) and 6 draft specs in docs/sverif/proposed/, docs only, from PLAN.md, spec/, lib.rs. Then run the gate.
 - 2026-12-06T21:49:10Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: docs/sverif/expansion.md, docs/sverif/proposed/energy_error.yaml, docs/sverif/proposed/energy_parts.yaml, docs/sverif/proposed/hill_stability.yaml, docs/sverif/proposed/mu_from_masses.yaml, docs/sverif/proposed/suggest_step.yaml, docs/sverif/proposed/virial_radius.yaml, docs/worker-notes/demand-d9b0a05debdc4aa3af9c8a9da1699d36.md.
+Wrote expansion.md and 6 drafts; gate running.
