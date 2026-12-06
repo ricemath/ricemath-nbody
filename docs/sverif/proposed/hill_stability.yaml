@@ -1,0 +1,29 @@
+name: hill_stability
+module: pair_elements
+status: proposed
+row: NBODY-HILL-STABILITY
+functions: [hill_separation_ratio]
+signatures: |
+  pub fn hill_separation_ratio<T: Float>(a1: T, a2: T, mu1: T, mu2: T, mu_central: T) -> Result<T, Error>
+summary: "separation of two orbits in mutual Hill radii, for a stability screen"
+fixture: none yet; the row makes it with tools/oracle (never typed by hand)
+formula: "|a2 - a1| / mutual_hill_radius(a1, a2, mu1, mu2, mu_central)"
+range_note: "a1, a2, mu_central > 0; mu1, mu2 >= 0; NoValue when the mutual Hill radius is 0"
+citations:
+  - source: "Hill-stability screen in mutual Hill radii (Gladman 1993, named only, not read)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5 (BSD-3-Clause)"
+    locator: "oracle values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits on inputs rounded to the type; bound k * eps * scale; invalid input rows"
+    test: tests/hill_stability.rs
+  - route: X
+    what: "numpy float64 form of the same relation"
+    test: tests/hill_stability.rs
+  - route: P
+    what: "zero for equal axes; scale invariance of the ratio; swap symmetry of the two bodies"
+    test: tests/hill_stability.rs
+types: [f32, f64]
