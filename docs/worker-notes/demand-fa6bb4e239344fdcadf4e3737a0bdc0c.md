@@ -8,3 +8,4 @@ Started the focused cross-build; a shell extraction attempt failed, so reran the
 The XLL and harness compile with gate flags. Wine startup failed on read-only /run/user/1000; investigating an environment-only workaround while keeping all protected paths unchanged.
 GCC cross-build, clang-tidy and cppcheck passed. A private runtime namespace is unavailable; the full gate is running, and Wine remains blocked by the read-only server directory.
 Removed the new include exception using the established include-macro pattern; lint accounting and both Node Wine-runner tests now pass. Populated example numbers by calling the native C library; Wine will compare them through actual XLL exports on a writable host.
+The second gate passed lint accounting and reached core tests. README comparison against the dependency head differed because it predates later binding docs; checking the actual checkout base instead.
