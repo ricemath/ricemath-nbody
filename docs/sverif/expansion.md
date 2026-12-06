@@ -42,7 +42,7 @@ sibling rows below list only what the specs do not hold.
 ## Draft specs
 
 These files are in `docs/sverif/proposed/`, each with `status: proposed`, in the form of the `spec/` files:
-`energy_parts.yaml`, `energy_error.yaml`, `virial_radius.yaml`, `suggest_step.yaml`, `hill_stability.yaml`,
+`energy_parts.yaml`, `energy_error.yaml`, `virial_radius.yaml`, `suggest_step.yaml`,
 `mu_from_masses.yaml`. A draft names no fixture value; the row that starts it makes the fixture with
 `tools/oracle`. A draft moves to `spec/` only with its row.
 
@@ -67,8 +67,6 @@ These files are in `docs/sverif/proposed/`, each with `status: proposed`, in the
    `eta` (the caller gives it, as drafted) and whether the crossing time counts.
 5. `virial_radius` (candidate 3): one row, textbook scale. Decide: the factor convention (`M^2 / (2 |W|)`
    as drafted) and the softened potential.
-6. `hill_stability` (candidate 5): one row, planet-system screen. Decide: the paper must be read and added
-   to `PROVENANCE.md`; the function gives only a ratio, not a verdict on stability.
 
-After these, the owner picks among candidates 7, 8, 11, 14 (small to medium, parts exist), then 9, 12, 15 to 18
+After these, the owner picks among candidates 5 (needs a paper read, no draft), 7, 8, 11, 14 (small to medium, parts exist), then 9, 12, 15 to 18
 (each needs a paper read), and last 10 (largest). Candidate 13 waits for the owner check of the data terms.
