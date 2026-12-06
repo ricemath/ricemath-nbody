@@ -50,7 +50,7 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
         if (count != 11 || index >= sizeof(functions) / sizeof(*functions)) { return 1; }
         CHECK(text_equal(args[1], functions[index]));
         CHECK(text_equal(args[3], names[index]));
-        CHECK(args[2]->xltype == xltypeStr && args[2]->val.str[args[2]->val.str[0]] == '$');
+        CHECK(text_equal(args[2], replay_type(functions[index] + 4)));
         CHECK(text_equal(args[6], "ricemath nbody"));
         CHECK(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
         result->xltype = reject_registration ? xltypeErr : xltypeNum;

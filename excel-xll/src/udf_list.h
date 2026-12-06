@@ -6,7 +6,7 @@ UDF(accelerations, ACCELERATIONS, SHAPE1, "Accelerations in consistent L and t u
 UDF(energy, ENERGY, SHAPE2, "Energy in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),softening (L)")
 UDF(momentum, MOMENTUM, SHAPE3, "Momentum in consistent L and t units.", "mu (L^3/t^2),vel (L/t)")
 UDF(angular_momentum, ANGULAR_MOMENTUM, SHAPE4, "Angular momentum in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t)")
-UDF(center_of_mass, CENTER_OF_MASS, SHAPE5, "Center of mass in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),out_pos (L),out_vel (L/t)")
+UDF(center_of_mass, CENTER_OF_MASS, SHAPE5, "Center of mass in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t)")
 UDF(to_center_of_mass_frame, TO_CENTER_OF_MASS_FRAME, SHAPE6, "To center of mass frame in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t)")
 UDF(min_free_fall_time, MIN_FREE_FALL_TIME, SHAPE7, "Min free fall time in consistent L and t units.", "mu (L^3/t^2),pos (L)")
 UDF(min_crossing_time, MIN_CROSSING_TIME, SHAPE8, "Min crossing time in consistent L and t units.", "pos (L),vel (L/t)")

@@ -108,8 +108,8 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *vel); 
 static int32_t core_##name(Call *c) {  c->count = 3; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, NULL);  return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
 #define SHAPE5(name) \
-static int32_t core_##name(Call *c) {  c->count = 6; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->p[4], NULL);  return status; } \
-__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *out_pos, XLOPER12 *out_vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *out_pos, XLOPER12 *out_vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, out_pos, out_vel}), ((double[]) {0}), "mvvff", -1, core_##name); }
+static int32_t core_##name(Call *c) { c->count = 6; return rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, c->out + 3, NULL); } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
 #define SHAPE6(name) \
 static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], NULL);  collect(c, 1); collect(c, 2); return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
@@ -212,7 +212,7 @@ int WINAPI xlAutoOpen(void) {
 #define SHAPE2_TYPE "QQQQB$"
 #define SHAPE3_TYPE "QQQ$"
 #define SHAPE4_TYPE "QQQQ$"
-#define SHAPE5_TYPE "QQQQQQ$"
+#define SHAPE5_TYPE "QQQQ$"
 #define SHAPE6_TYPE "QQQQ$"
 #define SHAPE7_TYPE "QQQ$"
 #define SHAPE8_TYPE "QQQ$"
