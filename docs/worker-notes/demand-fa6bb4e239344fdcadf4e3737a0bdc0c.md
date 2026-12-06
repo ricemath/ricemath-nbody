@@ -16,3 +16,4 @@ Go platform builds and WebAssembly replay passed (8265 rows); Python binding tes
 - 2026-12-06T16:57:01Z launcher: no commit for 60 s; 656 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Perl tests passed (150 tests); MATLAB generation and lint checks passed, and Octave package checks reached their passing result. Waiting for the remaining gate steps.
 Octave fixture replay passed: 8265 lines, zero differences, all three replay tests passed.
+Excel lint, build and all 17 Node tests passed; gate XLL cross-build and DLL import checks passed. Gate is running XLL clang-tidy/cppcheck before the blocked Wine step.
