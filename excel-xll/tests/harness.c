@@ -24,7 +24,7 @@ static const char *const names[] = {
 #include "udf_list.h"
 #undef UDF
 };
-#include <../tests/replay.c>
+#include "replay.c"
 static int text_equal(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
