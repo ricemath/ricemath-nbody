@@ -1,22 +1,16 @@
 # SVERIF-2 report: release 0.1 checked against docs/sverif/dod.md
-
 Grade: C (the lowest grade of the findings). This row is a partial check: see F3.
 ## Findings
-
 - F1 (grade C, D5.9): the cgo binding (go/cgo/nbodycgo.go) has no function for ChangeoverWeight, ChangeoverWeightDerivative, MutualHillRadius, LinearCollisionTime, MergePair, MomentOfInertia, MomentOfInertiaRate, InertiaTensor, PairSemiMajorAxis, PairEccentricity, MinPairPeriod, KeplerDrift, WisdomHolman, LeapfrogKdkCompensated, Suzuki4, Suzuki6. The pure Go and C bindings have them. The task service was not read, so it is not known whether an open binding row adds them; if one does, F1 is not a finding. Proof: ignored test `cgo_binding_has_every_function`.
 - F2 (grade B, D5.12): capi/tests/replay.rs replays tests/fixtures/cases.tsv and cases_f32.tsv only. The 16 later functions (data in tests/data/) have no C replay, and capi/tests/mutants_1_ov.rs and mutants_2_ov.rs cover only drift, kick, version and error kind. The Python replay needs the fixture_results file of a native run.
 - F3 (grade B, SKIPPED statements): fresh points exist for momentum, energy and hill_radius only. Every statement marked SKIPPED in the table was not checked. Missing tools: `mpmath` (not installed; no network, so no download was tried; tools/sverif/fresh_points.py fell back to the standard `decimal` module at 60 digits and says so in the header), numpy and scipy (route X not run), upstream source (`--upstream-src` not given: upstream column is `-`), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), `cargo llvm-cov` (installed, not run: coverage is not correctness evidence).
 - F4 (grade B, D1.12): src/lib.rs re-exports 21 functions at the root; the 16 later functions need a module path. The row ROOT-RE-EXPORTS-AND-VALIDATION-REPORT of PLAN.md is the planned fix.
-
 ## Ignored tests (`cargo test --offline --test sverif -- --ignored`)
-
 ```
 cgo_binding_has_every_function: panicked at tests/sverif.rs: cgo lacks: ["ChangeoverWeight(", ... "Suzuki6("] (16 names)
 test result: FAILED. 0 passed; 1 failed
 ```
-
 ## Statements
-
 | Id | Result | Evidence |
 |---|---|---|
 | D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11 | SKIPPED | not checked in this row: the 40-minute budget covered fresh points for momentum, energy and hill_radius only (finding F3). |
