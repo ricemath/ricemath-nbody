@@ -27,3 +27,4 @@ The gate rerun continues with writable target/ caches; the final Wine execution 
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
+The cache-adjusted gate passed the other bindings and XLL cross-build, then clang-tidy rejected the docs.c macro include. Fixing the include arrangement without increasing the lint-exception baseline.
