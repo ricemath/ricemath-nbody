@@ -54,16 +54,16 @@ static void replay_range(XLOPER12 *range, XLOPER12 *cells, size_t count, const d
     range->xltype = xltypeMulti; range->val.array.rows = 1; range->val.array.columns = (int32_t)count; range->val.array.lparray = cells;
     for (size_t i = 0; i < count; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input == NULL ? 0 : input[i]; }
 }
+static int replay_body_count(double value) { return value >= 0 && value <= 256 && (double)(size_t)value == value; }
+static int replay_scalar(double *out, const double *input, size_t *offset, size_t length) { if (*offset >= length) { return 0; } *out = input[(*offset)++]; return 1; }
 static XLOPER12 *replay_call(Replay *row, FARPROC address, const double *input, size_t length) {
     XLOPER12 ranges[6] = {0}; XLOPER12 cells[4096] = {0}; double scalars[5] = {0};
     size_t offset = 0; size_t used = 0; size_t bodies = 0;
-    for (const char *p = row->layout; *p != '\0'; ++p) {
-        if (*p == 'N') {
-            if (offset >= length || !(input[offset] >= 0 && input[offset] <= 256)) { return NULL; }
-            bodies = (size_t)input[offset++]; continue;
-        }
+    const char *layout = row->layout;
+    if (*layout == 'N') { if (length == 0 || !replay_body_count(input[0])) { return NULL; } bodies = (size_t)input[offset++]; ++layout; }
+    for (const char *p = layout; *p != '\0'; ++p) {
         char kind = *p++; size_t slot = (size_t)(*p - '0');
-        if (kind == 's') { if (offset >= length) { return NULL; } scalars[slot] = input[offset++]; continue; }
+        if (kind == 's') { if (!replay_scalar(&scalars[slot], input, &offset, length)) { return NULL; } continue; }
         size_t count = replay_count(kind, bodies);
         if (used + count > 4096 || (kind != 'z' && offset + count > length)) { return NULL; }
         replay_range(&ranges[slot], cells + used, count, kind == 'z' ? NULL : input + offset);
