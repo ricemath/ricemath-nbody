@@ -2,33 +2,28 @@
 
 ## Status
 
-The XLL supports **64-bit Excel for Windows desktop only**. It is not signed and not published. It is never code-signed
-(owner decision D55); the build has no signing step or certificate placeholder. The checks run a Windows harness under
-Wine, not an interactive Excel installation.
+The XLL supports **64-bit Excel for Windows desktop only**. It is not signed and not published. It is never code-signed (owner decision D55); the build has no
+signing step or certificate placeholder. The checks run a Windows harness under Wine, not an interactive Excel installation.
 
 ## Which route
 
-Use the [Office.js add-in](excel.md) where available on Excel web, Mac and Windows. Use the XLL for Windows desktop
-without a web server. Its native C interface avoids the browser runtime and is intended to be faster on large sheets; no
-comparative speed measurement is supplied. Both routes register the same `NBODY.<ID>` names: **load only one route** in
-an Excel session.
+Use the [Office.js add-in](excel.md) where available on Excel web, Mac and Windows. Use the XLL for Windows desktop without a web server. Its native C interface
+avoids the browser runtime and is intended to be faster on large sheets; no comparative speed measurement is supplied. Both routes register the same
+`NBODY.<ID>` names: **load only one route** in an Excel session.
 
 ## Functions
 
-Every call uses double precision (f64), with no f32 suffix. The table gives the Excel argument order and corresponding C
-function. C length, output and error-detail arguments are supplied by the XLL; see the [C API](c-api.md) for that
-interface.
+Every call uses double precision (f64), with no f32 suffix. The table gives the Excel argument order and corresponding C function. C length, output and
+error-detail arguments are supplied by the XLL; see the [C API](c-api.md) for that interface.
 
-Choose consistent length `L` and time `t` units. `mu = G m` has units `L^3/t^2`. Ranges flatten in row-major order; body
-vectors have three consecutive components per body, and mass ranges have one value per body. System ranges must have
-matching, nonzero body counts. Fixed vectors have exactly three numeric cells. Ranges must contain finite numeric cells,
-including work ranges: supply zeros for work storage. The XLL copies ranges, so formulas do not change their input
-cells.
+Choose consistent length `L` and time `t` units. `mu = G m` has units `L^3/t^2`. Ranges flatten in row-major order; body vectors have three consecutive
+components per body, and mass ranges have one value per body. System ranges must have matching, nonzero body counts. Fixed vectors have exactly three numeric
+cells. Ranges must contain finite numeric cells, including work ranges: supply zeros for work storage. The XLL copies ranges, so formulas do not change their
+input cells.
 
-Scalar results occupy one cell. All other results are a single horizontal row, flattened in body order, with x, y, z
-consecutive. Leave enough cells free to spill. Arguments `steps` must be integers from 0 through 4294967295; they are
-counts, not method enums. No UDF takes an enum selector. Signed finite integration `dt` and stage `h` are allowed;
-encounter search durations must be nonnegative.
+Scalar results occupy one cell. All other results are a single horizontal row, flattened in body order, with x, y, z consecutive. Leave enough cells free to
+spill. Arguments `steps` must be integers from 0 through 4294967295; they are counts, not method enums. No UDF takes an enum selector. Signed finite integration
+`dt` and stage `h` are allowed; encounter search durations must be nonnegative.
 
 | Excel name | Arguments (units, in call order) | C function |
 |---|---|---|
@@ -78,34 +73,25 @@ encounter search durations must be nonnegative.
 
 The output groups are:
 
-- KICK and DRIFT return the updated vectors. ADD, SUB, SCALE and CROSS return three
-  components; DOT and NORM return scalars. SCALE's factor can carry units; DOT and
-  CROSS multiply the operand units, while NORM keeps its input units.
-- ACCELERATIONS returns `acc`. ENERGY returns `G` times energy (`L^5/t^4`);
-  MOMENTUM and ANGULAR_MOMENTUM return `G` times momentum (`L^4/t^3`) and angular
+- KICK and DRIFT return the updated vectors. ADD, SUB, SCALE and CROSS return three components; DOT and NORM return scalars. SCALE's factor can carry units; DOT
+  and CROSS multiply the operand units, while NORM keeps its input units.
+- ACCELERATIONS returns `acc`. ENERGY returns `G` times energy (`L^5/t^4`); MOMENTUM and ANGULAR_MOMENTUM return `G` times momentum (`L^4/t^3`) and angular
   momentum (`L^5/t^3`). Divide by your `G` to recover physical quantities.
-- CENTER_OF_MASS returns position then velocity. TO_CENTER_OF_MASS_FRAME returns
-  all shifted positions then all shifted velocities. Both require positive total mass.
-  MOMENT_OF_INERTIA, MOMENT_OF_INERTIA_RATE and INERTIA_TENSOR use the center-of-mass
-  frame and return scaled quantities (`L^5/t^2`, `L^5/t^3`, `L^5/t^2`); the tensor
-  is nine row-major values.
-- Integrators return all positions, all velocities, then work accelerations.
-  WISDOM_HOLMAN also appends Jacobi positions and velocities; LEAPFROG_KDK_COMPENSATED
-  appends position and velocity corrections. Supply one work vector per body.
-- TO_JACOBI and FROM_JACOBI return all output positions then all output velocities;
-  `out_pos` and `out_vel` are work ranges of the same body count. The first mass
-  must be positive, as it must for WISDOM_HOLMAN.
-- CLOSEST_PAIR returns zero-based body indices `i`, `j`, then distance (`L`).
-  LINEAR_CLOSEST_APPROACH returns time (`t`) then distance (`L`).
-  LINEAR_COLLISION_TIME returns time (`t`); no collision within `dt` gives `#NUM!`.
-  MERGE_PAIR returns merged mu, three position components and three velocity components.
-- Time scales and MIN_PAIR_PERIOD return `t`; Hill radii and PAIR_SEMI_MAJOR_AXIS
-  return `L`; PAIR_ECCENTRICITY, VIRIAL_RATIO and CHANGEOVER_WEIGHT are dimensionless.
-  CHANGEOVER_WEIGHT_DERIVATIVE has units `1/L`.
+- CENTER_OF_MASS returns position then velocity. TO_CENTER_OF_MASS_FRAME returns all shifted positions then all shifted velocities. Both require positive total
+  mass. MOMENT_OF_INERTIA, MOMENT_OF_INERTIA_RATE and INERTIA_TENSOR use the center-of-mass frame and return scaled quantities (`L^5/t^2`, `L^5/t^3`,
+  `L^5/t^2`); the tensor is nine row-major values.
+- Integrators return all positions, all velocities, then work accelerations. WISDOM_HOLMAN also appends Jacobi positions and velocities;
+  LEAPFROG_KDK_COMPENSATED appends position and velocity corrections. Supply one work vector per body.
+- TO_JACOBI and FROM_JACOBI return all output positions then all output velocities; `out_pos` and `out_vel` are work ranges of the same body count. The first
+  mass must be positive, as it must for WISDOM_HOLMAN.
+- CLOSEST_PAIR returns zero-based body indices `i`, `j`, then distance (`L`). LINEAR_CLOSEST_APPROACH returns time (`t`) then distance (`L`).
+  LINEAR_COLLISION_TIME returns time (`t`); no collision within `dt` gives `#NUM!`. MERGE_PAIR returns merged mu, three position components and three velocity
+  components.
+- Time scales and MIN_PAIR_PERIOD return `t`; Hill radii and PAIR_SEMI_MAJOR_AXIS return `L`; PAIR_ECCENTRICITY, VIRIAL_RATIO and CHANGEOVER_WEIGHT are
+  dimensionless. CHANGEOVER_WEIGHT_DERIVATIVE has units `1/L`.
 
-Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, with zero representing a test particle.
-HILL_RADIUS requires `a > 0`, `0 <= e < 1`, `mu_central > 0`. See the [function guide](guide/index.md) and module
-documentation for the remaining domains and methods.
+Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, with zero representing a test particle. HILL_RADIUS requires `a > 0`, `0 <= e <
+1`, `mu_central > 0`. See the [function guide](guide/index.md) and module documentation for the remaining domains and methods.
 
 ## Errors
 
@@ -114,8 +100,8 @@ documentation for the remaining domains and methods.
 | Invalid core input or no finite value; malformed vector length or nonnumeric/nonfinite range cell | `#NUM!` | 36 (`xlerrNum`) |
 | Range coercion or allocation failure; other C status | `#VALUE!` | 15 (`xlerrValue`) |
 
-The C status kinds are 0 success, 1 invalid input, 2 no value, 3 null pointer, 4 panic and 5 unknown error. The XLL maps
-kinds 1 and 2 to `#NUM!` and other failures to `#VALUE!`; it does not expose C error details as a hover message.
+The C status kinds are 0 success, 1 invalid input, 2 no value, 3 null pointer, 4 panic and 5 unknown error. The XLL maps kinds 1 and 2 to `#NUM!` and other
+failures to `#VALUE!`; it does not expose C error details as a hover message.
 
 ## Build
 
@@ -125,9 +111,9 @@ From the repository root, run the project gate:
 nice -n 10 tools/gate.sh
 ```
 
-The XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), the installed Rust `x86_64-pc-windows-gnu` target, Node and
-Wine, plus clang-tidy and cppcheck for lint. The full gate also checks the other bindings and their tools. XLL steps
-report a skip when their optional compiler, target or Wine is missing; a skipped harness is not evidence of an XLL pass.
+The XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), the installed Rust `x86_64-pc-windows-gnu` target, Node and Wine, plus clang-tidy and cppcheck for
+lint. The full gate also checks the other bindings and their tools. XLL steps report a skip when their optional compiler, target or Wine is missing; a skipped
+harness is not evidence of an XLL pass.
 
 The gate builds the C static library with:
 
@@ -136,55 +122,46 @@ cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p 
 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-nbody-capi --lib --crate-type staticlib -- --print native-static-libs
 ```
 
-It links `excel-xll/src/xll.c` against that library and the reported native system libraries, with `-static-libgcc
--shared`. The result is `target/xll/ricemath_nbody.xll`; `target/xll/harness.exe` links the test harness. The import
-check rejects external libgcc_s and libwinpthread runtime DLLs. The exact compiler and linker commands are in
-`tools/gate.sh`.
+It links `excel-xll/src/xll.c` against that library and the reported native system libraries, with `-static-libgcc -shared`. The result is
+`target/xll/ricemath_nbody.xll`; `target/xll/harness.exe` links the test harness. The import check rejects external libgcc_s and libwinpthread runtime DLLs. The
+exact compiler and linker commands are in `tools/gate.sh`.
 
 ## Install and unblock
 
-These are **owner steps**, performed manually in Windows after reviewing the local build or downloaded file. The gate
-does not install an add-in or change Excel security.
+These are **owner steps**, performed manually in Windows after reviewing the local build or downloaded file. The gate does not install an add-in or change Excel
+security.
 
 1. Copy `ricemath_nbody.xll` to a trusted folder that you control.
-2. For a downloaded file, right-click the copied XLL, choose **Properties**, tick
-   **Unblock**, then choose **Apply** and **OK**. Do this before adding it to Excel.
-   If Unblock is absent, Windows has not offered that flag for this file.
-3. In 64-bit Excel for Windows, choose **File > Options > Add-ins**. At **Manage**,
-   choose **Excel Add-ins**, then **Go > Browse**. Select the copied XLL, tick its
-   entry and choose **OK**.
-4. Windows SmartScreen or Excel may warn about this unsigned add-in. The XLL is
-   never signed (D55). Follow your organization's policy; an administrator may
-   need to permit it. Unblock does not override organizational restrictions.
-5. Call a function such as `=NBODY.HILL_RADIUS(1,0.1,0.001,1)`. Use your locale's
-   argument separators. Disable the Office.js NBODY add-in before loading the XLL.
+2. For a downloaded file, right-click the copied XLL, choose **Properties**, tick **Unblock**, then choose **Apply** and **OK**. Do this before adding it to
+   Excel. If Unblock is absent, Windows has not offered that flag for this file.
+3. In 64-bit Excel for Windows, choose **File > Options > Add-ins**. At **Manage**, choose **Excel Add-ins**, then **Go > Browse**. Select the copied XLL, tick
+   its entry and choose **OK**.
+4. Windows SmartScreen or Excel may warn about this unsigned add-in. The XLL is never signed (D55). Follow your organization's policy; an administrator may need
+   to permit it. Unblock does not override organizational restrictions.
+5. Call a function such as `=NBODY.HILL_RADIUS(1,0.1,0.001,1)`. Use your locale's argument separators. Disable the Office.js NBODY add-in before loading the
+   XLL.
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` contains this project's own interoperability declarations for the public Excel C API
-reference. It contains no Microsoft SDK code. No Microsoft SDK file is in the tree or fetched by the build. The
-declarations are project text under the repository's MIT OR Apache-2.0 licence; this is not a redistribution of an SDK
-licence. The provenance record states that the public reference was not read in the offline declaration row; no
-reference text or SDK header was copied.
+`excel-xll/src/xll_abi.h` contains this project's own interoperability declarations for the public Excel C API reference. It contains no Microsoft SDK code. No
+Microsoft SDK file is in the tree or fetched by the build. The declarations are project text under the repository's MIT OR Apache-2.0 licence; this is not a
+redistribution of an SDK licence. The provenance record states that the public reference was not read in the offline declaration row; no reference text or SDK
+header was copied.
 
-The compile-time size checks pin `XLOPER12` to 32 bytes, its `xltype` offset to 24, `XCHAR` to 2 bytes and pointers to 8
-bytes. The declarations cover only the types, constants and callback signature used here. These checks enforce the
-Windows x64 layout and reject unsupported targets; the harness checks registration and callbacks.
+The compile-time size checks pin `XLOPER12` to 32 bytes, its `xltype` offset to 24, `XCHAR` to 2 bytes and pointers to 8 bytes. The declarations cover only the
+types, constants and callback signature used here. These checks enforce the Windows x64 layout and reject unsupported targets; the harness checks registration
+and callbacks.
 
 ## Lint and tests
 
-The gate uses GCC C11 with `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion
--Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual
--Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla
--fanalyzer`, and include paths `capi/include` and `excel-xll/src`.
-It runs clang-tidy with `excel-xll/.clang-tidy`, Windows target headers and warnings as errors. cppcheck uses
-`--platform=win64 --enable=warning,style,performance,portability
---error-exitcode=1 --inline-suppr --std=c11`. An exception must use
-`// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
+The gate uses GCC C11 with `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual
+-Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer`, and include paths `capi/include` and `excel-xll/src`. It runs
+clang-tidy with `excel-xll/.clang-tidy`, Windows target headers and warnings as errors. cppcheck uses `--platform=win64
+--enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. An exception must use `// NOLINT(<check>): <reason>` or `//
+cppcheck-suppress <id> ; <reason>`.
 
-The Wine harness exports a simulated Excel callback, loads the actual XLL, checks all 43 registrations, exercises
-failures and replays every generated fixture row against native Rust results. The gate creates the replay input and
-runs:
+The Wine harness exports a simulated Excel callback, loads the actual XLL, checks all 43 registrations, exercises failures and replays every generated fixture
+row against native Rust results. The gate creates the replay input and runs:
 
 ```sh
 cargo run --offline --locked -j 2 --quiet -p ricemath-nbody-wasm --example fixture_results > target/xll/fixture_results.tsv
@@ -192,18 +169,17 @@ node --test excel-xll/tests/wine.test.mjs
 node excel-xll/tests/wine.mjs
 ```
 
-The runner changes to `target/xll`, keeps the Wine prefix in `target/xll/wine`, sets `WINEDEBUG=-all` and
-`WINEDLLOVERRIDES=mscoree,mshtml=`, and uses a temporary short `XDG_RUNTIME_DIR` for Unix socket paths. Fixture paths
-are relative to that working folder. `excel-xll/tests/docs.c` is included in the harness build: it checks each
-registered Excel name has exactly one function-table row and compares the following example block line by line,
-reporting the first difference.
+The runner changes to `target/xll`, keeps the Wine prefix in `target/xll/wine`, sets `WINEDEBUG=-all` and `WINEDLLOVERRIDES=mscoree,mshtml=`, and uses a
+temporary short `XDG_RUNTIME_DIR` for Unix socket paths. Fixture paths are relative to that working folder. `excel-xll/tests/docs.c` is included in the harness
+build: it checks each registered Excel name has exactly one function-table row and compares the following example block line by line, reporting the first
+difference.
 
 ## Example
 
-The harness calls exports from three modules: vector NORM with `{1,2,3}`, encounter CHANGEOVER_WEIGHT with `r=0.5`,
-`r_crit=2`, and timescales HILL_RADIUS with `a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS
-with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits (`%.12g`, which omits unnecessary trailing
-zeros). The expected output below is checked against those exported calls by the harness. It is not an oracle fixture.
+The harness calls exports from three modules: vector NORM with `{1,2,3}`, encounter CHANGEOVER_WEIGHT with `r=0.5`, `r_crit=2`, and timescales HILL_RADIUS with
+`a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits
+(`%.12g`, which omits unnecessary trailing zeros). The expected output below is checked against those exported calls by the harness. It is not an oracle
+fixture.
 
 <!-- expected output of the XLL harness example -->
 ```text
