@@ -4,3 +4,4 @@ Run focused checks and the declared gate; record results and any host limitation
 Found an inline copy of replay.c in harness.c; restored the existing include to remove 153 duplicate lines without changing replay logic.
 Gate reached lint standard v1: restoring replay.c exposed the one-exception baseline; checking whether docs.c needs a separate suppression. Focused link needs Rust native-static-libs rather than the fallback libraries; Wine also hits a read-only runtime path.
 Kept the inline replay to honor the fixed exception baseline; reused invoke_SHAPE helpers in docs.c and reflowed prose to cut the total line budget. Corrected a truncated git-shim read using the system git binary.
+Reduced the complete task diff to 381 added lines including notes (229 C lines); GCC -Werror build passes. The gate is running; checking XLL lint and the Wine runner next.
