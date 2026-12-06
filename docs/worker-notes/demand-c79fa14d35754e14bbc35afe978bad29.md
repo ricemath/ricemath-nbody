@@ -15,3 +15,4 @@ tests pass; F1 ignored test ok; next report+followups+gate
 gate running (long); report+followups written
 - 2026-12-06T21:38:54Z launcher: no commit for 60 s; 1050 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-c79fa14d35754e14bbc35afe978bad29.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 - 2026-12-06T21:39:55Z launcher: no commit for 60 s; 1110 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-c79fa14d35754e14bbc35afe978bad29.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+- 2026-12-06T21:40:57Z launcher: no commit for 61 s; 1172 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-c79fa14d35754e14bbc35afe978bad29.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
