@@ -9,3 +9,4 @@ GCC, clang-tidy, cppcheck and both Wine runner regression tests pass. README dif
 Full gate passed Rust checks and C smoke tests, then stopped at staticcheck writing its read-only home cache. Rerunning with XDG_CACHE_HOME under target to keep generated caches in the checkout.
 The rerun passes lint standard v1 with its unchanged one-exception baseline. The actual Wine runner still cannot create /run/user/1000/wine even with a workspace cache; no protected paths changed.
 - 2026-12-06T16:52:45Z launcher: no commit for 60 s; 399 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
+Workspace cache resolved staticcheck; gate now passes Go lint and has reached Go race tests. Rust standard and no_std tests, doctests and C checks passed again.
