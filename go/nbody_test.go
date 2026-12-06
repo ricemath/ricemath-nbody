@@ -71,7 +71,7 @@ func TestFixtureTables(t *testing.T) {
 		{"cases_f32.tsv", 1638, "function case args system index error o scale k x"},
 		{"systems.tsv", 17, "system n values"},
 	} {
-		table, err := fixture.Read(filepath.Join("../tests/fixtures", tc.file))
+		table, err := fixture.Read(filepath.Join("..", "tests", "fixtures", tc.file))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -22,9 +22,8 @@ static int32_t NAME(int w, ARGS(T)) { \
 INTEGRATOR(integ64, double, )
 INTEGRATOR(integ32, float, _f32)
 */
-import "C"
-
 import (
+	"C"
 	"fmt"
 	"strings"
 	"unsafe"
@@ -241,10 +240,10 @@ func FromJacobi(mu []float64, pos, vel, outPos, outVel [][3]float64) error {
 }
 
 // ClosestPair returns the first closest pair of bodies and their distance.
-func ClosestPair(pos [][3]float64) (int, int, float64, error) {
+func ClosestPair(pos [][3]float64) (first, second int, distance float64, err error) {
 	var i, j C.size_t
 	var out C.double
-	err := call("pos pos_len", func(d *detail) C.int32_t {
+	err = call("pos pos_len", func(d *detail) C.int32_t {
 		return C.rm_nbody_closest_pair(pd(pos), n(pos), &i, &j, &out, d)
 	})
 	return int(i), int(j), float64(out), err
@@ -360,10 +359,10 @@ func FromJacobiF32(mu []float32, pos, vel, outPos, outVel [][3]float32) error {
 }
 
 // ClosestPairF32 is the float32 form of ClosestPair.
-func ClosestPairF32(pos [][3]float32) (int, int, float32, error) {
+func ClosestPairF32(pos [][3]float32) (first, second int, distance float32, err error) {
 	var i, j C.size_t
 	var out C.float
-	err := call("pos pos_len", func(d *detail) C.int32_t {
+	err = call("pos pos_len", func(d *detail) C.int32_t {
 		return C.rm_nbody_closest_pair_f32(pf(pos), n(pos), &i, &j, &out, d)
 	})
 	return int(i), int(j), float32(out), err

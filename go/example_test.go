@@ -8,7 +8,7 @@ import (
 )
 
 // kepler is the system "kepler" of tests/fixtures/systems.tsv.
-func kepler() ([]float64, [][3]float64, [][3]float64) {
+func kepler() (mu []float64, pos, vel [][3]float64) {
 	return []float64{1, 0.001}, [][3]float64{{0, 0, 0}, {1, 0, 0}}, [][3]float64{{0, 0, 0}, {0, 1.1, 0.05}}
 }
 
