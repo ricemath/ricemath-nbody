@@ -1,0 +1,1 @@
+Plan: extend fresh_points.py with oracle rows for more functions (angular_momentum, center_of_mass, timescales, accelerations, pair elements...), replay in tests/sverif.rs. mpmath absent -> decimal fallback.
