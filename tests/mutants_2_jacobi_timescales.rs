@@ -8,7 +8,10 @@ fn crossing_boundaries<T: Float>() {
     let unit = [T::ONE, T::ZERO, T::ZERO];
     let two = [T::TWO, T::ZERO, T::ZERO];
     // Exact straight-line motion: separation two, relative speed one, time two.
-    for (pos, vel) in [([origin, two], [origin, unit]), ([two, origin], [unit, origin])] {
+    for (pos, vel) in [
+        ([origin, two], [origin, unit]),
+        ([two, origin], [unit, origin]),
+    ] {
         assert_eq!(
             min_crossing_time(&pos, &vel).unwrap().to_f64().to_bits(),
             2.0_f64.to_bits()
