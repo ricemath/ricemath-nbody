@@ -77,7 +77,9 @@ func table(t *testing.T, name string) *fixture.Table {
 	return tab
 }
 
-func list[T nbody.Float](t *testing.T, s string) []T { return nums[T](t, strings.ReplaceAll(s, ";", ",")) }
+func list[T nbody.Float](t *testing.T, s string) []T {
+	return nums[T](t, strings.ReplaceAll(s, ";", ","))
+}
 
 func v3[T nbody.Float](a []T, i int) [3]T { return [3]T{a[i], a[i+1], a[i+2]} }
 
@@ -170,6 +172,9 @@ func parityLater[T nbody.Float](t *testing.T, ref, got later[T], suffix string) 
 		agree(t, "kepler_drift "+row[1], append(x[0][:], x[1][:]...), append(y[0][:], y[1][:]...), e1, e2)
 	}
 	for _, row := range table(t, "wisdom_holman"+suffix+".tsv").Rows {
+		if row[2] == "-" {
+			continue // an error row with no data
+		}
 		mu, pos, vel := bodies(list[T](t, row[2]), list[T](t, row[3]), list[T](t, row[4]))
 		dt, steps := list[T](t, row[5])[0], uint32(list[T](t, row[6])[0])
 		n := len(mu)
@@ -180,7 +185,7 @@ func parityLater[T nbody.Float](t *testing.T, ref, got later[T], suffix string) 
 	}
 	for _, c := range []struct {
 		file, fn string
-		run  func(l later[T], mu []T, p, v [][3]T, a []T) error
+		run      func(l later[T], mu []T, p, v [][3]T, a []T) error
 	}{
 		{"leapfrog_compensated", "leapfrog_kdk_compensated", func(l later[T], mu []T, p, v [][3]T, a []T) error {
 			return l.Comp(mu, p, v, zeros[T](len(mu)), zeros[T](len(mu)), zeros[T](len(mu)), a[0], a[1], uint32(a[2]))
