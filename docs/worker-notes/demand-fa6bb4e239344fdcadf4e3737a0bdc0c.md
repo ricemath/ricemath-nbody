@@ -11,3 +11,4 @@ Removed the new include exception using the established include-macro pattern; l
 The second gate passed lint accounting and reached core tests. README comparison against the dependency head differed because it predates later binding docs; checking the actual checkout base instead.
 README output comparisons were affected by command-output shortening. Verified its unchanged content with a Git blob SHA-1 comparison after removing the one added bullet; owner-step document checks also pass.
 The document now covers all 43 registered functions and the generated native example values; the full gate is still compiling Rust tests. No protected source, gate, fixture, or licence file was edited.
+The full gate passed core, C API, wasm native tests and Rust doctests, and matched the validation report; it has moved to no_std host tests.
