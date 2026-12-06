@@ -2,28 +2,29 @@
 
 package nbodycgo
 
-import (
-	/*
-	   #cgo CFLAGS: -I${SRCDIR}/../../capi/include
-	   #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_nbody_capi.a -ldl -lpthread -lm
-	   #include "ricemath_nbody.h"
+/*
+#cgo CFLAGS: -I${SRCDIR}/../../capi/include
+#cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_nbody_capi.a -ldl -lpthread -lm
+#include "ricemath_nbody.h"
 
-	   #define ARGS(T) const T *mu, size_t mu_len, T *pos, size_t pos_len, T *vel, size_t vel_len, T *acc, size_t acc_len, T s, T dt, uint32_t n, rm_nbody_error_detail *d
-	   // Share the dispatch for both C precisions; token pasting selects the ABI symbol.
-	   #define INTEGRATOR(NAME, T, SUFFIX) \
-	   static int32_t NAME(int w, ARGS(T)) { \
-	   	switch (w) { \
-	   	case 0: return rm_nbody_leapfrog_kdk##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
-	   	case 1: return rm_nbody_leapfrog_dkd##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
-	   	case 2: return rm_nbody_yoshida4##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
-	   	case 3: return rm_nbody_triple_jump6##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
-	   	default: return rm_nbody_triple_jump8##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
-	   	} \
-	   }
-	   INTEGRATOR(integ64, double, )
-	   INTEGRATOR(integ32, float, _f32)
-	*/
-	"C"
+#define ARGS(T) const T *mu, size_t mu_len, T *pos, size_t pos_len, T *vel, size_t vel_len, T *acc, size_t acc_len, T s, T dt, uint32_t n, rm_nbody_error_detail *d
+// Share the dispatch for both C precisions; token pasting selects the ABI symbol.
+#define INTEGRATOR(NAME, T, SUFFIX) \
+static int32_t NAME(int w, ARGS(T)) { \
+	switch (w) { \
+	case 0: return rm_nbody_leapfrog_kdk##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
+	case 1: return rm_nbody_leapfrog_dkd##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
+	case 2: return rm_nbody_yoshida4##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
+	case 3: return rm_nbody_triple_jump6##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
+	default: return rm_nbody_triple_jump8##SUFFIX(mu, mu_len, pos, pos_len, vel, vel_len, acc, acc_len, s, dt, n, d); \
+	} \
+}
+INTEGRATOR(integ64, double, )
+INTEGRATOR(integ32, float, _f32)
+*/
+import "C"
+
+import (
 	"fmt"
 	"strings"
 	"unsafe"
