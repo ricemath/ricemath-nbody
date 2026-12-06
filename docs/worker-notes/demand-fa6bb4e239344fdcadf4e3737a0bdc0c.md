@@ -16,3 +16,4 @@ Added a temporary native test driver using C-library adapters to exercise the un
 The second full gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning with cache environment variables pointing to target/, with no configuration or source edits.
 - 2026-12-06T16:31:00Z launcher: no commit for 60 s; 644 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-fa6bb4e239344fdcadf4e3737a0bdc0c.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
+The gate rerun continues with writable target/ caches; the final Wine execution still requires a writable runtime server directory.
