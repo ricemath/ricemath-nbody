@@ -29,19 +29,25 @@ type later[T nbody.Float] struct {
 }
 
 func purePure[T nbody.Float]() later[T] {
-	return later[T]{nbody.ChangeoverWeight[T], nbody.ChangeoverWeightDerivative[T], nbody.MutualHillRadius[T], nbody.LinearCollisionTime[T], nbody.MergePair[T],
+	return later[T]{
+		nbody.ChangeoverWeight[T], nbody.ChangeoverWeightDerivative[T], nbody.MutualHillRadius[T], nbody.LinearCollisionTime[T], nbody.MergePair[T],
 		nbody.MomentOfInertia[T], nbody.MomentOfInertiaRate[T], nbody.InertiaTensor[T], nbody.PairSemiMajorAxis[T], nbody.PairEccentricity[T], nbody.MinPairPeriod[T],
-		nbody.KeplerDrift[T], nbody.WisdomHolman[T], nbody.LeapfrogKdkCompensated[T], nbody.Suzuki4[T], nbody.Suzuki6[T]}
+		nbody.KeplerDrift[T], nbody.WisdomHolman[T], nbody.LeapfrogKdkCompensated[T], nbody.Suzuki4[T], nbody.Suzuki6[T],
+	}
 }
 
 func rustLater64() later[float64] {
-	return later[float64]{ChangeoverWeight, ChangeoverWeightDerivative, MutualHillRadius, LinearCollisionTime, MergePair, MomentOfInertia, MomentOfInertiaRate,
-		InertiaTensor, PairSemiMajorAxis, PairEccentricity, MinPairPeriod, KeplerDrift, WisdomHolman, LeapfrogKdkCompensated, Suzuki4, Suzuki6}
+	return later[float64]{
+		ChangeoverWeight, ChangeoverWeightDerivative, MutualHillRadius, LinearCollisionTime, MergePair, MomentOfInertia, MomentOfInertiaRate,
+		InertiaTensor, PairSemiMajorAxis, PairEccentricity, MinPairPeriod, KeplerDrift, WisdomHolman, LeapfrogKdkCompensated, Suzuki4, Suzuki6,
+	}
 }
 
 func rustLater32() later[float32] {
-	return later[float32]{ChangeoverWeightF32, ChangeoverWeightDerivativeF32, MutualHillRadiusF32, LinearCollisionTimeF32, MergePairF32, MomentOfInertiaF32, MomentOfInertiaRateF32,
-		InertiaTensorF32, PairSemiMajorAxisF32, PairEccentricityF32, MinPairPeriodF32, KeplerDriftF32, WisdomHolmanF32, LeapfrogKdkCompensatedF32, Suzuki4F32, Suzuki6F32}
+	return later[float32]{
+		ChangeoverWeightF32, ChangeoverWeightDerivativeF32, MutualHillRadiusF32, LinearCollisionTimeF32, MergePairF32, MomentOfInertiaF32, MomentOfInertiaRateF32,
+		InertiaTensorF32, PairSemiMajorAxisF32, PairEccentricityF32, MinPairPeriodF32, KeplerDriftF32, WisdomHolmanF32, LeapfrogKdkCompensatedF32, Suzuki4F32, Suzuki6F32,
+	}
 }
 
 func same[T nbody.Float](a, b []T) bool {
