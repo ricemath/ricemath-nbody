@@ -33,8 +33,8 @@ import (
 
 type detail = C.rm_nbody_error_detail
 
-func pd[E any](s []E) *C.double { return (*C.double)(base(s)) }
-func pf[E any](s []E) *C.float  { return (*C.float)(base(s)) }
+func pd(s []float64) *C.double { return (*C.double)(base64(s)) }
+func pf(s []float32) *C.float  { return (*C.float)(base32(s)) }
 func n[E any](s []E) C.size_t   { return C.size_t(len(s)) }
 
 // call runs f with its own error record and maps the status to an error.
