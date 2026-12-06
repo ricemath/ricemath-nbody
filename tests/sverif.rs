@@ -39,13 +39,13 @@ fn within(got: f64, want: f64, scale: f64, eps: f64) {
 fn replay<T: Float>(ty: &str, eps: f64) {
     let t = T::from_f64;
     for (x, idx, o, s) in rows(ty, "momentum") {
-        let n = x[0] as usize;
+        let n: usize = format!("{}", x[0]).parse().unwrap();
         let mu: Vec<T> = x[1..=n].iter().map(|&v| t(v)).collect();
         let p = momentum(&mu, &triples::<T>(&x[1 + n..])).unwrap();
         within(p[idx].to_f64(), o, s, eps);
     }
     for (x, _, o, s) in rows(ty, "energy") {
-        let n = x[0] as usize;
+        let n: usize = format!("{}", x[0]).parse().unwrap();
         let mu: Vec<T> = x[2..2 + n].iter().map(|&v| t(v)).collect();
         let pos = triples::<T>(&x[2 + n..2 + 4 * n]);
         let vel = triples::<T>(&x[2 + 4 * n..]);
