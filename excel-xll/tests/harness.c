@@ -24,7 +24,7 @@ static const char *const names[] = {
 #include "udf_list.h"
 #undef UDF
 };
-#include "replay.c"
+#include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles the harness as one translation unit.
 static int text_equal(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
@@ -75,7 +75,7 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
 }
 int main(int argc, char **argv) {
     WCHAR path[1024];
-    if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
+    if (argc < 3 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
     HMODULE library = LoadLibraryW(path);
     DWORD load_error = library == NULL ? GetLastError() : 0;
     union { FARPROC raw; int (WINAPI *lifecycle)(void); XLOPER12 *(WINAPI *stage)(XLOPER12 *, XLOPER12 *, double); XLOPER12 *(WINAPI *vector)(XLOPER12 *, XLOPER12 *); } entry;
@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
     a.val.array.rows = 1; b.val.array.rows = 1;
 #define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); CHECK(isnan(cells[0].val.num)); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
     VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
-    CHECK(argc >= 3 && replay(library, argc >= 3 ? argv[2] : "") == 0);
+    CHECK(replay(library, argv[2]) == 0);
     CHECK(coerces > 0); CHECK(frees > coerces);
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1; CHECK(entry.lifecycle() == 0);
     entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
