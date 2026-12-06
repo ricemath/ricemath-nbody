@@ -1,10 +1,12 @@
-#!/usr/bin/env python3
 """Fresh oracle points for SVERIF-2: inputs that are not in tests/fixtures/.
 
-Uses mpmath (60 digits) when it is installed; otherwise the standard library
-decimal module at 60 digits (the header says so). Never types a reference value.
-Usage: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH]
+Uses the standard library decimal module at 60 digits; the header names the mpmath
+version when mpmath is installed. Never types a reference value.
+Usage: python3 -I tools/sverif/fresh_points.py
 """
+
+import contextlib
+import importlib
 import random
 import struct
 import sys
@@ -14,106 +16,134 @@ from pathlib import Path
 getcontext().prec = 60
 ROOT = Path(__file__).resolve().parents[2]
 DATE = "2026-12-06"
+Row = tuple[str, str, str, int, str, str]
 
 
-def to_type(x, t):
-    return struct.unpack("f", struct.pack("f", x))[0] if t == "f32" else float(x)
+def to_type(x: float, ty: str) -> float:
+    """Round x to the float type ty ('f32' or 'f64')."""
+    return struct.unpack("f", struct.pack("f", x))[0] if ty == "f32" else float(x)
 
 
-def dec(x):
+def dec(x: float) -> Decimal:
+    """Exact Decimal of a float."""
     return Decimal(x)
 
 
-def fmt(v):
-    return "%.17g" % float(v)
+def fmt(v: float | Decimal) -> str:
+    """Write a value with 17 significant digits."""
+    return f"{float(v):.17g}"
 
 
-def fixture_numbers():
-    out = set()
+def fixture_numbers() -> set[float]:
+    """Every number that appears in tests/fixtures/."""
+    out: set[float] = set()
     for name in ("systems.tsv", "cases.tsv", "cases_f32.tsv"):
-        for line in (ROOT / "tests/fixtures" / name).read_text().splitlines():
-            for tok in line.replace("\t", " ").split():
-                try:
-                    out.add(float(tok))
-                except ValueError:
-                    pass
+        text = (ROOT / "tests/fixtures" / name).read_text()
+        for tok in text.replace("\t", " ").split():
+            with contextlib.suppress(ValueError):
+                out.add(float(tok))
     return out
 
 
-def mpmath_version():
+def mpmath_version() -> str:
+    """Return the mpmath version, or a SKIPPED note when mpmath is missing."""
     try:
-        import mpmath
-        return mpmath.__version__
+        module = importlib.import_module("mpmath")
     except ImportError:
         return "SKIPPED(decimal-60 used)"
+    return str(module.__version__)
 
 
-def cbrt(x):
+def cbrt(x: Decimal) -> Decimal:
+    """Cube root at 60 digits."""
     return (x.ln() / 3).exp()
 
 
-def momentum(mu, vel):
+def momentum(
+    mu: list[float], vel: list[list[float]]
+) -> list[tuple[int, Decimal, Decimal]]:
+    """Per component: total momentum and the sum of the absolute terms."""
     rows = []
     for c in range(3):
-        terms = [dec(m) * dec(v[c]) for m, v in zip(mu, vel)]
+        terms = [dec(m) * dec(v[c]) for m, v in zip(mu, vel, strict=True)]
         rows.append((c, sum(terms), sum(abs(t) for t in terms)))
     return rows
 
 
-def energy(mu, pos, vel, soft):
-    kin = sum(dec(m) * sum(dec(x) * dec(x) for x in v) for m, v in zip(mu, vel)) / 2
+def energy(
+    mu: list[float], pos: list[list[float]], vel: list[list[float]], soft: float
+) -> list[tuple[int, Decimal, Decimal]]:
+    """Kinetic minus softened potential, with scale kinetic plus potential."""
+    kin = (
+        sum(
+            dec(m) * sum(dec(x) * dec(x) for x in v)
+            for m, v in zip(mu, vel, strict=True)
+        )
+        / 2
+    )
     pot = Decimal(0)
     for i in range(len(mu)):
         for j in range(i + 1, len(mu)):
-            d2 = sum((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3)) + dec(soft) ** 2
-            pot += dec(mu[i]) * dec(mu[j]) / d2.sqrt()
+            d2 = sum((dec(pos[j][c]) - dec(pos[i][c])) ** 2 for c in range(3))
+            pot += dec(mu[i]) * dec(mu[j]) / (d2 + dec(soft) ** 2).sqrt()
     return [(0, kin - pot, kin + pot)]
 
 
-def hill(a, e, mb, mc):
+def hill(
+    a: float, e: float, mb: float, mc: float
+) -> list[tuple[int, Decimal, Decimal]]:
+    """Hill radius a (1 - e) cbrt(mb / (3 mc))."""
     v = dec(a) * (1 - dec(e)) * cbrt(dec(mb) / (3 * dec(mc)))
     return [(0, v, abs(v))]
 
 
-def main():
-    rng = random.Random(20261206)
+def flat(xs: list[list[float]]) -> list[float]:
+    """Flatten a list of 3-vectors."""
+    return [x for v in xs for x in v]
+
+
+def main() -> None:
+    """Draw fresh inputs, evaluate the oracle and write the tsv."""
+    rng = random.Random(20261206)  # noqa: S311
     known = fixture_numbers()
-    rows = []
-    for t in ("f64", "f32"):
-        r = lambda lo, hi: to_type(rng.uniform(lo, hi), t)
+    rows: list[Row] = []
+    for ty in ("f64", "f32"):
+
+        def r(lo: float, hi: float, ty: str = ty) -> float:
+            return to_type(rng.uniform(lo, hi), ty)
+
         for k in range(5):
             n = 3 + k % 3
             mu = [r(0.1, 3.0) for _ in range(n)]
             pos = [[r(-7.3, 7.3) for _ in range(3)] for _ in range(n)]
             vel = [[r(-1.9, 1.9) for _ in range(3)] for _ in range(n)]
             soft = r(0.0, 0.2) if k else 0.0
-            flat = lambda xs: [x for v in xs for x in v]
-            cases = [
-                ("momentum", [n] + mu + flat(vel), momentum(mu, vel)),
-                ("energy", [n, soft] + mu + flat(pos) + flat(vel), energy(mu, pos, vel, soft)),
-            ]
-            # hill_radius: main range, near e -> 0, near e -> 1
-            e = [0.37, 1e-6, 0.999][k % 3]
+            # hill_radius: main range, near e = 0, near e = 1
+            e = to_type([0.37, 1e-6, 0.999][k % 3] * (1 + 0.001 * rng.random()), ty)
             a, mb, mc = r(0.5, 30.0), r(1e-6, 1e-3), r(0.5, 2.0)
-            e = to_type(e * (1 + 0.01 * rng.random()) if e < 0.9 else e, t)
-            cases.append(("hill_radius", [a, e, mb, mc], hill(a, e, mb, mc)))
+            cases = [
+                ("momentum", [n, *mu, *flat(vel)], momentum(mu, vel)),
+                (
+                    "energy",
+                    [n, soft, *mu, *flat(pos), *flat(vel)],
+                    energy(mu, pos, vel, soft),
+                ),
+                ("hill_radius", [a, e, mb, mc], hill(a, e, mb, mc)),
+            ]
             for name, inputs, outs in cases:
-                for idx, o, scale in outs:
-                    rows.append((name, t, " ".join(fmt(x) for x in inputs), idx, fmt(o), fmt(scale)))
-    for r_ in rows:
-        for tok in r_[2].split():
-            pass
-    clash = [r_ for r_ in rows if all(float(x) in known for x in r_[2].split()[2:])]
+                text = " ".join(fmt(x) for x in inputs)
+                rows.extend((name, ty, text, idx, fmt(o), fmt(s)) for idx, o, s in outs)
+    clash = [x for x in rows if all(float(t) in known for t in x[2].split()[2:])]
     if clash:
-        sys.exit("input row equals a fixture row: %r" % (clash[0],))
-    upstream = "none"
-    out = ROOT / "tests/sverif/generated/fresh_points.tsv"
-    head = "# generator: tools/sverif/fresh_points.py %s mpmath %s upstream %s\n" % (
-        DATE, mpmath_version(), upstream)
+        sys.exit(f"input row equals a fixture row: {clash[0]!r}")
+    head = (
+        f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mpmath_version()} "
+        "upstream none\n"
+    )
     cols = "function\ttype\tinputs\tindex\toracle\tscale\tupstream\n"
-    body = "".join("\t".join(map(str, r_)) + "\t-\n" for r_ in rows)
-    out.write_text(head + cols + body)
-    print("wrote", len(rows), "rows")
+    body = "".join("\t".join(map(str, x)) + "\t-\n" for x in rows)
+    (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(head + cols + body)
+    sys.stdout.write(f"wrote {len(rows)} rows\n")
 
 
 if __name__ == "__main__":
