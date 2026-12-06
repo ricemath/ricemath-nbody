@@ -439,6 +439,21 @@ mod mutation_tests {
         assert_eq!(s.to_bits(), (1.0_f64 / 6.0).to_bits());
     }
 
+    /// Given either signed zero, when evaluating Stumpff functions, then both exact limits hold.
+    #[test]
+    fn stumpff_signed_zeros_use_the_series_in_both_types() {
+        for z in [0.0_f64, -0.0] {
+            let (c, s) = stumpff(z);
+            assert_eq!(c.to_bits(), 0.5_f64.to_bits());
+            assert_eq!(s.to_bits(), (1.0_f64 / 6.0).to_bits());
+        }
+        for z in [0.0_f32, -0.0] {
+            let (c, s) = stumpff(z);
+            assert_eq!(c.to_bits(), 0.5_f32.to_bits());
+            assert_eq!(s.to_bits(), (1.0_f32 / 6.0).to_bits());
+        }
+    }
+
     /// Given the series threshold, when reconstructing sine and cosine, then their bits agree.
     #[test]
     fn stumpff_threshold_reconstructs_trigonometric_values() {
