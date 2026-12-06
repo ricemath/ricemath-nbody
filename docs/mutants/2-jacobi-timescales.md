@@ -34,4 +34,13 @@ for the session time budget after 44 completed outcomes (37 caught, 7 unviable,
 zero missed, zero timeouts); no completed unfiltered sweep or repeat is claimed.
 The new tests passed in both standard and no_std modes, each well below five
 seconds (the entire integration test binary finished in at most 0.06 seconds).
-The project gate result is pending.
+The full project gate passed formatting, Clippy, standard and no_std tests,
+documentation, microcontroller builds, C, Go (including race tests and cross
+builds), wasm, Python, Perl, MATLAB/Octave, Excel, and XLL build/lint checks.
+It could not finish the final Wine harness: wineserver cannot create its server
+directory under read-only `/run/user/1000/wine`. The repository helper already
+supplies a temporary `XDG_RUNTIME_DIR`; redirecting the outer runtime directory
+did not resolve the failure. No gate checks were skipped or changed, and no
+`GATE GREEN` result is claimed. Staticcheck's earlier cache permission failure
+was resolved by directing `XDG_CACHE_HOME` under `target/` while preserving the
+existing Go build cache.
