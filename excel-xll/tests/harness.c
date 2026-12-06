@@ -98,10 +98,10 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
     a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
     b = a; b.val.array.lparray = other;
-#define STAGE(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { memcpy(expected, input, sizeof(input)); CHECK(core(expected, 2, rhs, 2, -0.25, NULL) == 0); check_result(entry.stage(&a, &b, -0.25), expected, 6); CHECK(entry.stage(&a, &b, NAN)->val.err == xlerrNum); } } while (0)
+#define STAGE(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { memcpy(expected, input, sizeof(input)); CHECK(core(expected, 2, rhs, 2, -0.25, NULL) == 0); check_result(en <<cut 107 chars by kit>>
     STAGE(kick, rm_nbody_kick); STAGE(drift, rm_nbody_drift);
     a.val.array.rows = 1; b.val.array.rows = 1;
-#define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); CHECK(isnan(cells[0].val.num)); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
+#define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].va <<cut 331 chars by kit>>
     VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
     CHECK(replay(library, argv[2]) == 0);
     CHECK(docs_check(library));
@@ -112,3 +112,5 @@ int main(int argc, char **argv) {
     printf("XLL harness: %u failures, 43 UDFs checked\n", failures);
     return failures == 0 ? 0 : 1;
 }
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 388 bytes)
