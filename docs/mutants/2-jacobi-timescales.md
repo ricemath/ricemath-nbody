@@ -18,4 +18,20 @@ coincident moving bodies, nonfinite Kepler seeds in either time direction, and
 underflowed radii. The existing `stumpff_zero_has_exact_limits` unit test checks
 the removable singularity; its companion checks both signs of zero in both types.
 
-Validation results will be recorded after the mutation runs and project gate.
+Validation with cargo-mutants 27.1.0: a focused run selected exactly the four
+location/operator changes above and ran the complete package test suite for each;
+all four were reported MISSED, with zero timeouts and zero unviable mutations.
+This is expected for equivalent mutations, not a claim that tests killed them.
+The focused command used the requested package and file filters, `--no-shuffle`,
+`-j 4`, `--jobserver-tasks 2`, and this additional `--re` filter:
+
+```text
+(src/jacobi.rs:(225:17|327:10): replace > with >=|src/jacobi.rs:250:29: replace \|\| with &&|src/timescales.rs:137:54: replace \+ with \*)
+```
+
+The requested unfiltered command discovered 399 mutations and was interrupted
+for the session time budget after 44 completed outcomes (37 caught, 7 unviable,
+zero missed, zero timeouts); no completed unfiltered sweep or repeat is claimed.
+The new tests passed in both standard and no_std modes, each well below five
+seconds (the entire integration test binary finished in at most 0.06 seconds).
+The project gate result is pending.
