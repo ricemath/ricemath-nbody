@@ -207,33 +207,6 @@ XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12
 #undef UDF
 #undef STAGE
 #undef VECTOR
-#undef SHAPE1
-#undef SHAPE2
-#undef SHAPE3
-#undef SHAPE4
-#undef SHAPE5
-#undef SHAPE6
-#undef SHAPE7
-#undef SHAPE8
-#undef SHAPE9
-#undef SHAPE10
-#undef SHAPE11
-#undef SHAPE12
-#undef SHAPE13
-#undef SHAPE14
-#undef SHAPE15
-#undef SHAPE16
-#undef SHAPE17
-#undef SHAPE18
-#undef SHAPE19
-#undef SHAPE20
-#undef SHAPE21
-#undef SHAPE22
-#undef SHAPE23
-#undef SHAPE24
-#undef SHAPE25
-#undef SHAPE26
-#undef SHAPE27
 static void text(XLOPER12 *value, XCHAR *buffer, const char *source) {
     size_t len = strlen(source);
     if (len > 255) { len = 255; }
@@ -259,36 +232,36 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define SHAPE1 "QQQBQ$"
-#define SHAPE2 "QQQQB$"
-#define SHAPE3 "QQQ$"
-#define SHAPE4 "QQQQ$"
-#define SHAPE5 "QQQQQQ$"
-#define SHAPE6 "QQQQ$"
-#define SHAPE7 "QQQ$"
-#define SHAPE8 "QQQ$"
-#define SHAPE9 "QBBBB$"
-#define SHAPE10 "QQQQQBBB$"
-#define SHAPE11 "QQQQQQ$"
-#define SHAPE12 "QQ$"
-#define SHAPE13 "QQQQQB$"
-#define SHAPE14 "QBQ$"
-#define SHAPE15 "QQQ$"
-#define SHAPE16 "QQQ$"
-#define SHAPE17 "QQ$"
-#define SHAPE18 "QBB$"
-#define SHAPE19 "QBBBBB$"
-#define SHAPE20 "QQQQQBB$"
-#define SHAPE21 "QBQQBQQ$"
-#define SHAPE22 "QQQQ$"
-#define SHAPE23 "QQQ$"
-#define SHAPE24 "QBQQ$"
-#define SHAPE25 "QBQQB$"
-#define SHAPE26 "QQQQQQQBB$"
-#define SHAPE27 "QQQQQQQBBB$"
-#define STAGE "QQQB$"
-#define VECTOR "QQQ$"
-#define UDF(name, id, shape, help, args) if (!register_udf(&module, "xll_" #name, shape, "NBODY." #id, help, args)) { ok = 0; }
+#define SHAPE1_TYPE "QQQBQ$"
+#define SHAPE2_TYPE "QQQQB$"
+#define SHAPE3_TYPE "QQQ$"
+#define SHAPE4_TYPE "QQQQ$"
+#define SHAPE5_TYPE "QQQQQQ$"
+#define SHAPE6_TYPE "QQQQ$"
+#define SHAPE7_TYPE "QQQ$"
+#define SHAPE8_TYPE "QQQ$"
+#define SHAPE9_TYPE "QBBBB$"
+#define SHAPE10_TYPE "QQQQQBBB$"
+#define SHAPE11_TYPE "QQQQQQ$"
+#define SHAPE12_TYPE "QQ$"
+#define SHAPE13_TYPE "QQQQQB$"
+#define SHAPE14_TYPE "QBQ$"
+#define SHAPE15_TYPE "QQQ$"
+#define SHAPE16_TYPE "QQQ$"
+#define SHAPE17_TYPE "QQ$"
+#define SHAPE18_TYPE "QBB$"
+#define SHAPE19_TYPE "QBBBBB$"
+#define SHAPE20_TYPE "QQQQQBB$"
+#define SHAPE21_TYPE "QBQQBQQ$"
+#define SHAPE22_TYPE "QQQQ$"
+#define SHAPE23_TYPE "QQQ$"
+#define SHAPE24_TYPE "QBQQ$"
+#define SHAPE25_TYPE "QBQQB$"
+#define SHAPE26_TYPE "QQQQQQQBB$"
+#define SHAPE27_TYPE "QQQQQQQBBB$"
+#define STAGE_TYPE "QQQB$"
+#define VECTOR_TYPE "QQQ$"
+#define UDF(name, id, shape, help, args) if (!register_udf(&module, "xll_" #name, shape##_TYPE, "NBODY." #id, help, args)) { ok = 0; }
 #define UDF_TABLE "udf_list.h"
 #include UDF_TABLE
 #undef UDF_TABLE
@@ -296,33 +269,6 @@ int WINAPI xlAutoOpen(void) {
 #undef UDF
 #undef STAGE
 #undef VECTOR
-#undef SHAPE1
-#undef SHAPE2
-#undef SHAPE3
-#undef SHAPE4
-#undef SHAPE5
-#undef SHAPE6
-#undef SHAPE7
-#undef SHAPE8
-#undef SHAPE9
-#undef SHAPE10
-#undef SHAPE11
-#undef SHAPE12
-#undef SHAPE13
-#undef SHAPE14
-#undef SHAPE15
-#undef SHAPE16
-#undef SHAPE17
-#undef SHAPE18
-#undef SHAPE19
-#undef SHAPE20
-#undef SHAPE21
-#undef SHAPE22
-#undef SHAPE23
-#undef SHAPE24
-#undef SHAPE25
-#undef SHAPE26
-#undef SHAPE27
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
 }
 __declspec(dllexport) int WINAPI xlAutoClose(void);
