@@ -7,3 +7,4 @@ Kept the inline replay to honor the fixed exception baseline; reused invoke_SHAP
 Reduced the complete task diff to 381 added lines including notes (229 C lines); GCC -Werror build passes. The gate is running; checking XLL lint and the Wine runner next.
 GCC, clang-tidy, cppcheck and both Wine runner regression tests pass. README differs by exactly one bullet; documentation reflow preserves all words. Actual Wine harness is blocked by the read-only /run/user/1000/wine directory.
 Full gate passed Rust checks and C smoke tests, then stopped at staticcheck writing its read-only home cache. Rerunning with XDG_CACHE_HOME under target to keep generated caches in the checkout.
+The rerun passes lint standard v1 with its unchanged one-exception baseline. The actual Wine runner still cannot create /run/user/1000/wine even with a workspace cache; no protected paths changed.
