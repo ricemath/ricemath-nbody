@@ -342,7 +342,9 @@ def changeover(r: float, rc: float) -> tuple[Out, Out]:
         return [(0, Decimal(1), Decimal(1))], [(0, D0, D0)]
     w = y**3 * (10 + y * (6 * y - 15))
     dw = (30 * y**2 - 60 * y**3 + 30 * y**4) / width
-    return [(0, w, Decimal(1))], [(0, dw, (30 * y**2 + 60 * y**3 + 30 * y**4) / width)]
+    dy = (abs(Decimal(r)) + Decimal(rc) / 10 + width) / width  # size of the terms of y
+    ds = (30 * y**2 + 60 * y**3 + 30 * y**4 + (60 * y + 180 * y**2 + 120 * y**3) * dy) / width
+    return [(0, w, Decimal(1))], [(0, dw, ds)]
 
 
 def mutual_hill(a1: float, a2: float, m1: float, m2: float, mc: float) -> Out:

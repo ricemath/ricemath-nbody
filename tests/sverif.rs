@@ -171,7 +171,12 @@ fn replay_encounters<T: Float>(ty: &str, eps: f64) {
         within(v.to_f64(), o, s, eps);
     }
     for (x, _, o, s) in rows(ty, "changeover_weight") {
-        within(changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64(), o, s, eps);
+        within(
+            changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64(),
+            o,
+            s,
+            eps,
+        );
     }
     for (x, _, o, s) in rows(ty, "changeover_weight_derivative") {
         let d = changeover_weight_derivative(t(x[0]), t(x[1])).unwrap();
@@ -210,22 +215,31 @@ fn replay_encounters<T: Float>(ty: &str, eps: f64) {
 
 fn replay_inertia<T: Float>(ty: &str, eps: f64) {
     for (x, _, o, s) in rows(ty, "moment_of_inertia") {
-        let (n, mu, pos, _) = state::<T>(&[&x[..], &vec![0.0; 3 * (x[0] as usize)]].concat());
-        let _ = n;
+        let (_, mu, pos, _) = state::<T>(&x);
         within(moment_of_inertia(&mu, &pos).unwrap().to_f64(), o, s, eps);
     }
     for (x, _, o, s) in rows(ty, "moment_of_inertia_rate") {
         let (_, mu, pos, vel) = state::<T>(&x);
-        within(moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_f64(), o, s, eps);
+        within(
+            moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_f64(),
+            o,
+            s,
+            eps,
+        );
     }
     for (x, idx, o, s) in rows(ty, "inertia_tensor") {
-        let (_, mu, pos, _) = state::<T>(&[&x[..], &vec![0.0; 3 * (x[0] as usize)]].concat());
+        let (_, mu, pos, _) = state::<T>(&x);
         let m = inertia_tensor(&mu, &pos).unwrap();
         within(m[idx / 3][idx % 3].to_f64(), o, s, eps);
     }
     for (x, _, o, s) in rows(ty, "min_pair_period") {
         let (_, mu, pos, vel) = state::<T>(&x);
-        within(min_pair_period(&mu, &pos, &vel).unwrap().to_f64(), o, s, eps);
+        within(
+            min_pair_period(&mu, &pos, &vel).unwrap().to_f64(),
+            o,
+            s,
+            eps,
+        );
     }
 }
 
@@ -422,4 +436,87 @@ fn fresh_points_cover_every_spec_function() {
         })
         .collect();
     assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
+}
+
+fn invalid<V: core::fmt::Debug>(r: Result<V, Error>) -> bool {
+    matches!(r, Err(Error::InvalidInput { .. }))
+}
+
+fn no_value<V: core::fmt::Debug>(r: Result<V, Error>) -> bool {
+    matches!(r, Err(Error::NoValue { .. }))
+}
+
+#[test]
+fn closed_form_domain_edges() {
+    let o = [0.0_f64; 3];
+    let x = [1.0_f64, 0.0, 0.0];
+    // collision: invalid radius sum and interval, equal velocities, overlap at the start
+    assert!(invalid(linear_collision_time(o, o, x, o, -1.0, 1.0)));
+    assert!(invalid(linear_collision_time(o, o, x, o, 1.0, -1.0)));
+    assert_eq!(linear_collision_time(o, o, x, o, 0.5, 9.0).unwrap(), None);
+    assert_eq!(
+        linear_collision_time(o, o, x, o, 2.0, 9.0).unwrap(),
+        Some(0.0)
+    );
+    // closest approach: negative interval is invalid, one body has no pair
+    assert!(invalid(linear_closest_approach(o, o, x, o, -1.0)));
+    assert!(invalid(closest_pair(&[o])));
+    // changeover: radius and critical radius domains
+    assert!(invalid(changeover_weight(-1.0_f64, 1.0)));
+    assert!(invalid(changeover_weight(1.0_f64, 0.0)));
+    assert!(invalid(changeover_weight_derivative(1.0_f64, -1.0)));
+    // mutual Hill radius: central mass must be positive; two test particles give zero
+    assert!(invalid(mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 0.0)));
+    assert_eq!(
+        mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 1.0).unwrap(),
+        0.0
+    );
+    // merge: two test particles have no combined mass
+    assert!(no_value(merge_pair(0.0_f64, o, o, 0.0, x, o)));
+    // pair elements: a zero separation is invalid
+    assert!(invalid(pair_semi_major_axis(1.0_f64, o, x)));
+    assert!(invalid(pair_eccentricity(1.0_f64, o, x)));
+    // an unbound pair has no period, and test particles alone have no potential
+    assert!(no_value(min_pair_period(
+        &[1.0_f64, 1.0],
+        &[o, x],
+        &[o, [0.0, 9.0, 0.0]]
+    )));
+    assert!(no_value(virial_ratio(
+        &[0.0_f64, 0.0],
+        &[o, x],
+        &[o, x],
+        0.0
+    )));
+    // Jacobi coordinates need a first body with positive mu
+    let mut a = [o; 2];
+    let mut b = [o; 2];
+    assert!(invalid(to_jacobi(
+        &[0.0_f64, 1.0],
+        &[o, x],
+        &[o, x],
+        &mut a,
+        &mut b
+    )));
+    assert!(invalid(from_jacobi(
+        &[0.0_f64, 1.0],
+        &[o, x],
+        &[o, x],
+        &mut a,
+        &mut b
+    )));
+    // an empty-mass frame has no centre of mass
+    let (mut p, mut v) = ([o, x], [o, x]);
+    assert!(no_value(to_center_of_mass_frame(
+        &[0.0_f64, 0.0],
+        &mut p,
+        &mut v
+    )));
+    assert!(invalid(moment_of_inertia(&[1.0_f64], &[o, x])));
+    assert!(no_value(moment_of_inertia_rate(
+        &[0.0_f64, 0.0],
+        &[o, x],
+        &[o, x]
+    )));
+    assert!(no_value(inertia_tensor(&[0.0_f64, 0.0], &[o, x])));
 }
