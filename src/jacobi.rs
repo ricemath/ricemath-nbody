@@ -258,7 +258,8 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
         // Rounding noise in the residual can make Newton alternate between two
         // values forever; that is the attainable accuracy, so keep the better one.
         if let Some((prev, prev_residual)) = last {
-            if next == prev {
+            std::eprintln!("CYCLE? {} rel {} dt {} chi {}", next == prev, (delta / (T::EPSILON * chi)).to_f64(), dt.to_f64(), chi.to_f64());
+            if next == prev && delta.abs() <= T::from(32) * T::EPSILON * next.abs() {
                 return Ok(if prev_residual.abs() < residual.abs() {
                     prev
                 } else {
