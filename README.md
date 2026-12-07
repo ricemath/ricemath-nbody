@@ -1,5 +1,26 @@
 # ricemath-nbody
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-07 06:09:46 UTC
+Development branch: `dev-001`
+Commits main..dev-001: 91
+Commits to the 500 close: 409
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 91 | 1 | 0 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `NBODY-SVERIF-FIX-R2-6-DOCUMENTATION-AUDIT`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
+
 Compute gravitational N-body accelerations and orbits in Rust for engineers and scientists using Newtonian direct pair sums, Plummer softening, leapfrog and Yoshida symplectic integration in consistent length and time units.
 
 ## What you can compute
