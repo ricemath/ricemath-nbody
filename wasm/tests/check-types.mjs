@@ -38,7 +38,9 @@ const m = await imported.load(await readFile(wasmPath));
 same(members, new Set(Object.keys(m.f64)), "Functions (left) against Object.keys(f64) (right)");
 same(members, new Set(Object.keys(m.f32)), "Functions (left) against Object.keys(f32) (right)");
 
-if (pkg.private !== true) problems.push("package.json is not private");
+// The package is published as @ricemath/nbody (wasm/tests/package.mjs checks the tarball).
+if ("private" in pkg) problems.push("package.json has a private key");
+if (!pkg.files?.includes("nbody.wasm")) problems.push("package.json files does not list nbody.wasm");
 for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
   if (pkg[key] && Object.keys(pkg[key]).length) problems.push(`package.json has ${key}`);
 }
