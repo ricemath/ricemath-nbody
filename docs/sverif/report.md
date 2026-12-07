@@ -28,7 +28,7 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - E9: `cargo test --offline --locked --test sverif`: 21 passed, 0 failed, 1 ignored, 0.25 s. The probes of F3 and F4 have no ignore attribute any more and pass.
 - E10: `cargo test --offline --locked --test sverif -- --ignored`: `fresh_kepler_drift_has_no_library_errors` fails in 0.02 s with the single entry `kepler_drift f32 gm 0.8999999761581421 dt 4 back` (F5).
 - E11: `python3 -I -c 'import mpmath'` now succeeds. `python3 -I tools/sverif/fresh_points.py` prints `wrote 2504 rows`; afterwards `git status --short` is empty, so the regenerated TSV is identical to the checked-in file. It holds 35 function names in both types.
-- E12: see D7.7 for the gate run of this row.
+- E12: `bash tools/gate.sh` exits 0 with last line `GATE GREEN`; XLL harness: 0 failures, 43 UDFs checked.
 
 Recheck 1 fresh component counts per precision (now superseded by E11): accelerations 57, energy 5, momentum 15, angular_momentum 15, center_of_mass 30, min_free_fall_time 5, min_crossing_time 5, hill_radius 5 (137 per type).
 
@@ -139,7 +139,7 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D7.4 | SKIPPED | Both-type core replay, properties and mutation guards pass (E8). E2 exposes fresh gaps; f32 property exclusions and per-spec X applicability still need a complete coverage map.  R2-4 adds the four both_types tests close the listed f32 exclusions for gravity, Jacobi, changeover derivative and collision/merger; per-spec X applicability remains unmapped. |
 | D7.5 | yes | Exactly one SVERIF ignore attribute remains; it names the F5 implementation failure, and E10 runs it and records the failure. |
 | D7.6 | yes | E9 suite takes 0.25 s; E10 probe takes 0.02 s. Each test meets the one-minute standing rule and the five-second task limit. |
-| D7.7 | SKIPPED | E8: two full gate attempts exit 1 at Wine server-directory creation in a read-only runtime location. All preceding checks pass; the XLL harness cannot execute here and no GATE GREEN line is produced. |
+| D7.7 | yes | E12: `bash tools/gate.sh` at this row exits 0; the XLL harness reports 0 failures with 43 UDFs checked, and the last line is `GATE GREEN`. The Wine runtime failure of E8 did not recur. |
 | D7.8 | yes | `git rev-list -1 HEAD -- docs/sverif/dod.md` identifies 72bcefa09ed6f12fac44f3ceb66dc0e57c559691; `git diff-tree --no-commit-id --name-only -r` for that commit lists only dod.md and its required worker notes. dod.md has 114 lines and 104 numbered statements. |
 | D7.9 | yes | Changes against the base of this row are limited to docs/sverif/report.md, docs/sverif/followups.md and the required worker-notes file. No line of src/, capi/, wasm/, go/, python/, spec/, tests/fixtures/, tests/common/, tools/oracle/, README.md, PLAN.md or Cargo.toml changed. |
 
