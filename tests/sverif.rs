@@ -73,6 +73,7 @@ fn replay<T: Float>(ty: &str, eps: f64) {
     }
     replay_frames::<T>(ty, eps);
     replay_encounters::<T>(ty, eps);
+    replay_pairs::<T>(ty, eps);
     replay_inertia::<T>(ty, eps);
 }
 
@@ -170,6 +171,10 @@ fn replay_encounters<T: Float>(ty: &str, eps: f64) {
         .unwrap();
         within(v.to_f64(), o, s, eps);
     }
+}
+
+fn replay_pairs<T: Float>(ty: &str, eps: f64) {
+    let t = T::from_f64;
     for (x, _, o, s) in rows(ty, "changeover_weight") {
         within(
             changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64(),
@@ -437,11 +442,11 @@ fn fresh_points_cover_every_spec_function() {
     assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
 }
 
-fn invalid<V: core::fmt::Debug>(r: Result<V, Error>) -> bool {
+fn invalid<V: core::fmt::Debug>(r: &Result<V, Error>) -> bool {
     matches!(r, Err(Error::InvalidInput { .. }))
 }
 
-fn no_value<V: core::fmt::Debug>(r: Result<V, Error>) -> bool {
+fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) -> bool {
     matches!(r, Err(Error::NoValue { .. }))
 }
 
@@ -450,38 +455,44 @@ fn closed_form_domain_edges() {
     let o = [0.0_f64; 3];
     let x = [1.0_f64, 0.0, 0.0];
     // collision: invalid radius sum and interval, equal velocities, overlap at the start
-    assert!(invalid(linear_collision_time(o, o, x, o, -1.0, 1.0)));
-    assert!(invalid(linear_collision_time(o, o, x, o, 1.0, -1.0)));
+    assert!(invalid(&linear_collision_time(o, o, x, o, -1.0, 1.0)));
+    assert!(invalid(&linear_collision_time(o, o, x, o, 1.0, -1.0)));
     assert_eq!(linear_collision_time(o, o, x, o, 0.5, 9.0).unwrap(), None);
     assert_eq!(
         linear_collision_time(o, o, x, o, 2.0, 9.0).unwrap(),
         Some(0.0)
     );
     // closest approach: negative interval is invalid, one body has no pair
-    assert!(invalid(linear_closest_approach(o, o, x, o, -1.0)));
-    assert!(invalid(closest_pair(&[o])));
+    assert!(invalid(&linear_closest_approach(o, o, x, o, -1.0)));
+    assert!(invalid(&closest_pair(&[o])));
     // changeover: radius and critical radius domains
-    assert!(invalid(changeover_weight(-1.0_f64, 1.0)));
-    assert!(invalid(changeover_weight(1.0_f64, 0.0)));
-    assert!(invalid(changeover_weight_derivative(1.0_f64, -1.0)));
+    assert!(invalid(&changeover_weight(-1.0_f64, 1.0)));
+    assert!(invalid(&changeover_weight(1.0_f64, 0.0)));
+    assert!(invalid(&changeover_weight_derivative(1.0_f64, -1.0)));
     // mutual Hill radius: central mass must be positive; two test particles give zero
-    assert!(invalid(mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 0.0)));
+    assert!(invalid(&mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 0.0)));
     assert_eq!(
         mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 1.0).unwrap(),
         0.0
     );
     // merge: two test particles have no combined mass
-    assert!(no_value(merge_pair(0.0_f64, o, o, 0.0, x, o)));
+    assert!(no_value(&merge_pair(0.0_f64, o, o, 0.0, x, o)));
+}
+
+#[test]
+fn closed_form_domain_edges_pairs_and_frames() {
+    let o = [0.0_f64; 3];
+    let x = [1.0_f64, 0.0, 0.0];
     // pair elements: a zero separation is invalid
-    assert!(invalid(pair_semi_major_axis(1.0_f64, o, x)));
-    assert!(invalid(pair_eccentricity(1.0_f64, o, x)));
+    assert!(invalid(&pair_semi_major_axis(1.0_f64, o, x)));
+    assert!(invalid(&pair_eccentricity(1.0_f64, o, x)));
     // an unbound pair has no period, and test particles alone have no potential
-    assert!(no_value(min_pair_period(
+    assert!(no_value(&min_pair_period(
         &[1.0_f64, 1.0],
         &[o, x],
         &[o, [0.0, 9.0, 0.0]]
     )));
-    assert!(no_value(virial_ratio(
+    assert!(no_value(&virial_ratio(
         &[0.0_f64, 0.0],
         &[o, x],
         &[o, x],
@@ -490,14 +501,14 @@ fn closed_form_domain_edges() {
     // Jacobi coordinates need a first body with positive mu
     let mut a = [o; 2];
     let mut b = [o; 2];
-    assert!(invalid(to_jacobi(
+    assert!(invalid(&to_jacobi(
         &[0.0_f64, 1.0],
         &[o, x],
         &[o, x],
         &mut a,
         &mut b
     )));
-    assert!(invalid(from_jacobi(
+    assert!(invalid(&from_jacobi(
         &[0.0_f64, 1.0],
         &[o, x],
         &[o, x],
@@ -506,18 +517,18 @@ fn closed_form_domain_edges() {
     )));
     // an empty-mass frame has no centre of mass
     let (mut p, mut v) = ([o, x], [o, x]);
-    assert!(no_value(to_center_of_mass_frame(
+    assert!(no_value(&to_center_of_mass_frame(
         &[0.0_f64, 0.0],
         &mut p,
         &mut v
     )));
-    assert!(invalid(moment_of_inertia(&[1.0_f64], &[o, x])));
-    assert!(no_value(moment_of_inertia_rate(
+    assert!(invalid(&moment_of_inertia(&[1.0_f64], &[o, x])));
+    assert!(no_value(&moment_of_inertia_rate(
         &[0.0_f64, 0.0],
         &[o, x],
         &[o, x]
     )));
-    assert!(no_value(inertia_tensor(&[0.0_f64, 0.0], &[o, x])));
+    assert!(no_value(&inertia_tensor(&[0.0_f64, 0.0], &[o, x])));
 }
 
 #[test]
@@ -525,33 +536,24 @@ fn root_paths_name_the_later_functions_for_f32_and_f64() {
     use ricemath_nbody as r;
     let _ = (r::suzuki4::<f32>, r::suzuki4::<f64>);
     let _ = (r::suzuki6::<f32>, r::suzuki6::<f64>);
-    let _ = (changeover_weight::<f32>, r::changeover_weight::<f64>);
+    let _ = (changeover_weight::<f32>, changeover_weight::<f64>);
     let _ = (
         changeover_weight_derivative::<f32>,
         changeover_weight_derivative::<f64>,
     );
-    let _ = (
-        linear_collision_time::<f32>,
-        linear_collision_time::<f64>,
-    );
-    let _ = (merge_pair::<f32>, r::merge_pair::<f64>);
-    let _ = (mutual_hill_radius::<f32>, r::mutual_hill_radius::<f64>);
-    let _ = (moment_of_inertia::<f32>, r::moment_of_inertia::<f64>);
-    let _ = (
-        moment_of_inertia_rate::<f32>,
-        moment_of_inertia_rate::<f64>,
-    );
-    let _ = (inertia_tensor::<f32>, r::inertia_tensor::<f64>);
+    let _ = (linear_collision_time::<f32>, linear_collision_time::<f64>);
+    let _ = (merge_pair::<f32>, merge_pair::<f64>);
+    let _ = (mutual_hill_radius::<f32>, mutual_hill_radius::<f64>);
+    let _ = (moment_of_inertia::<f32>, moment_of_inertia::<f64>);
+    let _ = (moment_of_inertia_rate::<f32>, moment_of_inertia_rate::<f64>);
+    let _ = (inertia_tensor::<f32>, inertia_tensor::<f64>);
     let _ = (r::kepler_drift::<f32>, r::kepler_drift::<f64>);
     let _ = (r::wisdom_holman::<f32>, r::wisdom_holman::<f64>);
     let _ = (
         r::leapfrog_kdk_compensated::<f32>,
         r::leapfrog_kdk_compensated::<f64>,
     );
-    let _ = (min_pair_period::<f32>, r::min_pair_period::<f64>);
-    let _ = (pair_eccentricity::<f32>, r::pair_eccentricity::<f64>);
-    let _ = (
-        pair_semi_major_axis::<f32>,
-        pair_semi_major_axis::<f64>,
-    );
+    let _ = (min_pair_period::<f32>, min_pair_period::<f64>);
+    let _ = (pair_eccentricity::<f32>, pair_eccentricity::<f64>);
+    let _ = (pair_semi_major_axis::<f32>, pair_semi_major_axis::<f64>);
 }
