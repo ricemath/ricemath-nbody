@@ -78,4 +78,4 @@ CRITERIA:
 1. Given the core and binding inventories, when each public item's documentation is audited, then the report names units, domain, f32 rule, errors/mutation, example and citation evidence or the exact missing field.
 2. Given available source texts and PROVENANCE.md, when citation claims are checked, then read status and locators are truthful; missing upstream inventories remain explicitly SKIPPED.
 3. Given existing doctests and binding examples, when the gate runs, then their results are recorded without treating a successful example as proof for undocumented public items.
-4. Given generator routes, when evidence is mapped, then independent/tolerance claims claims each have a reproducible command or remain unresolved.
+4. Given generator routes, when evidence is mapped, then independent/tolerance claims each have a reproducible command or remain unresolved.
