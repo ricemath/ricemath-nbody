@@ -70,7 +70,7 @@ KEY_TAIL: SVERIF-FIX-R2-6-DOCUMENTATION-AUDIT
 TITLE: Nbody SVERIF R2: audit public documentation and source evidence
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, D1.15, D6.1-D6.6, D7.1-D7.4 and historical D7.8. Map actual public items to unit/domain/f32/error/example/citation evidence rather than relying on section headings. No ignored numerical test is turned on by this audit. Use only provenance-approved available sources; leave unavailable texts SKIPPED. Read no denied source, fabricate no locator, and change no task plan. Record needed documentation corrections as follow-ups instead of silently rewriting protected files.
+TEXT: Finding F3, D1.15, D6.1-D6.6, D7.1-D7.4. Map actual public items to unit/domain/f32/error/example/citation evidence rather than relying on section headings. No ignored numerical test is turned on by this audit. Use only provenance-approved available sources; leave unavailable texts SKIPPED. Read no denied source, fabricate no locator, and change no task plan. Record needed documentation corrections as follow-ups instead of silently rewriting protected files.
 Files it may change: docs/sverif/report.md, docs/sverif/followups.md, tests/sverif.rs.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -78,4 +78,4 @@ CRITERIA:
 1. Given the core and binding inventories, when each public item's documentation is audited, then the report names units, domain, f32 rule, errors/mutation, example and citation evidence or the exact missing field.
 2. Given available source texts and PROVENANCE.md, when citation claims are checked, then read status and locators are truthful; missing upstream inventories remain explicitly SKIPPED.
 3. Given existing doctests and binding examples, when the gate runs, then their results are recorded without treating a successful example as proof for undocumented public items.
-4. Given generator routes and historical SVERIF-1 criteria, when evidence is mapped, then independent/tolerance claims and historical change-set claims each have a reproducible command or remain unresolved.
+4. Given generator routes, when evidence is mapped, then independent/tolerance claims claims each have a reproducible command or remain unresolved.

@@ -14,7 +14,7 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 
 ## Commands and independent evidence
 
-- E1: `nice -n 10 cargo test --offline --locked -j 2 --test sverif`: 6 passed, 0 failed, 2 ignored; 0.01 s after the two failing probes were given finding-specific ignore reasons. The original six-test baseline also passed. The empty-energy assertion now requires InvalidInput rather than accepting either outcome.
+- E1: `nice -n 10 cargo test --offline --locked -j 2 --test sverif`: 6 passed, 0 failed, 2 ignored; 0.01-0.02 s after the two failing probes were given finding-specific ignore reasons. The original six-test baseline also passed. The empty-energy assertion now requires InvalidInput rather than accepting either outcome.
 - E2: `nice -n 10 cargo test --offline --locked -j 2 --test sverif -- --ignored`: both probes fail, listing the F3/F4 gaps above. Each completes in less than 0.1 s. These are acknowledged failures, not a green check.
 - E3: `nice -n 10 cargo test --offline --locked -j 2 -p ricemath-nbody-capi --test replay_later`: 3 passed, 0 failed, 0 ignored (15.78 s). Tests are replay_later_functions_f64, replay_later_functions_f32 and explicit_errors_both_types.
 - E4: the gate runs `CGO_ENABLED=1 go test -race -count=1 ./...` in go/, including TestLaterFunctionsAgreeWithPureGo and TestLaterFunctionErrorKinds in go/cgo/nbodycgo_data_test.go. Later parity uses numeric tolerances, not bit equality.
@@ -116,7 +116,7 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D5.9 | yes | F1 closed: E1 checks formerly missing f64/F32 declarations, E4 compiles/calls them along with the original surface. |
 | D5.10 | yes | Gate Python ctypes test suite imports/calls both-type wrappers and verifies exceptions, shapes, loading and thread behavior (E8). |
 | D5.11 | yes | Gate Python ctypes test suite imports/calls both-type wrappers and verifies exceptions, shapes, loading and thread behavior (E8). |
-| D5.12 | SKIPPED | F2 closed for absent later C/cgo data replay (E3/E4). Fresh points are not replayed through every binding. Later cgo parity uses tolerances rather than a complete promised-bit proof. |
+| D5.12 | SKIPPED | F2 closed for absent later C/cgo data replay (E3/E4). Fresh points are not replayed through every binding. Later cgo parity uses tolerances rather than a complete promised-bit proof. The native wasm fixture-results command also reports 136 non-called rows whose argument lists cannot be expressed; 8,265 callable rows pass Node bit replay. |
 | D5.13 | yes | Checkout binding inventory has ctypes, not pyo3. A pyo3 API is deferred rather than charged as absent implementation; no upstream binding completeness is claimed. |
 | D5.14 | SKIPPED | Wasm compilation/JS type checks and Go build/tests pass (E8); exhaustive public supporting-item declaration-to-probe mapping remains unestablished. |
 | D6.1 | SKIPPED | Public rustdoc section checker passes (E8), but headings do not prove units/domain/citation/f32/error/mutation completeness across every Rust and binding item. A full item-level documentation audit remains needed. |
@@ -131,9 +131,9 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D7.3 | SKIPPED | Fresh generator rounds f32 before Decimal evaluation; E7 uses those exact binary inputs. All O/S/float-model tolerance-selection paths across every generator were imported, but not fully audited. |
 | D7.4 | SKIPPED | Both-type core replay, properties and mutation guards pass (E8). E2 exposes fresh gaps; f32 property exclusions and per-spec X applicability still need a complete coverage map. |
 | D7.5 | yes | Exactly two SVERIF ignore attributes, each names its open finding and requirements. E2 executes both and records concrete failures; cgo inventory remains enabled. |
-| D7.6 | yes | E1 suite takes 0.01 s; E2 probes take less than 0.1 s. Newly added tests therefore meet both the one-minute standing rule and five-second task limit. |
+| D7.6 | yes | E1 suite takes at most 0.02 s; E2 probes take less than 0.1 s. Newly added tests therefore meet both the one-minute standing rule and five-second task limit. |
 | D7.7 | SKIPPED | Final run-local gate completion is pending; update E8 before hand-in. |
-| D7.8 | SKIPPED | Historical SVERIF-1-only change-set obligation; dod.md remains unchanged by this recheck. It is not an implementation defect or a claim about this row's file set. |
+| D7.8 | yes | `git rev-list -1 HEAD -- docs/sverif/dod.md` identifies 72bcefa09ed6f12fac44f3ceb66dc0e57c559691; `git diff-tree --no-commit-id --name-only -r` for that commit lists only dod.md and its required worker notes. dod.md has 114 lines and 104 numbered statements. |
 | D7.9 | yes | Changes against the fixed recheck base are limited to tests/sverif.rs, report.md, followups.md and the required worker-notes exception. Protected implementations, fixtures, generators, plans and service state remain untouched. |
 
 SVERIF: B 2026-12-06 ba03c371e68c8b99bc4f9bb05563c423989416bb
