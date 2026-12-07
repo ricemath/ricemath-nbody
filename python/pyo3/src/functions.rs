@@ -136,10 +136,11 @@ fn guarded<X>(f: impl FnOnce() -> Result<X, Error>, names: &[&str]) -> Result<X,
 
 /// The exception of a fault: the class of the module for the status, with a detail record
 /// that has the fields of the C detail record.
-fn raise(module: &Bound<'_, PyModule>, fault: Fault, names: &[&str]) -> PyErr {
+fn raise(py: Python<'_>, fault: Fault, names: &[&str]) -> PyErr {
     let (status, field, reason) = fault;
     let build = || -> PyResult<PyErr> {
-        let py = module.py();
+        let module = PyModule::import(py, "pyrmnbody._native_pyo3")?;
+        let module = &module;
         let fields = PyDict::new(py);
         fields.set_item("code", status)?;
         fields.set_item("set", 0)?;
@@ -245,9 +246,17 @@ macro_rules! one {
         #[doc = "# Errors"]
         #[doc = "The class that the ctypes layer raises for the same failure."]
         #[pyfunction]
-        #[pyo3(pass_module, signature = ($($p),*))]
-        pub(crate) fn $name(module: &Bound<'_, PyModule>, $($p: ty!($k)),*) -> PyResult<Py<PyAny>> {
-            let py = module.py();
+        #[pyo3(signature = ($($p),*))]
+        pub(crate) fn $name($($p: ty!($k)),*) -> PyResult<Py<PyAny>> {
+            Python::attach(|py| body!(py, $t, ($($p: $k),*), $check, $call, |$r| $out))
+        }
+    };
+}
+
+/// The body of a function: read, check, call without the GIL, write back, convert.
+macro_rules! body {
+    ($py:ident, $t:ty, ($($p:ident: $k:ident),*), $check:expr, $call:expr, |$r:ident| $out:expr) => {{
+            let py = $py;
             let mut names: Vec<&'static str> = Vec::new();
             $(cname!(names, $k, $p);)*
             let mut objs: Vec<Bound<'_, PyAny>> = Vec::new();
@@ -261,9 +270,8 @@ macro_rules! one {
             let mut it = objs.iter();
             $(back!(it, $k, $p);)*
             debug_assert!(it.next().is_none(), "every caller object is written back");
-            result.map_err(|fault| raise(module, fault, &names)).and_then(|$r| ($out).into_py_any(py))
-        }
-    };
+            result.map_err(|fault| raise(py, fault, &names)).and_then(|$r| ($out).into_py_any(py))
+    }};
 }
 
 /// The f64 and f32 forms of a function.
