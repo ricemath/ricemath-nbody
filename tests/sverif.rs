@@ -261,6 +261,101 @@ fn fresh_points_cover_every_spec_function() {
 }
 
 #[test]
+fn provenance_marks_cited_papers_not_read() {
+    // D6.6, D1.15: PROVENANCE.md must not claim a read of an absent text.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("PROVENANCE.md");
+    let text = std::fs::read_to_string(path).unwrap();
+    for row in text
+        .lines()
+        .filter(|l| l.contains("Yoshida") || l.contains("IAS15"))
+    {
+        assert!(
+            row.contains("not read") || row.contains("read: none"),
+            "claims a read: {row}"
+        );
+    }
+    assert!(text.contains("REBOUND") && text.contains("Do not read"));
+}
+
+/// One public core function with the doc fields found in its doc block.
+struct DocItem {
+    name: String,
+    usage: bool,
+    errors: bool,
+    example: bool,
+    see_also: bool,
+    f32_word: bool,
+}
+
+/// Scan `src/*.rs` for `pub fn` items and the `///` block above each one.
+fn core_doc_items() -> Vec<DocItem> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "rs"))
+        .collect();
+    files.sort();
+    let mut items = Vec::new();
+    for path in files {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        for (i, line) in lines.iter().enumerate() {
+            let Some(rest) = line.strip_prefix("pub fn ") else {
+                continue;
+            };
+            let name = rest
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .next()
+                .unwrap()
+                .to_owned();
+            let mut doc = String::new();
+            let mut j = i;
+            while j > 0 {
+                j -= 1;
+                let l = lines[j].trim_start();
+                if l.starts_with("///") || l.starts_with("#[") {
+                    doc.push_str(l);
+                    doc.push('\n');
+                } else {
+                    break;
+                }
+            }
+            items.push(DocItem {
+                name,
+                usage: doc.contains("# Usage"),
+                errors: doc.contains("# Errors"),
+                example: doc.contains("# Examples"),
+                see_also: doc.contains("# See also"),
+                f32_word: doc.contains("f32"),
+            });
+        }
+    }
+    items
+}
+
+fn names_where(items: &[DocItem], keep: impl Fn(&DocItem) -> bool) -> Vec<&str> {
+    items
+        .iter()
+        .filter(|d| keep(d))
+        .map(|d| d.name.as_str())
+        .collect()
+}
+
+#[test]
+fn documentation_audit_core_items_are_inventoried() {
+    // D6.1, D6.3, D6.5: map real items, not headings. Gaps are printed for the report.
+    let items = core_doc_items();
+    assert!(!items.is_empty());
+    eprintln!("items={}", items.len());
+    eprintln!("no_usage={:?}", names_where(&items, |d| !d.usage));
+    eprintln!("no_example={:?}", names_where(&items, |d| !d.example));
+    eprintln!("no_see_also={:?}", names_where(&items, |d| !d.see_also));
+    eprintln!("no_errors={:?}", names_where(&items, |d| !d.errors));
+    eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.f32_word));
+}
+
+#[test]
 fn root_paths_name_the_later_functions_for_f32_and_f64() {
     use ricemath_nbody as r;
     let _ = (r::suzuki4::<f32>, r::suzuki4::<f64>);
