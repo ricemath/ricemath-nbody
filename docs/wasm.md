@@ -56,8 +56,9 @@ listed below. See [Example](#example) for a runnable script and its output.
   and scalars. Larger lists fail with status 100 (`bad_call`). This is a value
   count, not a body count; available linear memory can impose a lower limit.
 - A panic traps as a `WebAssembly.RuntimeError`; it is not a caught `NbodyError`.
-- The JavaScript package is private (`"private": true`) and is not published.
-  Use the wrapper and built module from this checkout; no npm install is needed.
+- The JavaScript package is `@ricemath/nbody` (`npm install @ricemath/nbody`).
+  `wasm/build-npm.sh` stages the module as `wasm/js/nbody.wasm`; `load()` with no
+  argument loads that file. The workflow `.github/workflows/npm.yml` publishes it.
 
 ## Module ABI
 
@@ -187,7 +188,8 @@ wider than 53 bits use their bit pattern in an f64 slot, decoded as BigInt.
 ## JavaScript wrapper
 
 `wasm/js/nbody.js` is an ES module for Node 22 and browsers. Exports are `STATUS`,
-`NbodyError`, and `load(source)`. The private package has no dependencies or scripts.
+`NbodyError`, and `load(source)`; `load()` with no argument loads the packaged
+`nbody.wasm`. The package has no dependencies or scripts.
 `nbody.d.ts` supplies hand-written declarations and type-only result exports.
 
 `load` accepts an ArrayBuffer, typed array (including Node Buffer), DataView, or
