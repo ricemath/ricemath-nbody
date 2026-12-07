@@ -1341,7 +1341,7 @@ mod boundary_matrix {
             ),
             c(
                 "wisdom_holman",
-                sys(&[out("work0"), out("work1"), out("work2"), s("dt", 0.01)]),
+                sys(&[out("acc"), out("jpos"), out("jvel"), s("dt", 0.01)]),
                 |a| {
                     let (mu, mut p, mut v) = (a.l(0), a.t(1), a.t(2));
                     let (mut w0, mut w1, mut w2) = (a.t(3), a.t(4), a.t(5));
@@ -1443,7 +1443,13 @@ mod boundary_matrix {
                             a.v[k].truncate(base.len() - w);
                         }
                         let n = a.v[k].len() / w;
-                        probe(&mut a, format!("{name} len {n}"), name);
+                        // The first list sets n; a wrong n is reported on the next list checked.
+                        let want = if k == lists[0] {
+                            case.slots[lists[1]].0
+                        } else {
+                            name
+                        };
+                        probe(&mut a, format!("{name} len {n}"), want);
                     }
                 }
             }
@@ -1499,6 +1505,7 @@ mod boundary_matrix {
                                     bad.push(format!("{what}: NoValue after a write"));
                                 }
                             }
+                            Err(e) => bad.push(format!("{what}: unknown error {e:?}")),
                         }
                     }
                 }
