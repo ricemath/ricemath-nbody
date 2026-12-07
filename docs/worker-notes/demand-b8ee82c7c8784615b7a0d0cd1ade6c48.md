@@ -14,3 +14,4 @@ The gate rerun uses writable caches and has passed lint and reached the expanded
 Writable cache overrides resolved the environment failure: staticcheck and golangci-lint pass with zero issues. The full gate is now running Go race tests and benchmark smoke checks.
 - 2026-12-07T01:26:00Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
 Go race tests and benchmark smoke checks pass, including cgo (3.641 seconds under the race detector). Cross-platform Go builds are in progress; no code changes have been needed after the first focused checks.
+Cross-platform Go builds pass. WebAssembly builds/types and 8,265 fixture-row bit comparisons pass across 43 functions; the gate is now checking the Python binding before the remaining language wrappers.
