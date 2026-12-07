@@ -151,6 +151,22 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 ///
 /// [`crate::from_jacobi`]: inverse transform.
 /// [`crate::center_of_mass`]: returns only the bulk position and velocity.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `out_pos` in `L`; `vel` and `out_vel` in `L/t`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. `mu[0] >
+/// 0`; the output slices have the body length.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn to_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -198,6 +214,22 @@ pub fn to_jacobi<T: Float>(
 ///
 /// [`crate::to_jacobi`]: forward transform.
 /// [`crate::to_center_of_mass_frame`]: removes the bulk motion in body coordinates.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; Jacobi `pos` and `out_pos` in `L`; Jacobi `vel` and `out_vel` in `L/t`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. `mu[0] >
+/// 0`; the output slices have the body length.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn from_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -292,6 +324,23 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 ///
 /// [`to_jacobi`] forms relative coordinates for a system.
 /// [`from_jacobi`] recovers Cartesian coordinates.
+///
+/// # Units
+///
+/// `gm` in `L^3/t^2`; `pos` and the returned position in `L`; `vel` and the returned velocity in
+/// `L/t`; `dt` in `t`.
+///
+/// # Domain
+///
+/// `gm` is finite and positive; `pos` is finite and nonzero; `vel` is finite; `dt` is finite and
+/// signed.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn kepler_drift<T: Float>(
     gm: T,
     pos: [T; 3],
@@ -379,6 +428,23 @@ fn perturbation<T: Float>(
 /// ```
 /// # See also
 /// [`to_jacobi`], [`from_jacobi`]; [`crate::leapfrog_kdk`] uses Cartesian drifts.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `jpos` in `L`; `vel` and `jvel` in `L/t`; `acc` in `L/t^2`;
+/// `dt` in `t`; `steps` is a count. No softening.
+///
+/// # Domain
+///
+/// All slices have one vector per body; `mu` is finite and nonnegative with `mu[0] > 0`; positions
+/// and velocities are finite; `dt` is finite and signed; `steps` is any `u32`.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn wisdom_holman<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
