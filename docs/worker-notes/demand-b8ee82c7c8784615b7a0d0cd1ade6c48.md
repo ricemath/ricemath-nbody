@@ -22,3 +22,4 @@ Excel passes 17 tests and its add-in build. XLL cross-build/import/lint checks p
 The gate reached its final Wine harness but wineserver could not create its default runtime directory on a read-only filesystem. I will rerun with XDG_RUNTIME_DIR in target as well as the writable cache overrides; all preceding checks passed.
 - 2026-12-07T01:32:02Z launcher: no commit for 60 s; 847 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
 The final gate attempt uses writable cache and runtime directories. Rust/C replay/no_std and Go lint/race checks pass again; only validation is being repeated to obtain the required final gate line.
+The last gate rerun again passes WebAssembly, Python (264 tests), and Perl (150 checks). MATLAB checks are in progress, followed by Excel and the runtime-corrected Wine harness.
