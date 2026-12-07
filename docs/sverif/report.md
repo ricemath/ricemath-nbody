@@ -12,6 +12,9 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - F2 (was B, missing later-function replay in D5.12): **closed**. `capi/tests/replay_later.rs` replays all 16 later families in both precisions, asserts value/error coverage, and explicitly checks collision/merger errors. E3 passes. The cgo tests replay the later data against pure Go (E4). D5.12 as a whole remains incomplete under F3: fresh binding replay and promised bit equality are separate obligations.
 - F3 (B): **open, narrowed**, verification coverage. Closed part: fresh rows now exist for all 35 spec functions in both types; `fresh_points_cover_every_spec_function` is enabled and passes, and `fresh_points_f64`, `fresh_points_f32`, `fresh_integrators_f64`, `fresh_integrators_f32` pass (E9). Open part: the D3, D4, D5, D6 and D7 statements still marked SKIPPED below, and D2.17 (O/S agreement for the 27 families added by R2-2 and R2-3 is not independently rechecked). Existing fixtures and successful calls alone do not close them.
 - F4 (was B, D1.12): **closed**. `root_exports_every_spec_function` is enabled and passes, and `root_paths_name_the_later_functions_for_f32_and_f64` passes (E9). All 16 formerly missing names are exported at the Rust root.
+- F6 (C, D3.2, D3.6): **open**, implementation failure found by R3-2. With one input at the largest finite value, `moment_of_inertia`, `inertia_tensor`, `moment_of_inertia_rate`, `angular_momentum`, `center_of_mass` and `to_center_of_mass_frame` return `Ok` with an infinite value, in f64 and f32, instead of `NoValue`. Ignored test `boundary_matrix::f6_invariants_overflow_returns_ok_infinite` (E14). Not fixed here.
+- F7 (C, D3.6, D3.8, D3.21): **open**, implementation failure found by R3-2. The seven fixed-step integrators and `leapfrog_kdk_compensated` with `dt` = +-MAX overwrite `pos`/`vel`, then return `InvalidInput { name: "pos" }` for the arithmetic overflow; an overflow of valid input is `NoValue` in the Error contract. Both types. Ignored test `boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write` (E14). Not fixed here.
+- F8 (C, D3.15): **open**, implementation failure found by R3-2. `linear_collision_time` gives `None` for a tangent path whose minimum distance equals `radius_sum` exactly at t = 2 inside [0, 4]; its doc solves `|r2-r1+(v2-v1)t| = radius_sum` on the closed interval, so the answer is `Some(2)`. Ignored test `boundary_matrix::f8_tangent_contact_is_a_collision` (E14). Not fixed here.
 - F5 (C, D2.11, D3.17): **open**, implementation failure found by the fresh rows. For one fresh f32 row (gm 0.8999999761581421, dt 4) the forward `kepler_drift` step meets its bound, but the signed return step with -dt gives `Err(NoValue)` instead of a state (E10). The f64 rows have no failure. The ignored test `fresh_kepler_drift_has_no_library_errors` reproduces it. Not fixed in this row (src/ is out of scope).
 
 ## Commands and independent evidence
@@ -29,6 +32,9 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - E10: `cargo test --offline --locked --test sverif -- --ignored`: `fresh_kepler_drift_has_no_library_errors` fails in 0.02 s with the single entry `kepler_drift f32 gm 0.8999999761581421 dt 4 back` (F5).
 - E11: `python3 -I -c 'import mpmath'` now succeeds. `python3 -I tools/sverif/fresh_points.py` prints `wrote 2504 rows`; afterwards `git status --short` is empty, so the regenerated TSV is identical to the checked-in file. It holds 35 function names in both types.
 - E12: `bash tools/gate.sh` exits 0 with last line `GATE GREEN`; XLL harness: 0 failures, 43 UDFs checked.
+
+- E13 (R3-2): `cargo test --offline --locked --test sverif boundary_matrix`: `d3_nonfinite_and_length_matrix_f64`, `d3_nonfinite_and_length_matrix_f32`, `d3_boundary_matrix_both_types` and `d3_endpoints_both_types` pass in 0.11 s. Boundary matrix outcome counts per type (Ok / InvalidInput / NoValue): 3498 / 352 / 203. The F6 and F7 cases are separated by the `finding` filter and are not counted as passes.
+- E14 (R3-2): `cargo test --offline --locked --test sverif -- --ignored`: `f6_…`, `f7_…`, `f8_…` and `fresh_kepler_drift_has_no_library_errors` fail (4 failed, 0.20 s). These are acknowledged implementation failures, not a green check.
 
 Recheck 1 fresh component counts per precision (now superseded by E11): accelerations 57, energy 5, momentum 15, angular_momentum 15, center_of_mass 30, min_free_fall_time 5, min_crossing_time 5, hill_radius 5 (137 per type).
 
@@ -137,13 +143,38 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D7.2 | SKIPPED | E1 retains 16*eps*scale and E7 independently verifies stored rounding. Shared original replay enforces fixture bounds; a complete per-spec bound/index/zero-scale audit of every later/core/binding assertion remains needed. |
 | D7.3 | SKIPPED | Fresh generator rounds f32 before Decimal evaluation; E7 uses those exact binary inputs. All O/S/float-model tolerance-selection paths across every generator were imported, but not fully audited. |
 | D7.4 | SKIPPED | Both-type core replay, properties and mutation guards pass (E8). E2 exposes fresh gaps; f32 property exclusions and per-spec X applicability still need a complete coverage map.  R2-4 adds the four both_types tests close the listed f32 exclusions for gravity, Jacobi, changeover derivative and collision/merger; per-spec X applicability remains unmapped. |
-| D7.5 | yes | Exactly one SVERIF ignore attribute remains; it names the F5 implementation failure, and E10 runs it and records the failure. |
+| D7.5 | yes | Four SVERIF ignore attributes remain; each names one implementation failure (F5, F6, F7, F8), and E10/E14 run them and record the failures. |
 | D7.6 | yes | E9 suite takes 0.25 s; E10 probe takes 0.02 s. Each test meets the one-minute standing rule and the five-second task limit. |
 | D7.7 | yes | E12: `bash tools/gate.sh` at this row exits 0; the XLL harness reports 0 failures with 43 UDFs checked, and the last line is `GATE GREEN`. The Wine runtime failure of E8 did not recur. |
 | D7.8 | yes | `git rev-list -1 HEAD -- docs/sverif/dod.md` identifies 72bcefa09ed6f12fac44f3ceb66dc0e57c559691; `git diff-tree --no-commit-id --name-only -r` for that commit lists only dod.md and its required worker notes. dod.md has 114 lines and 104 numbered statements. |
 | D7.9 | yes | Changes against the base of this row are limited to docs/sverif/report.md, docs/sverif/followups.md and the required worker-notes file. No line of src/, capi/, wasm/, go/, python/, spec/, tests/fixtures/, tests/common/, tools/oracle/, README.md, PLAN.md or Cargo.toml changed. |
 
 Recheck 1 result (superseded): grade B on 2026-12-06 at ba03c371e68c8b99bc4f9bb05563c423989416bb.
+
+## R3-2 D3 boundary and error matrix (tests only; supersedes the D3 rows above where listed)
+
+All tests are in `tests/sverif.rs::boundary_matrix` and run in f64 and f32. The table `cases` has one row for each of the 35 spec functions; each argument is a slot (scalar, 3-vector, per-body list, per-body triples, or output/scratch triples).
+
+| Id | Result | Test and what it proves | Gap kept |
+|---|---|---|---|
+| D3.1 | yes (checked calls) | `d3_nonfinite_and_length_matrix_f64`/`_f32`: each component of each input slot set to NaN, +inf, -inf gives `InvalidInput` with that argument name, and no slot changes. | Unchecked vector/stage helpers: nonfinite propagation is not probed (their arithmetic order is, in `vector_and_stage_order_probes_*`). Statement stays SKIPPED for the helpers. |
+| D3.2 | no | `d3_boundary_matrix_both_types`: each input component set to +0, -0, -1, +-smallest subnormal, +-largest finite. Ok must be finite; InvalidInput writes nothing. | F6 (Ok with infinity at MAX). Comparison of Ok values against O is not made in the matrix. |
+| D3.3 | yes | `d3_nonfinite_and_length_matrix_*`: each list slot (input, output, scratch) at n-1 and n+1, and the whole system empty, give `InvalidInput` before any write. A wrong length of the first list (`mu`, or `pos` for `min_crossing_time`) is named on the next list, which is the checked order. `closest_pair` with one body gives `InvalidInput("pos")` (`d3_endpoints_both_types`). | — |
+| D3.4 | SKIPPED | `d3_endpoints_both_types`: all-zero-mass free-fall/virial give NoValue, a mixed test-particle system gives a finite free-fall time, one-zero-mass merge keeps the other body. | Singleton/all-zero-mass for every applicable function is not enumerated. |
+| D3.6 | no | `d3_boundary_matrix_both_types` at the largest finite value of each type. | F6, F7. Paired f32-fails/f64-succeeds fresh stress cases are not added. |
+| D3.7 | SKIPPED | `linear_closest_approach` dt after vectors; `leapfrog_kdk_compensated` pos_c before vel_c, both NaN and wrong length (`d3_endpoints_both_types`). | Pairwise competing faults for every function. |
+| D3.8 | SKIPPED | `d3_boundary_matrix_both_types`: `to_center_of_mass_frame` NoValue and every InvalidInput write nothing. | F7 shows integrators write before an error; their documented failure state is not audited. |
+| D3.9 | SKIPPED | none new. | Zero-dt/zero-step matrix. |
+| D3.10 | yes | `d3_endpoints_both_types`: two and three equal minima, reordered input; exact indices and distance. | — |
+| D3.11 | yes | `d3_endpoints_both_types`: root before 0, at 0, inside, at dt, beyond dt; zero relative velocity; dt = 0; negative dt is `InvalidInput("dt")`. | — |
+| D3.12 | yes | `d3_endpoints_both_types`: zero combined mass, zero relative speed, zero potential and coincidence give NoValue; massless pairs are skipped. | — |
+| D3.13 | yes | `d3_endpoints_both_types`: e = 0, e = 0.5, mu_body = 0, e = 1 - eps accepted; e = 1, e = -eps, a = 0, mu_body < 0, mu_central = 0 named. | — |
+| D3.14 | yes | `d3_endpoints_both_types`: r = 0, r > r_crit, both sides of 0.1 r_crit and r_crit (weight and slope continuous within a few eps); r < 0, r_crit = 0 and -0 rejected; mutual Hill a1, a2, mu1, mu_central rejected, zero masses accepted. | — |
+| D3.15 | no | `d3_endpoints_both_types`: overlap, contact at dt, zero radius, stationary, receding, just missing, invalid radius_sum and dt pass. | F8 (tangent contact gives None). |
+| D3.16 | yes | `d3_endpoints_both_types`: both zero-mass permutations return the other body bit for bit; zero total and MAX+MAX give NoValue; negative and NaN masses named. | — |
+| D3.18 | SKIPPED | `d3_endpoints_both_types`: near-radial and huge-dt Kepler solves end with a finite state or NoValue in under 5 s; zero gm and zero radius named; Wisdom-Holman with a coincident inner body returns an error. | The 50-update limit is not measured; no source read. |
+| D3.19 | yes | `d3_endpoints_both_types`: pos_c before vel_c for NaN and wrong length, nothing written; persistence across calls in `fresh_integrators_*`. | — |
+| D3.20 | SKIPPED | `d3_endpoints_both_types`: bound a = 1, hyperbolic a = -4, parabolic NoValue, radial e = 1, no bound pair NoValue, bound pair positive period. | Multiple candidates and type-dependent rounding across the boundary. |
 
 ## R2-5 binding evidence (tests only)
 
