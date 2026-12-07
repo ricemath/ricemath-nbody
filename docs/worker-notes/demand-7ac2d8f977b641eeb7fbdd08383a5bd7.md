@@ -10,3 +10,4 @@ Why: finding F3 says these D4 properties lack two-type evidence.
 - 2026-12-07T08:54:56Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md.
 - 2026-12-07T08:55:57Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md.
 - R3 tests: 15 pass, 2 finding-specific ignored (tangency rounding, tj8 f32 ratio); next: report.md evidence map, fmt, clippy, gate
+- report.md rows updated, fmt done; running tools/gate.sh
