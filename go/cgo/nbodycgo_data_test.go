@@ -152,8 +152,7 @@ func parityBodies[T nbody.Float](t *testing.T, ref, got later[T], suffix string)
 		default:
 			a, e1 := ref.Tensor(mu, pos)
 			b, e2 := got.Tensor(mu, pos)
-			x, y, ex, ey = a[0][:], b[0][:], e1, e2
-			x, y = append(append(x, a[1][:]...), a[2][:]...), append(append(y, b[1][:]...), b[2][:]...)
+			x, y, ex, ey = rows3(a), rows3(b), e1, e2
 		}
 		agree(t, row[0]+" "+row[1], x, y, ex, ey)
 	}
@@ -234,6 +233,15 @@ func parityStepping[T nbody.Float](t *testing.T, ref, got later[T], suffix strin
 			agree(t, row[0]+" "+row[1], flatten(p1, v1), flatten(p2, v2), e1, e2)
 		}
 	}
+}
+
+// rows3 returns the 9 entries of a 3x3 tensor, row by row.
+func rows3[T nbody.Float](m [3][3]T) []T {
+	out := make([]T, 0, 9)
+	for i := range m {
+		out = append(out, m[i][:]...)
+	}
+	return out
 }
 
 func clone[T nbody.Float](s [][3]T) [][3]T { return append([][3]T(nil), s...) }
