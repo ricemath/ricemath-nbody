@@ -245,7 +245,7 @@ fn replay_integrators<T: Float>(ty: &str, eps: f64) {
     }
 }
 
-/// Replay kepler_drift and wisdom_holman; return the cases where the library gave an error.
+/// Replay `kepler_drift` and `wisdom_holman`; return the cases where the library gave an error.
 fn replay_drift_and_wh<T: Float>(ty: &str, eps: f64) -> Vec<String> {
     let failures = replay_drift::<T>(ty, eps);
     replay_wh::<T>(ty, eps);
@@ -253,7 +253,7 @@ fn replay_drift_and_wh<T: Float>(ty: &str, eps: f64) -> Vec<String> {
 }
 
 /// A whole number stored as a float in the tsv.
-fn whole<N: std::str::FromStr>(v: f64) -> N {
+fn whole<N: core::str::FromStr>(v: f64) -> N {
     format!("{v}")
         .parse()
         .unwrap_or_else(|_| panic!("not a count"))
