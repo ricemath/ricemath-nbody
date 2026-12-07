@@ -94,6 +94,92 @@ for (const [type, api] of [["f64", m.f64], ["f32", m.f32]]) {
   }
 }
 
+// SVERIF R3-4: replay every family of tests/sverif/generated/fresh_points.tsv in both types.
+// Columns: function type inputs index oracle scale upstream k x. Bound: k eps scale (k = 16 for
+// closed forms, the row k for the stepped families), as in the core test tests/sverif.rs.
+const freshPath = new URL("../../tests/sverif/generated/fresh_points.tsv", import.meta.url);
+const freshLines = (await readFile(freshPath, "utf8")).split("\n").filter((l) => l !== "" && !l.startsWith("#")).slice(1);
+const EPS = { f64: 2 ** -52, f32: 2 ** -23 };
+const STEPPED = new Set(["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6", "leapfrog_kdk_compensated", "kepler_drift", "wisdom_holman"]);
+/** Interleaved per-body state p0 v0 p1 v1 ... from flat pos (3n) then vel (3n), as the core test reads it. */
+const interleave = (/** @type {number[]} */ v, /** @type {number} */ n) =>
+  Array.from({ length: 6 * n }, (_, i) => v[(i % 6 < 3 ? 0 : 3 * n) + 3 * Math.floor(i / 6) + (i % 3)]);
+const zeros = (/** @type {number} */ k) => new Array(k).fill(0);
+/** @type {Record<string, (api: any, x: number[]) => number[]>} family to the flat output vector the index reads */
+const FRESH = {
+  momentum: (api, x) => api.call("momentum", x),
+  energy: (api, x) => api.call("energy", x),
+  angular_momentum: (api, x) => api.call("angular_momentum", x),
+  center_of_mass: (api, x) => api.call("center_of_mass", x),
+  min_free_fall_time: (api, x) => api.call("min_free_fall_time", x),
+  min_crossing_time: (api, x) => api.call("min_crossing_time", x),
+  accelerations: (api, x) => api.call("accelerations", x),
+  hill_radius: (api, x) => api.call("hill_radius", x.slice(0, 4)),
+  to_center_of_mass_frame: (api, x) => api.call("to_center_of_mass_frame", x),
+  to_jacobi: (api, x) => api.call("to_jacobi", x),
+  from_jacobi: (api, x) => api.call("from_jacobi", x),
+  closest_pair: (api, x) => api.call("closest_pair", x),
+  linear_closest_approach: (api, x) => api.call("linear_closest_approach", x.slice(0, 13)),
+  linear_collision_time: (api, x) => {
+    const r = api.call("linear_collision_time", x.slice(0, 14));
+    return r.length ? r : [NaN];
+  },
+  virial_ratio: (api, x) => api.call("virial_ratio", x),
+  changeover_weight: (api, x) => api.call("changeover_weight", x.slice(0, 2)),
+  changeover_weight_derivative: (api, x) => api.call("changeover_weight_derivative", x.slice(0, 2)),
+  mutual_hill_radius: (api, x) => api.call("mutual_hill_radius", x.slice(0, 5)),
+  merge_pair: (api, x) => api.call("merge_pair", x.slice(0, 14)),
+  pair_semi_major_axis: (api, x) => api.call("pair_semi_major_axis", x.slice(0, 7)),
+  pair_eccentricity: (api, x) => api.call("pair_eccentricity", x.slice(0, 7)),
+  moment_of_inertia: (api, x) => api.call("moment_of_inertia", x.slice(0, 1 + 4 * x[0])),
+  moment_of_inertia_rate: (api, x) => api.call("moment_of_inertia_rate", x),
+  inertia_tensor: (api, x) => api.call("inertia_tensor", x.slice(0, 1 + 4 * x[0])),
+  min_pair_period: (api, x) => api.call("min_pair_period", x),
+  kepler_drift: (api, x) => api.call("kepler_drift", [x[0], x[7], ...x.slice(1, 7)]),
+  wisdom_holman: (api, x) => interleave(api.call("wisdom_holman", [...x, ...zeros(9 * x[0])]), x[0]),
+  leapfrog_kdk_compensated: (api, x) => {
+    // Two calls that carry pos, vel, acc and both correction arrays equal one long run (core test).
+    const n = x[0], half = Math.floor(x[3] / 2);
+    let out = api.call("leapfrog_kdk_compensated", [n, x[1], x[2], half, ...x.slice(4), ...zeros(9 * n)]);
+    out = api.call("leapfrog_kdk_compensated", [n, x[1], x[2], x[3] - half, ...x.slice(4, 4 + n), ...out]);
+    return interleave(out, n);
+  },
+};
+for (const name of ["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8", "suzuki4", "suzuki6"]) {
+  FRESH[name] = (api, x) => interleave(api.call(name, [...x, ...zeros(3 * x[0])]), x[0]);
+}
+const freshSeen = new Set();
+const freshErrors = [];
+let freshChecked = 0;
+for (const line of freshLines) {
+  const [name, type, inputs, index, oracle, scale, , k] = line.split("\t");
+  freshSeen.add(name);
+  const run = FRESH[name];
+  if (!run) {
+    problems.push(`fresh ${name}: no wasm replay`);
+    continue;
+  }
+  const api = type === "f32" ? m.f32 : m.f64;
+  const x = inputs.split(" ").map(Number);
+  let got;
+  try {
+    got = run(api, x)[Number(index)];
+  } catch (e) {
+    if (e?.name !== "NbodyError" || name !== "kepler_drift") throw e;
+    // Known core defect (tests/sverif.rs fresh_kepler_drift_has_no_library_errors): counted, not hidden.
+    freshErrors.push(`${type} ${name} ${inputs.slice(0, 40)}: ${e.code}`);
+    continue;
+  }
+  const want = Number(oracle);
+  const tol = (STEPPED.has(name) ? Number(k) : 16) * EPS[type] * Number(scale);
+  const ok = Number.isNaN(want) ? Number.isNaN(got) : Math.abs(got - want) <= tol;
+  if (!ok) problems.push(`fresh ${type} ${name}[${index}]: got ${got} want ${want} tol ${tol}`);
+  freshChecked += 1;
+}
+for (const name of Object.keys(FRESH)) if (!freshSeen.has(name)) problems.push(`fresh ${name}: no rows in the table`);
+if (freshSeen.size !== 35) problems.push(`fresh table has ${freshSeen.size} families, expected 35`);
+console.log(`wasm fresh replay: ${freshChecked} values in bound over ${freshSeen.size} families; ${freshErrors.length} kepler_drift library errors`);
+
 for (const p of problems.slice(0, 20)) console.error(p);
 if (problems.length) {
   console.error(`wasm replay: ${problems.length} differences`);
