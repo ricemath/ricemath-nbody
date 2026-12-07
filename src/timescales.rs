@@ -72,6 +72,22 @@ use crate::vector::{dot, norm, scale, sub};
 /// # See also
 ///
 /// [`min_crossing_time`] uses relative velocities; [`hill_radius`] gives a periapsis length scale.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; the result in `t`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. At least
+/// one pair has positive total `mu`.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
     check_mu(mu)?;
     check_vectors("pos", pos, mu.len())?;
@@ -126,6 +142,22 @@ pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error
 /// # See also
 ///
 /// [`min_free_fall_time`] uses gravity; [`crate::linear_closest_approach`] predicts a straight-line encounter.
+///
+/// # Units
+///
+/// `pos` in `L`; `vel` in `L/t`; the result in `t`.
+///
+/// # Domain
+///
+/// `pos` is nonempty; `pos` and `vel` have the same length and finite components; at least one pair
+/// has positive squared relative speed.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
     if pos.is_empty() {
         return Err(invalid("pos", "must hold at least one body"));
@@ -181,6 +213,22 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 /// # See also
 ///
 /// [`crate::closest_pair`] measures separation; [`min_free_fall_time`] gives a gravitational time scale.
+///
+/// # Units
+///
+/// `a` and the result in `L`; `e` has no unit; `mu_body` and `mu_central` in `L^3/t^2`.
+///
+/// # Domain
+///
+/// `a` is finite and positive; `e` is in `[0, 1)`; `mu_body` is finite and nonnegative;
+/// `mu_central` is finite and positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T, Error> {
     if !(a.is_finite() && a > T::ZERO) {
         return Err(invalid("a", "must be finite and above 0"));
@@ -234,6 +282,22 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
 ///
 /// [`crate::energy`] returns total energy times `G`;
 /// [`crate::to_center_of_mass_frame`] removes bulk position and velocity.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `softening` in `L`; `vel` in `L/t`; the ratio has no unit.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body.
+/// `softening` is finite and nonnegative; coincident positions need positive softening.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn virial_ratio<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -288,6 +352,21 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 /// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is one.
 /// # See also
 /// [`pair_eccentricity`] measures orbit shape; [`min_pair_period`] finds an orbit time scale.
+///
+/// # Units
+///
+/// `mu_pair` in `L^3/t^2`; `dr` and the result in `L`; `dv` in `L/t`.
+///
+/// # Domain
+///
+/// `mu_pair` is finite and positive; `dr` is finite and nonzero; `dv` is finite.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
     let r = check_pair(mu_pair, dr, dv)?;
     let w = finite_value(T::TWO / r - dot(dv, dv) / mu_pair)?;
@@ -305,6 +384,21 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 /// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is zero.
 /// # See also
 /// [`pair_semi_major_axis`] measures orbit size; [`min_pair_period`] finds a bound orbit scale.
+///
+/// # Units
+///
+/// `mu_pair` in `L^3/t^2`; `dr` in `L`; `dv` in `L/t`; the result has no unit.
+///
+/// # Domain
+///
+/// `mu_pair` is finite and positive; `dr` is finite and nonzero; `dv` is finite.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
     let r = check_pair(mu_pair, dr, dv)?;
     let speed2 = finite_value(dot(dv, dv))?;
@@ -328,6 +422,22 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 /// A unit circular pair with total `mu = 1` has period `TAU`.
 /// # See also
 /// [`pair_semi_major_axis`] and [`pair_eccentricity`] describe one pair.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; `vel` in `L/t`; the result in `t`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. At least
+/// one pair with positive total `mu` is bound.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
     check_mu(mu)?;
     check_vectors("pos", pos, mu.len())?;
