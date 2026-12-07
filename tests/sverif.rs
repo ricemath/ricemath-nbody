@@ -200,3 +200,54 @@ fn cgo_binding_has_every_function() {
     .collect();
     assert!(missing.is_empty(), "cgo lacks: {missing:?}");
 }
+
+fn spec_functions() -> Vec<String> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("spec");
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "yaml") {
+            let text = std::fs::read_to_string(path).unwrap();
+            let list = text
+                .lines()
+                .find_map(|line| line.strip_prefix("functions: ["))
+                .unwrap()
+                .trim_end_matches(']');
+            names.extend(list.split(',').map(|name| name.trim().to_owned()));
+        }
+    }
+    names.sort();
+    names
+}
+
+#[test]
+fn root_exports_every_spec_function() {
+    let source = include_str!("../src/lib.rs");
+    let exports: String = source
+        .lines()
+        .filter(|line| line.starts_with("pub use "))
+        .collect();
+    let tokens: Vec<&str> = exports
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .collect();
+    let missing: Vec<String> = spec_functions()
+        .into_iter()
+        .filter(|name| !tokens.contains(&name.as_str()))
+        .collect();
+    assert!(missing.is_empty(), "F4 D1.12 missing root exports: {missing:?}");
+}
+
+#[test]
+fn fresh_points_cover_every_spec_function() {
+    let missing: Vec<String> = spec_functions()
+        .into_iter()
+        .flat_map(|name| {
+            ["f64", "f32"].into_iter().filter_map(move |ty| {
+                let prefix = format!("{name}\t{ty}\t");
+                (!TSV.lines().any(|line| line.starts_with(&prefix)))
+                    .then(|| format!("{name} {ty}"))
+            })
+        })
+        .collect();
+    assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
+}
