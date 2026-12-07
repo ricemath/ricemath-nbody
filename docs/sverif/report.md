@@ -1,7 +1,8 @@
-# SVERIF recheck 1: release 0.1 against docs/sverif/dod.md
+# SVERIF recheck 2: release 0.1 against docs/sverif/dod.md
 
-Grade: B, the lowest grade of the remaining open findings F3 and F4.
-Rechecked on 2026-12-06 against base ba03c371e68c8b99bc4f9bb05563c423989416bb.
+Grade: C, the lowest grade of the open findings F3 (B) and F5 (C).
+Rechecked on 2026-12-07 against base d6165e12c919dd49b271041ec74aea127f756de0, after the merged fix rows R2-1 to R2-6.
+Recheck 1 (2026-12-06, base ba03c371e68c8b99bc4f9bb05563c423989416bb) graded B; its evidence E1-E8 is kept below, and E9-E12 are new.
 This is a verification report; implementation changes belong to follow-up rows.
 A passing existing fixture test is evidence for that test, not a substitute for a fresh-point or exhaustive-coverage requirement.
 
@@ -9,8 +10,9 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 
 - F1 (was C, D5.9): **closed**. `cgo_binding_has_every_function` is enabled and passes. It now checks both the f64 declaration and F32 counterpart for all 16 formerly missing functions. The compiled cgo replay and error tests provide call evidence (E4).
 - F2 (was B, missing later-function replay in D5.12): **closed**. `capi/tests/replay_later.rs` replays all 16 later families in both precisions, asserts value/error coverage, and explicitly checks collision/merger errors. E3 passes. The cgo tests replay the later data against pure Go (E4). D5.12 as a whole remains incomplete under F3: fresh binding replay and promised bit equality are separate obligations.
-- F3 (B): **open**, verification coverage. The fixed generator and replay cover eight of 35 spec functions, not all functions. The remaining 27 lack fresh rows in both precisions; `fresh_points_cover_every_spec_function` fails with 54 missing function/type pairs. Oracle packages are available now, so missing mpmath is no longer the reason. Remaining SKIPPED statements below identify the narrower numerical, boundary, binding, documentation or source proof still needed. Existing fixtures and successful calls alone do not close them.
-- F4 (B, D1.12): **open**. `src/lib.rs` exports 19 numerical spec functions plus Float and Error, not all 35 numerical functions. `root_exports_every_spec_function` fails with 16 missing names: changeover_weight, changeover_weight_derivative, mutual_hill_radius, linear_collision_time, merge_pair, moment_of_inertia, moment_of_inertia_rate, inertia_tensor, pair_semi_major_axis, pair_eccentricity, min_pair_period, kepler_drift, wisdom_holman, leapfrog_kdk_compensated, suzuki4, suzuki6. No implementation was changed.
+- F3 (B): **open, narrowed**, verification coverage. Closed part: fresh rows now exist for all 35 spec functions in both types; `fresh_points_cover_every_spec_function` is enabled and passes, and `fresh_points_f64`, `fresh_points_f32`, `fresh_integrators_f64`, `fresh_integrators_f32` pass (E9). Open part: the D3, D4, D5, D6 and D7 statements still marked SKIPPED below, and D2.17 (O/S agreement for the 27 families added by R2-2 and R2-3 is not independently rechecked). Existing fixtures and successful calls alone do not close them.
+- F4 (was B, D1.12): **closed**. `root_exports_every_spec_function` is enabled and passes, and `root_paths_name_the_later_functions_for_f32_and_f64` passes (E9). All 16 formerly missing names are exported at the Rust root.
+- F5 (C, D2.11, D3.17): **open**, implementation failure found by the fresh rows. For one fresh f32 row (gm 0.8999999761581421, dt 4) the forward `kepler_drift` step meets its bound, but the signed return step with -dt gives `Err(NoValue)` instead of a state (E10). The f64 rows have no failure. The ignored test `fresh_kepler_drift_has_no_library_errors` reproduces it. Not fixed in this row (src/ is out of scope).
 
 ## Commands and independent evidence
 
@@ -23,7 +25,12 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - E7: at mp.dps=60, parse each fresh row's binary type-rounded inputs; call the same-named tools/oracle/formulas.py function with MP and its s_ counterpart; flatten the returned components using the TSV index. Compare the unrounded values with the Decimal evaluator in fresh_points.py within 1e-30*scale, and the stored oracle within 16*eps*scale. All 274 components pass; maximum O/S difference / scale = 3.4902244e-61; maximum stored-oracle error / (eps*scale) = 0.47266081. Call x_accelerations, x_energy and x_vector for momentum/angular_momentum/center_of_mass: all 244 supported NumPy components also pass 16*eps*scale. The other 30 rows have no X check in this command. No crate or binding is called by these oracle checks.
 - E8: `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh` exits 1 at the final XLL Wine harness. A second full run additionally sets `XDG_RUNTIME_DIR="$PWD/target/sverif-runtime"` (private mode 700), with the same result. Terminal diagnostic, runtime path elided: `wineserver: mkdir …: Read-only file system`. The repository Wine launcher itself supplies a short private runtime directory, but Wine still attempts the read-only inherited server location. Workspace/no_std tests, 42 core doctests, fixture integrity, lint, C, Go, wasm, ctypes (264 tests), Perl (150 tests), Octave (8,265 rows, zero differences), Excel (17 tests) and XLL cross-build/static checks pass before that point. XLL execution and final GATE GREEN remain SKIPPED because this checkout cannot write the required runtime location. No gate or launcher code was changed, and no green result is claimed.
 
-Fresh component counts per precision: accelerations 57, energy 5, momentum 15, angular_momentum 15, center_of_mass 30, min_free_fall_time 5, min_crossing_time 5, hill_radius 5 (137 per type).
+- E9: `cargo test --offline --locked --test sverif`: 21 passed, 0 failed, 1 ignored, 0.25 s. The probes of F3 and F4 have no ignore attribute any more and pass.
+- E10: `cargo test --offline --locked --test sverif -- --ignored`: `fresh_kepler_drift_has_no_library_errors` fails in 0.02 s with the single entry `kepler_drift f32 gm 0.8999999761581421 dt 4 back` (F5).
+- E11: `python3 -I -c 'import mpmath'` now succeeds. `python3 -I tools/sverif/fresh_points.py` prints `wrote 2504 rows`; afterwards `git status --short` is empty, so the regenerated TSV is identical to the checked-in file. It holds 35 function names in both types.
+- E12: `bash tools/gate.sh` exits 0 with last line `GATE GREEN`; XLL harness: 0 failures, 43 UDFs checked.
+
+Recheck 1 fresh component counts per precision (now superseded by E11): accelerations 57, energy 5, momentum 15, angular_momentum 15, center_of_mass 30, min_free_fall_time 5, min_crossing_time 5, hill_radius 5 (137 per type).
 
 ## Statements
 
@@ -42,28 +49,28 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D1.9 | yes | Workspace replay tests instantiate the spec functions in f64 and f32; check_specs reports 15 specs, 35 functions, 35 implemented. E8. |
 | D1.10 | yes | Workspace replay tests instantiate the spec functions in f64 and f32; check_specs reports 15 specs, 35 functions, 35 implemented. E8. |
 | D1.11 | yes | Workspace core unit tests cover Float conversions/constants, Error, VERSION, vector helpers and stages; sealed Float implementation inventory restricts the types. E8. |
-| D1.12 | no | F4: root_exports_every_spec_function fails with the 16 names in Findings (E2). |
+| D1.12 | yes | F4 closed: root_exports_every_spec_function passes without ignore (E9). |
 | D1.13 | yes | check_specs: 15 specs, 35 functions, 35 implemented; workspace numerical replay passes (E8). No stub failure was observed. |
 | D1.14 | yes | PLAN exclusions retain seven-stage Yoshida, IAS15, hybrid switching, ephemerides/catalogs, tree/GPU forces and units. Newer specs implement Kepler/Wisdom-Holman, collision/merger and compensation; the old later-work sentences are scope-document discrepancies, not absent implementations. |
 | D1.15 | SKIPPED | Pinned upstream texts/source inventories remain unavailable in the checkout. Package imports (E5) provide numerical tools, not the paper/document inventories. Network access is outside this row; no upstream-completeness claim is made. |
 | D1.16 | yes | Cargo.toml: MIT OR Apache-2.0, publish=false, libm only, no dev-dependency; core forbids unsafe and uses caller memory; no_std host and microcontroller builds in E8. |
 | D2.1 | yes | E1/E6/E7: fresh softened and exact-field acceleration and energy values pass in both types, including independent MP O/S and NumPy X. |
-| D2.2 | SKIPPED | E7 freshly checks momentum, angular momentum and center of mass in both types; no fresh frame-subtraction rows exist. Existing invariants frame tests pass (E8). |
-| D2.3 | SKIPPED | Original-scope fixture replay passes (E8), but these functions have no freshly generated SVERIF rows (E2). Their full fresh map/selection proof remains absent. |
-| D2.4 | SKIPPED | Original-scope fixture replay passes (E8), but these functions have no freshly generated SVERIF rows (E2). Their full fresh map/selection proof remains absent. |
-| D2.5 | SKIPPED | Original-scope fixture replay passes (E8), but these functions have no freshly generated SVERIF rows (E2). Their full fresh map/selection proof remains absent. |
-| D2.6 | SKIPPED | Original-scope fixture replay passes (E8), but these functions have no freshly generated SVERIF rows (E2). Their full fresh map/selection proof remains absent. |
-| D2.7 | SKIPPED | E7 checks free-fall, crossing and Hill values in both types; fresh virial-ratio rows are absent (E2). Existing timescale replay passes. |
-| D2.8 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.9 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.10 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.11 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.12 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.13 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.14 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.15 | SKIPPED | Later-function core and C data replay pass (E3/E8), but the required newly drawn SVERIF points are absent for these functions in both types (E2). |
-| D2.16 | SKIPPED | vector::tests::helpers and stages::tests::kick_and_drift pass (E8); complete both-type operation-order/no-FMA assertions for all eight helpers are not demonstrated by these tests. |
-| D2.17 | SKIPPED | E7 proves O/S agreement below 1e-30 scale for the eight fresh families. The remaining original-scope maps and coarse fresh integrator X trajectories are absent. |
+| D2.2 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.3 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.4 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.5 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.6 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.7 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.8 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.9 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.10 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.11 | no | F5: the forward fresh rows pass in both types, but the signed return step of one f32 row gives NoValue (E10). |
+| D2.12 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.13 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.14 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.15 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
+| D2.16 | yes | vector_and_stage_order_probes_f64 and vector_and_stage_order_probes_f32 pass for all eight helpers (E9). |
+| D2.17 | SKIPPED | E7 proves O/S agreement for the eight recheck-1 families. For the 27 families added by R2-2/R2-3, no independent O/S comparison was run in this row; regeneration only reproduces the stored values (E11). |
 | D3.1 | SKIPPED | E1 rejects nonfinite momentum inputs; existing generated error rows pass (E8). No exhaustive matrix replaces every argument/component independently with all three nonfinite values across all functions. |
 | D3.2 | SKIPPED | Existing float boundary and numerical error tests pass (E8); an all-functions signed-zero/subnormal/largest-finite domain matrix with O/NoValue outcomes is not established. |
 | D3.3 | SKIPPED | Existing short-workspace, Jacobi length, empty-energy and momentum mismatch tests pass (E1/E8). All n-1/n+1/output/scratch combinations across every function are not established. |
@@ -80,7 +87,7 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D3.14 | SKIPPED | changeover generated_rows_f64_and_f32 and endpoint properties pass (E8); both-type adjacent-representable continuity proof is not separately established. |
 | D3.15 | SKIPPED | Collision data replay in both types and tangency/zero-duration mutant tests pass (E3/E8). Full both-type closed-interval, stationary/receding/just-missing boundary matrix is not established. |
 | D3.16 | SKIPPED | E3 checks both-type invalid merger input and zero-total NoValue; f64 exchange/momentum property passes. Full one-zero-mass and all nonfinite/negative domain matrix remains unproved. |
-| D3.17 | SKIPPED | Kepler generated_f64_and_f32_rows, zero-step bits, and radial/parabolic/hyperbolic mutant tests pass (E8); complete fresh regime/signed-step proof is absent under F3. |
+| D3.17 | SKIPPED | Fresh regime rows pass forward in both types (E9), but the signed f32 return step fails with NoValue (F5, E10). Complete fresh regime/signed-step proof waits for F5. |
 | D3.18 | SKIPPED | Kepler nonfinite-anomaly/radius/convergence mutant tests and Wisdom-Holman replay pass (E8). A separate measured iteration-bound and inner-failure propagation proof has not been established. |
 | D3.19 | SKIPPED | Compensation corrections_persist_across_calls and validation_precedes_mutation_and_checks_compensation_in_order pass (E8); complete both-type invalid-content/length matrix is not established. |
 | D3.20 | SKIPPED | Pair-elements generated_rows and parabolic/underflow mutant tests pass (E8). Fresh near-zero-energy transition coverage remains absent (E2). |
@@ -130,13 +137,13 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D7.2 | SKIPPED | E1 retains 16*eps*scale and E7 independently verifies stored rounding. Shared original replay enforces fixture bounds; a complete per-spec bound/index/zero-scale audit of every later/core/binding assertion remains needed. |
 | D7.3 | SKIPPED | Fresh generator rounds f32 before Decimal evaluation; E7 uses those exact binary inputs. All O/S/float-model tolerance-selection paths across every generator were imported, but not fully audited. |
 | D7.4 | SKIPPED | Both-type core replay, properties and mutation guards pass (E8). E2 exposes fresh gaps; f32 property exclusions and per-spec X applicability still need a complete coverage map.  R2-4 adds the four both_types tests close the listed f32 exclusions for gravity, Jacobi, changeover derivative and collision/merger; per-spec X applicability remains unmapped. |
-| D7.5 | yes | Exactly two SVERIF ignore attributes, each names its open finding and requirements. E2 executes both and records concrete failures; cgo inventory remains enabled. |
-| D7.6 | yes | E1 suite takes at most 0.02 s; E2 probes take less than 0.1 s. Newly added tests therefore meet both the one-minute standing rule and five-second task limit. |
-| D7.7 | SKIPPED | E8: two full gate attempts exit 1 at Wine server-directory creation in a read-only runtime location. All preceding checks pass; the XLL harness cannot execute here and no GATE GREEN line is produced. |
+| D7.5 | yes | Exactly one SVERIF ignore attribute remains; it names the F5 implementation failure, and E10 runs it and records the failure. |
+| D7.6 | yes | E9 suite takes 0.25 s; E10 probe takes 0.02 s. Each test meets the one-minute standing rule and the five-second task limit. |
+| D7.7 | yes | E12: `bash tools/gate.sh` at this row exits 0; the XLL harness reports 0 failures with 43 UDFs checked, and the last line is `GATE GREEN`. The Wine runtime failure of E8 did not recur. |
 | D7.8 | yes | `git rev-list -1 HEAD -- docs/sverif/dod.md` identifies 72bcefa09ed6f12fac44f3ceb66dc0e57c559691; `git diff-tree --no-commit-id --name-only -r` for that commit lists only dod.md and its required worker notes. dod.md has 114 lines and 104 numbered statements. |
-| D7.9 | yes | Changes against the fixed recheck base are limited to tests/sverif.rs, report.md, followups.md and the required worker-notes exception. Protected implementations, fixtures, generators, plans and service state remain untouched. |
+| D7.9 | yes | Changes against the base of this row are limited to docs/sverif/report.md, docs/sverif/followups.md and the required worker-notes file. No line of src/, capi/, wasm/, go/, python/, spec/, tests/fixtures/, tests/common/, tools/oracle/, README.md, PLAN.md or Cargo.toml changed. |
 
-SVERIF: B 2026-12-06 ba03c371e68c8b99bc4f9bb05563c423989416bb
+Recheck 1 result (superseded): grade B on 2026-12-06 at ba03c371e68c8b99bc4f9bb05563c423989416bb.
 
 ## R2-5 binding evidence (tests only)
 
@@ -173,3 +180,5 @@ Generator routes (D7.1-D7.4), reproducible commands:
 - Route X (numpy/scipy) applicability per spec and f32 property exclusions: no command maps them yet; unresolved (follow-up FU-DOC-3).
 
 Statement results are unchanged by this audit: D6.1-D6.6, D1.15 and D7.2-D7.4 remain SKIPPED, with the gaps above now named.
+
+SVERIF: C 2026-12-07 d6165e12c919dd49b271041ec74aea127f756de0

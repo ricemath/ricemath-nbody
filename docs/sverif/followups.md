@@ -1,93 +1,75 @@
-KEY_TAIL: SVERIF-FIX-R2-1-ROOT-EXPORTS
-TITLE: Nbody SVERIF R2: export the 16 later functions at the Rust root
+KEY_TAIL: SVERIF-FIX-R3-1-KEPLER-F32-RETURN-STEP
+TITLE: Nbody SVERIF R3: fix the f32 kepler_drift NoValue on a signed return step
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F4, D1.12. Add the 16 missing re-exports listed in docs/sverif/report.md and turn on root_exports_every_spec_function in tests/sverif.rs. Preserve module paths and implementations.
-Files it may change: src/lib.rs, tests/sverif.rs.
+TEXT: Finding F5, D2.11 and D3.17. For the fresh f32 row with gm 0.8999999761581421 and dt 4, the forward kepler_drift step meets its bound, but the return step with -dt gives Err(NoValue). Find the cause in the universal-variable solver (iteration bound, start value or f32 rounding) and fix it in the implementation without changing tolerances or fixtures. Turn on fresh_kepler_drift_has_no_library_errors in tests/sverif.rs.
+Files it may change: src/jacobi.rs, tests/sverif.rs.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the 35 spec functions, when tests/sverif.rs::root_exports_every_spec_function runs without ignore, then no promised root export is missing.
-2. Given each of the 16 later functions, when typed root calls compile in tests/sverif.rs for f32 and f64, then they have the existing module signatures.
-3. Given the unchanged numerical implementations, when the gate runs, then existing module and binding tests pass without changed fixtures or tolerances.
+1. Given the fresh f32 and f64 kepler_drift rows, when tests/sverif.rs::fresh_kepler_drift_has_no_library_errors runs without ignore, then no forward or return step gives an error.
+2. Given each fresh row, when tests/sverif.rs::fresh_integrators_f32 and fresh_integrators_f64 run, then the return step brings the position back within the existing round-trip bound.
+3. Given the unchanged kepler_drift fixtures, when the gate runs, then tests/kepler_drift.rs and the binding replays pass with unchanged tolerances.
 
-KEY_TAIL: SVERIF-FIX-R2-2-FRESH-CLOSED-FORMS
-TITLE: Nbody SVERIF R2: finish fresh points for closed forms and coordinates
+KEY_TAIL: SVERIF-FIX-R3-2-CORE-BOUNDARY-MATRIX
+TITLE: Nbody SVERIF R3: close the D3 boundary and error matrix
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, D2.2, D2.5-D2.10 and D2.15. Generate and replay fresh both-type points for to_center_of_mass_frame, to_jacobi, from_jacobi, closest_pair, linear_closest_approach, virial_ratio, changeover_weight, changeover_weight_derivative, mutual_hill_radius, linear_collision_time, merge_pair, moment_of_inertia, moment_of_inertia_rate, inertia_tensor, pair_semi_major_axis, pair_eccentricity and min_pair_period. Use existing independent oracle routes; never type reference digits. Turn on fresh_points_cover_every_spec_function only when its remaining integrator families also exist; otherwise keep its F3 reason. It must not be deleted or narrowed.
-Files it may change: tools/sverif/fresh_points.py, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+TEXT: Finding F3, D3.1-D3.4, D3.6-D3.16 and D3.18-D3.20. Write table-driven both-type tests that replace each argument with each nonfinite value, signed zero, subnormal and largest finite value, and check workspace lengths, validation order and outputs on failure. Name the exact error variant for each case. Report an implementation failure with a finding-specific ignored test; do not fix it.
+Files it may change: tests/sverif.rs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given new inputs outside existing fixture systems, when the generator runs with permitted oracle packages, then each listed function has type-rounded f32/f64 inputs and independent 60-digit expected values.
-2. Given these rows, when tests/sverif.rs fresh_points_f64 and fresh_points_f32 run, then every listed family is dispatched and meets its spec bound, including exact indices and Option outcomes.
-3. Given independent O/S and applicable X routes, when they check the generated inputs, then their required bounds hold and inapplicable X routes are explicit.
-4. Given clamps, test particles, central mass and boundary trajectories, when generated edge cases replay, then valid and invalid outcomes agree with the documented domain without modifying implementation or loosening tolerances.
+1. Given every spec function and each of its float arguments, when tests/sverif.rs replaces the argument with NaN, +inf and -inf in f32 and f64, then the documented error variant is returned and outputs are unchanged.
+2. Given wrong slice lengths n-1 and n+1 for each output and scratch argument, when the functions run, then InvalidInput is returned before any mutation.
+3. Given the domain endpoints of D3.10-D3.16 and D3.18-D3.20, when the tests/sverif.rs matrix runs in both types, then each outcome matches the spec, and docs/sverif/report.md maps each statement to its test.
 
-KEY_TAIL: SVERIF-FIX-R2-3-FRESH-INTEGRATORS
-TITLE: Nbody SVERIF R2: finish fresh integrator and stage verification
+KEY_TAIL: SVERIF-FIX-R3-3-CORE-PROPERTIES
+TITLE: Nbody SVERIF R3: prove the remaining D4 properties in both types
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, D2.3-D2.4, D2.11-D2.14, D2.16-D2.17. Generate and replay fresh leapfrog_kdk, leapfrog_dkd, yoshida4, triple_jump6, triple_jump8, kepler_drift, wisdom_holman, leapfrog_kdk_compensated, suzuki4 and suzuki6 maps. Add both-type vector/stage arithmetic-order probes. Turn on fresh_points_cover_every_spec_function when all 35 spec families exist; otherwise retain the unchanged F3 ignore reason and name the missing closed-form families. Use existing independent generator modules; report implementation failures without fixing them.
-Files it may change: tools/sverif/fresh_points.py, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+TEXT: Finding F3, D4.1-D4.11, D4.13-D4.15, D4.17, D4.18 and D4.20. Add both-type property tests with scale-based bounds for softening and non-power-of-two scaling, invariants, reversibility and convergence ratios, Jacobi center-of-mass and reduced mass, encounter exchange, a tighter f32 changeover derivative, f32 tangency and one-zero-mass merger, inertia tensor symmetry and trace, Wisdom-Holman two-body equivalence, compensation improvement and vector/stage symmetry.
+Files it may change: tests/sverif.rs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given newly drawn regular systems and both precisions, when signed one-step and multi-step maps replay in tests/sverif.rs, then all ten listed integrators meet independent O bounds.
-2. Given original-scope O/S maps and applicable coarse X trajectories, when the generator compares them, then O/S disagreement is at most 1e-30 scale and X is treated as a trajectory check.
-3. Given elliptic/parabolic/hyperbolic states and persistent corrections, when fresh integrator rows replay, then the spec regime and correction behavior is observable in tests/sverif.rs.
-4. Given both-type vector and stage inputs, when algebraic and arithmetic-order probes run in tests/sverif.rs, then all eight helpers obey the documented order and signed round trips.
+1. Given each listed D4 statement, when tests/sverif.rs runs in f32 and f64, then the stated property holds within a bound justified against its spec.
+2. Given a property that fails, when the test runs, then it is a finding-specific ignored test and docs/sverif/report.md names the finding.
+3. Given the evidence map in docs/sverif/report.md, when it is read, then each listed D4 statement names its test or the exact remaining gap.
 
-KEY_TAIL: SVERIF-FIX-R2-4-CORE-COVERAGE
-TITLE: Nbody SVERIF R2: complete the core boundary and property evidence map
+KEY_TAIL: SVERIF-FIX-R3-4-BINDING-FRESH-REPLAY
+TITLE: Nbody SVERIF R3: replay fresh points through every binding
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, the remaining SKIPPED D3 and D4 statements, plus D7.2-D7.4. Reuse passing tests before adding narrowly missing both-type assertions; record exact requirement-to-test mappings in the report. Prioritize the explicit f32 exclusions in gravity, Jacobi, changeover derivatives and collision/merger properties. No ignored test is turned on by this row; the F3 fresh inventory probe belongs to the fresh-point rows. Report any newly discovered failure with a finding-specific ignored regression rather than changing implementation.
-Files it may change: tests/sverif.rs, docs/sverif/report.md, docs/sverif/followups.md.
+TEXT: Finding F3, D5.2, D5.3, D5.12 and D5.14. Replay tests/sverif/generated/fresh_points.tsv through C, cgo, wasm and ctypes; check promised bit equality with the core and pure Go numeric bounds. Enumerate the C null, overlap and status cases per function and map each public supporting item to a probe. Report defects without changing library code.
+Files it may change: capi/tests/replay_later.rs, go/cgo/nbodycgo_data_test.go, wasm/tests/replay.mjs, python/tests/test_sverif.py, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given every remaining D3/D4 statement, when existing executable evidence is mapped, then tests/sverif.rs or a named existing Rust test proves each required case/type or the report identifies the precise remaining gap.
-2. Given the explicit missing f32 properties, when tests/sverif.rs runs, then scale-based gravity/Jacobi/changeover/collision assertions pass or reproduce an identified implementation defect.
-3. Given boundary, validation-order and mutation guarantees, when targeted cases run in tests/sverif.rs, then expected variants/fields and unchanged outputs are asserted instead of accepting any result.
-4. Given numerical assertions and X applicability, when the evidence map is reviewed, then each bound, exact index and scale-zero case is justified against its spec and missing coverage is retained.
+1. Given the fresh TSV, when the binding replay tests in the named files run, then all 35 families in both types meet their bound, and bit-equal wrappers match core bits.
+2. Given each C function, when capi/tests/replay_later.rs passes a null or overlapping pointer, then the documented status is returned.
+3. Given the public supporting items of every binding, when docs/sverif/report.md is read, then each item names an executable probe.
 
-KEY_TAIL: SVERIF-FIX-R2-5-BINDING-EVIDENCE
-TITLE: Nbody SVERIF R2: prove remaining fresh binding replay and public contracts
+KEY_TAIL: SVERIF-FIX-R3-5-DOCUMENTATION-FIELDS
+TITLE: Nbody SVERIF R3: add the missing per-item documentation fields
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, D5.2-D5.3, D5.12 and D5.14. Preserve the closed F1/F2 data replay. Add fresh-row binding replay and contract-specific bits/errors; enumerate rather than infer pointer/status/supporting-item coverage. Group checks by C, cgo, wasm and ctypes, with pure Go numeric bounds. No existing ignored SVERIF probe is turned on by this binding row. Report implementation defects without changing library code.
-Files it may change: capi/tests/replay_later.rs, go/cgo/nbodycgo_data_test.go, wasm/tests/replay.mjs, python/tests/test_sverif.py, tests/sverif.rs, docs/sverif/report.md.
+TEXT: Finding F3, D6.1-D6.5 (follow-ups FU-DOC-1, FU-DOC-2, FU-DOC-4 of the R2-6 audit in docs/sverif/report.md). Add per-item units, domain and f32 notes to the 43 core public functions; add an Errors or cannot-fail statement and an output-on-failure statement to kick, drift, add, sub, scale, dot, cross and norm; map binding declaration docs item by item. Write no citation locator that was not read (D6.6, D1.15 stay SKIPPED while texts are unavailable). Extend documentation_audit_core_items_are_inventoried so that it asserts the fields.
+Files it may change: src/*.rs (doc comments only), tests/sverif.rs, docs/sverif/report.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given the 43 core public functions, when tests/sverif.rs::documentation_audit_core_items_are_inventoried runs, then it asserts units, domain, f32 rule and errors for each item.
+2. Given the eight stage and vector helpers, when their docs are read, then each states whether it can fail and what it leaves in its output.
+3. Given the changed doc comments, when the gate runs, then all doctests pass and no code line outside doc comments is changed.
+
+KEY_TAIL: SVERIF-FIX-R3-6-ORACLE-TOLERANCE-MAP
+TITLE: Nbody SVERIF R3: map O/S agreement, tolerances and route X per spec
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F3, D2.17 and D7.2-D7.4 (follow-up FU-DOC-3). Compare route O of tools/oracle/formulas.py with the fresh generator for all 35 families, and write one reproducible command per tolerance, index and scale-zero claim. Map route X applicability per spec. Use only permitted oracle packages; type no reference digit.
+Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given available generated fresh points, when the named binding replay tests run, then each present family is checked against its independent bound and uncovered families remain explicit.
-2. Given wrappers promising Rust bit equality, when valid both-type calls are compared in the named binding test files, then outputs match core bits; pure Go uses the spec numeric bounds.
-3. Given invalid input and undefined-value rows, when binding probes run, then variants, fields and result shapes match the core contracts.
-4. Given C pointer checks and public supporting items, when probes are inventoried in docs/sverif/report.md, then each requirement names executable evidence or a precise unresolved case.
-
-KEY_TAIL: SVERIF-FIX-R2-6-DOCUMENTATION-AUDIT
-TITLE: Nbody SVERIF R2: audit public documentation and source evidence
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F3, D1.15, D6.1-D6.6, D7.1-D7.4. Map actual public items to unit/domain/f32/error/example/citation evidence rather than relying on section headings. No ignored numerical test is turned on by this audit. Use only provenance-approved available sources; leave unavailable texts SKIPPED. Read no denied source, fabricate no locator, and change no task plan. Record needed documentation corrections as follow-ups instead of silently rewriting protected files.
-Files it may change: docs/sverif/report.md, docs/sverif/followups.md, tests/sverif.rs.
-Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the core and binding inventories, when each public item's documentation is audited, then the report names units, domain, f32 rule, errors/mutation, example and citation evidence or the exact missing field.
-2. Given available source texts and PROVENANCE.md, when citation claims are checked, then read status and locators are truthful; missing upstream inventories remain explicitly SKIPPED.
-3. Given existing doctests and binding examples, when the gate runs, then their results are recorded without treating a successful example as proof for undocumented public items.
-4. Given generator routes, when evidence is mapped, then independent/tolerance claims each have a reproducible command or remain unresolved.
-
-## Follow-ups from R2-6 documentation audit
-
-Protected files (`src/*.rs`, bindings, specs, PROVENANCE.md) are not edited by this row. Needed corrections:
-
-- FU-DOC-1: add per-item units and domain text, checked by a test, to the 43 core public functions in `src/`. Currently only crate-level text states units.
-- FU-DOC-2: add an `# Errors` or "cannot fail" statement and an output-on-failure (mutation) statement to `kick`, `drift`, `add`, `sub`, `scale`, `dot`, `cross`, `norm`. Add a per-item f32 note to the 42 items whose block lacks the word `f32`.
-- FU-DOC-3: add a per-spec map of route X applicability, tolerance index and scale-zero cases, with one reproducible command per claim.
-- FU-DOC-4: map binding declaration docs (C header, cgo, wasm, ctypes, Go) to units, domain, errors and example, item by item.
-- FU-DOC-5: if a paper locator is ever cited, read the paper first and add a PROVENANCE.md row; until then write no locator.
-
-- R2-4 R2 report updated
+1. Given the fresh inputs of all 35 families, when the O and S routes are compared, then their disagreement is at most 1e-30 scale and docs/sverif/report.md records the command and maximum.
+2. Given each tolerance constant in tests/sverif.rs, when docs/sverif/report.md is read, then it names the spec bound, the index and the scale-zero handling.
+3. Given each spec, when the route X map in docs/sverif/report.md is read, then X is applied with its bound or marked not applicable with a reason.
