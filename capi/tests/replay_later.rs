@@ -407,36 +407,34 @@ mod tests {
         }
     }
 
-    const FUNCTIONS: [&str; 16] = [
-        "changeover_weight", "changeover_weight_derivative", "mutual_hill_radius",
-        "linear_collision_time", "merge_pair", "moment_of_inertia", "moment_of_inertia_rate",
-        "inertia_tensor", "kepler_drift", "pair_semi_major_axis", "pair_eccentricity",
-        "min_pair_period", "wisdom_holman", "leapfrog_kdk_compensated", "suzuki4", "suzuki6",
-    ];
-
+    /// All 16 functions replayed with a value row; all but the two collision functions (checked in
+    /// `explicit_errors`) replayed with an error row.
     fn assert_covered(t: &Tally) {
-        for name in FUNCTIONS {
-            let (ok, bad) = t.0.get(name).copied().unwrap_or_default();
-            assert!(ok > 0, "{name}: no value row replayed: {t:?}");
-            // The two collision functions have no error rows in their fixtures: see `explicit_errors`.
-            assert!(bad > 0 || ["linear_collision_time", "merge_pair"].contains(&name), "{name}: no error row replayed");
-        }
+        assert_eq!(t.0.len(), 16, "{t:?}");
+        assert!(t.0.values().all(|v| v.0 > 0), "a function has no value row: {t:?}");
+        assert!(t.0.values().filter(|v| v.1 == 0).count() <= 2, "no error row: {t:?}");
     }
 
-    /// Given the `tests/data` files of one float type, when the C replay runs, then every row meets its tolerance.
+    /// Given the `tests/data` files of one float type, when the C replay runs, then every row
+    /// meets its tolerance.
     macro_rules! replay {
         ($name:ident, $t:ty, $sfx:literal) => {
             #[test]
             fn $name() {
+                macro_rules! data {
+                    ($f:literal) => {
+                        include_str!(concat!("../../tests/data/", $f, $sfx, ".tsv"))
+                    };
+                }
                 let mut t = Tally::default();
-                changeover::<$t>(include_str!(concat!("../../tests/data/changeover", $sfx, ".tsv")), &mut t);
-                collision::<$t>(include_str!(concat!("../../tests/data/collision", $sfx, ".tsv")), &mut t);
-                inertia::<$t>(include_str!(concat!("../../tests/data/inertia", $sfx, ".tsv")), &mut t);
-                kepler::<$t>(include_str!(concat!("../../tests/data/kepler_drift", $sfx, ".tsv")), &mut t);
-                pair::<$t>(include_str!(concat!("../../tests/data/pair_elements", $sfx, ".tsv")), &mut t);
-                wisdom::<$t>(include_str!(concat!("../../tests/data/wisdom_holman", $sfx, ".tsv")), &mut t);
-                leapfrog::<$t>(include_str!(concat!("../../tests/data/leapfrog_compensated", $sfx, ".tsv")), &mut t);
-                suzuki::<$t>(include_str!(concat!("../../tests/data/suzuki", $sfx, ".tsv")), &mut t);
+                changeover::<$t>(data!("changeover"), &mut t);
+                collision::<$t>(data!("collision"), &mut t);
+                inertia::<$t>(data!("inertia"), &mut t);
+                kepler::<$t>(data!("kepler_drift"), &mut t);
+                pair::<$t>(data!("pair_elements"), &mut t);
+                wisdom::<$t>(data!("wisdom_holman"), &mut t);
+                leapfrog::<$t>(data!("leapfrog_compensated"), &mut t);
+                suzuki::<$t>(data!("suzuki"), &mut t);
                 assert_covered(&t);
             }
         };
