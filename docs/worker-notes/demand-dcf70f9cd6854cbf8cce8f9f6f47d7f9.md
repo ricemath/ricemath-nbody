@@ -8,3 +8,4 @@ Plan: run tools/gate.sh to find which test binary fails, read the failure, fix t
 - found: capi/tests/replay_later.rs fresh_coverage_is_enumerated fails; the dev-001 merge regenerated
   tests/sverif/generated/fresh_points.tsv with 17 new families. Added them to FRESH_UNCOVERED (explicit list,
   no fixture value typed). Next: rerun gate.
+- 2026-12-07T05:42:40Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-dcf70f9cd6854cbf8cce8f9f6f47d7f9.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
