@@ -1038,3 +1038,501 @@ mod both_types {
         collision_merger::<f32>();
     }
 }
+
+/// R3-2 (F3; D3.1-D3.4, D3.6-D3.16, D3.18-D3.20): table-driven boundary and error matrix.
+///
+/// Every spec function is one row of `cases`. Each argument is a slot: a scalar, a 3-vector, a
+/// per-body slice, a per-body triple slice, or an output/scratch triple slice. The matrix
+/// replaces one value or one slice length at a time and records each mismatch.
+mod boundary_matrix {
+    use super::Integrator;
+    use ricemath_nbody as r;
+    use ricemath_nbody::{Error, Float};
+
+    /// Slot kind: scalar, 3-vector, per-body list, per-body triples, output or scratch triples.
+    #[derive(Clone, Copy, PartialEq)]
+    enum K {
+        S,
+        V,
+        L,
+        T,
+        O,
+    }
+
+    struct A<T> {
+        v: Vec<Vec<T>>,
+    }
+
+    impl<T: Float> A<T> {
+        fn s(&self, k: usize) -> T {
+            self.v[k][0]
+        }
+        fn v3(&self, k: usize) -> [T; 3] {
+            [self.v[k][0], self.v[k][1], self.v[k][2]]
+        }
+        fn l(&self, k: usize) -> Vec<T> {
+            self.v[k].clone()
+        }
+        fn t(&self, k: usize) -> Vec<[T; 3]> {
+            self.v[k].chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
+        }
+        fn put(&mut self, k: usize, x: &[[T; 3]]) {
+            self.v[k] = x.iter().flatten().copied().collect();
+        }
+        fn bits(&self) -> Vec<Vec<u64>> {
+            self.v
+                .iter()
+                .map(|s| s.iter().map(|x| x.to_f64().to_bits()).collect())
+                .collect()
+        }
+    }
+
+    type Call<T> = fn(&mut A<T>) -> Result<Vec<T>, Error>;
+    type Slot = (&'static str, K, Vec<f64>);
+
+    struct Case<T> {
+        name: &'static str,
+        slots: Vec<Slot>,
+        call: Call<T>,
+    }
+
+    fn mu() -> Slot {
+        ("mu", K::L, vec![1.0, 1e-3, 2e-3])
+    }
+    fn pos() -> Slot {
+        ("pos", K::T, vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0, 0.5])
+    }
+    fn vel() -> Slot {
+        ("vel", K::T, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.7, 0.0, 0.1])
+    }
+    fn out(name: &'static str) -> Slot {
+        (name, K::O, vec![0.5; 9])
+    }
+    fn s(name: &'static str, x: f64) -> Slot {
+        (name, K::S, vec![x])
+    }
+    fn v(name: &'static str, x: [f64; 3]) -> Slot {
+        (name, K::V, x.to_vec())
+    }
+    fn none<T>(r: Result<(), Error>) -> Result<Vec<T>, Error> {
+        r.map(|()| Vec::new())
+    }
+
+    fn integ<T: Float>(a: &mut A<T>, f: Integrator<T>) -> Result<Vec<T>, Error> {
+        let (mu, mut p, mut v, mut acc) = (a.l(0), a.t(1), a.t(2), a.t(3));
+        let res = f(&mu, &mut p, &mut v, &mut acc, a.s(4), a.s(5), 2);
+        a.put(1, &p);
+        a.put(2, &v);
+        a.put(3, &acc);
+        none(res)
+    }
+
+    fn jac<T: Float>(
+        a: &mut A<T>,
+        f: fn(&[T], &[[T; 3]], &[[T; 3]], &mut [[T; 3]], &mut [[T; 3]]) -> Result<(), Error>,
+    ) -> Result<Vec<T>, Error> {
+        let (mut op, mut ov) = (a.t(3), a.t(4));
+        let res = f(&a.l(0), &a.t(1), &a.t(2), &mut op, &mut ov);
+        a.put(3, &op);
+        a.put(4, &ov);
+        none(res)
+    }
+
+    fn sys(extra: &[Slot]) -> Vec<Slot> {
+        let mut v = vec![mu(), pos(), vel()];
+        v.extend(extra.iter().cloned());
+        v
+    }
+
+    fn integ_slots() -> Vec<Slot> {
+        sys(&[out("acc"), s("softening", 0.01), s("dt", 0.01)])
+    }
+
+    fn pair_slots(first: &'static str) -> Vec<Slot> {
+        vec![
+            s(first, 1.0),
+            v("dr", [1.0, 0.0, 0.0]),
+            v("dv", [0.0, 1.0, 0.0]),
+        ]
+    }
+
+    fn line_slots() -> Vec<Slot> {
+        vec![
+            v("r1", [0.0; 3]),
+            v("v1", [0.0; 3]),
+            v("r2", [2.0, 1.0, 0.0]),
+            v("v2", [-1.0, 0.0, 0.0]),
+        ]
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn cases<T: Float>() -> Vec<Case<T>> {
+        let c = |name, slots, call: Call<T>| Case { name, slots, call };
+        let mut lc = line_slots();
+        lc.push(s("dt", 4.0));
+        let mut lt = line_slots();
+        lt.extend([s("radius_sum", 0.5), s("dt", 4.0)]);
+        vec![
+            c(
+                "accelerations",
+                vec![mu(), pos(), s("softening", 0.01), out("acc")],
+                |a| {
+                    let mut acc = a.t(3);
+                    let res = r::accelerations(&a.l(0), &a.t(1), a.s(2), &mut acc);
+                    a.put(3, &acc);
+                    none(res)
+                },
+            ),
+            c("energy", sys(&[s("softening", 0.01)]), |a| {
+                r::energy(&a.l(0), &a.t(1), &a.t(2), a.s(3)).map(|e| vec![e])
+            }),
+            c("momentum", vec![mu(), vel()], |a| {
+                r::momentum(&a.l(0), &a.t(1)).map(|p| p.to_vec())
+            }),
+            c("angular_momentum", sys(&[]), |a| {
+                r::angular_momentum(&a.l(0), &a.t(1), &a.t(2)).map(|p| p.to_vec())
+            }),
+            c("center_of_mass", sys(&[]), |a| {
+                r::center_of_mass(&a.l(0), &a.t(1), &a.t(2))
+                    .map(|p| p.iter().flatten().copied().collect())
+            }),
+            c("to_center_of_mass_frame", sys(&[]), |a| {
+                let (mut p, mut v) = (a.t(1), a.t(2));
+                let res = r::to_center_of_mass_frame(&a.l(0), &mut p, &mut v);
+                a.put(1, &p);
+                a.put(2, &v);
+                none(res)
+            }),
+            c("moment_of_inertia", vec![mu(), pos()], |a| {
+                r::invariants::moment_of_inertia(&a.l(0), &a.t(1)).map(|x| vec![x])
+            }),
+            c("moment_of_inertia_rate", sys(&[]), |a| {
+                r::invariants::moment_of_inertia_rate(&a.l(0), &a.t(1), &a.t(2)).map(|x| vec![x])
+            }),
+            c("inertia_tensor", vec![mu(), pos()], |a| {
+                r::invariants::inertia_tensor(&a.l(0), &a.t(1))
+                    .map(|m| m.iter().flatten().copied().collect())
+            }),
+            c("to_jacobi", sys(&[out("out_pos"), out("out_vel")]), |a| {
+                jac(a, r::to_jacobi::<T>)
+            }),
+            c("from_jacobi", sys(&[out("out_pos"), out("out_vel")]), |a| {
+                jac(a, r::from_jacobi::<T>)
+            }),
+            c("closest_pair", vec![pos()], |a| {
+                r::closest_pair(&a.t(0)).map(|(_, _, d)| vec![d])
+            }),
+            c("linear_closest_approach", lc, |a| {
+                r::linear_closest_approach(a.v3(0), a.v3(1), a.v3(2), a.v3(3), a.s(4))
+                    .map(|x| x.to_vec())
+            }),
+            c("linear_collision_time", lt, |a| {
+                r::encounter::linear_collision_time(
+                    a.v3(0),
+                    a.v3(1),
+                    a.v3(2),
+                    a.v3(3),
+                    a.s(4),
+                    a.s(5),
+                )
+                .map(|x| x.into_iter().collect())
+            }),
+            c(
+                "merge_pair",
+                vec![
+                    s("mu1", 1.0),
+                    v("r1", [0.0; 3]),
+                    v("v1", [0.0, 1.0, 0.0]),
+                    s("mu2", 0.5),
+                    v("r2", [1.0, 0.0, 0.0]),
+                    v("v2", [0.0, -1.0, 0.0]),
+                ],
+                |a| {
+                    r::encounter::merge_pair(a.s(0), a.v3(1), a.v3(2), a.s(3), a.v3(4), a.v3(5))
+                        .map(|(m, p, v)| [vec![m], p.to_vec(), v.to_vec()].concat())
+                },
+            ),
+            c(
+                "changeover_weight",
+                vec![s("r", 0.5), s("r_crit", 1.0)],
+                |a| r::encounter::changeover_weight(a.s(0), a.s(1)).map(|x| vec![x]),
+            ),
+            c(
+                "changeover_weight_derivative",
+                vec![s("r", 0.5), s("r_crit", 1.0)],
+                |a| r::encounter::changeover_weight_derivative(a.s(0), a.s(1)).map(|x| vec![x]),
+            ),
+            c(
+                "mutual_hill_radius",
+                vec![
+                    s("a1", 1.0),
+                    s("a2", 1.2),
+                    s("mu1", 1e-3),
+                    s("mu2", 2e-3),
+                    s("mu_central", 1.0),
+                ],
+                |a| {
+                    r::encounter::mutual_hill_radius(a.s(0), a.s(1), a.s(2), a.s(3), a.s(4))
+                        .map(|x| vec![x])
+                },
+            ),
+            c("min_free_fall_time", vec![mu(), pos()], |a| {
+                r::min_free_fall_time(&a.l(0), &a.t(1)).map(|x| vec![x])
+            }),
+            c("min_crossing_time", vec![pos(), vel()], |a| {
+                r::min_crossing_time(&a.t(0), &a.t(1)).map(|x| vec![x])
+            }),
+            c(
+                "hill_radius",
+                vec![
+                    s("a", 1.0),
+                    s("e", 0.1),
+                    s("mu_body", 1e-3),
+                    s("mu_central", 1.0),
+                ],
+                |a| r::hill_radius(a.s(0), a.s(1), a.s(2), a.s(3)).map(|x| vec![x]),
+            ),
+            c("virial_ratio", sys(&[s("softening", 0.01)]), |a| {
+                r::virial_ratio(&a.l(0), &a.t(1), &a.t(2), a.s(3)).map(|x| vec![x])
+            }),
+            c("pair_semi_major_axis", pair_slots("mu_pair"), |a| {
+                r::timescales::pair_semi_major_axis(a.s(0), a.v3(1), a.v3(2)).map(|x| vec![x])
+            }),
+            c("pair_eccentricity", pair_slots("mu_pair"), |a| {
+                r::timescales::pair_eccentricity(a.s(0), a.v3(1), a.v3(2)).map(|x| vec![x])
+            }),
+            c("min_pair_period", sys(&[]), |a| {
+                r::timescales::min_pair_period(&a.l(0), &a.t(1), &a.t(2)).map(|x| vec![x])
+            }),
+            c("leapfrog_kdk", integ_slots(), |a| integ(a, r::leapfrog_kdk::<T>)),
+            c("leapfrog_dkd", integ_slots(), |a| integ(a, r::leapfrog_dkd::<T>)),
+            c("yoshida4", integ_slots(), |a| integ(a, r::yoshida4::<T>)),
+            c("triple_jump6", integ_slots(), |a| integ(a, r::triple_jump6::<T>)),
+            c("triple_jump8", integ_slots(), |a| integ(a, r::triple_jump8::<T>)),
+            c("suzuki4", integ_slots(), |a| integ(a, r::suzuki4::<T>)),
+            c("suzuki6", integ_slots(), |a| integ(a, r::suzuki6::<T>)),
+            c(
+                "leapfrog_kdk_compensated",
+                sys(&[
+                    out("acc"),
+                    ("pos_c", K::T, vec![0.0; 9]),
+                    ("vel_c", K::T, vec![0.0; 9]),
+                    s("softening", 0.01),
+                    s("dt", 0.01),
+                ]),
+                |a| {
+                    let (mu, mut p, mut v, mut acc) = (a.l(0), a.t(1), a.t(2), a.t(3));
+                    let (mut pc, mut vc) = (a.t(4), a.t(5));
+                    let res = r::leapfrog_kdk_compensated(
+                        &mu,
+                        &mut p,
+                        &mut v,
+                        &mut acc,
+                        (&mut pc, &mut vc),
+                        a.s(6),
+                        a.s(7),
+                        2,
+                    );
+                    for (k, x) in [(1, &p), (2, &v), (3, &acc), (4, &pc), (5, &vc)] {
+                        a.put(k, x);
+                    }
+                    none(res)
+                },
+            ),
+            c(
+                "wisdom_holman",
+                sys(&[out("work0"), out("work1"), out("work2"), s("dt", 0.01)]),
+                |a| {
+                    let (mu, mut p, mut v) = (a.l(0), a.t(1), a.t(2));
+                    let (mut w0, mut w1, mut w2) = (a.t(3), a.t(4), a.t(5));
+                    let res = r::wisdom_holman(
+                        &mu, &mut p, &mut v, &mut w0, &mut w1, &mut w2, a.s(6), 2,
+                    );
+                    for (k, x) in [(1, &p), (2, &v), (3, &w0), (4, &w1), (5, &w2)] {
+                        a.put(k, x);
+                    }
+                    none(res)
+                },
+            ),
+            c(
+                "kepler_drift",
+                vec![
+                    s("gm", 1.0),
+                    v("pos", [1.0, 0.0, 0.0]),
+                    v("vel", [0.0, 1.0, 0.0]),
+                    s("dt", 0.1),
+                ],
+                |a| {
+                    r::kepler_drift(a.s(0), a.v3(1), a.v3(2), a.s(3))
+                        .map(|[p, v]| [p, v].iter().flatten().copied().collect())
+                },
+            ),
+        ]
+    }
+
+    fn build<T: Float>(slots: &[Slot]) -> A<T> {
+        A {
+            v: slots
+                .iter()
+                .map(|sl| sl.2.iter().map(|&x| T::from_f64(x)).collect())
+                .collect(),
+        }
+    }
+
+    fn label(res: &Result<Vec<impl Float>, Error>) -> String {
+        match res {
+            Ok(_) => "Ok".into(),
+            Err(Error::InvalidInput { name, .. }) => format!("InvalidInput({name})"),
+            Err(Error::NoValue { .. }) => "NoValue".into(),
+        }
+    }
+
+    fn all_finite<T: Float>(res: &[T], a: &A<T>) -> bool {
+        res.iter()
+            .chain(a.v.iter().flatten())
+            .all(|x| x.to_f64().is_finite())
+    }
+
+    /// D3.1 and D3.3: each input value set to NaN, +inf and -inf, and each slice length set to
+    /// n-1 and n+1 and the whole system to zero length, gives InvalidInput naming that argument,
+    /// before any write to an output, scratch or in-place slice.
+    fn nonfinite_and_lengths<T: Float>(ty: &str) -> Vec<String> {
+        let mut bad = Vec::new();
+        for case in cases::<T>() {
+            let mut a = build::<T>(&case.slots);
+            if let Err(e) = (case.call)(&mut a) {
+                bad.push(format!("{ty} {} baseline {e:?}", case.name));
+                continue;
+            }
+            let mut probe = |a: &mut A<T>, what: String, want: &str| {
+                let before = a.bits();
+                let res = (case.call)(a);
+                let got = label(&res);
+                if got != format!("InvalidInput({want})") {
+                    bad.push(format!("{ty} {} {what}: {got}, want {want}", case.name));
+                } else if a.bits() != before {
+                    bad.push(format!("{ty} {} {what}: wrote before error", case.name));
+                }
+            };
+            for (k, (name, kind, base)) in case.slots.iter().enumerate() {
+                if *kind == K::O {
+                    continue;
+                }
+                for j in 0..base.len() {
+                    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                        let mut a = build::<T>(&case.slots);
+                        a.v[k][j] = T::from_f64(x);
+                        probe(&mut a, format!("{name}[{j}]={x}"), name);
+                    }
+                }
+            }
+            let lists: Vec<usize> = (0..case.slots.len())
+                .filter(|&k| matches!(case.slots[k].1, K::L | K::T | K::O))
+                .collect();
+            if lists.len() >= 2 {
+                for &k in &lists {
+                    let (name, kind, base) = &case.slots[k];
+                    let w = if *kind == K::L { 1 } else { 3 };
+                    for grow in [false, true] {
+                        let mut a = build::<T>(&case.slots);
+                        if grow {
+                            let extra = [3.0, -4.0, 5.0];
+                            a.v[k].extend(extra[..w].iter().map(|&x| T::from_f64(x.abs())));
+                        } else {
+                            a.v[k].truncate(base.len() - w);
+                        }
+                        let n = a.v[k].len() / w;
+                        probe(&mut a, format!("{name} len {n}"), name);
+                    }
+                }
+            }
+            if !lists.is_empty() {
+                let mut a = build::<T>(&case.slots);
+                for &k in &lists {
+                    a.v[k].clear();
+                }
+                let before = a.bits();
+                let res = (case.call)(&mut a);
+                if !matches!(res, Err(Error::InvalidInput { .. })) || a.bits() != before {
+                    bad.push(format!("{ty} {} empty: {}", case.name, label(&res)));
+                }
+            }
+        }
+        bad
+    }
+
+    /// D3.2, D3.6 and D3.8: each input value set to +0, -0, -1, the smallest signed subnormal and
+    /// the signed largest finite value. Ok results must be finite; InvalidInput names the
+    /// argument and writes nothing; NoValue from `to_center_of_mass_frame` writes nothing.
+    fn boundary<T: Float>(ty: &str, tiny: f64, max: f64) -> (Vec<String>, [usize; 3]) {
+        let mut bad = Vec::new();
+        let mut tally = [0_usize; 3];
+        for case in cases::<T>() {
+            for (k, (name, kind, base)) in case.slots.iter().enumerate() {
+                if *kind == K::O {
+                    continue;
+                }
+                for j in 0..base.len() {
+                    for x in [0.0, -0.0, -1.0, tiny, -tiny, max, -max] {
+                        let mut a = build::<T>(&case.slots);
+                        a.v[k][j] = T::from_f64(x);
+                        let before = a.bits();
+                        let res = (case.call)(&mut a);
+                        let what = format!("{ty} {} {name}[{j}]={x:e}", case.name);
+                        match &res {
+                            Ok(out) => {
+                                tally[0] += 1;
+                                if !all_finite(out, &a) {
+                                    bad.push(format!("{what}: Ok with a nonfinite value"));
+                                }
+                            }
+                            Err(Error::InvalidInput { name: got, .. }) => {
+                                tally[1] += 1;
+                                if a.bits() != before {
+                                    bad.push(format!("{what}: InvalidInput({got}) after a write"));
+                                }
+                            }
+                            Err(Error::NoValue { .. }) => {
+                                tally[2] += 1;
+                                if case.name == "to_center_of_mass_frame" && a.bits() != before {
+                                    bad.push(format!("{what}: NoValue after a write"));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (bad, tally)
+    }
+
+    #[test]
+    fn d3_nonfinite_and_length_matrix_f64() {
+        let bad = nonfinite_and_lengths::<f64>("f64");
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    fn d3_nonfinite_and_length_matrix_f32() {
+        let bad = nonfinite_and_lengths::<f32>("f32");
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    fn d3_boundary_matrix_f64() {
+        let (bad, tally) = boundary::<f64>("f64", f64::from_bits(1), f64::MAX);
+        println!("f64 Ok/InvalidInput/NoValue: {tally:?}");
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    fn d3_boundary_matrix_f32() {
+        let (bad, tally) = boundary::<f32>(
+            "f32",
+            f64::from(f32::from_bits(1)),
+            f64::from(f32::MAX),
+        );
+        println!("f32 Ok/InvalidInput/NoValue: {tally:?}");
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+}
