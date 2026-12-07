@@ -53,7 +53,7 @@ KEY_TAIL: SVERIF-FIX-R3-5-DOCUMENTATION-FIELDS
 TITLE: Nbody SVERIF R3: add the missing per-item documentation fields
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F3, D6.1-D6.5 (follow-ups FU-DOC-1, FU-DOC-2, FU-DOC-4 of recheck 2). Add per-item units, domain and f32 notes to the 43 core public functions; add an Errors or cannot-fail statement and an output-on-failure statement to kick, drift, add, sub, scale, dot, cross and norm; map binding declaration docs item by item. Write no citation locator that was not read (D6.6, D1.15 stay SKIPPED while texts are unavailable). Extend documentation_audit_core_items_are_inventoried so that it asserts the fields.
+TEXT: Finding F3, D6.1-D6.5 (follow-ups FU-DOC-1, FU-DOC-2, FU-DOC-4 of the R2-6 audit in docs/sverif/report.md). Add per-item units, domain and f32 notes to the 43 core public functions; add an Errors or cannot-fail statement and an output-on-failure statement to kick, drift, add, sub, scale, dot, cross and norm; map binding declaration docs item by item. Write no citation locator that was not read (D6.6, D1.15 stay SKIPPED while texts are unavailable). Extend documentation_audit_core_items_are_inventoried so that it asserts the fields.
 Files it may change: src/*.rs (doc comments only), tests/sverif.rs, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
