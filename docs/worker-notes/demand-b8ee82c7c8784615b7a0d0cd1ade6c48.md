@@ -8,3 +8,4 @@ Both original and tightened C replays pass (3 tests, about 12 seconds). Added cg
 The full gate has passed prerequisites, formatting, clippy, and lint checks and is building workspace tests. The focused cgo run is still compiling; gofumpt and goimports report no changes.
 Focused cgo tests pass, including the new error-kind matrix (0.217 seconds). Diff inspection confirms only replay tests and this required work note differ from the declared base; the full gate is still running workspace builds/tests.
 Workspace tests all pass, including the expanded C replay (12.19 seconds), and the validation report matches. The gate has moved to no_std checks; no implementation or fixture change is needed.
+- 2026-12-07T01:22:58Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
