@@ -39,6 +39,9 @@ fn triples<T: Float>(x: &[f64]) -> Vec<[T; 3]> {
 }
 
 fn within(got: f64, want: f64, scale: f64, eps: f64) {
+    if want.is_nan() {
+        return assert!(got.is_nan(), "got {got:e} want NaN");
+    }
     let tol = K * eps * scale;
     assert!(
         (got - want).abs() <= tol,
@@ -71,181 +74,120 @@ fn replay<T: Float>(ty: &str, eps: f64) {
         let h = hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3])).unwrap();
         within(h.to_f64(), o, s, eps);
     }
-    replay_frames::<T>(ty, eps);
-    replay_encounters::<T>(ty, eps);
-    replay_pairs::<T>(ty, eps);
-    replay_inertia::<T>(ty, eps);
+    replay_closed::<T>(ty, eps);
 }
 
-type State<T> = (usize, Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
+type St<T> = (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
 
 /// Splits `n, mu (n), pos (3 n), vel (3 n)`.
-fn state<T: Float>(x: &[f64]) -> State<T> {
+fn state<T: Float>(x: &[f64]) -> St<T> {
     let n: usize = format!("{}", x[0]).parse().unwrap();
     let mu = x[1..=n].iter().map(|&v| T::from_f64(v)).collect();
-    let pos = triples::<T>(&x[1 + n..=4 * n]);
-    let vel = triples::<T>(&x[1 + 4 * n..]);
-    (n, mu, pos, vel)
+    (mu, triples(&x[1 + n..=4 * n]), triples(&x[1 + 4 * n..]))
 }
 
-fn pick<T: Float>(n: usize, idx: usize, pos: &[[T; 3]], vel: &[[T; 3]]) -> f64 {
-    let (arr, k) = if idx < 3 * n {
-        (pos, idx)
+/// Entry `i` of the triples `a` followed by the triples `b`.
+fn pick<T: Float>(i: usize, a: &[[T; 3]], b: &[[T; 3]]) -> f64 {
+    let (arr, k) = if i < 3 * a.len() {
+        (a, i)
     } else {
-        (vel, idx - 3 * n)
+        (b, i - 3 * a.len())
     };
     arr[k / 3][k % 3].to_f64()
 }
 
-fn vec3<T: Float>(x: &[f64]) -> [T; 3] {
-    [T::from_f64(x[0]), T::from_f64(x[1]), T::from_f64(x[2])]
-}
-
-fn replay_frames<T: Float>(ty: &str, eps: f64) {
-    for (x, idx, o, s) in rows(ty, "to_center_of_mass_frame") {
-        let (n, mu, mut pos, mut vel) = state::<T>(&x);
-        to_center_of_mass_frame(&mu, &mut pos, &mut vel).unwrap();
-        within(pick(n, idx, &pos, &vel), o, s, eps);
-    }
-    for (x, idx, o, s) in rows(ty, "to_jacobi") {
-        let (n, mu, pos, vel) = state::<T>(&x);
-        let (mut jp, mut jv) = (vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
-        to_jacobi(&mu, &pos, &vel, &mut jp, &mut jv).unwrap();
-        within(pick(n, idx, &jp, &jv), o, s, eps);
-    }
-    for (x, idx, o, s) in rows(ty, "from_jacobi") {
-        let (n, mu, pos, vel) = state::<T>(&x);
-        let (mut bp, mut bv) = (vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
-        from_jacobi(&mu, &pos, &vel, &mut bp, &mut bv).unwrap();
-        within(pick(n, idx, &bp, &bv), o, s, eps);
+fn each(ty: &str, name: &str, eps: f64, f: impl Fn(&[f64], usize) -> f64) {
+    for (x, idx, o, s) in rows(ty, name) {
+        within(f(&x, idx), o, s, eps);
     }
 }
 
-fn replay_encounters<T: Float>(ty: &str, eps: f64) {
+fn replay_closed<T: Float>(ty: &str, eps: f64) {
     let t = T::from_f64;
-    for (x, idx, o, s) in rows(ty, "closest_pair") {
-        let n: usize = format!("{}", x[0]).parse().unwrap();
-        let (i, j, d) = closest_pair(&triples::<T>(&x[1..=3 * n])).unwrap();
-        match idx {
-            0 => assert_eq!(i.to_string(), format!("{o}")),
-            1 => assert_eq!(j.to_string(), format!("{o}")),
-            _ => within(d.to_f64(), o, s, eps),
-        }
-    }
-    for (x, idx, o, s) in rows(ty, "linear_closest_approach") {
-        let got = linear_closest_approach(
-            vec3::<T>(&x[0..3]),
-            vec3::<T>(&x[3..6]),
-            vec3::<T>(&x[6..9]),
-            vec3::<T>(&x[9..12]),
-            t(x[12]),
-        )
-        .unwrap();
-        within(got[idx].to_f64(), o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "linear_collision_time") {
-        let got = linear_collision_time(
-            vec3::<T>(&x[0..3]),
-            vec3::<T>(&x[3..6]),
-            vec3::<T>(&x[6..9]),
-            vec3::<T>(&x[9..12]),
-            t(x[12]),
-            t(x[13]),
-        )
-        .unwrap();
-        if o.is_nan() {
-            assert!(got.is_none(), "expected no contact, got {got:?}");
-        } else {
-            within(got.expect("contact expected").to_f64(), o, s, eps);
-        }
-    }
-    for (x, _, o, s) in rows(ty, "virial_ratio") {
-        let n: usize = format!("{}", x[0]).parse().unwrap();
-        let mu: Vec<T> = x[2..2 + n].iter().map(|&v| t(v)).collect();
-        let v = virial_ratio(
-            &mu,
-            &triples::<T>(&x[2 + n..2 + 4 * n]),
-            &triples::<T>(&x[2 + 4 * n..]),
-            t(x[1]),
-        )
-        .unwrap();
-        within(v.to_f64(), o, s, eps);
-    }
-}
-
-fn replay_pairs<T: Float>(ty: &str, eps: f64) {
-    let t = T::from_f64;
-    for (x, _, o, s) in rows(ty, "changeover_weight") {
-        within(
-            changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64(),
-            o,
-            s,
-            eps,
-        );
-    }
-    for (x, _, o, s) in rows(ty, "changeover_weight_derivative") {
-        let d = changeover_weight_derivative(t(x[0]), t(x[1])).unwrap();
-        within(d.to_f64(), o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "mutual_hill_radius") {
-        let h = mutual_hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3]), t(x[4])).unwrap();
-        within(h.to_f64(), o, s, eps);
-    }
-    for (x, idx, o, s) in rows(ty, "merge_pair") {
-        let (mu, p, v) = merge_pair(
-            t(x[0]),
-            vec3::<T>(&x[1..4]),
-            vec3::<T>(&x[4..7]),
-            t(x[7]),
-            vec3::<T>(&x[8..11]),
-            vec3::<T>(&x[11..14]),
-        )
-        .unwrap();
-        let got = match idx {
-            0 => mu.to_f64(),
-            1..=3 => p[idx - 1].to_f64(),
-            _ => v[idx - 4].to_f64(),
-        };
-        within(got, o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "pair_semi_major_axis") {
-        let a = pair_semi_major_axis(t(x[0]), vec3::<T>(&x[1..4]), vec3::<T>(&x[4..7])).unwrap();
-        within(a.to_f64(), o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "pair_eccentricity") {
-        let e = pair_eccentricity(t(x[0]), vec3::<T>(&x[1..4]), vec3::<T>(&x[4..7])).unwrap();
-        within(e.to_f64(), o, s, eps);
-    }
-}
-
-fn replay_inertia<T: Float>(ty: &str, eps: f64) {
-    for (x, _, o, s) in rows(ty, "moment_of_inertia") {
-        let (_, mu, pos, _) = state::<T>(&x);
-        within(moment_of_inertia(&mu, &pos).unwrap().to_f64(), o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "moment_of_inertia_rate") {
-        let (_, mu, pos, vel) = state::<T>(&x);
-        within(
-            moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_f64(),
-            o,
-            s,
-            eps,
-        );
-    }
-    for (x, idx, o, s) in rows(ty, "inertia_tensor") {
-        let (_, mu, pos, _) = state::<T>(&x);
-        let m = inertia_tensor(&mu, &pos).unwrap();
-        within(m[idx / 3][idx % 3].to_f64(), o, s, eps);
-    }
-    for (x, _, o, s) in rows(ty, "min_pair_period") {
-        let (_, mu, pos, vel) = state::<T>(&x);
-        within(
-            min_pair_period(&mu, &pos, &vel).unwrap().to_f64(),
-            o,
-            s,
-            eps,
-        );
-    }
+    let (v3, z) = (
+        |x: &[f64]| triples::<T>(x)[0],
+        |n: usize| vec![[T::ZERO; 3]; n],
+    );
+    let idx = |k: usize| f64::from(u32::try_from(k).unwrap());
+    each(ty, "to_center_of_mass_frame", eps, |x, i| {
+        let (mu, mut p, mut v) = state::<T>(x);
+        to_center_of_mass_frame(&mu, &mut p, &mut v).unwrap();
+        pick(i, &p, &v)
+    });
+    each(ty, "to_jacobi", eps, |x, i| {
+        let (mu, p, v) = state::<T>(x);
+        let (mut a, mut b) = (z(p.len()), z(p.len()));
+        to_jacobi(&mu, &p, &v, &mut a, &mut b).unwrap();
+        pick(i, &a, &b)
+    });
+    each(ty, "from_jacobi", eps, |x, i| {
+        let (mu, p, v) = state::<T>(x);
+        let (mut a, mut b) = (z(p.len()), z(p.len()));
+        from_jacobi(&mu, &p, &v, &mut a, &mut b).unwrap();
+        pick(i, &a, &b)
+    });
+    each(ty, "closest_pair", eps, |x, i| {
+        let (a, b, d) = closest_pair(&triples::<T>(&x[1..])).unwrap();
+        [idx(a), idx(b), d.to_f64()][i]
+    });
+    each(ty, "linear_closest_approach", eps, |x, i| {
+        let r = triples::<T>(&x[..12]);
+        linear_closest_approach(r[0], r[1], r[2], r[3], t(x[12])).unwrap()[i].to_f64()
+    });
+    each(ty, "linear_collision_time", eps, |x, _| {
+        let r = triples::<T>(&x[..12]);
+        let c = linear_collision_time(r[0], r[1], r[2], r[3], t(x[12]), t(x[13]));
+        c.unwrap().map_or(f64::NAN, |c| c.to_f64())
+    });
+    each(ty, "virial_ratio", eps, |x, _| {
+        let (mu, p, v) = state::<T>(&[&x[..1], &x[2..]].concat());
+        virial_ratio(&mu, &p, &v, t(x[1])).unwrap().to_f64()
+    });
+    each(ty, "changeover_weight", eps, |x, _| {
+        changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64()
+    });
+    each(ty, "changeover_weight_derivative", eps, |x, _| {
+        changeover_weight_derivative(t(x[0]), t(x[1]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "mutual_hill_radius", eps, |x, _| {
+        mutual_hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3]), t(x[4]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "merge_pair", eps, |x, i| {
+        let (a, b) = (triples::<T>(&x[1..7]), triples::<T>(&x[8..14]));
+        let (mu, p, v) = merge_pair(t(x[0]), a[0], a[1], t(x[7]), b[0], b[1]).unwrap();
+        let all: Vec<f64> = [mu].into_iter().chain(p).chain(v).map(T::to_f64).collect();
+        all[i]
+    });
+    each(ty, "pair_semi_major_axis", eps, |x, _| {
+        pair_semi_major_axis(t(x[0]), v3(&x[1..4]), v3(&x[4..7]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "pair_eccentricity", eps, |x, _| {
+        pair_eccentricity(t(x[0]), v3(&x[1..4]), v3(&x[4..7]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "moment_of_inertia", eps, |x, _| {
+        let (mu, p, _) = state::<T>(x);
+        moment_of_inertia(&mu, &p).unwrap().to_f64()
+    });
+    each(ty, "moment_of_inertia_rate", eps, |x, _| {
+        let (mu, p, v) = state::<T>(x);
+        moment_of_inertia_rate(&mu, &p, &v).unwrap().to_f64()
+    });
+    each(ty, "inertia_tensor", eps, |x, i| {
+        let (mu, p, _) = state::<T>(x);
+        inertia_tensor(&mu, &p).unwrap()[i / 3][i % 3].to_f64()
+    });
+    each(ty, "min_pair_period", eps, |x, _| {
+        let (mu, p, v) = state::<T>(x);
+        min_pair_period(&mu, &p, &v).unwrap().to_f64()
+    });
 }
 
 fn replay_more<T: Float>(ty: &str, eps: f64) {
@@ -442,19 +384,19 @@ fn fresh_points_cover_every_spec_function() {
     assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
 }
 
-fn invalid<V: core::fmt::Debug>(r: &Result<V, Error>) -> bool {
+fn invalid<V>(r: &Result<V, Error>) -> bool {
     matches!(r, Err(Error::InvalidInput { .. }))
 }
 
-fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) -> bool {
+fn no_value<V>(r: &Result<V, Error>) -> bool {
     matches!(r, Err(Error::NoValue { .. }))
 }
 
 #[test]
 fn closed_form_domain_edges() {
-    let o = [0.0_f64; 3];
-    let x = [1.0_f64, 0.0, 0.0];
-    // collision: invalid radius sum and interval, equal velocities, overlap at the start
+    let (o, x) = ([0.0_f64; 3], [1.0_f64, 0.0, 0.0]);
+    let (mut a, mut b, mut p, mut v) = ([o; 2], [o; 2], [o, x], [o, x]);
+    // collision: bad radius or interval, equal velocities, overlap at the start
     assert!(invalid(&linear_collision_time(o, o, x, o, -1.0, 1.0)));
     assert!(invalid(&linear_collision_time(o, o, x, o, 1.0, -1.0)));
     assert_eq!(linear_collision_time(o, o, x, o, 0.5, 9.0).unwrap(), None);
@@ -462,73 +404,45 @@ fn closed_form_domain_edges() {
         linear_collision_time(o, o, x, o, 2.0, 9.0).unwrap(),
         Some(0.0)
     );
-    // closest approach: negative interval is invalid, one body has no pair
+    // closest approach and pair, changeover, Hill radius with test particles
     assert!(invalid(&linear_closest_approach(o, o, x, o, -1.0)));
     assert!(invalid(&closest_pair(&[o])));
-    // changeover: radius and critical radius domains
     assert!(invalid(&changeover_weight(-1.0_f64, 1.0)));
     assert!(invalid(&changeover_weight(1.0_f64, 0.0)));
     assert!(invalid(&changeover_weight_derivative(1.0_f64, -1.0)));
-    // mutual Hill radius: central mass must be positive; two test particles give zero
     assert!(invalid(&mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 0.0)));
     assert_eq!(
         mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 1.0).unwrap(),
         0.0
     );
-    // merge: two test particles have no combined mass
+    // test particles only: no combined mass, no centre, no potential
     assert!(no_value(&merge_pair(0.0_f64, o, o, 0.0, x, o)));
-}
-
-#[test]
-fn closed_form_domain_edges_pairs_and_frames() {
-    let o = [0.0_f64; 3];
-    let x = [1.0_f64, 0.0, 0.0];
-    // pair elements: a zero separation is invalid
-    assert!(invalid(&pair_semi_major_axis(1.0_f64, o, x)));
-    assert!(invalid(&pair_eccentricity(1.0_f64, o, x)));
-    // an unbound pair has no period, and test particles alone have no potential
-    assert!(no_value(&min_pair_period(
-        &[1.0_f64, 1.0],
-        &[o, x],
-        &[o, [0.0, 9.0, 0.0]]
-    )));
-    assert!(no_value(&virial_ratio(
-        &[0.0_f64, 0.0],
-        &[o, x],
-        &[o, x],
-        0.0
-    )));
-    // Jacobi coordinates need a first body with positive mu
-    let mut a = [o; 2];
-    let mut b = [o; 2];
-    assert!(invalid(&to_jacobi(
-        &[0.0_f64, 1.0],
-        &[o, x],
-        &[o, x],
-        &mut a,
-        &mut b
-    )));
-    assert!(invalid(&from_jacobi(
-        &[0.0_f64, 1.0],
-        &[o, x],
-        &[o, x],
-        &mut a,
-        &mut b
-    )));
-    // an empty-mass frame has no centre of mass
-    let (mut p, mut v) = ([o, x], [o, x]);
+    assert!(no_value(&virial_ratio(&[0.0_f64; 2], &p, &v, 0.0)));
     assert!(no_value(&to_center_of_mass_frame(
-        &[0.0_f64, 0.0],
+        &[0.0_f64; 2],
         &mut p,
         &mut v
     )));
-    assert!(invalid(&moment_of_inertia(&[1.0_f64], &[o, x])));
-    assert!(no_value(&moment_of_inertia_rate(
-        &[0.0_f64, 0.0],
-        &[o, x],
-        &[o, x]
+    assert!(no_value(&moment_of_inertia_rate(&[0.0_f64; 2], &p, &v)));
+    assert!(no_value(&inertia_tensor(&[0.0_f64; 2], &p)));
+    // pair elements: zero separation; an unbound pair has no period
+    assert!(invalid(&pair_semi_major_axis(1.0_f64, o, x)));
+    assert!(invalid(&pair_eccentricity(1.0_f64, o, x)));
+    assert!(no_value(&min_pair_period(
+        &[1.0_f64; 2],
+        &p,
+        &[o, [0.0, 9.0, 0.0]]
     )));
-    assert!(no_value(&inertia_tensor(&[0.0_f64, 0.0], &[o, x])));
+    // Jacobi coordinates need a first body with positive mu; moments need matching lengths
+    assert!(invalid(&to_jacobi(&[0.0_f64, 1.0], &p, &v, &mut a, &mut b)));
+    assert!(invalid(&from_jacobi(
+        &[0.0_f64, 1.0],
+        &p,
+        &v,
+        &mut a,
+        &mut b
+    )));
+    assert!(invalid(&moment_of_inertia(&[1.0_f64], &p)));
 }
 
 #[test]
