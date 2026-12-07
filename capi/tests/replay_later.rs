@@ -1,9 +1,6 @@
-//! Replays `tests/data/*.tsv` through the exported C functions for the 16 later functions:
-//! `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius`, `linear_collision_time`,
-//! `merge_pair`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `kepler_drift`,
-//! `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `wisdom_holman`,
-//! `leapfrog_kdk_compensated`, suzuki4 and suzuki6.
-//! Each value row meets its route tolerance (`k eps scale` against the oracle column); each error
+//! Replays `tests/data/*.tsv` through the exported C functions for the 16 later functions
+//! (changeover, collision, inertia, Kepler drift, pair elements, Wisdom-Holman, compensated
+//! leapfrog, suzuki4 and suzuki6). A value row meets its route tolerance (`k eps scale`); an error
 //! row gives the C status of its column and the core field name in the error detail.
 
 #[cfg(test)]
@@ -188,31 +185,19 @@ mod tests {
     }
 
     fn collision<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
+        rep::<T>(text, t, (3, 4), |r, d| {
             let a: Vec<T> = nums(r[2]);
             let v = |i: usize| [a[i], a[i + 1], a[i + 2]];
-            let label = format!("{} {}", r[0], r[1]);
             let (mut present, mut out) = (7_usize, T::from_f64(-123.0));
-            let mut m = [out; 7];
-            let (b0, b1, b2, b3) = (v(0), v(3), v(6), v(9));
-            let (r1, v1, r2, v2) = (v(1), v(4), v(8), v(11));
-            let lin = r[0] == "linear_collision_time";
-            let ok = run(&label, r[3], &mut |d| {
-                if lin {
-                    T::lct([&b0, &b1, &b2, &b3], a[12], a[13], &mut present, &mut out, d)
-                } else {
-                    T::merge(a[0], [&r1, &v1], a[7], [&r2, &v2], &mut m, d)
-                }
-            });
-            if ok && lin && r[4] == "none" {
-                assert_eq!(present, 0, "{label}");
-            } else if ok {
-                let (y, o) = if lin { (out, f(r[4])) } else { (m[0], f(r[4])) };
-                assert!(!lin || present == 1, "{label}");
-                within(&label, y, o, 4.0, o.abs().max(1.0));
+            if r[0] == "linear_collision_time" {
+                let b = [&v(0), &v(3), &v(6), &v(9)];
+                let code = T::lct(b, a[12], a[13], &mut present, &mut out, d);
+                (code, if present == 1 { vec![out] } else { vec![] })
+            } else {
+                let mut m = [out; 7];
+                (T::merge(a[0], [&v(1), &v(4)], a[7], [&v(8), &v(11)], &mut m, d), vec![m[0]])
             }
-            t.add(r[0], r[3]);
-        }
+        });
     }
 
     fn inertia<T: Api>(text: &str, t: &mut Tally) {
@@ -239,7 +224,7 @@ mod tests {
         rep::<T>(text, t, (5, 6), |r, d| {
             let (a, mut out) = (nums::<T>(r[2]), [T::from_f64(-123.0); 6]);
             let code = T::kd(a[0], &[a[1], a[2], a[3]], &[a[4], a[5], a[6]], a[7], &mut out, d);
-            (code, out.get(r[4].parse::<usize>().unwrap_or(99)).copied().into_iter().collect())
+            (code, pick(out.to_vec(), r[4]))
         });
     }
 
