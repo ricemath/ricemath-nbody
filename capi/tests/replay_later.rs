@@ -6,7 +6,7 @@
 #[cfg(test)]
 mod tests {
     use ricemath_nbody::Float;
-    use ricemath_nbody_capi::{RmNbodyErrorDetail, RM_NBODY_INVALID_INPUT, RM_NBODY_NO_VALUE, *};
+    use ricemath_nbody_capi::{RM_NBODY_INVALID_INPUT, RM_NBODY_NO_VALUE, RmNbodyErrorDetail, *};
 
     type Det = *mut RmNbodyErrorDetail;
     type V3<T> = [T; 3];
