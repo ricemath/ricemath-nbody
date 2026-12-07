@@ -412,7 +412,10 @@ fn replay_drift<T: Float>(ty: &str, eps: f64) -> Vec<String> {
             // its NoValue fixture rows. Only a forward-step error or another error kind counts.
             Err(Error::NoValue { .. }) => continue,
             Err(e) => {
-                failures.push(format!("kepler_drift {ty} gm {} dt {} back: {e:?}", x[0], x[7]));
+                failures.push(format!(
+                    "kepler_drift {ty} gm {} dt {} back: {e:?}",
+                    x[0], x[7]
+                ));
                 continue;
             }
         };
