@@ -21,3 +21,4 @@ Gate reached final Wine harness but failed because the inherited runtime directo
 Full gate retry uses only checkout-local temporary, cache and runtime directories. Rust/C checks are passing again; report records the first Wine environment failure and leaves the gate criterion pending until the retry completes.
 Runtime-isolated gate retry has passed core/no_std, C, Go, wasm and 264 ctypes tests; continuing through the remaining binding checks. No further edits to executable code have been made.
 - 2026-12-07T02:10:49Z launcher: no commit for 60 s; 911 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-af2a72d5cdd14750ba463e3bc5fcbb91.md, tests/sverif.rs.
+Retry also passes Perl and has reached Octave replay. Report and follow-ups are complete apart from replacing the pending gate result with the terminal outcome; implementation and fixture paths remain untouched.
