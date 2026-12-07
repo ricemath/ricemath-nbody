@@ -25,3 +25,4 @@ The final gate attempt uses writable cache and runtime directories. Rust/C repla
 The last gate rerun again passes WebAssembly, Python (264 tests), and Perl (150 checks). MATLAB checks are in progress, followed by Excel and the runtime-corrected Wine harness.
 MATLAB package checks pass again and its replay is still running. No new failure has appeared; I am preserving the completed tests-only diff while the full gate finishes.
 - 2026-12-07T01:35:34Z launcher: no commit for 60 s; 1059 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
+MATLAB again reports 8,265 lines with zero differences; Excel again passes all 17 tests and its build. XLL lint and the final Wine harness remain before the final gate result.
