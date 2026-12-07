@@ -6,3 +6,4 @@ evidence map in docs/sverif/report.md so each listed D4 statement names its test
 Why: finding F3 says these D4 properties lack two-type evidence.
 
 - start: reading AGENTS.md, report.md, tests/sverif.rs.
+- read sverif.rs, dod.md D4 rows, API signatures; writing mod r3 in tests/sverif.rs
