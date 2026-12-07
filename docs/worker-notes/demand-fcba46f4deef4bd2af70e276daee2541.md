@@ -7,3 +7,4 @@ Plan: read AGENTS.md/PLAN.md, inspect python/pyrmnbody and python/pyo3, port mod
 - 21:59 read ctypes layer, capi error rules, core signatures; writing macro-based pyo3 wrappers next
 - 22:02 functions.rs compiles; fixing clippy too_many_arguments via Python::attach; next stubs + parity test
 - 2026-12-07T22:04:17Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/worker-notes/demand-fcba46f4deef4bd2af70e276daee2541.md, python/pyo3/src/functions.rs, python/pyo3/src/lib.rs, python/pyrmnbody/_native_pyo3.pyi, python/tests/test_pyo3_parity.py.
+- 2026-12-07T22:05:17Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/worker-notes/demand-fcba46f4deef4bd2af70e276daee2541.md, python/pyo3/src/functions.rs, python/pyo3/src/lib.rs, python/pyrmnbody/_native_pyo3.pyi, python/tests/test_pyo3_parity.py.
