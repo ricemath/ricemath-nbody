@@ -81,8 +81,8 @@ for (const [label, member, via] of [
 // Binding contracts (R2-5): bad calls and invalid inputs raise NbodyError with kind, status and field.
 for (const [type, api] of [["f64", m.f64], ["f32", m.f32]]) {
   try {
-    api.call("add", [1, 2]);
-    problems.push(`${type}: add with two numbers did not throw`);
+    api.add([1, 2, 3]);
+    problems.push(`${type}: add with one vector did not throw`);
   } catch (e) {
     if (e?.name !== "NbodyError" || e.status !== STATUS.BAD_CALL || e.code !== "bad_call") problems.push(`${type}: wrong-count error has the wrong shape`);
   }

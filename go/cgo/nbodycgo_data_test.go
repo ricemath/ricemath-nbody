@@ -281,8 +281,13 @@ func invalidLater[T nbody.Float](t *testing.T, l later[T]) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if err := c.call(); !errors.Is(err, nbody.ErrInvalidInput) {
+			err := c.call()
+			if !errors.Is(err, nbody.ErrInvalidInput) {
 				t.Fatalf("expected InvalidInput, got %v", err)
+			}
+			// Given an invalid-input row, when the kind is tested, then it is not the undefined-value kind.
+			if errors.Is(err, nbody.ErrNoValue) {
+				t.Fatalf("invalid input must not also be NoValue: %v", err)
 			}
 		})
 	}
