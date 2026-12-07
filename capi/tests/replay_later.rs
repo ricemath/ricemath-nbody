@@ -18,7 +18,14 @@ trait Api: Float {
     fn cwd(r: Self, rc: Self, o: &mut Self, d: Det) -> i32;
     fn mhr(a: [Self; 5], o: &mut Self, d: Det) -> i32;
     fn lct(b: [&V3<Self>; 4], rs: Self, dt: Self, p: &mut usize, o: &mut Self, d: Det) -> i32;
-    fn merge(m1: Self, b1: [&V3<Self>; 2], m2: Self, b2: [&V3<Self>; 2], o: &mut [Self; 7], d: Det) -> i32;
+    fn merge(
+        m1: Self,
+        b1: [&V3<Self>; 2],
+        m2: Self,
+        b2: [&V3<Self>; 2],
+        o: &mut [Self; 7],
+        d: Det,
+    ) -> i32;
     fn moi(mu: &[Self], pos: &[V3<Self>], o: &mut Self, d: Det) -> i32;
     fn moir(mu: &[Self], pos: &[V3<Self>], vel: &[V3<Self>], o: &mut Self, d: Det) -> i32;
     fn tensor(mu: &[Self], pos: &[V3<Self>], o: &mut [Self; 9], d: Det) -> i32;
@@ -108,7 +115,7 @@ fn num<T: Float>(s: &str) -> T {
 }
 
 fn nums<T: Float>(s: &str) -> Vec<T> {
-    if s == "-" {
+    if s == "-" || s.is_empty() {
         Vec::new()
     } else {
         s.split(',').map(num).collect()
@@ -146,13 +153,26 @@ fn zero_detail() -> RmNbodyErrorDetail {
 }
 
 fn field_of(d: &RmNbodyErrorDetail) -> String {
-    let bytes: Vec<u8> = d.field.iter().take_while(|c| **c != 0).map(|c| c.to_ne_bytes()[0]).collect();
+    let bytes: Vec<u8> = d
+        .field
+        .iter()
+        .take_while(|c| **c != 0)
+        .map(|c| c.to_ne_bytes()[0])
+        .collect();
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// Checks one status code and detail against the `error` column.
 fn check_error(label: &str, column: &str, code: i32, d: &RmNbodyErrorDetail) {
-    assert_eq!(rm_nbody_error_kind(code), if column == "NoValue" { RM_NBODY_NO_VALUE } else { RM_NBODY_INVALID_INPUT }, "{label}: code {code}");
+    assert_eq!(
+        rm_nbody_error_kind(code),
+        if column == "NoValue" {
+            RM_NBODY_NO_VALUE
+        } else {
+            RM_NBODY_INVALID_INPUT
+        },
+        "{label}: code {code}"
+    );
     assert_eq!(d.code, code, "{label}: detail code");
     if let Some(name) = column.strip_prefix("InvalidInput:") {
         assert_eq!(field_of(d), name, "{label}: detail field");
@@ -177,11 +197,16 @@ fn run(label: &str, column: &str, call: &mut dyn FnMut(Det) -> i32) -> bool {
 fn within<T: Float>(label: &str, y: T, o: f64, k: f64, scale: f64) {
     let y = y.to_f64();
     let bound = k * T::EPSILON.to_f64() * scale;
-    assert!(y.is_finite() && (y - o).abs() <= bound, "{label}: {y} vs {o}, bound {bound}");
+    assert!(
+        y.is_finite() && (y - o).abs() <= bound,
+        "{label}: {y} vs {o}, bound {bound}"
+    );
 }
 
 fn rows(text: &str) -> impl Iterator<Item = Vec<&str>> {
-    text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function\t")).map(|l| l.split('\t').collect())
+    text.lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
+        .map(|l| l.split('\t').collect())
 }
 
 #[derive(Default, Debug)]
@@ -219,7 +244,16 @@ fn collision<T: Api>(text: &str, t: &mut Tally) {
         let ok = if r[0] == "linear_collision_time" {
             let (mut present, mut out) = (7_usize, T::from_f64(-123.0));
             let (b0, b1, b2, b3) = (v(0), v(3), v(6), v(9));
-            let ok = run(&label, r[3], &mut |d| T::lct([&b0, &b1, &b2, &b3], a[12], a[13], &mut present, &mut out, d));
+            let ok = run(&label, r[3], &mut |d| {
+                T::lct(
+                    [&b0, &b1, &b2, &b3],
+                    a[12],
+                    a[13],
+                    &mut present,
+                    &mut out,
+                    d,
+                )
+            });
             if ok {
                 if r[4] == "none" {
                     assert_eq!(present, 0, "{label}");
@@ -233,7 +267,9 @@ fn collision<T: Api>(text: &str, t: &mut Tally) {
         } else {
             let mut out = [T::from_f64(-123.0); 7];
             let (r1, v1, r2, v2) = (v(1), v(4), v(8), v(11));
-            let ok = run(&label, r[3], &mut |d| T::merge(a[0], [&r1, &v1], a[7], [&r2, &v2], &mut out, d));
+            let ok = run(&label, r[3], &mut |d| {
+                T::merge(a[0], [&r1, &v1], a[7], [&r2, &v2], &mut out, d)
+            });
             if ok {
                 within(&label, out[0], f(r[4]), 4.0, f(r[4]).abs().max(1.0));
             }
@@ -280,7 +316,16 @@ fn kepler<T: Api>(text: &str, t: &mut Tally) {
         let a: Vec<T> = nums(r[2]);
         let label = format!("{} {}", r[0], r[1]);
         let mut out = [T::from_f64(-123.0); 6];
-        let ok = run(&label, r[5], &mut |d| T::kd(a[0], &[a[1], a[2], a[3]], &[a[4], a[5], a[6]], a[7], &mut out, d));
+        let ok = run(&label, r[5], &mut |d| {
+            T::kd(
+                a[0],
+                &[a[1], a[2], a[3]],
+                &[a[4], a[5], a[6]],
+                a[7],
+                &mut out,
+                d,
+            )
+        });
         if ok {
             let i: usize = r[4].parse().unwrap_or(99);
             within(&format!("{label} [{i}]"), out[i], f(r[6]), f(r[8]), f(r[7]));
@@ -330,7 +375,11 @@ fn systems_tsv(name: &str) -> String {
 }
 
 fn output<T: Float>(p: &[V3<T>], v: &[V3<T>]) -> Vec<T> {
-    p.iter().zip(v).flat_map(|(p, v)| p.iter().chain(v)).copied().collect()
+    p.iter()
+        .zip(v)
+        .flat_map(|(p, v)| p.iter().chain(v))
+        .copied()
+        .collect()
 }
 
 fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
@@ -339,8 +388,17 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
         let args: Vec<&str> = r[2].split(',').collect();
         let (mu, p, v) = fresh::<T>(r[3]);
         let n = mu.len();
-        let mut w = [p, v, vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]];
-        for (i, name) in ["pos", "vel", "acc", "pos_c", "vel_c"].into_iter().enumerate() {
+        let mut w = [
+            p,
+            v,
+            vec![[T::NAN; 3]; n],
+            vec![[T::ZERO; 3]; n],
+            vec![[T::ZERO; 3]; n],
+        ];
+        for (i, name) in ["pos", "vel", "acc", "pos_c", "vel_c"]
+            .into_iter()
+            .enumerate()
+        {
             if r[1] == format!("short_{name}") {
                 w[i].pop();
             }
@@ -355,15 +413,36 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
         let base = w.clone();
         let ok = run(&label, r[5], &mut |d| {
             let mut w = base.clone();
-            T::lkc(&mu, &mut w, [num(args[0]), num(args[1])], args[2].parse().unwrap_or(0), d)
+            T::lkc(
+                &mu,
+                &mut w,
+                [num(args[0]), num(args[1])],
+                args[2].parse().unwrap_or(0),
+                d,
+            )
         });
         // The writable arrays change on each call: the first call has run, so run once more from fresh state is not needed;
         // the run helper calls twice, so compare only the state of a separate fresh run below.
         if ok {
             let (mu, p, v) = fresh::<T>(r[3]);
-            let mut w = [p, v, vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]];
+            let mut w = [
+                p,
+                v,
+                vec![[T::NAN; 3]; n],
+                vec![[T::ZERO; 3]; n],
+                vec![[T::ZERO; 3]; n],
+            ];
             let mut dd = zero_detail();
-            assert_eq!(T::lkc(&mu, &mut w, [num(args[0]), num(args[1])], args[2].parse().unwrap_or(0), &raw mut dd), 0);
+            assert_eq!(
+                T::lkc(
+                    &mu,
+                    &mut w,
+                    [num(args[0]), num(args[1])],
+                    args[2].parse().unwrap_or(0),
+                    &raw mut dd
+                ),
+                0
+            );
             let y = output(&w[0], &w[1]);
             let i: usize = r[4].parse().unwrap_or(9999);
             within(&format!("{label} [{i}]"), y[i], f(r[6]), f(r[8]), f(r[7]));
@@ -388,7 +467,10 @@ fn suzuki<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
         let args: Vec<&str> = r[2].split(',').collect();
         let prefix = format!("# system\t{}\t", r[3]);
-        let values = text.lines().find_map(|l| l.strip_prefix(&prefix)).unwrap_or("-");
+        let values = text
+            .lines()
+            .find_map(|l| l.strip_prefix(&prefix))
+            .unwrap_or("-");
         let (mu, p, v) = body_system::<T>(values);
         let n = mu.len();
         let build = || {
@@ -403,7 +485,13 @@ fn suzuki<T: Api>(text: &str, t: &mut Tally) {
         let steps: u32 = args[2].parse().unwrap_or(0);
         let s = [num::<T>(args[0]), num::<T>(args[1])];
         let label = format!("{} {}", r[0], r[1]);
-        let call = |w: &mut [Vec<V3<T>>; 3], d: Det| if r[0] == "suzuki4" { T::s4(&mu, w, s, steps, d) } else { T::s6(&mu, w, s, steps, d) };
+        let call = |w: &mut [Vec<V3<T>>; 3], d: Det| {
+            if r[0] == "suzuki4" {
+                T::s4(&mu, w, s, steps, d)
+            } else {
+                T::s6(&mu, w, s, steps, d)
+            }
+        };
         let ok = run(&label, r[5], &mut |d| call(&mut build(), d));
         if ok {
             let mut w = build();
@@ -483,7 +571,10 @@ fn wisdom<T: Api>(text: &str, t: &mut Tally) {
 }
 
 fn regroup<T: Float>(s: &str) -> Vec<V3<T>> {
-    nums::<T>(s).chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect()
+    nums::<T>(s)
+        .chunks_exact(3)
+        .map(|c| [c[0], c[1], c[2]])
+        .collect()
 }
 
 fn replay_all<T: Api>(files: [&str; 5], wh_file: &str, lf: &str, sz: &str) -> Tally {
@@ -500,10 +591,22 @@ fn replay_all<T: Api>(files: [&str; 5], wh_file: &str, lf: &str, sz: &str) -> Ta
 }
 
 const FUNCTIONS: [&str; 16] = [
-    "changeover_weight", "changeover_weight_derivative", "mutual_hill_radius", "linear_collision_time",
-    "merge_pair", "moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor", "kepler_drift",
-    "pair_semi_major_axis", "pair_eccentricity", "min_pair_period", "wisdom_holman",
-    "leapfrog_kdk_compensated", "suzuki4", "suzuki6",
+    "changeover_weight",
+    "changeover_weight_derivative",
+    "mutual_hill_radius",
+    "linear_collision_time",
+    "merge_pair",
+    "moment_of_inertia",
+    "moment_of_inertia_rate",
+    "inertia_tensor",
+    "kepler_drift",
+    "pair_semi_major_axis",
+    "pair_eccentricity",
+    "min_pair_period",
+    "wisdom_holman",
+    "leapfrog_kdk_compensated",
+    "suzuki4",
+    "suzuki6",
 ];
 
 fn assert_covered(t: &Tally) {
@@ -512,7 +615,10 @@ fn assert_covered(t: &Tally) {
         assert!(ok > 0, "{name}: no value row replayed: {t:?}");
     }
     // Functions whose fixtures have error rows.
-    for name in FUNCTIONS.iter().filter(|n| !["linear_collision_time", "merge_pair"].contains(n)) {
+    for name in FUNCTIONS
+        .iter()
+        .filter(|n| !["linear_collision_time", "merge_pair"].contains(n))
+    {
         let (_, bad) = t.0.get(*name).copied().unwrap_or_default();
         assert!(bad > 0, "{name}: no error row replayed: {t:?}");
     }
@@ -561,7 +667,14 @@ fn explicit_errors<T: Api>() {
     let bad = [T::NAN, T::ZERO, T::ZERO];
     let (mut present, mut out) = (0_usize, T::ZERO);
     let mut d = zero_detail();
-    let code = T::lct([&bad, &z, &x, &z], T::ONE, T::ONE, &mut present, &mut out, &raw mut d);
+    let code = T::lct(
+        [&bad, &z, &x, &z],
+        T::ONE,
+        T::ONE,
+        &mut present,
+        &mut out,
+        &raw mut d,
+    );
     check_error("linear_collision_time nan", "InvalidInput:r1", code, &d);
     let mut m = [T::ZERO; 7];
     let mut d = zero_detail();
