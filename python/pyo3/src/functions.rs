@@ -289,21 +289,21 @@ macro_rules! export {
 macro_rules! integrator {
     ($($name:ident, $name32:ident, $core:path;)*) => {$(
         export!($name, $name32, (mu: m, pos: w, vel: w, acc: w, softening: s, dt: s, steps: i),
-            $core(&mu, &mut pos, &mut vel, &mut acc, softening, dt, steps), |r| r);
+            $core(&mu, &mut pos, &mut vel, &mut acc, softening, dt, steps), |r| none(r));
     )*};
 }
 
 // Module `gravity`.
 export!(accelerations, accelerations_f32, (mu: m, pos: v, softening: s, acc: w),
-    ricemath_nbody::accelerations(&mu, &pos, softening, &mut acc), |r| r);
+    ricemath_nbody::accelerations(&mu, &pos, softening, &mut acc), |r| none(r));
 export!(energy, energy_f32, (mu: m, pos: v, vel: v, softening: s),
     ricemath_nbody::energy(&mu, &pos, &vel, softening), |r| f(r));
 
 // Module `stages`.
 export!(kick, kick_f32, (vel: w, acc: v, h: s), vel.len() == acc.len(),
-    { ricemath_nbody::stages::kick(&mut vel, &acc, h); Ok::<(), Error>(()) }, |r| r);
+    { ricemath_nbody::stages::kick(&mut vel, &acc, h); Ok::<(), Error>(()) }, |r| none(r));
 export!(drift, drift_f32, (pos: w, vel: v, h: s), pos.len() == vel.len(),
-    { ricemath_nbody::stages::drift(&mut pos, &vel, h); Ok::<(), Error>(()) }, |r| r);
+    { ricemath_nbody::stages::drift(&mut pos, &vel, h); Ok::<(), Error>(()) }, |r| none(r));
 
 // Module `vector`.
 export!(add, add_f32, (a: x, b: x), Ok::<_, Error>(ricemath_nbody::vector::add(a, b)), |r| v(r));
@@ -351,7 +351,7 @@ export!(angular_momentum, angular_momentum_f32, (mu: m, pos: v, vel: v),
 export!(center_of_mass, center_of_mass_f32, (mu: m, pos: v, vel: v),
     ricemath_nbody::invariants::center_of_mass(&mu, &pos, &vel), |r| rows(r));
 export!(to_center_of_mass_frame, to_center_of_mass_frame_f32, (mu: m, pos: w, vel: w),
-    ricemath_nbody::invariants::to_center_of_mass_frame(&mu, &mut pos, &mut vel), |r| r);
+    ricemath_nbody::invariants::to_center_of_mass_frame(&mu, &mut pos, &mut vel), |r| none(r));
 export!(moment_of_inertia, moment_of_inertia_f32, (mu: m, pos: v),
     ricemath_nbody::invariants::moment_of_inertia(&mu, &pos), |r| f(r));
 export!(moment_of_inertia_rate, moment_of_inertia_rate_f32, (mu: m, pos: v, vel: v),
@@ -361,15 +361,15 @@ export!(inertia_tensor, inertia_tensor_f32, (mu: m, pos: v),
 
 // Module `jacobi`.
 export!(to_jacobi, to_jacobi_f32, (mu: m, pos: v, vel: v, out_pos: w, out_vel: w),
-    ricemath_nbody::to_jacobi(&mu, &pos, &vel, &mut out_pos, &mut out_vel), |r| r);
+    ricemath_nbody::to_jacobi(&mu, &pos, &vel, &mut out_pos, &mut out_vel), |r| none(r));
 export!(from_jacobi, from_jacobi_f32, (mu: m, pos: v, vel: v, out_pos: w, out_vel: w),
-    ricemath_nbody::from_jacobi(&mu, &pos, &vel, &mut out_pos, &mut out_vel), |r| r);
+    ricemath_nbody::from_jacobi(&mu, &pos, &vel, &mut out_pos, &mut out_vel), |r| none(r));
 export!(kepler_drift, kepler_drift_f32, (gm: s, pos: x, vel: x, dt: s),
     ricemath_nbody::kepler_drift(gm, pos, vel, dt), |r| rows(r));
 export!(wisdom_holman, wisdom_holman_f32,
     (mu: m, pos: w, vel: w, acc: w, jpos: w, jvel: w, dt: s, steps: i),
     ricemath_nbody::wisdom_holman(&mu, &mut pos, &mut vel, &mut acc, &mut jpos, &mut jvel, dt, steps),
-    |r| r);
+    |r| none(r));
 
 // Module `leapfrog`.
 integrator!(
@@ -380,7 +380,7 @@ export!(leapfrog_kdk_compensated, leapfrog_kdk_compensated_f32,
     (mu: m, pos: w, vel: w, acc: w, corr: c, softening: s, dt: s, steps: i),
     ricemath_nbody::leapfrog_kdk_compensated(
         &mu, &mut pos, &mut vel, &mut acc, (&mut corr.0, &mut corr.1), softening, dt, steps),
-    |r| r);
+    |r| none(r));
 
 // Module `timescales`.
 export!(min_free_fall_time, min_free_fall_time_f32, (mu: m, pos: v),
