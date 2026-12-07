@@ -70,7 +70,9 @@ def test_given_fresh_points_when_replayed_then_within_bound(ty: str) -> None:
 
 
 @pytest.mark.parametrize("sfx", ["", "_f32"])
-def test_given_invalid_and_undefined_input_when_called_then_core_variant_and_field(sfx: str) -> None:
+def test_given_invalid_undefined_input_then_core_variant_and_field(
+    sfx: str,
+) -> None:
     """Python raises the core variant with the core field name."""
     with pytest.raises(nb.InvalidInputError) as bad:
         getattr(nb, "hill_radius" + sfx)(0.0, 0.1, 1e-3, 1.0)
