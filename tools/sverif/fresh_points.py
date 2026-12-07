@@ -650,7 +650,7 @@ def main() -> None:
     rng2 = Lcg(20261207)
     for ty in ("f64", "f32"):
         rows.extend(closed_rows(ty, rng2))
-    clash = [x for x in rows if all(float(t) in known for t in x[2].split()[2:])]
+    clash = [x for x in rows if all(float(t) in known for t in (x[2].split()[2:] or x[2].split()))]
     if clash:
         sys.exit(f"input row equals a fixture row: {clash[0]!r}")
     head = f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream none\n"
