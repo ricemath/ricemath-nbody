@@ -1384,6 +1384,7 @@ mod boundary_matrix {
             Ok(_) => "Ok".into(),
             Err(Error::InvalidInput { name, .. }) => format!("InvalidInput({name})"),
             Err(Error::NoValue { .. }) => "NoValue".into(),
+            Err(e) => format!("{e:?}"),
         }
     }
 
