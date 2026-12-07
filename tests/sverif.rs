@@ -295,3 +295,176 @@ fn root_paths_name_the_later_functions_for_f32_and_f64() {
         r::pair_semi_major_axis::<f64>,
     );
 }
+
+// ---- R2-4: both-type property evidence (D4.1-D4.3, D4.10, D4.13, D4.14) ----
+mod both_types {
+
+    use ricemath_nbody::{
+        Float, accelerations, changeover_weight, changeover_weight_derivative, from_jacobi,
+        linear_collision_time, merge_pair, to_jacobi,
+    };
+
+    fn bound<T: Float>(scale: f64, mult: f64) -> f64 {
+        mult * T::EPSILON.to_f64() * scale
+    }
+
+    /// D4.1-D4.3: third law, mass scaling by a power of two and translation, scale-based bounds.
+    fn gravity_props<T: Float>() {
+        let mu = [T::from_f64(1.0), T::from_f64(0.5), T::from_f64(0.25)];
+        let pos = [
+            [T::from_f64(0.0), T::from_f64(0.0), T::from_f64(0.0)],
+            [T::from_f64(1.5), T::from_f64(0.25), T::from_f64(-0.5)],
+            [T::from_f64(-1.0), T::from_f64(2.0), T::from_f64(0.75)],
+        ];
+        let mut a = [[T::ZERO; 3]; 3];
+        accelerations(&mu, &pos, T::ZERO, &mut a).unwrap();
+        let mut scale = 0.0_f64;
+        for i in 0..3 {
+            for k in 0..3 {
+                scale = scale.max((mu[i] * a[i][k]).to_f64().abs());
+            }
+        }
+        for k in 0..3 {
+            let s: f64 = (0..3).map(|i| (mu[i] * a[i][k]).to_f64()).sum();
+            assert!(s.abs() <= bound::<T>(scale, 16.0), "third law {s}");
+        }
+        // Scaling all masses by 2 scales accelerations by 2 within rounding.
+        let mu2 = [mu[0] * T::TWO, mu[1] * T::TWO, mu[2] * T::TWO];
+        let mut a2 = [[T::ZERO; 3]; 3];
+        accelerations(&mu2, &pos, T::ZERO, &mut a2).unwrap();
+        let amax = a
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, v| m.max(v.to_f64().abs()));
+        for i in 0..3 {
+            for k in 0..3 {
+                let d = (a2[i][k] - a[i][k] * T::TWO).to_f64().abs();
+                assert!(d <= bound::<T>(2.0 * amax, 16.0), "mass scaling {d}");
+            }
+        }
+        // Translation by an exactly representable shift leaves the field unchanged within bound.
+        let shift = T::from_f64(4.0);
+        let moved = pos.map(|p| [p[0] + shift, p[1] - shift, p[2] + shift]);
+        let mut a3 = [[T::ZERO; 3]; 3];
+        accelerations(&mu, &moved, T::ZERO, &mut a3).unwrap();
+        for i in 0..3 {
+            for k in 0..3 {
+                let d = (a3[i][k] - a[i][k]).to_f64().abs();
+                assert!(d <= bound::<T>(64.0 * amax, 16.0), "translation {d}");
+            }
+        }
+    }
+
+    #[test]
+    fn gravity_third_law_scaling_translation_both_types() {
+        gravity_props::<f64>();
+        gravity_props::<f32>();
+    }
+
+    /// D4.10: Jacobi round trip with a scale-based bound in both types.
+    fn jacobi_round_trip<T: Float>() {
+        let mu = [T::from_f64(1.0), T::from_f64(0.25), T::from_f64(0.125)];
+        let pos = [
+            [T::from_f64(0.5), T::from_f64(0.0), T::from_f64(0.25)],
+            [T::from_f64(1.5), T::from_f64(0.5), T::from_f64(-0.5)],
+            [T::from_f64(-2.0), T::from_f64(1.0), T::from_f64(0.75)],
+        ];
+        let vel = [
+            [T::from_f64(0.0), T::from_f64(0.5), T::from_f64(0.0)],
+            [T::from_f64(-0.25), T::from_f64(0.75), T::from_f64(0.125)],
+            [T::from_f64(0.5), T::from_f64(-0.5), T::from_f64(0.25)],
+        ];
+        let z = [[T::ZERO; 3]; 3];
+        let (mut jp, mut jv, mut bp, mut bv) = (z, z, z, z);
+        to_jacobi(&mu, &pos, &vel, &mut jp, &mut jv).unwrap();
+        from_jacobi(&mu, &jp, &jv, &mut bp, &mut bv).unwrap();
+        for i in 0..3 {
+            for k in 0..3 {
+                assert!((bp[i][k] - pos[i][k]).to_f64().abs() <= bound::<T>(8.0, 64.0));
+                assert!((bv[i][k] - vel[i][k]).to_f64().abs() <= bound::<T>(8.0, 64.0));
+            }
+        }
+    }
+
+    #[test]
+    fn jacobi_round_trip_both_types() {
+        jacobi_round_trip::<f64>();
+        jacobi_round_trip::<f32>();
+    }
+
+    /// D4.13: derivative against a central difference with a power-of-two step in both types.
+    fn changeover_derivative<T: Float>() {
+        let h = T::from_f64(1.0 / 64.0);
+        for y in [0.25_f64, 0.375, 0.5, 0.625, 0.75, 0.875] {
+            let x = T::from_f64(y);
+            let fd = (changeover_weight(x + h, T::ONE).unwrap()
+                - changeover_weight(x - h, T::ONE).unwrap())
+                / (T::TWO * h);
+            let d = changeover_weight_derivative(x, T::ONE).unwrap();
+            // Truncation error O(h^2) dominates; rounding adds eps/h.
+            assert!(
+                (d - fd).to_f64().abs() <= 5e-3 * d.to_f64().abs().max(1.0),
+                "y={y} d={} fd={}",
+                d.to_f64(),
+                fd.to_f64()
+            );
+        }
+    }
+
+    #[test]
+    fn changeover_derivative_both_types() {
+        changeover_derivative::<f64>();
+        changeover_derivative::<f32>();
+    }
+
+    /// D4.14: contact time (closed interval) and merger exchange/momentum in both types.
+    fn collision_merger<T: Float>() {
+        let z = [T::ZERO; 3];
+        let r2 = [T::from_f64(3.0), T::ZERO, T::ZERO];
+        let v2 = [T::from_f64(-1.0), T::ZERO, T::ZERO];
+        let t = linear_collision_time(z, z, r2, v2, T::ONE, T::from_f64(4.0))
+            .unwrap()
+            .expect("contact");
+        assert!((t.to_f64() - 2.0).abs() <= bound::<T>(2.0, 8.0));
+        // Contact exactly at the end of the interval counts (closed interval).
+        let end = linear_collision_time(z, z, r2, v2, T::ONE, T::TWO).unwrap();
+        assert!(end.is_some());
+        // Receding pair: no contact.
+        let rec = linear_collision_time(
+            z,
+            z,
+            r2,
+            [T::ONE, T::ZERO, T::ZERO],
+            T::ONE,
+            T::from_f64(4.0),
+        )
+        .unwrap();
+        assert!(rec.is_none());
+        // Merger: total mu, momentum conserved, label exchange gives the same result.
+        let (m1, m2) = (T::from_f64(1.0), T::from_f64(3.0));
+        let (ra, va) = (
+            [T::ZERO, T::ONE, T::ZERO],
+            [T::from_f64(0.5), T::ZERO, T::ZERO],
+        );
+        let (rb, vb) = (
+            [T::TWO, T::ZERO, T::ONE],
+            [T::ZERO, T::from_f64(-0.5), T::ZERO],
+        );
+        let (mu, p, v) = merge_pair(m1, ra, va, m2, rb, vb).unwrap();
+        let (mu_x, p_x, v_x) = merge_pair(m2, rb, vb, m1, ra, va).unwrap();
+        assert_eq!(mu.to_f64().to_bits(), 4.0_f64.to_bits());
+        assert_eq!(mu.to_f64().to_bits(), mu_x.to_f64().to_bits());
+        for k in 0..3 {
+            let mom = (m1 * va[k] + m2 * vb[k]).to_f64();
+            assert!(((mu * v[k]).to_f64() - mom).abs() <= bound::<T>(4.0, 16.0));
+            assert!((p[k] - p_x[k]).to_f64().abs() <= bound::<T>(4.0, 16.0));
+            assert!((v[k] - v_x[k]).to_f64().abs() <= bound::<T>(4.0, 16.0));
+        }
+    }
+
+    #[test]
+    fn collision_and_merger_both_types() {
+        collision_merger::<f64>();
+        collision_merger::<f32>();
+    }
+}
