@@ -120,11 +120,6 @@ mod tests {
         assert!(y.is_finite() && (y - o).abs() <= bound, "{label}: {y} vs {o}, bound {bound}");
     }
 
-    /// Checks `y` against the oracle, scale and `k` columns 6, 7 and 8 of a row.
-    fn chk<T: Float>(label: &str, y: T, r: &[&str]) {
-        within(label, y, f(r[6]), f(r[8]), f(r[7]));
-    }
-
     fn rows(text: &str) -> impl Iterator<Item = Vec<&str>> {
         text.lines()
             .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
@@ -218,7 +213,7 @@ mod tests {
     }
 
     fn inertia<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
+        rep::<T>(text, t, (5, 6), |r, d| {
             let mu: Vec<T> = nums(r[2]);
             let (mut pos, mut vel) = (regroup::<T>(r[3]), regroup::<T>(r[4]));
             if r[1] == "short_pos" {
@@ -227,56 +222,35 @@ mod tests {
             if r[1] == "short_vel" {
                 vel.pop();
             }
-            let label = format!("{} {}", r[0], r[1]);
             let mut out = [T::from_f64(-123.0); 9];
-            let ok = run(&label, r[5], &mut |d| match r[0] {
-                "moment_of_inertia" => T::moi(&mu, &pos, &mut out[0], d),
-                "moment_of_inertia_rate" => T::moir(&mu, &pos, &vel, &mut out[0], d),
-                _ => T::tensor(&mu, &pos, &mut out, d),
-            });
-            if ok {
-                let (o, s) = (r[6].split(','), r[7].split(','));
-                let k = r[8].parse::<f64>().unwrap_or(16.0);
-                assert_eq!(o.clone().count(), s.clone().count(), "{label}");
-                for ((y, o), s) in out.iter().zip(o).zip(s) {
-                    within(&label, *y, f(o), k, f(s));
-                }
-            }
-            t.add(r[0], r[5]);
-        }
+            let (code, n) = match r[0] {
+                "moment_of_inertia" => (T::moi(&mu, &pos, &mut out[0], d), 1),
+                "moment_of_inertia_rate" => (T::moir(&mu, &pos, &vel, &mut out[0], d), 1),
+                _ => (T::tensor(&mu, &pos, &mut out, d), 9),
+            };
+            (code, out[..n].to_vec())
+        });
     }
 
     fn kepler<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
-            let a: Vec<T> = nums(r[2]);
-            let label = format!("{} {}", r[0], r[1]);
-            let mut out = [T::from_f64(-123.0); 6];
-            let ok = run(&label, r[5], &mut |d| {
-                T::kd(a[0], &[a[1], a[2], a[3]], &[a[4], a[5], a[6]], a[7], &mut out, d)
-            });
-            if ok {
-                chk(&format!("{label} [{}]", r[4]), out[r[4].parse::<usize>().unwrap_or(99)], &r);
-            }
-            t.add(r[0], r[5]);
-        }
+        rep::<T>(text, t, (5, 6), |r, d| {
+            let (a, mut out) = (nums::<T>(r[2]), [T::from_f64(-123.0); 6]);
+            let code = T::kd(a[0], &[a[1], a[2], a[3]], &[a[4], a[5], a[6]], a[7], &mut out, d);
+            (code, out.get(r[4].parse::<usize>().unwrap_or(99)).copied().into_iter().collect())
+        });
     }
 
     fn pair<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
+        rep::<T>(text, t, (5, 6), |r, d| {
             let mu: Vec<T> = nums(r[2]);
-            let (pos, vel) = (vecs::<T>(r[3]), vecs::<T>(r[4]));
-            let label = format!("{} {}", r[0], r[1]);
-            let mut out = T::from_f64(-123.0);
-            let ok = run(&label, r[5], &mut |d| match r[0] {
+            let (pos, vel, mut out) = (vecs::<T>(r[3]), vecs::<T>(r[4]), T::from_f64(-123.0));
+            let code = match r[0] {
                 "pair_semi_major_axis" => T::sma(mu[0], &pos[0], &vel[0], &mut out, d),
                 "pair_eccentricity" => T::ecc(mu[0], &pos[0], &vel[0], &mut out, d),
                 _ => T::mpp(&mu, &pos, &vel, &mut out, d),
-            });
-            if ok {
-                chk(&label, out, &r);
-            }
-            t.add(r[0], r[5]);
-        }
+            };
+            (code, vec![out])
+        });
     }
 
     /// Splits a flat `mu pos(3) vel(3)` list of bodies into three arrays.
@@ -326,51 +300,36 @@ mod tests {
     }
 
     fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
+        rep::<T>(text, t, (5, 6), |r, d| {
             let a: Vec<&str> = r[2].split(',').collect();
             let (mu, p, v) = fresh::<T>(r[3]);
-            let n = mu.len();
-            let (nan, zero) = (vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n]);
-            let mut base = [p, v, nan, zero.clone(), zero];
-            fault(r[1], ["pos", "vel", "acc", "pos_c", "vel_c"], &mut base);
+            let (nan, zero) = (vec![[T::NAN; 3]; mu.len()], vec![[T::ZERO; 3]; mu.len()]);
+            let mut w = [p, v, nan, zero.clone(), zero];
+            fault(r[1], ["pos", "vel", "acc", "pos_c", "vel_c"], &mut w);
             let s = [T::from_f64(f(a[0])), T::from_f64(f(a[1]))];
-            let (label, mut y) = (format!("{} {}", r[0], r[1]), Vec::new());
-            let ok = run(&label, r[5], &mut |d| {
-                let mut w = base.clone();
-                let code = T::lkc(&mu, &mut w, s, a[2].parse().unwrap_or(0), d);
-                y = output(&w[0], &w[1]);
-                code
-            });
-            if ok {
-                chk(&format!("{label} [{}]", r[4]), y[r[4].parse::<usize>().unwrap_or(9999)], &r);
-            }
-            t.add(r[0], r[5]);
-        }
+            let code = T::lkc(&mu, &mut w, s, a[2].parse().unwrap_or(0), d);
+            (code, pick(output(&w[0], &w[1]), r[4]))
+        });
+    }
+
+    /// The one output value at the index named by a row, if it names one.
+    fn pick<T: Float>(y: Vec<T>, index: &str) -> Vec<T> {
+        index.parse::<usize>().ok().and_then(|i| y.get(i).copied()).into_iter().collect()
     }
 
     fn suzuki<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
+        rep::<T>(text, t, (5, 6), |r, d| {
             let a: Vec<&str> = r[2].split(',').collect();
             let prefix = format!("# system\t{}\t", r[3]);
             let values = text.lines().find_map(|l| l.strip_prefix(&prefix)).unwrap_or("-");
             let (mu, p, v) = body_system::<T>(values);
-            let mut base = [p, v, vec![[T::NAN; 3]; mu.len()]];
-            fault(r[1], ["pos", "vel", "acc"], &mut base);
+            let mut w = [p, v, vec![[T::NAN; 3]; mu.len()]];
+            fault(r[1], ["pos", "vel", "acc"], &mut w);
             let s = [T::from_f64(f(a[0])), T::from_f64(f(a[1]))];
-            let steps: u32 = a[2].parse().unwrap_or(0);
-            let (label, mut y) = (format!("{} {}", r[0], r[1]), Vec::new());
-            let ok = run(&label, r[5], &mut |d| {
-                let mut w = base.clone();
-                let call = if r[0] == "suzuki4" { T::s4 } else { T::s6 };
-                let code = call(&mu, &mut w, s, steps, d);
-                y = output(&w[0], &w[1]);
-                code
-            });
-            if ok {
-                chk(&format!("{label} [{}]", r[4]), y[r[4].parse::<usize>().unwrap_or(9999)], &r);
-            }
-            t.add(r[0], r[5]);
-        }
+            let call = if r[0] == "suzuki4" { T::s4 } else { T::s6 };
+            let code = call(&mu, &mut w, s, a[2].parse().unwrap_or(0), d);
+            (code, pick(output(&w[0], &w[1]), r[4]))
+        });
     }
 
     /// Builds the failing input of a named `wisdom_holman` error case, as the core test does.
@@ -409,26 +368,16 @@ mod tests {
     }
 
     fn wisdom<T: Api>(text: &str, t: &mut Tally) {
-        for r in rows(text) {
-            let label = format!("{} {}", r[0], r[1]);
-            if r[7] == "-" {
-                let mu: Vec<T> = nums(r[2]);
-                let (p, v) = (regroup::<T>(r[3]), regroup::<T>(r[4]));
-                let mut w = [p.clone(), v, p.clone(), p.clone(), p];
-                let (dt, steps) = (T::from_f64(f(r[5])), r[6].parse().unwrap_or(0));
-                let code = T::wh(&mu, &mut w, dt, steps, core::ptr::null_mut());
-                assert_eq!(code, 0, "{label}");
-                for (y, o) in output(&w[0], &w[1]).iter().zip(r[8].split(',')) {
-                    within(&label, *y, f(o), f(r[10]), f(r[9]));
-                }
-            } else {
-                run(&label, r[7], &mut |d| {
-                    let (mu, mut w, dt) = wh_error::<T>(r[1]);
-                    T::wh(&mu, &mut w, dt, 1, d)
-                });
+        rep::<T>(text, t, (7, 8), |r, d| {
+            if r[7] != "-" {
+                let (mu, mut w, dt) = wh_error::<T>(r[1]);
+                return (T::wh(&mu, &mut w, dt, 1, d), Vec::new());
             }
-            t.add(r[0], r[7]);
-        }
+            let (mu, p, v) = (nums::<T>(r[2]), regroup::<T>(r[3]), regroup::<T>(r[4]));
+            let mut w = [p.clone(), v, p.clone(), p.clone(), p];
+            let code = T::wh(&mu, &mut w, T::from_f64(f(r[5])), r[6].parse().unwrap_or(0), d);
+            (code, output(&w[0], &w[1]))
+        });
     }
 
     /// All 16 functions replayed with a value row; all but the two collision functions (checked in
