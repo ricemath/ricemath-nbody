@@ -23,3 +23,4 @@ Runtime-isolated gate retry has passed core/no_std, C, Go, wasm and 264 ctypes t
 - 2026-12-07T02:10:49Z launcher: no commit for 60 s; 911 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-af2a72d5cdd14750ba463e3bc5fcbb91.md, tests/sverif.rs.
 Retry also passes Perl and has reached Octave replay. Report and follow-ups are complete apart from replacing the pending gate result with the terminal outcome; implementation and fixture paths remain untouched.
 - 2026-12-07T02:12:21Z launcher: no commit for 60 s; 1003 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-af2a72d5cdd14750ba463e3bc5fcbb91.md, tests/sverif.rs.
+Runtime-isolated retry passes Octave replay (8,265 rows, zero differences) and all 17 Excel tests; approaching final XLL/Wine checks again. No source or fixture edits were needed for the environment retry.
