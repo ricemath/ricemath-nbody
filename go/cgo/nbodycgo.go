@@ -369,3 +369,307 @@ func LinearClosestApproachF32(r1, v1, r2, v2 [3]float32, dt float32) ([2]float32
 	})
 	return out, err
 }
+
+// ChangeoverWeight returns the changeover weight of a pair at distance r.
+func ChangeoverWeight(r, rCrit float64) (float64, error) {
+	var out C.double
+	err := call("r r_crit", func(d *detail) C.int32_t {
+		return C.rm_nbody_changeover_weight(C.double(r), C.double(rCrit), &out, d)
+	})
+	return float64(out), err
+}
+
+// ChangeoverWeightDerivative returns the derivative of the changeover weight.
+func ChangeoverWeightDerivative(r, rCrit float64) (float64, error) {
+	var out C.double
+	err := call("r r_crit", func(d *detail) C.int32_t {
+		return C.rm_nbody_changeover_weight_derivative(C.double(r), C.double(rCrit), &out, d)
+	})
+	return float64(out), err
+}
+
+// MutualHillRadius returns the mutual Hill radius of two bodies.
+func MutualHillRadius(a1, a2, mu1, mu2, muCentral float64) (float64, error) {
+	var out C.double
+	err := call("a1 a2 mu1 mu2 mu_central", func(d *detail) C.int32_t {
+		return C.rm_nbody_mutual_hill_radius(C.double(a1), C.double(a2), C.double(mu1), C.double(mu2), C.double(muCentral), &out, d)
+	})
+	return float64(out), err
+}
+
+// LinearCollisionTime returns the time of the first contact on straight lines and whether it happens in [0, dt].
+func LinearCollisionTime(r1, v1, r2, v2 [3]float64, radiusSum, dt float64) (time float64, hit bool, err error) {
+	var present C.size_t
+	var out C.double
+	err = call("r1 v1 r2 v2 radius_sum dt", func(d *detail) C.int32_t {
+		return C.rm_nbody_linear_collision_time(pd(r1[:]), pd(v1[:]), pd(r2[:]), pd(v2[:]), C.double(radiusSum), C.double(dt), &present, &out, d)
+	})
+	if err != nil || present == 0 {
+		return 0, false, err
+	}
+	return float64(out), true, nil
+}
+
+// MergePair merges two bodies into one with the combined mu, position and velocity.
+func MergePair(mu1 float64, r1, v1 [3]float64, mu2 float64, r2, v2 [3]float64) (mass float64, pos, vel [3]float64, err error) {
+	var out [7]float64
+	err = call("mu1 r1 v1 mu2 r2 v2", func(d *detail) C.int32_t {
+		return C.rm_nbody_merge_pair(C.double(mu1), pd(r1[:]), pd(v1[:]), C.double(mu2), pd(r2[:]), pd(v2[:]), pd(out[:]), d)
+	})
+	if err != nil {
+		return 0, pos, vel, err
+	}
+	copy(pos[:], out[1:4])
+	copy(vel[:], out[4:7])
+	return out[0], pos, vel, nil
+}
+
+// MomentOfInertia returns the moment of inertia of the bodies.
+func MomentOfInertia(mu []float64, pos [][3]float64) (float64, error) {
+	var out C.double
+	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_moment_of_inertia(pd(mu), n(mu), pd3(pos), n(pos), &out, d)
+	})
+	return float64(out), err
+}
+
+// MomentOfInertiaRate returns the time derivative of the moment of inertia.
+func MomentOfInertiaRate(mu []float64, pos, vel [][3]float64) (float64, error) {
+	var out C.double
+	err := call(pBodies, func(d *detail) C.int32_t {
+		return C.rm_nbody_moment_of_inertia_rate(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), &out, d)
+	})
+	return float64(out), err
+}
+
+// InertiaTensor returns the inertia tensor of the bodies.
+func InertiaTensor(mu []float64, pos [][3]float64) ([3][3]float64, error) {
+	var out [9]float64
+	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_inertia_tensor(pd(mu), n(mu), pd3(pos), n(pos), pd(out[:]), d)
+	})
+	var t [3][3]float64
+	for i := range t {
+		copy(t[i][:], out[3*i:3*i+3])
+	}
+	return t, err
+}
+
+// PairSemiMajorAxis returns the semi-major axis of a pair.
+func PairSemiMajorAxis(muPair float64, dr, dv [3]float64) (float64, error) {
+	var out C.double
+	err := call("mu_pair dr dv", func(d *detail) C.int32_t {
+		return C.rm_nbody_pair_semi_major_axis(C.double(muPair), pd(dr[:]), pd(dv[:]), &out, d)
+	})
+	return float64(out), err
+}
+
+// PairEccentricity returns the eccentricity of a pair.
+func PairEccentricity(muPair float64, dr, dv [3]float64) (float64, error) {
+	var out C.double
+	err := call("mu_pair dr dv", func(d *detail) C.int32_t {
+		return C.rm_nbody_pair_eccentricity(C.double(muPair), pd(dr[:]), pd(dv[:]), &out, d)
+	})
+	return float64(out), err
+}
+
+// MinPairPeriod returns the shortest pair period of the bodies.
+func MinPairPeriod(mu []float64, pos, vel [][3]float64) (float64, error) {
+	var out C.double
+	err := call(pBodies, func(d *detail) C.int32_t {
+		return C.rm_nbody_min_pair_period(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), &out, d)
+	})
+	return float64(out), err
+}
+
+// KeplerDrift advances one pair on a Kepler orbit and returns the position and velocity.
+func KeplerDrift(gm float64, pos, vel [3]float64, dt float64) ([2][3]float64, error) {
+	var out [6]float64
+	err := call("gm pos vel dt", func(d *detail) C.int32_t {
+		return C.rm_nbody_kepler_drift(C.double(gm), pd(pos[:]), pd(vel[:]), C.double(dt), pd(out[:]), d)
+	})
+	var r [2][3]float64
+	copy(r[0][:], out[0:3])
+	copy(r[1][:], out[3:6])
+	return r, err
+}
+
+// WisdomHolman advances the system with the Rust wisdom_holman.
+func WisdomHolman(mu []float64, pos, vel, acc, jpos, jvel [][3]float64, dt float64, steps uint32) error {
+	return call("mu mu_len pos pos_len vel vel_len acc acc_len jpos jpos_len jvel jvel_len dt steps", func(d *detail) C.int32_t {
+		return C.rm_nbody_wisdom_holman(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(acc), n(acc), pd3(jpos), n(jpos), pd3(jvel), n(jvel), C.double(dt), C.uint32_t(steps), d)
+	})
+}
+
+// LeapfrogKdkCompensated advances the system with the Rust leapfrog_kdk_compensated.
+func LeapfrogKdkCompensated(mu []float64, pos, vel, acc, posC, velC [][3]float64, softening, dt float64, steps uint32) error {
+	return call("mu mu_len pos pos_len vel vel_len acc acc_len pos_c pos_c_len vel_c vel_c_len softening dt steps", func(d *detail) C.int32_t {
+		return C.rm_nbody_leapfrog_kdk_compensated(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(acc), n(acc), pd3(posC), n(posC), pd3(velC), n(velC), C.double(softening), C.double(dt), C.uint32_t(steps), d)
+	})
+}
+
+// Suzuki4 advances the system with the Rust suzuki4.
+func Suzuki4(mu []float64, pos, vel, acc [][3]float64, softening, dt float64, steps uint32) error {
+	return call(pInteg, func(d *detail) C.int32_t {
+		return C.rm_nbody_suzuki4(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(acc), n(acc), C.double(softening), C.double(dt), C.uint32_t(steps), d)
+	})
+}
+
+// Suzuki6 advances the system with the Rust suzuki6.
+func Suzuki6(mu []float64, pos, vel, acc [][3]float64, softening, dt float64, steps uint32) error {
+	return call(pInteg, func(d *detail) C.int32_t {
+		return C.rm_nbody_suzuki6(pd(mu), n(mu), pd3(pos), n(pos), pd3(vel), n(vel), pd3(acc), n(acc), C.double(softening), C.double(dt), C.uint32_t(steps), d)
+	})
+}
+
+// ChangeoverWeightF32 returns the changeover weight of a pair at distance r.
+func ChangeoverWeightF32(r, rCrit float32) (float32, error) {
+	var out C.float
+	err := call("r r_crit", func(d *detail) C.int32_t {
+		return C.rm_nbody_changeover_weight_f32(C.float(r), C.float(rCrit), &out, d)
+	})
+	return float32(out), err
+}
+
+// ChangeoverWeightDerivativeF32 returns the derivative of the changeover weight.
+func ChangeoverWeightDerivativeF32(r, rCrit float32) (float32, error) {
+	var out C.float
+	err := call("r r_crit", func(d *detail) C.int32_t {
+		return C.rm_nbody_changeover_weight_derivative_f32(C.float(r), C.float(rCrit), &out, d)
+	})
+	return float32(out), err
+}
+
+// MutualHillRadiusF32 returns the mutual Hill radius of two bodies.
+func MutualHillRadiusF32(a1, a2, mu1, mu2, muCentral float32) (float32, error) {
+	var out C.float
+	err := call("a1 a2 mu1 mu2 mu_central", func(d *detail) C.int32_t {
+		return C.rm_nbody_mutual_hill_radius_f32(C.float(a1), C.float(a2), C.float(mu1), C.float(mu2), C.float(muCentral), &out, d)
+	})
+	return float32(out), err
+}
+
+// LinearCollisionTimeF32 returns the time of the first contact on straight lines and whether it happens in [0, dt].
+func LinearCollisionTimeF32(r1, v1, r2, v2 [3]float32, radiusSum, dt float32) (time float32, hit bool, err error) {
+	var present C.size_t
+	var out C.float
+	err = call("r1 v1 r2 v2 radius_sum dt", func(d *detail) C.int32_t {
+		return C.rm_nbody_linear_collision_time_f32(pf(r1[:]), pf(v1[:]), pf(r2[:]), pf(v2[:]), C.float(radiusSum), C.float(dt), &present, &out, d)
+	})
+	if err != nil || present == 0 {
+		return 0, false, err
+	}
+	return float32(out), true, nil
+}
+
+// MergePairF32 merges two bodies into one with the combined mu, position and velocity.
+func MergePairF32(mu1 float32, r1, v1 [3]float32, mu2 float32, r2, v2 [3]float32) (mass float32, pos, vel [3]float32, err error) {
+	var out [7]float32
+	err = call("mu1 r1 v1 mu2 r2 v2", func(d *detail) C.int32_t {
+		return C.rm_nbody_merge_pair_f32(C.float(mu1), pf(r1[:]), pf(v1[:]), C.float(mu2), pf(r2[:]), pf(v2[:]), pf(out[:]), d)
+	})
+	if err != nil {
+		return 0, pos, vel, err
+	}
+	copy(pos[:], out[1:4])
+	copy(vel[:], out[4:7])
+	return out[0], pos, vel, nil
+}
+
+// MomentOfInertiaF32 returns the moment of inertia of the bodies.
+func MomentOfInertiaF32(mu []float32, pos [][3]float32) (float32, error) {
+	var out C.float
+	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_moment_of_inertia_f32(pf(mu), n(mu), pf3(pos), n(pos), &out, d)
+	})
+	return float32(out), err
+}
+
+// MomentOfInertiaRateF32 returns the time derivative of the moment of inertia.
+func MomentOfInertiaRateF32(mu []float32, pos, vel [][3]float32) (float32, error) {
+	var out C.float
+	err := call(pBodies, func(d *detail) C.int32_t {
+		return C.rm_nbody_moment_of_inertia_rate_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), &out, d)
+	})
+	return float32(out), err
+}
+
+// InertiaTensorF32 returns the inertia tensor of the bodies.
+func InertiaTensorF32(mu []float32, pos [][3]float32) ([3][3]float32, error) {
+	var out [9]float32
+	err := call("mu mu_len pos pos_len", func(d *detail) C.int32_t {
+		return C.rm_nbody_inertia_tensor_f32(pf(mu), n(mu), pf3(pos), n(pos), pf(out[:]), d)
+	})
+	var t [3][3]float32
+	for i := range t {
+		copy(t[i][:], out[3*i:3*i+3])
+	}
+	return t, err
+}
+
+// PairSemiMajorAxisF32 returns the semi-major axis of a pair.
+func PairSemiMajorAxisF32(muPair float32, dr, dv [3]float32) (float32, error) {
+	var out C.float
+	err := call("mu_pair dr dv", func(d *detail) C.int32_t {
+		return C.rm_nbody_pair_semi_major_axis_f32(C.float(muPair), pf(dr[:]), pf(dv[:]), &out, d)
+	})
+	return float32(out), err
+}
+
+// PairEccentricityF32 returns the eccentricity of a pair.
+func PairEccentricityF32(muPair float32, dr, dv [3]float32) (float32, error) {
+	var out C.float
+	err := call("mu_pair dr dv", func(d *detail) C.int32_t {
+		return C.rm_nbody_pair_eccentricity_f32(C.float(muPair), pf(dr[:]), pf(dv[:]), &out, d)
+	})
+	return float32(out), err
+}
+
+// MinPairPeriodF32 returns the shortest pair period of the bodies.
+func MinPairPeriodF32(mu []float32, pos, vel [][3]float32) (float32, error) {
+	var out C.float
+	err := call(pBodies, func(d *detail) C.int32_t {
+		return C.rm_nbody_min_pair_period_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), &out, d)
+	})
+	return float32(out), err
+}
+
+// KeplerDriftF32 advances one pair on a Kepler orbit and returns the position and velocity.
+func KeplerDriftF32(gm float32, pos, vel [3]float32, dt float32) ([2][3]float32, error) {
+	var out [6]float32
+	err := call("gm pos vel dt", func(d *detail) C.int32_t {
+		return C.rm_nbody_kepler_drift_f32(C.float(gm), pf(pos[:]), pf(vel[:]), C.float(dt), pf(out[:]), d)
+	})
+	var r [2][3]float32
+	copy(r[0][:], out[0:3])
+	copy(r[1][:], out[3:6])
+	return r, err
+}
+
+// WisdomHolmanF32 advances the system with the Rust wisdom_holman.
+func WisdomHolmanF32(mu []float32, pos, vel, acc, jpos, jvel [][3]float32, dt float32, steps uint32) error {
+	return call("mu mu_len pos pos_len vel vel_len acc acc_len jpos jpos_len jvel jvel_len dt steps", func(d *detail) C.int32_t {
+		return C.rm_nbody_wisdom_holman_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(acc), n(acc), pf3(jpos), n(jpos), pf3(jvel), n(jvel), C.float(dt), C.uint32_t(steps), d)
+	})
+}
+
+// LeapfrogKdkCompensatedF32 advances the system with the Rust leapfrog_kdk_compensated.
+func LeapfrogKdkCompensatedF32(mu []float32, pos, vel, acc, posC, velC [][3]float32, softening, dt float32, steps uint32) error {
+	return call("mu mu_len pos pos_len vel vel_len acc acc_len pos_c pos_c_len vel_c vel_c_len softening dt steps", func(d *detail) C.int32_t {
+		return C.rm_nbody_leapfrog_kdk_compensated_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(acc), n(acc), pf3(posC), n(posC), pf3(velC), n(velC), C.float(softening), C.float(dt), C.uint32_t(steps), d)
+	})
+}
+
+// Suzuki4F32 advances the system with the Rust suzuki4.
+func Suzuki4F32(mu []float32, pos, vel, acc [][3]float32, softening, dt float32, steps uint32) error {
+	return call(pInteg, func(d *detail) C.int32_t {
+		return C.rm_nbody_suzuki4_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(acc), n(acc), C.float(softening), C.float(dt), C.uint32_t(steps), d)
+	})
+}
+
+// Suzuki6F32 advances the system with the Rust suzuki6.
+func Suzuki6F32(mu []float32, pos, vel, acc [][3]float32, softening, dt float32, steps uint32) error {
+	return call(pInteg, func(d *detail) C.int32_t {
+		return C.rm_nbody_suzuki6_f32(pf(mu), n(mu), pf3(pos), n(pos), pf3(vel), n(vel), pf3(acc), n(acc), C.float(softening), C.float(dt), C.uint32_t(steps), d)
+	})
+}
