@@ -163,7 +163,7 @@ fn f64_to_f32(v: f64) -> f32 {
         0 // Smaller than half the least f32 subnormal, including f64 subnormals.
     } else {
         let significand = fraction | (1_u64 << 52);
-        if exponent <= 897 {
+        if exponent < 897 {
             // Subnormals share exponent -126; include the hidden bit in rounding.
             round_significand(significand, 926 - exponent)
         } else {
