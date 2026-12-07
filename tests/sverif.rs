@@ -82,7 +82,7 @@ type State<T> = (usize, Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
 fn state<T: Float>(x: &[f64]) -> State<T> {
     let n: usize = format!("{}", x[0]).parse().unwrap();
     let mu = x[1..=n].iter().map(|&v| T::from_f64(v)).collect();
-    let pos = triples::<T>(&x[1 + n..1 + 4 * n]);
+    let pos = triples::<T>(&x[1 + n..=4 * n]);
     let vel = triples::<T>(&x[1 + 4 * n..]);
     (n, mu, pos, vel)
 }
@@ -124,7 +124,7 @@ fn replay_encounters<T: Float>(ty: &str, eps: f64) {
     let t = T::from_f64;
     for (x, idx, o, s) in rows(ty, "closest_pair") {
         let n: usize = format!("{}", x[0]).parse().unwrap();
-        let (i, j, d) = closest_pair(&triples::<T>(&x[1..1 + 3 * n])).unwrap();
+        let (i, j, d) = closest_pair(&triples::<T>(&x[1..=3 * n])).unwrap();
         match idx {
             0 => assert_eq!(i.to_string(), format!("{o}")),
             1 => assert_eq!(j.to_string(), format!("{o}")),
@@ -402,7 +402,6 @@ fn spec_functions() -> Vec<String> {
 }
 
 #[test]
-#[ignore = "F4 D1.12: 16 later functions lack promised root re-exports"]
 fn root_exports_every_spec_function() {
     let source = include_str!("../src/lib.rs");
     let exports: String = source
@@ -519,4 +518,40 @@ fn closed_form_domain_edges() {
         &[o, x]
     )));
     assert!(no_value(inertia_tensor(&[0.0_f64, 0.0], &[o, x])));
+}
+
+#[test]
+fn root_paths_name_the_later_functions_for_f32_and_f64() {
+    use ricemath_nbody as r;
+    let _ = (r::suzuki4::<f32>, r::suzuki4::<f64>);
+    let _ = (r::suzuki6::<f32>, r::suzuki6::<f64>);
+    let _ = (changeover_weight::<f32>, r::changeover_weight::<f64>);
+    let _ = (
+        changeover_weight_derivative::<f32>,
+        changeover_weight_derivative::<f64>,
+    );
+    let _ = (
+        linear_collision_time::<f32>,
+        linear_collision_time::<f64>,
+    );
+    let _ = (merge_pair::<f32>, r::merge_pair::<f64>);
+    let _ = (mutual_hill_radius::<f32>, r::mutual_hill_radius::<f64>);
+    let _ = (moment_of_inertia::<f32>, r::moment_of_inertia::<f64>);
+    let _ = (
+        moment_of_inertia_rate::<f32>,
+        moment_of_inertia_rate::<f64>,
+    );
+    let _ = (inertia_tensor::<f32>, r::inertia_tensor::<f64>);
+    let _ = (r::kepler_drift::<f32>, r::kepler_drift::<f64>);
+    let _ = (r::wisdom_holman::<f32>, r::wisdom_holman::<f64>);
+    let _ = (
+        r::leapfrog_kdk_compensated::<f32>,
+        r::leapfrog_kdk_compensated::<f64>,
+    );
+    let _ = (min_pair_period::<f32>, r::min_pair_period::<f64>);
+    let _ = (pair_eccentricity::<f32>, r::pair_eccentricity::<f64>);
+    let _ = (
+        pair_semi_major_axis::<f32>,
+        pair_semi_major_axis::<f64>,
+    );
 }
