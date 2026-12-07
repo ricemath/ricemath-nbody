@@ -239,7 +239,7 @@ mod tests {
                 &mut out,
                 d,
             );
-            (code, pick(out.to_vec(), r[4]))
+            (code, pick(&out[..], r[4]))
         });
     }
 
@@ -313,11 +313,11 @@ mod tests {
             fault(r[1], ["pos", "vel", "acc", "pos_c", "vel_c"], &mut w);
             let s = [T::from_f64(f(a[0])), T::from_f64(f(a[1]))];
             let code = T::lkc(&mu, &mut w, s, a[2].parse().unwrap_or(0), d);
-            (code, pick(output(&w[0], &w[1]), r[4]))
+            (code, pick(&output(&w[0], &w[1]), r[4]))
         });
     }
 
-    fn pick<T: Float>(y: Vec<T>, index: &str) -> Vec<T> {
+    fn pick<T: Float>(y: &[T], index: &str) -> Vec<T> {
         index
             .parse::<usize>()
             .ok()
@@ -340,7 +340,7 @@ mod tests {
             let s = [T::from_f64(f(a[0])), T::from_f64(f(a[1]))];
             let call = if r[0] == "suzuki4" { T::s4 } else { T::s6 };
             let code = call(&mu, &mut w, s, a[2].parse().unwrap_or(0), d);
-            (code, pick(output(&w[0], &w[1]), r[4]))
+            (code, pick(&output(&w[0], &w[1]), r[4]))
         });
     }
 
@@ -361,7 +361,9 @@ mod tests {
             "collision" => w[0][1] = w[0][0],
             "inner_zero" => {
                 mu.push(T::ZERO);
-                w.iter_mut().for_each(|s| s.push([T::ZERO; 3]));
+                for s in &mut w {
+                    s.push([T::ZERO; 3]);
+                }
                 w[0][2] = [T::HALF, T::ZERO, T::ZERO];
                 mu[1] = T::ONE;
             }
