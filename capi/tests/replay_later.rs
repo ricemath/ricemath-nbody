@@ -324,35 +324,27 @@ mod tests {
     fn wh_error<T: Float>(case: &str) -> (Vec<T>, W<T, 5>, T) {
         let mut mu = vec![T::ONE, T::from_f64(0.001)];
         let mut p = vec![[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
-        let mut v = vec![[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
-        let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
+        let v = vec![[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
+        let mut w = [p.clone(), v, p.clone(), p.clone(), p];
         let mut dt = T::from_f64(0.01);
+        fault(case, ["pos", "vel", "acc", "jpos", "jvel"], &mut w);
         match case {
             "empty" => mu.clear(),
             "negative_mu" => mu[1] = -T::ONE,
             "nan_mu" => mu[1] = T::NAN,
             "central_zero" => mu[0] = T::ZERO,
-            "short_pos" => p.truncate(1),
-            "nan_pos" => p[0][0] = T::NAN,
-            "short_vel" => v.truncate(1),
-            "nan_vel" => v[0][0] = T::NAN,
-            "short_acc" => a.truncate(1),
             "nan_dt" => dt = T::NAN,
-            "short_jpos" => jp.truncate(1),
-            "short_jvel" => jv.truncate(1),
-            "collision" => p[1] = p[0],
+            "collision" => w[0][1] = w[0][0],
             "inner_zero" => {
                 mu.push(T::ZERO);
-                p.push([T::HALF, T::ZERO, T::ZERO]);
+                w.iter_mut().for_each(|s| s.push([T::ZERO; 3]));
+                w[0][2] = [T::HALF, T::ZERO, T::ZERO];
                 mu[1] = T::ONE;
-                for s in [&mut v, &mut a, &mut jp, &mut jv] {
-                    s.push([T::ZERO; 3]);
-                }
             }
             "overflow" => mu.fill(T::from_f64(if size_of::<T>() == 4 { 3e38 } else { 1e308 })),
-            _ => panic!("unknown case {case}"),
+            _ => assert!(case.contains('_'), "unknown case {case}"),
         }
-        (mu, [p, v, a, jp, jv], dt)
+        (mu, w, dt)
     }
 
     fn wisdom<T: Api>(text: &str, t: &mut Tally) {
@@ -410,15 +402,15 @@ mod tests {
         let (z, x) = ([T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]);
         let bad = [T::NAN, T::ZERO, T::ZERO];
         let (mut present, mut out, mut m) = (0_usize, T::ZERO, [T::ZERO; 7]);
-        let mut d = zero_detail();
-        let code = T::lct([&bad, &z, &x, &z], T::ONE, T::ONE, &mut present, &mut out, &raw mut d);
-        check_error("linear_collision_time nan", "InvalidInput:r1", code, &d);
-        let mut d = zero_detail();
-        let code = T::merge(T::NAN, [&z, &z], T::ONE, [&x, &z], &mut m, &raw mut d);
-        assert_eq!(rm_nbody_error_kind(code), RM_NBODY_INVALID_INPUT);
-        let mut d = zero_detail();
-        let code = T::merge(T::ZERO, [&z, &z], T::ZERO, [&x, &z], &mut m, &raw mut d);
-        check_error("merge_pair massless", "NoValue", code, &d);
+        run("lct nan", "InvalidInput:r1", &mut |d| {
+            T::lct([&bad, &z, &x, &z], T::ONE, T::ONE, &mut present, &mut out, d)
+        });
+        run("merge nan", "InvalidInput:mu1", &mut |d| {
+            T::merge(T::NAN, [&z, &z], T::ONE, [&x, &z], &mut m, d)
+        });
+        run("merge massless", "NoValue", &mut |d| {
+            T::merge(T::ZERO, [&z, &z], T::ZERO, [&x, &z], &mut m, d)
+        });
     }
 
     #[test]
