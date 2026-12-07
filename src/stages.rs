@@ -31,6 +31,26 @@ use crate::float::Float;
 /// [`drift`]: advances positions with fixed velocities.
 /// [`crate::accelerations`]: computes the accelerations supplied to a kick.
 /// [`crate::leapfrog_kdk`]: combines checked kicks and drifts.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: `vel[i] + h
+/// acc[i]` for each `i` below the shorter slice length; later entries of `vel` stay unchanged. A
+/// nonfinite input or an overflow writes a nonfinite part into `vel` without report.
+///
+/// # Units
+///
+/// `vel` in `L/t`; `acc` in `L/t^2`; `h` in `t`.
+///
+/// # Domain
+///
+/// No input is checked. A complete stage needs finite values and slices of the same length.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
     for (v, a) in vel.iter_mut().zip(acc) {
         for (vc, &ac) in v.iter_mut().zip(a) {
@@ -63,6 +83,26 @@ pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
 ///
 /// [`kick`]: advances velocities with fixed accelerations.
 /// [`crate::leapfrog_dkd`]: combines checked drifts and kicks.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: `pos[i] + h
+/// vel[i]` for each `i` below the shorter slice length; later entries of `pos` stay unchanged. A
+/// nonfinite input or an overflow writes a nonfinite part into `pos` without report.
+///
+/// # Units
+///
+/// `pos` in `L`; `vel` in `L/t`; `h` in `t`.
+///
+/// # Domain
+///
+/// No input is checked. A complete stage needs finite values and slices of the same length.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 pub fn drift<T: Float>(pos: &mut [[T; 3]], vel: &[[T; 3]], h: T) {
     for (p, v) in pos.iter_mut().zip(vel) {
         for (pc, &vc) in p.iter_mut().zip(v) {

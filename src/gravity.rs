@@ -68,6 +68,23 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 ///
 /// [`crate::energy`]: total energy with the same softened potential.
 /// [`crate::leapfrog_kdk`]: advances positions and velocities using the field.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `softening` in `L`; `acc` is written in `L/t^2`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. `acc` has
+/// the body length; `softening` is finite and nonnegative; coincident positions need positive
+/// softening.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn accelerations<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -143,6 +160,23 @@ pub fn accelerations<T: Float>(
 ///
 /// [`crate::accelerations`]: field of the same softened potential.
 /// [`crate::virial_ratio`]: dimensionless kinetic-to-potential diagnostic.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `softening` in `L`; `vel` in `L/t`; the result (`G` times
+/// energy) in `L^5/t^4`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body.
+/// `softening` is finite and nonnegative; coincident positions need positive softening.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn energy<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

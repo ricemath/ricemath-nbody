@@ -57,6 +57,21 @@ use crate::vector::{add, cross, dot, scale, sub};
 /// # See also
 ///
 /// [`crate::linear_closest_approach`]: predicts one pair under straight-line motion.
+///
+/// # Units
+///
+/// `pos` in `L`; the returned distance is in `L`; `i` and `j` are body indices.
+///
+/// # Domain
+///
+/// At least two bodies; every position component is finite.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error> {
     check_vectors("pos", pos, pos.len())?;
     if pos.len() < 2 {
@@ -112,6 +127,21 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 /// # See also
 ///
 /// [`crate::closest_pair`]: searches all pairs at the current instant.
+///
+/// # Units
+///
+/// `r1`, `r2` in `L`; `v1`, `v2` in `L/t`; `dt` in `t`. Returns `[time, distance]` in `t` and `L`.
+///
+/// # Domain
+///
+/// All vector components are finite; `dt` is finite and nonnegative.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn linear_closest_approach<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -186,6 +216,21 @@ pub fn linear_closest_approach<T: Float>(
 ///
 /// [`linear_closest_approach`] finds the minimum separation of point centers.
 /// [`merge_pair`] combines the states of two bodies after contact.
+///
+/// # Units
+///
+/// `r1`, `r2` and `radius_sum` in `L`; `v1`, `v2` in `L/t`; `dt` and the returned time in `t`.
+///
+/// # Domain
+///
+/// All vector components are finite; `radius_sum` and `dt` are finite and nonnegative.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn linear_collision_time<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -260,6 +305,22 @@ pub fn linear_collision_time<T: Float>(
 ///
 /// [`linear_collision_time`] detects contact before a merge.
 /// [`crate::invariants::center_of_mass`] computes the center of mass of a system.
+///
+/// # Units
+///
+/// `mu1`, `mu2` and the returned mass parameter in `L^3/t^2`; positions in `L`; velocities in
+/// `L/t`.
+///
+/// # Domain
+///
+/// Mass parameters are finite and nonnegative, and at least one is positive; vectors are finite.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn merge_pair<T: Float>(
     mu1: T,
     r1: [T; 3],
@@ -318,6 +379,21 @@ pub fn merge_pair<T: Float>(
 /// # See also
 ///
 /// [`changeover_weight_derivative`] gives the radial slope of the transition.
+///
+/// # Units
+///
+/// `r` and `r_crit` use one length unit `L`; the weight has no unit.
+///
+/// # Domain
+///
+/// `r` is finite and nonnegative; `r_crit` is finite and positive. The result is in `[0, 1]`.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     check_finite("r", r)?;
     if r < T::ZERO {
@@ -359,6 +435,21 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
 /// # See also
 ///
 /// [`changeover_weight`] gives the corresponding weight.
+///
+/// # Units
+///
+/// `r` and `r_crit` use one length unit `L`; the derivative is in `1/L`.
+///
+/// # Domain
+///
+/// `r` is finite and nonnegative; `r_crit` is finite and positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     check_finite("r", r)?;
     if r < T::ZERO {
@@ -403,6 +494,21 @@ pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Erro
 /// # See also
 ///
 /// [`crate::timescales::hill_radius`] gives the periapsis Hill radius for one body.
+///
+/// # Units
+///
+/// `a1`, `a2` and the result in `L`; `mu1`, `mu2`, `mu_central` in `L^3/t^2`.
+///
+/// # Domain
+///
+/// `a1`, `a2` and `mu_central` are finite and positive; `mu1` and `mu2` are finite and nonnegative.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn mutual_hill_radius<T: Float>(
     a1: T,
     a2: T,
