@@ -8,3 +8,4 @@ load() with no argument reads the packaged nbody.wasm, add wasm/build-npm.sh, wa
 - README, npm.yml, package.mjs written; building and running test
 - 2026-12-07T23:08:44Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/worker-notes/demand-26cd615f1cb64f4db44efcf13f53ac5c.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/nbody.d.ts, wasm/js/nbody.js, wasm/js/package.json, wasm/tests/package.mjs.
 - check-types.mjs no longer demands private; docs/wasm.md updated; running gate
+- gate started in background; waiting
