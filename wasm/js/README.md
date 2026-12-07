@@ -26,7 +26,7 @@ console.log("version", m.version);
 browser, `load()` fetches `nbody.wasm` next to `nbody.js`.
 
 Functions, argument slots and error kinds:
-[docs/wasm.md](https://github.com/ricemath/ricemath-nbody-rust/blob/main/docs/wasm.md).
+[docs/wasm.md](https://github.com/ricemath/ricemath-nbody-rust/blob/HEAD/docs/wasm.md).
 
 ## Licence
 
