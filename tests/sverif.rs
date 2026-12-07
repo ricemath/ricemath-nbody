@@ -1139,6 +1139,13 @@ mod r3 {
             gap(&a3, &want) <= bound::<T>(3.0 * amax(&a), 16.0),
             "scale by 3"
         );
+        // Mass scaling by 4 (a power of two) is exact in binary: bit equality.
+        let four = T::from_f64(4.0);
+        let quad: Vec<T> = mu3.iter().map(|&m| m * four).collect();
+        let mut a4 = vec![[T::ZERO; 3]; 3];
+        accelerations(&quad, &p3, T::ZERO, &mut a4).unwrap();
+        let want4: Vec<[T; 3]> = a.iter().map(|x| x.map(|c| c * four)).collect();
+        assert_eq!(bits(&a4), bits(&want4), "scale by 4 bits");
         // Circular unsoftened orbit: E = U/2 (virial), so E / U(still) = 1/2.
         let (mu2, p2) = (ms::<T>(&MU2), vs::<T>(&P2));
         let ec = energy(&mu2, &p2, &vs::<T>(&V2), T::ZERO).unwrap().to_f64();
