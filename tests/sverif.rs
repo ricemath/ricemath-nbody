@@ -229,8 +229,9 @@ fn spec_functions() -> Vec<String> {
 fn root_exports_every_spec_function() {
     let source = include_str!("../src/lib.rs");
     let exports: String = source
-        .lines()
-        .filter(|line| line.starts_with("pub use "))
+        .split("pub use ")
+        .skip(1)
+        .filter_map(|statement| statement.split(';').next())
         .collect();
     let tokens: Vec<&str> = exports
         .split(|c: char| !c.is_alphanumeric() && c != '_')
