@@ -1,7 +1,14 @@
 //! SVERIF-2 checks: fresh oracle points and edge tests (see docs/sverif/report.md).
+use ricemath_nbody::encounter::{
+    changeover_weight, changeover_weight_derivative, linear_collision_time, merge_pair,
+    mutual_hill_radius,
+};
+use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_inertia_rate};
+use ricemath_nbody::timescales::{min_pair_period, pair_eccentricity, pair_semi_major_axis};
 use ricemath_nbody::{
-    Error, Float, accelerations, angular_momentum, center_of_mass, energy, hill_radius,
-    min_crossing_time, min_free_fall_time, momentum,
+    Error, Float, accelerations, angular_momentum, center_of_mass, closest_pair, energy,
+    from_jacobi, hill_radius, linear_closest_approach, min_crossing_time, min_free_fall_time,
+    momentum, to_center_of_mass_frame, to_jacobi, virial_ratio,
 };
 
 const TSV: &str = include_str!("sverif/generated/fresh_points.tsv");
@@ -63,6 +70,162 @@ fn replay<T: Float>(ty: &str, eps: f64) {
     for (x, _, o, s) in rows(ty, "hill_radius") {
         let h = hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3])).unwrap();
         within(h.to_f64(), o, s, eps);
+    }
+    replay_frames::<T>(ty, eps);
+    replay_encounters::<T>(ty, eps);
+    replay_inertia::<T>(ty, eps);
+}
+
+type State<T> = (usize, Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
+
+/// Splits `n, mu (n), pos (3 n), vel (3 n)`.
+fn state<T: Float>(x: &[f64]) -> State<T> {
+    let n: usize = format!("{}", x[0]).parse().unwrap();
+    let mu = x[1..=n].iter().map(|&v| T::from_f64(v)).collect();
+    let pos = triples::<T>(&x[1 + n..1 + 4 * n]);
+    let vel = triples::<T>(&x[1 + 4 * n..]);
+    (n, mu, pos, vel)
+}
+
+fn pick<T: Float>(n: usize, idx: usize, pos: &[[T; 3]], vel: &[[T; 3]]) -> f64 {
+    let (arr, k) = if idx < 3 * n {
+        (pos, idx)
+    } else {
+        (vel, idx - 3 * n)
+    };
+    arr[k / 3][k % 3].to_f64()
+}
+
+fn vec3<T: Float>(x: &[f64]) -> [T; 3] {
+    [T::from_f64(x[0]), T::from_f64(x[1]), T::from_f64(x[2])]
+}
+
+fn replay_frames<T: Float>(ty: &str, eps: f64) {
+    for (x, idx, o, s) in rows(ty, "to_center_of_mass_frame") {
+        let (n, mu, mut pos, mut vel) = state::<T>(&x);
+        to_center_of_mass_frame(&mu, &mut pos, &mut vel).unwrap();
+        within(pick(n, idx, &pos, &vel), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "to_jacobi") {
+        let (n, mu, pos, vel) = state::<T>(&x);
+        let (mut jp, mut jv) = (vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
+        to_jacobi(&mu, &pos, &vel, &mut jp, &mut jv).unwrap();
+        within(pick(n, idx, &jp, &jv), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "from_jacobi") {
+        let (n, mu, pos, vel) = state::<T>(&x);
+        let (mut bp, mut bv) = (vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
+        from_jacobi(&mu, &pos, &vel, &mut bp, &mut bv).unwrap();
+        within(pick(n, idx, &bp, &bv), o, s, eps);
+    }
+}
+
+fn replay_encounters<T: Float>(ty: &str, eps: f64) {
+    let t = T::from_f64;
+    for (x, idx, o, s) in rows(ty, "closest_pair") {
+        let n: usize = format!("{}", x[0]).parse().unwrap();
+        let (i, j, d) = closest_pair(&triples::<T>(&x[1..1 + 3 * n])).unwrap();
+        match idx {
+            0 => assert_eq!(i.to_string(), format!("{o}")),
+            1 => assert_eq!(j.to_string(), format!("{o}")),
+            _ => within(d.to_f64(), o, s, eps),
+        }
+    }
+    for (x, idx, o, s) in rows(ty, "linear_closest_approach") {
+        let got = linear_closest_approach(
+            vec3::<T>(&x[0..3]),
+            vec3::<T>(&x[3..6]),
+            vec3::<T>(&x[6..9]),
+            vec3::<T>(&x[9..12]),
+            t(x[12]),
+        )
+        .unwrap();
+        within(got[idx].to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "linear_collision_time") {
+        let got = linear_collision_time(
+            vec3::<T>(&x[0..3]),
+            vec3::<T>(&x[3..6]),
+            vec3::<T>(&x[6..9]),
+            vec3::<T>(&x[9..12]),
+            t(x[12]),
+            t(x[13]),
+        )
+        .unwrap();
+        if o.is_nan() {
+            assert!(got.is_none(), "expected no contact, got {got:?}");
+        } else {
+            within(got.expect("contact expected").to_f64(), o, s, eps);
+        }
+    }
+    for (x, _, o, s) in rows(ty, "virial_ratio") {
+        let n: usize = format!("{}", x[0]).parse().unwrap();
+        let mu: Vec<T> = x[2..2 + n].iter().map(|&v| t(v)).collect();
+        let v = virial_ratio(
+            &mu,
+            &triples::<T>(&x[2 + n..2 + 4 * n]),
+            &triples::<T>(&x[2 + 4 * n..]),
+            t(x[1]),
+        )
+        .unwrap();
+        within(v.to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "changeover_weight") {
+        within(changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "changeover_weight_derivative") {
+        let d = changeover_weight_derivative(t(x[0]), t(x[1])).unwrap();
+        within(d.to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "mutual_hill_radius") {
+        let h = mutual_hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3]), t(x[4])).unwrap();
+        within(h.to_f64(), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "merge_pair") {
+        let (mu, p, v) = merge_pair(
+            t(x[0]),
+            vec3::<T>(&x[1..4]),
+            vec3::<T>(&x[4..7]),
+            t(x[7]),
+            vec3::<T>(&x[8..11]),
+            vec3::<T>(&x[11..14]),
+        )
+        .unwrap();
+        let got = match idx {
+            0 => mu.to_f64(),
+            1..=3 => p[idx - 1].to_f64(),
+            _ => v[idx - 4].to_f64(),
+        };
+        within(got, o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "pair_semi_major_axis") {
+        let a = pair_semi_major_axis(t(x[0]), vec3::<T>(&x[1..4]), vec3::<T>(&x[4..7])).unwrap();
+        within(a.to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "pair_eccentricity") {
+        let e = pair_eccentricity(t(x[0]), vec3::<T>(&x[1..4]), vec3::<T>(&x[4..7])).unwrap();
+        within(e.to_f64(), o, s, eps);
+    }
+}
+
+fn replay_inertia<T: Float>(ty: &str, eps: f64) {
+    for (x, _, o, s) in rows(ty, "moment_of_inertia") {
+        let (n, mu, pos, _) = state::<T>(&[&x[..], &vec![0.0; 3 * (x[0] as usize)]].concat());
+        let _ = n;
+        within(moment_of_inertia(&mu, &pos).unwrap().to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "moment_of_inertia_rate") {
+        let (_, mu, pos, vel) = state::<T>(&x);
+        within(moment_of_inertia_rate(&mu, &pos, &vel).unwrap().to_f64(), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "inertia_tensor") {
+        let (_, mu, pos, _) = state::<T>(&[&x[..], &vec![0.0; 3 * (x[0] as usize)]].concat());
+        let m = inertia_tensor(&mu, &pos).unwrap();
+        within(m[idx / 3][idx % 3].to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "min_pair_period") {
+        let (_, mu, pos, vel) = state::<T>(&x);
+        within(min_pair_period(&mu, &pos, &vel).unwrap().to_f64(), o, s, eps);
     }
 }
 
