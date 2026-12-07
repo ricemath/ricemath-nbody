@@ -140,7 +140,9 @@ def test_wheel_contents() -> None:
 
 def test_workflow_no_publish_no_secret() -> None:
     """wheels.yml builds with maturin-action on the same platforms, publishes nothing."""
-    text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
+    raw = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
+    # Comments may say what the workflow does not do; only the YAML lines count.
+    text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
     assert re.search(r"uses: PyO3/maturin-action@[0-9a-f]{40} ", text)
     assert "cibuildwheel" not in text
     assert "secrets" not in text
