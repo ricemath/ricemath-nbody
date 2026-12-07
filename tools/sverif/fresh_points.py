@@ -483,14 +483,15 @@ def _vec(r: Callable[[float, float], float], lo: float, hi: float) -> list[float
     return [r(lo, hi) for _ in range(3)]
 
 
-def _geometry(rows: list[Row], ty: str, rng: Lcg, k: int, st: tuple[int, list[float]]) -> None:
+def _geometry(rows: list[Row], ty: str, rng: Lcg, st: tuple[int, list[float]]) -> None:
     """Closest pair and minimum pair period."""
     n, mu = st
     nmu = [n, *mu]
-    pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
 
     def r(lo: float, hi: float) -> float:
         return to_type(lo + (hi - lo) * rng.random(), ty)
+
+    pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
 
     # closest_pair: draw until the closest pair is clear of a tie
     while (cl := closest(pos)) is None:
@@ -658,7 +659,7 @@ def closed_rows(ty: str, rng: Lcg) -> list[Row]:
         )
         _emit(rows, ty, "inertia_tensor", [*nmu, *_fl(pos)], inertia_tens(mu, pos))
         st = (n, mu)
-        _geometry(rows, ty, rng, k, st)
+        _geometry(rows, ty, rng, st)
         _approach(rows, ty, rng, k)
         _collide(rows, ty, rng, k)
         _smooth(rows, ty, rng, k)
