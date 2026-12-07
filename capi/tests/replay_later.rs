@@ -6,6 +6,8 @@
 //! Each value row meets its route tolerance (`k eps scale` against the oracle column); each error
 //! row gives the C status of its column and the core field name in the error detail.
 
+#[cfg(test)]
+mod tests {
 use ricemath_nbody::Float;
 use ricemath_nbody_capi::{RM_NBODY_INVALID_INPUT, RM_NBODY_NO_VALUE, RmNbodyErrorDetail, *};
 
@@ -49,10 +51,10 @@ macro_rules! api {
                 api!(@c $sfx, rm_nbody_changeover_weight_derivative, rm_nbody_changeover_weight_derivative_f32, (r, rc, o, d))
             }
             fn mhr(a: [$t; 5], o: &mut $t, d: Det) -> i32 {
-                api!(@c $sfx, rm_nbody_mutual_hill_radius, rm_nbody_mutual_hill_radius_f32, ((*a.get(0).expect("fixture component")), (*a.get(1).expect("fixture component")), (*a.get(2).expect("fixture component")), (*a.get(3).expect("fixture component")), (*a.get(4).expect("fixture component")), o, d))
+                api!(@c $sfx, rm_nbody_mutual_hill_radius, rm_nbody_mutual_hill_radius_f32, (a[0], a[1], a[2], a[3], a[4], o, d))
             }
             fn lct(b: [&V3<$t>; 4], rs: $t, dt: $t, p: &mut usize, o: &mut $t, d: Det) -> i32 {
-                let a = (core::ptr::from_ref((*b.get(0).expect("fixture component"))), core::ptr::from_ref((*b.get(1).expect("fixture component"))), core::ptr::from_ref((*b.get(2).expect("fixture component"))), core::ptr::from_ref((*b.get(3).expect("fixture component"))));
+                let a = (core::ptr::from_ref(b[0]), core::ptr::from_ref(b[1]), core::ptr::from_ref(b[2]), core::ptr::from_ref(b[3]));
                 api!(@c $sfx, rm_nbody_linear_collision_time, rm_nbody_linear_collision_time_f32, (a.0, a.1, a.2, a.3, rs, dt, p, o, d))
             }
             fn merge(m1: $t, b1: [&V3<$t>; 2], m2: $t, b2: [&V3<$t>; 2], o: &mut [$t; 7], d: Det) -> i32 {
@@ -129,7 +131,7 @@ fn vecs<T: Float>(s: &str, sep: char) -> Vec<V3<T>> {
     s.split(sep)
         .map(|v| {
             let n: Vec<T> = nums(v);
-            [(*n.get(0).expect("fixture component")), (*n.get(1).expect("fixture component")), (*n.get(2).expect("fixture component"))]
+            [n[0], n[1], n[2]]
         })
         .collect()
 }
@@ -221,45 +223,45 @@ impl Tally {
 
 fn changeover<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
-        let a: Vec<T> = nums((*r.get(2).expect("fixture component")));
+        let a: Vec<T> = nums(r[2]);
         let mut out = T::from_f64(-123.0);
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
-        let ok = run(&label, (*r.get(3).expect("fixture component")), &mut |d| match (*r.get(0).expect("fixture component")) {
-            "changeover_weight" => T::cw((*a.get(0).expect("fixture component")), (*a.get(1).expect("fixture component")), &mut out, d),
-            "changeover_weight_derivative" => T::cwd((*a.get(0).expect("fixture component")), (*a.get(1).expect("fixture component")), &mut out, d),
-            _ => T::mhr([(*a.get(0).expect("fixture component")), (*a.get(1).expect("fixture component")), (*a.get(2).expect("fixture component")), (*a.get(3).expect("fixture component")), (*a.get(4).expect("fixture component"))], &mut out, d),
+        let label = format!("{} {}", r[0], r[1]);
+        let ok = run(&label, r[3], &mut |d| match r[0] {
+            "changeover_weight" => T::cw(a[0], a[1], &mut out, d),
+            "changeover_weight_derivative" => T::cwd(a[0], a[1], &mut out, d),
+            _ => T::mhr([a[0], a[1], a[2], a[3], a[4]], &mut out, d),
         });
         if ok {
-            within(&label, out, f((*r.get(4).expect("fixture component"))), f((*r.get(6).expect("fixture component"))), f((*r.get(5).expect("fixture component"))));
+            within(&label, out, f(r[4]), f(r[6]), f(r[5]));
         }
-        t.add((*r.get(0).expect("fixture component")), ok);
+        t.add(r[0], ok);
     }
 }
 
 fn collision<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
-        let a: Vec<T> = nums((*r.get(2).expect("fixture component")));
-        let v = |i: usize| [(*a.get(i).expect("fixture component")), (*a.get(i + 1).expect("fixture component")), (*a.get(i + 2).expect("fixture component"))];
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
-        let ok = if (*r.get(0).expect("fixture component")) == "linear_collision_time" {
+        let a: Vec<T> = nums(r[2]);
+        let v = |i: usize| [a[i], a[i + 1], a[i + 2]];
+        let label = format!("{} {}", r[0], r[1]);
+        let ok = if r[0] == "linear_collision_time" {
             let (mut present, mut out) = (7_usize, T::from_f64(-123.0));
             let (b0, b1, b2, b3) = (v(0), v(3), v(6), v(9));
-            let ok = run(&label, (*r.get(3).expect("fixture component")), &mut |d| {
+            let ok = run(&label, r[3], &mut |d| {
                 T::lct(
                     [&b0, &b1, &b2, &b3],
-                    (*a.get(12).expect("fixture component")),
-                    (*a.get(13).expect("fixture component")),
+                    a[12],
+                    a[13],
                     &mut present,
                     &mut out,
                     d,
                 )
             });
             if ok {
-                if (*r.get(4).expect("fixture component")) == "none" {
+                if r[4] == "none" {
                     assert_eq!(present, 0, "{label}");
                 } else {
                     assert_eq!(present, 1, "{label}");
-                    let o = f((*r.get(4).expect("fixture component")));
+                    let o = f(r[4]);
                     within(&label, out, o, 4.0, o.abs().max(1.0));
                 }
             }
@@ -267,90 +269,90 @@ fn collision<T: Api>(text: &str, t: &mut Tally) {
         } else {
             let mut out = [T::from_f64(-123.0); 7];
             let (r1, v1, r2, v2) = (v(1), v(4), v(8), v(11));
-            let ok = run(&label, (*r.get(3).expect("fixture component")), &mut |d| {
-                T::merge((*a.get(0).expect("fixture component")), [&r1, &v1], (*a.get(7).expect("fixture component")), [&r2, &v2], &mut out, d)
+            let ok = run(&label, r[3], &mut |d| {
+                T::merge(a[0], [&r1, &v1], a[7], [&r2, &v2], &mut out, d)
             });
             if ok {
-                within(&label, out[0], f((*r.get(4).expect("fixture component"))), 4.0, f((*r.get(4).expect("fixture component"))).abs().max(1.0));
+                within(&label, out[0], f(r[4]), 4.0, f(r[4]).abs().max(1.0));
             }
             ok
         };
-        t.add((*r.get(0).expect("fixture component")), ok);
+        t.add(r[0], ok);
     }
 }
 
 fn inertia<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
-        let mu: Vec<T> = nums((*r.get(2).expect("fixture component")));
-        let mut pos: Vec<V3<T>> = regroup((*r.get(3).expect("fixture component")));
-        let mut vel: Vec<V3<T>> = regroup((*r.get(4).expect("fixture component")));
-        if (*r.get(1).expect("fixture component")) == "short_pos" {
+        let mu: Vec<T> = nums(r[2]);
+        let mut pos: Vec<V3<T>> = regroup(r[3]);
+        let mut vel: Vec<V3<T>> = regroup(r[4]);
+        if r[1] == "short_pos" {
             pos.pop();
         }
-        if (*r.get(1).expect("fixture component")) == "short_vel" {
+        if r[1] == "short_vel" {
             vel.pop();
         }
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
+        let label = format!("{} {}", r[0], r[1]);
         let mut out = [T::from_f64(-123.0); 9];
-        let ok = run(&label, (*r.get(5).expect("fixture component")), &mut |d| match (*r.get(0).expect("fixture component")) {
+        let ok = run(&label, r[5], &mut |d| match r[0] {
             "moment_of_inertia" => T::moi(&mu, &pos, &mut out[0], d),
             "moment_of_inertia_rate" => T::moir(&mu, &pos, &vel, &mut out[0], d),
             _ => T::tensor(&mu, &pos, &mut out, d),
         });
         if ok {
-            let o: Vec<f64> = (*r.get(6).expect("fixture component")).split(',').map(f).collect();
-            let s: Vec<f64> = (*r.get(7).expect("fixture component")).split(',').map(f).collect();
-            let k = (*r.get(8).expect("fixture component")).parse::<f64>().unwrap_or(16.0);
+            let o: Vec<f64> = r[6].split(',').map(f).collect();
+            let s: Vec<f64> = r[7].split(',').map(f).collect();
+            let k = r[8].parse::<f64>().unwrap_or(16.0);
             assert_eq!(o.len(), s.len(), "{label}");
             for ((y, o), s) in out.iter().zip(&o).zip(&s) {
                 within(&label, *y, *o, k, *s);
             }
         }
-        t.add((*r.get(0).expect("fixture component")), ok);
+        t.add(r[0], ok);
     }
 }
 
 fn kepler<T: Api>(text: &str, t: &mut Tally) {
     let mut done = std::collections::BTreeSet::new();
     for r in rows(text) {
-        let a: Vec<T> = nums((*r.get(2).expect("fixture component")));
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
+        let a: Vec<T> = nums(r[2]);
+        let label = format!("{} {}", r[0], r[1]);
         let mut out = [T::from_f64(-123.0); 6];
-        let ok = run(&label, (*r.get(5).expect("fixture component")), &mut |d| {
+        let ok = run(&label, r[5], &mut |d| {
             T::kd(
-                (*a.get(0).expect("fixture component")),
-                &[(*a.get(1).expect("fixture component")), (*a.get(2).expect("fixture component")), (*a.get(3).expect("fixture component"))],
-                &[(*a.get(4).expect("fixture component")), (*a.get(5).expect("fixture component")), (*a.get(6).expect("fixture component"))],
-                (*a.get(7).expect("fixture component")),
+                a[0],
+                &[a[1], a[2], a[3]],
+                &[a[4], a[5], a[6]],
+                a[7],
                 &mut out,
                 d,
             )
         });
         if ok {
-            let i: usize = (*r.get(4).expect("fixture component")).parse().unwrap_or(99);
-            within(&format!("{label} [{i}]"), out[i], f((*r.get(6).expect("fixture component"))), f((*r.get(8).expect("fixture component"))), f((*r.get(7).expect("fixture component"))));
+            let i: usize = r[4].parse().unwrap_or(99);
+            within(&format!("{label} [{i}]"), out[i], f(r[6]), f(r[8]), f(r[7]));
         }
-        if done.insert(format!("{}:{}:{}", (*r.get(1).expect("fixture component")), (*r.get(4).expect("fixture component")), (*r.get(5).expect("fixture component")))) || ok {
-            t.add((*r.get(0).expect("fixture component")), ok);
+        if done.insert(format!("{}:{}:{}", r[1], r[4], r[5])) || ok {
+            t.add(r[0], ok);
         }
     }
 }
 
 fn pair<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
-        let mu: Vec<T> = nums((*r.get(2).expect("fixture component")));
-        let (pos, vel): (Vec<V3<T>>, Vec<V3<T>>) = (vecs((*r.get(3).expect("fixture component")), ';'), vecs((*r.get(4).expect("fixture component")), ';'));
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
+        let mu: Vec<T> = nums(r[2]);
+        let (pos, vel): (Vec<V3<T>>, Vec<V3<T>>) = (vecs(r[3], ';'), vecs(r[4], ';'));
+        let label = format!("{} {}", r[0], r[1]);
         let mut out = T::from_f64(-123.0);
-        let ok = run(&label, (*r.get(5).expect("fixture component")), &mut |d| match (*r.get(0).expect("fixture component")) {
-            "pair_semi_major_axis" => T::sma((*mu.get(0).expect("fixture component")), &pos[0], &vel[0], &mut out, d),
-            "pair_eccentricity" => T::ecc((*mu.get(0).expect("fixture component")), &pos[0], &vel[0], &mut out, d),
+        let ok = run(&label, r[5], &mut |d| match r[0] {
+            "pair_semi_major_axis" => T::sma(mu[0], &pos[0], &vel[0], &mut out, d),
+            "pair_eccentricity" => T::ecc(mu[0], &pos[0], &vel[0], &mut out, d),
             _ => T::mpp(&mu, &pos, &vel, &mut out, d),
         });
         if ok {
-            within(&label, out, f((*r.get(6).expect("fixture component"))), f((*r.get(8).expect("fixture component"))), f((*r.get(7).expect("fixture component"))));
+            within(&label, out, f(r[6]), f(r[8]), f(r[7]));
         }
-        t.add((*r.get(0).expect("fixture component")), ok);
+        t.add(r[0], ok);
     }
 }
 
@@ -358,9 +360,9 @@ fn body_system<T: Float>(values: &str) -> (Vec<T>, Vec<V3<T>>, Vec<V3<T>>) {
     let b: Vec<T> = nums(values);
     let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
     for c in b.chunks_exact(7) {
-        mu.push((*c.get(0).expect("fixture component")));
-        p.push([(*c.get(1).expect("fixture component")), (*c.get(2).expect("fixture component")), (*c.get(3).expect("fixture component"))]);
-        v.push([(*c.get(4).expect("fixture component")), (*c.get(5).expect("fixture component")), (*c.get(6).expect("fixture component"))]);
+        mu.push(c[0]);
+        p.push([c[1], c[2], c[3]]);
+        v.push([c[4], c[5], c[6]]);
     }
     (mu, p, v)
 }
@@ -385,8 +387,8 @@ fn output<T: Float>(p: &[V3<T>], v: &[V3<T>]) -> Vec<T> {
 fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
     let mut done = std::collections::BTreeSet::new();
     for r in rows(text) {
-        let args: Vec<&str> = (*r.get(2).expect("fixture component")).split(',').collect();
-        let (mu, p, v) = fresh::<T>((*r.get(3).expect("fixture component")));
+        let args: Vec<&str> = r[2].split(',').collect();
+        let (mu, p, v) = fresh::<T>(r[3]);
         let n = mu.len();
         let mut w = [
             p,
@@ -399,32 +401,32 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
             .into_iter()
             .enumerate()
         {
-            if (*r.get(1).expect("fixture component")) == format!("short_{name}") {
-                w.get_mut(i).expect("work array").pop();
+            if r[1] == format!("short_{name}") {
+                w[i].pop();
             }
-            if (*r.get(1).expect("fixture component")) == format!("nan_{name}") {
-                w.get_mut(i).expect("work array").first_mut().expect("body")[1] = T::NAN;
+            if r[1] == format!("nan_{name}") {
+                w[i][0][1] = T::NAN;
             }
-            if (*r.get(1).expect("fixture component")) == format!("inf_{name}") {
-                w.get_mut(i).expect("work array").first_mut().expect("body")[2] = T::from_f64(f64::INFINITY);
+            if r[1] == format!("inf_{name}") {
+                w[i][0][2] = T::from_f64(f64::INFINITY);
             }
         }
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
+        let label = format!("{} {}", r[0], r[1]);
         let base = w.clone();
-        let ok = run(&label, (*r.get(5).expect("fixture component")), &mut |d| {
+        let ok = run(&label, r[5], &mut |d| {
             let mut w = base.clone();
             T::lkc(
                 &mu,
                 &mut w,
-                [num((*args.get(0).expect("fixture component"))), num((*args.get(1).expect("fixture component")))],
-                (*args.get(2).expect("fixture component")).parse().unwrap_or(0),
+                [num(args[0]), num(args[1])],
+                args[2].parse().unwrap_or(0),
                 d,
             )
         });
         // The writable arrays change on each call: the first call has run, so run once more from fresh state is not needed;
         // the run helper calls twice, so compare only the state of a separate fresh run below.
         if ok {
-            let (mu, p, v) = fresh::<T>((*r.get(3).expect("fixture component")));
+            let (mu, p, v) = fresh::<T>(r[3]);
             let mut w = [
                 p,
                 v,
@@ -437,18 +439,18 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
                 T::lkc(
                     &mu,
                     &mut w,
-                    [num((*args.get(0).expect("fixture component"))), num((*args.get(1).expect("fixture component")))],
-                    (*args.get(2).expect("fixture component")).parse().unwrap_or(0),
+                    [num(args[0]), num(args[1])],
+                    args[2].parse().unwrap_or(0),
                     &raw mut dd
                 ),
                 0
             );
             let y = output(&w[0], &w[1]);
-            let i: usize = (*r.get(4).expect("fixture component")).parse().unwrap_or(9999);
-            within(&format!("{label} [{i}]"), (*y.get(i).expect("fixture component")), f((*r.get(6).expect("fixture component"))), f((*r.get(8).expect("fixture component"))), f((*r.get(7).expect("fixture component"))));
+            let i: usize = r[4].parse().unwrap_or(9999);
+            within(&format!("{label} [{i}]"), y[i], f(r[6]), f(r[8]), f(r[7]));
         }
-        if done.insert(format!("{}:{}", (*r.get(1).expect("fixture component")), (*r.get(5).expect("fixture component")))) || ok {
-            t.add((*r.get(0).expect("fixture component")), ok);
+        if done.insert(format!("{}:{}", r[1], r[5])) || ok {
+            t.add(r[0], ok);
         }
     }
 }
@@ -456,8 +458,8 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
 fn fresh<T: Float>(name: &str) -> (Vec<T>, Vec<V3<T>>, Vec<V3<T>>) {
     let (mut mu, p, mut v) = body_system::<T>(&systems_tsv(name));
     if name == "circular" {
-        *mu.get_mut(1).expect("body") = T::ZERO;
-        *v.get_mut(1).expect("body") = [T::ZERO, T::ONE, T::ZERO];
+        mu[1] = T::ZERO;
+        v[1] = [T::ZERO, T::ONE, T::ZERO];
     }
     (mu, p, v)
 }
@@ -465,8 +467,8 @@ fn fresh<T: Float>(name: &str) -> (Vec<T>, Vec<V3<T>>, Vec<V3<T>>) {
 fn suzuki<T: Api>(text: &str, t: &mut Tally) {
     let mut done = std::collections::BTreeSet::new();
     for r in rows(text) {
-        let args: Vec<&str> = (*r.get(2).expect("fixture component")).split(',').collect();
-        let prefix = format!("# system\t{}\t", (*r.get(3).expect("fixture component")));
+        let args: Vec<&str> = r[2].split(',').collect();
+        let prefix = format!("# system\t{}\t", r[3]);
         let values = text
             .lines()
             .find_map(|l| l.strip_prefix(&prefix))
@@ -476,33 +478,33 @@ fn suzuki<T: Api>(text: &str, t: &mut Tally) {
         let build = || {
             let mut w = [p.clone(), v.clone(), vec![[T::NAN; 3]; n]];
             for (i, name) in ["pos", "vel", "acc"].into_iter().enumerate() {
-                if (*r.get(1).expect("fixture component")) == format!("short_{name}") {
-                    w.get_mut(i).expect("work array").pop();
+                if r[1] == format!("short_{name}") {
+                    w[i].pop();
                 }
             }
             w
         };
-        let steps: u32 = (*args.get(2).expect("fixture component")).parse().unwrap_or(0);
-        let s = [num::<T>((*args.get(0).expect("fixture component"))), num::<T>((*args.get(1).expect("fixture component")))];
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
+        let steps: u32 = args[2].parse().unwrap_or(0);
+        let s = [num::<T>(args[0]), num::<T>(args[1])];
+        let label = format!("{} {}", r[0], r[1]);
         let call = |w: &mut [Vec<V3<T>>; 3], d: Det| {
-            if (*r.get(0).expect("fixture component")) == "suzuki4" {
+            if r[0] == "suzuki4" {
                 T::s4(&mu, w, s, steps, d)
             } else {
                 T::s6(&mu, w, s, steps, d)
             }
         };
-        let ok = run(&label, (*r.get(5).expect("fixture component")), &mut |d| call(&mut build(), d));
+        let ok = run(&label, r[5], &mut |d| call(&mut build(), d));
         if ok {
             let mut w = build();
             let mut dd = zero_detail();
             assert_eq!(call(&mut w, &raw mut dd), 0, "{label}");
             let y = output(&w[0], &w[1]);
-            let i: usize = (*r.get(4).expect("fixture component")).parse().unwrap_or(9999);
-            within(&format!("{label} [{i}]"), (*y.get(i).expect("fixture component")), f((*r.get(6).expect("fixture component"))), f((*r.get(8).expect("fixture component"))), f((*r.get(7).expect("fixture component"))));
+            let i: usize = r[4].parse().unwrap_or(9999);
+            within(&format!("{label} [{i}]"), y[i], f(r[6]), f(r[8]), f(r[7]));
         }
-        if done.insert(format!("{}:{}:{}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")), (*r.get(5).expect("fixture component")))) || ok {
-            t.add((*r.get(0).expect("fixture component")), ok);
+        if done.insert(format!("{}:{}:{}", r[0], r[1], r[5])) || ok {
+            t.add(r[0], ok);
         }
     }
 }
@@ -516,22 +518,22 @@ fn wh_error<T: Api>(case: &str) -> (Vec<T>, [Vec<V3<T>>; 5], T) {
     let mut dt = T::from_f64(0.01);
     match case {
         "empty" => mu.clear(),
-        "negative_mu" => *mu.get_mut(1).expect("body") = -T::ONE,
-        "nan_mu" => *mu.get_mut(1).expect("body") = T::NAN,
-        "central_zero" => *mu.get_mut(0).expect("body") = T::ZERO,
+        "negative_mu" => mu[1] = -T::ONE,
+        "nan_mu" => mu[1] = T::NAN,
+        "central_zero" => mu[0] = T::ZERO,
         "short_pos" => p.truncate(1),
-        "nan_pos" => p.first_mut().expect("body")[0] = T::NAN,
+        "nan_pos" => p[0][0] = T::NAN,
         "short_vel" => v.truncate(1),
-        "nan_vel" => v.first_mut().expect("body")[0] = T::NAN,
+        "nan_vel" => v[0][0] = T::NAN,
         "short_acc" => a.truncate(1),
         "nan_dt" => dt = T::NAN,
         "short_jpos" => jp.truncate(1),
         "short_jvel" => jv.truncate(1),
-        "collision" => *p.get_mut(1).expect("body") = (*p.get(0).expect("fixture component")),
+        "collision" => p[1] = p[0],
         "inner_zero" => {
             mu.push(T::ZERO);
             p.push([T::HALF, T::ZERO, T::ZERO]);
-            *mu.get_mut(1).expect("body") = T::ONE;
+            mu[1] = T::ONE;
             for s in [&mut v, &mut a, &mut jp, &mut jv] {
                 s.push([T::ZERO; 3]);
             }
@@ -544,36 +546,36 @@ fn wh_error<T: Api>(case: &str) -> (Vec<T>, [Vec<V3<T>>; 5], T) {
 
 fn wisdom<T: Api>(text: &str, t: &mut Tally) {
     for r in rows(text) {
-        let label = format!("{} {}", (*r.get(0).expect("fixture component")), (*r.get(1).expect("fixture component")));
-        let ok = if (*r.get(7).expect("fixture component")) == "-" {
-            let mu: Vec<T> = nums((*r.get(2).expect("fixture component")));
-            let (p, v) = (regroup::<T>((*r.get(3).expect("fixture component"))), regroup::<T>((*r.get(4).expect("fixture component"))));
-            let (dt, steps): (T, u32) = (num((*r.get(5).expect("fixture component"))), (*r.get(6).expect("fixture component")).parse().unwrap_or(0));
+        let label = format!("{} {}", r[0], r[1]);
+        let ok = if r[7] == "-" {
+            let mu: Vec<T> = nums(r[2]);
+            let (p, v) = (regroup::<T>(r[3]), regroup::<T>(r[4]));
+            let (dt, steps): (T, u32) = (num(r[5]), r[6].parse().unwrap_or(0));
             let mut w = [p.clone(), v.clone(), p.clone(), p.clone(), p.clone()];
             let mut dd = zero_detail();
             let code = T::wh(&mu, &mut w, dt, steps, &raw mut dd);
             assert_eq!(code, 0, "{label}: detail {dd:?}");
             let y = output(&w[0], &w[1]);
-            let o: Vec<f64> = (*r.get(8).expect("fixture component")).split(',').map(f).collect();
+            let o: Vec<f64> = r[8].split(',').map(f).collect();
             assert_eq!(y.len(), o.len(), "{label}");
             for (y, o) in y.iter().zip(&o) {
-                within(&label, *y, *o, f((*r.get(10).expect("fixture component"))), f((*r.get(9).expect("fixture component"))));
+                within(&label, *y, *o, f(r[10]), f(r[9]));
             }
             true
         } else {
-            run(&label, (*r.get(7).expect("fixture component")), &mut |d| {
-                let (mu, mut w, dt) = wh_error::<T>((*r.get(1).expect("fixture component")));
+            run(&label, r[7], &mut |d| {
+                let (mu, mut w, dt) = wh_error::<T>(r[1]);
                 T::wh(&mu, &mut w, dt, 1, d)
             })
         };
-        t.add((*r.get(0).expect("fixture component")), ok);
+        t.add(r[0], ok);
     }
 }
 
 fn regroup<T: Float>(s: &str) -> Vec<V3<T>> {
     nums::<T>(s)
         .chunks_exact(3)
-        .map(|c| [(*c.get(0).expect("fixture component")), (*c.get(1).expect("fixture component")), (*c.get(2).expect("fixture component"))])
+        .map(|c| [c[0], c[1], c[2]])
         .collect()
 }
 
@@ -689,4 +691,6 @@ fn explicit_errors<T: Api>() {
 fn explicit_errors_both_types() {
     explicit_errors::<f64>();
     explicit_errors::<f32>();
+}
+
 }
