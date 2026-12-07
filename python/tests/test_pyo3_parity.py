@@ -158,7 +158,8 @@ def test_f64_f32_forms() -> None:
     """Both forms exist; the f32 form gives f32 values and the f64 form the ctypes f64 bits."""
     module = load_pyo3()
     for base in _functions.SHAPES:
-        assert callable(getattr(module, base)) and callable(getattr(module, base + "_f32"))
+        assert callable(getattr(module, base))
+        assert callable(getattr(module, base + "_f32"))
     for base in ["energy", "norm", "moment_of_inertia", "virial_ratio"]:
         wide = getattr(module, base)(*arguments(base))
         narrow = getattr(module, base + "_f32")(*arguments(base))
@@ -248,7 +249,8 @@ def test_stubs_match() -> None:
             continue
         assert name in stubs, name
         stub = stubs[name].args
-        assert not stub.defaults and not stub.kwonlyargs, name
+        assert not stub.defaults, name
+        assert not stub.kwonlyargs, name
         params = list(inspect.signature(value).parameters.values())
         assert [a.arg for a in stub.args] == [p.name for p in params], name
         assert all(p.default is inspect.Parameter.empty for p in params), name

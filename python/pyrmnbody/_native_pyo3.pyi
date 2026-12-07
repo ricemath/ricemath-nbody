@@ -1,7 +1,7 @@
-"""Type stubs of the pyo3 module pyrmnbody._native_pyo3 (same signatures as the ctypes layer)."""
+# Type stubs of the pyo3 module pyrmnbody._native_pyo3 (same signatures as the ctypes layer).
 
 from collections.abc import MutableSequence, Sequence
-from typing import Any, TypeAlias
+from typing import TypeAlias
 
 Masses: TypeAlias = Sequence[float]
 Vectors: TypeAlias = Sequence[Sequence[float]]
@@ -9,11 +9,11 @@ Work: TypeAlias = MutableSequence[list[float]]
 
 class NbodyError(Exception):
     status: int
-    detail: Any
+    detail: object
     position: int | None
     name: str
     reason: str
-    def __init__(self, status: int, detail: Any, names: list[str]) -> None: ...
+    def __init__(self, status: int, detail: object, names: list[str]) -> None: ...
 
 class InvalidInputError(NbodyError, ValueError): ...
 class NoValueError(NbodyError): ...
