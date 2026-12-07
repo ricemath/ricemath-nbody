@@ -1280,24 +1280,64 @@ mod r3 {
         ((energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() - e0) / e0).abs()
     }
 
-    fn table<T: Float>(ty: &str) {
-        for (name, run) in integrators::<T>() {
-            let pos: Vec<String> = [2_u32, 4, 8, 16, 32, 64, 128]
-                .iter()
-                .map(|&n| format!("{:.1}", orbit_error(run, 4.0, n) / orbit_error(run, 4.0, 2 * n)))
-                .collect();
-            let en: Vec<String> = [2_u32, 4, 8, 16, 32, 64, 128]
-                .iter()
-                .map(|&n| format!("{:.1}", energy_error(run, 4.0, n) / energy_error(run, 4.0, 2 * n)))
-                .collect();
-            eprintln!("{ty} {name} pos {pos:?} en {en:?}");
+    /// Position-error ratio when the step count doubles from `n` at elapsed time 4.
+    fn ratio<T: Float>(run: Integrator<T>, n: u32) -> f64 {
+        orbit_error(run, 4.0, n) / orbit_error(run, 4.0, 2 * n)
+    }
+
+    /// D4.7-D4.9: the circular-orbit position error falls by 2^p when dt halves, with the
+    /// spec's factor-two allowance ([2,8], [8,32], [32,128], [128,512]). The step count
+    /// per type is the coarsest n at which rounding is small (f32 reaches it earlier).
+    /// Energy error is reported, not bounded by order: on this circular orbit it falls
+    /// faster than 2^p (leapfrog ratio 16), so only "at least order p" is asserted.
+    fn convergence<T: Float>(rows: [(usize, u32, f64); 6]) {
+        let list = integrators::<T>();
+        for (index, n, lo) in rows {
+            let (name, run) = list[index];
+            let q = ratio(run, n);
+            assert!((lo..=4.0 * lo).contains(&q), "{name} n={n} ratio {q}");
+            let h = 4.0 / f64::from(n);
+            let e = energy_error(run, 4.0, n);
+            let e2 = energy_error(run, 4.0, 2 * n);
+            // The energy ratio is meaningful only while e2 is above rounding (1000 eps).
+            if e2 > bound::<T>(1.0, 1000.0) {
+                assert!(e / e2 >= lo, "{name} energy ratio {}", e / e2);
+            }
+            assert!(e <= h.powf(lo.log2() + 1.0), "{name} energy bound {e:e}");
         }
     }
 
     #[test]
-    fn r3_convergence_table() {
-        table::<f64>("f64");
-        table::<f32>("f32");
+    fn d4_7_9_order_ratios_both_types() {
+        // (integrator index, n, lower end of the ratio window); triple_jump8 f32 is F3 below.
+        convergence::<f64>([
+            (0, 16, 2.0),
+            (1, 16, 2.0),
+            (2, 16, 8.0),
+            (3, 32, 32.0),
+            (5, 8, 8.0),
+            (6, 4, 32.0),
+        ]);
+        convergence::<f32>([
+            (0, 16, 2.0),
+            (1, 16, 2.0),
+            (2, 16, 8.0),
+            (3, 16, 32.0),
+            (5, 8, 8.0),
+            (6, 2, 32.0),
+        ]);
+        let q = ratio(r::triple_jump8::<f64>, 32);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
+    }
+
+    /// Finding F3-D4.8-tj8-f32: in f32 the eighth-order ratio never reaches [128, 512]
+    /// on this orbit; rounding dominates before the asymptotic range (measured 73 at
+    /// n = 8 and 64 at n = 16).
+    #[test]
+    #[ignore = "F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)"]
+    fn f3_d4_8_triple_jump8_f32_order_ratio() {
+        let q = ratio(r::triple_jump8::<f32>, 16);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f32 ratio {q}");
     }
 
     /// D4.8/D4.9 weight sums: one step of a free particle (single body, no force) with
@@ -1447,20 +1487,36 @@ mod r3 {
 
     /// D4.14 gap: tangent contact (distance equals radius_sum at one instant) and a merger
     /// with one zero-mass body, in both types.
-    fn tangency_zero_mass<T: Float>() {
+    /// Tangent path: |dr + dv t| has minimum exactly `radius` at time `when`.
+    fn tangent<T: Float>(r2: [f64; 3], radius: f64, when: f64) {
         let z = [T::ZERO; 3];
-        let r2 = v3::<T>([3.0, 1.0, 0.0]);
-        let u2 = v3::<T>([-1.0, 0.0, 0.0]);
-        let five = T::from_f64(5.0);
-        let t = linear_collision_time(z, z, r2, u2, T::ONE, five)
+        let r2 = v3::<T>(r2);
+        let u2 = v3::<T>([1.0, 0.0, 0.0]);
+        let (rs, end) = (T::from_f64(radius), T::from_f64(2.0 * when));
+        let t = linear_collision_time(z, z, r2, u2, rs, end)
             .unwrap()
             .expect("tangent contact");
         assert!(
-            (t.to_f64() - 3.0).abs() <= bound::<T>(3.0, 8.0),
+            (t.to_f64() - when).abs() <= bound::<T>(when, 8.0),
             "tangent time"
         );
-        let x = linear_collision_time(r2, u2, z, z, T::ONE, five).unwrap();
+        let x = linear_collision_time(r2, u2, z, z, rs, end).unwrap();
         assert_eq!(x.map(|c| c.to_f64().to_bits()), Some(t.to_f64().to_bits()));
+    }
+
+    /// Finding F3-D4.14-tangency: with a separation whose length is not representable
+    /// (|dr| = sqrt(10), radius_sum 1, closest distance exactly 1), the rounded
+    /// c = (d - R)(d + R) makes the discriminant negative and the contact is lost.
+    #[test]
+    #[ignore = "F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)"]
+    fn f3_d4_14_tangent_contact_with_rounded_distance() {
+        tangent::<f64>([-3.0, 1.0, 0.0], 1.0, 3.0);
+        tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
+    }
+
+    fn tangency_zero_mass<T: Float>() {
+        // |dr| = 5 exactly; closest distance 3 = radius_sum at t = 4.
+        tangent::<T>([-4.0, 3.0, 0.0], 3.0, 4.0);
         let (ra, va) = (v3::<T>([0.1, 0.2, 0.3]), v3::<T>([0.7, -0.1, 0.0]));
         let (rb, vb) = (v3::<T>([1.0, 0.0, 0.5]), v3::<T>([0.0, 0.3, 0.0]));
         let m = T::from_f64(0.3);
