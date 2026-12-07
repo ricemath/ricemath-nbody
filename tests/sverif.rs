@@ -1202,7 +1202,16 @@ mod r3 {
             let p0 = momentum(&mu, &v).unwrap();
             let l0 = angular_momentum(&mu, &p, &v).unwrap();
             let mut acc = vec![[T::ZERO; 3]; 3];
-            run(&mu, &mut p, &mut v, &mut acc, T::ZERO, T::from_f64(0.01), steps).unwrap();
+            run(
+                &mu,
+                &mut p,
+                &mut v,
+                &mut acc,
+                T::ZERO,
+                T::from_f64(0.01),
+                steps,
+            )
+            .unwrap();
             let p1 = momentum(&mu, &v).unwrap();
             let l1 = angular_momentum(&mu, &p, &v).unwrap();
             let ps = 1.4 * (amax(&v) + 1.0);
@@ -1370,7 +1379,7 @@ mod r3 {
         assert!(bad.is_empty(), "{bad:?}");
     }
 
-    /// D4.10 gap: rho_0 is the center, two-body rho_1 is the difference, kinetic energy
+    /// D4.10 gap: `rho_0` is the center, two-body `rho_1` is the difference, kinetic energy
     /// equals the center term plus the reduced-mass Jacobi terms (test particle included).
     fn jacobi_center_reduced<T: Float>() {
         for masses in [MU3, [1.0, 0.0, 0.3]] {
@@ -1492,8 +1501,6 @@ mod r3 {
         changeover_tight::<f32>();
     }
 
-    /// D4.14 gap: tangent contact (distance equals radius_sum at one instant) and a merger
-    /// with one zero-mass body, in both types.
     /// Tangent path: |dr + dv t| has minimum exactly `radius` at time `when`.
     fn tangent<T: Float>(r2: [f64; 3], radius: f64, when: f64) {
         let z = [T::ZERO; 3];
@@ -1512,7 +1519,7 @@ mod r3 {
     }
 
     /// Finding F3-D4.14-tangency: with a separation whose length is not representable
-    /// (|dr| = sqrt(10), radius_sum 1, closest distance exactly 1), the rounded
+    /// (|dr| = sqrt(10), `radius_sum` 1, closest distance exactly 1), the rounded
     /// c = (d - R)(d + R) makes the discriminant negative and the contact is lost.
     #[test]
     #[ignore = "F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)"]
@@ -1521,6 +1528,8 @@ mod r3 {
         tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
     }
 
+    /// D4.14 gap: tangent contact (distance equals `radius_sum` at one instant) and a
+    /// merger with one zero-mass body, in both types.
     fn tangency_zero_mass<T: Float>() {
         // |dr| = 5 exactly; closest distance 3 = radius_sum at t = 4.
         tangent::<T>([-4.0, 3.0, 0.0], 3.0, 4.0);
@@ -1557,7 +1566,10 @@ mod r3 {
             }
         }
         let trace = (ten[0][0] + ten[1][1] + ten[2][2]).to_f64();
-        assert!((trace - 2.0 * i).abs() <= bound::<T>(2.0 * i, 32.0), "trace");
+        assert!(
+            (trace - 2.0 * i).abs() <= bound::<T>(2.0 * i, 32.0),
+            "trace"
+        );
         let h = 1.0 / 64.0;
         let at = |s: f64| {
             let q: Vec<[T; 3]> = p
