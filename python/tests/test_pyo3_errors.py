@@ -85,31 +85,28 @@ def test_workspace_excludes_pyo3() -> None:
     """python/pyo3 is no workspace member; only the exclude entry is new."""
     metadata = json.loads(Path(os.environ["RICEMATH_NBODY_METADATA"]).read_text(encoding="utf-8"))
     assert not any(Path(p["manifest_path"]).is_relative_to(PACKAGE) for p in metadata["packages"])
-    assert tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"][
-        "exclude"
-    ] == ["python/pyo3"]
+    workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
+    assert workspace["exclude"] == ["python/pyo3"]
     # The commit that added the exclude entry changed no other line of the root Cargo.toml.
-    command = [
-        "/usr/bin/git",
-        "log",
-        "-p",
-        "-n",
-        "1",
-        "--format=%H",
-        "-S",
-        'exclude = ["python/pyo3"]',
-        "--",
-        "Cargo.toml",
-    ]
-    patch = subprocess.run(
-        command, cwd=ROOT, capture_output=True, text=True, check=True, timeout=30
-    ).stdout
-    lines = patch.splitlines()
-    changed = [
-        line
-        for line in lines
-        if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
-    ]
+    log = subprocess.run(
+        [
+            "/usr/bin/git",
+            "log",
+            "-p",
+            "-n1",
+            "--format=",
+            '-Sexclude = ["python/pyo3"]',
+            "--",
+            "Cargo.toml",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    lines = log.stdout.splitlines()
+    changed = [x for x in lines if x[:1] in {"+", "-"} and x[:3] not in {"+++", "---"}]
     assert changed == ['+exclude = ["python/pyo3"]']
 
 
