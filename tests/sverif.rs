@@ -1,5 +1,8 @@
 //! SVERIF-2 checks: fresh oracle points and edge tests (see docs/sverif/report.md).
-use ricemath_nbody::{Error, Float, energy, hill_radius, momentum};
+use ricemath_nbody::{
+    Error, Float, accelerations, angular_momentum, center_of_mass, energy, hill_radius,
+    min_crossing_time, min_free_fall_time, momentum,
+};
 
 const TSV: &str = include_str!("sverif/generated/fresh_points.tsv");
 const K: f64 = 16.0;
@@ -56,9 +59,60 @@ fn replay<T: Float>(ty: &str, eps: f64) {
             eps,
         );
     }
+    replay_more::<T>(ty, eps);
     for (x, _, o, s) in rows(ty, "hill_radius") {
         let h = hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3])).unwrap();
         within(h.to_f64(), o, s, eps);
+    }
+}
+
+fn replay_more<T: Float>(ty: &str, eps: f64) {
+    let t = T::from_f64;
+    let split = |x: &[f64], with_mu: bool, skip: usize| {
+        let n: usize = format!("{}", x[0]).parse().unwrap();
+        let m = skip + if with_mu { n } else { 0 };
+        let mu: Vec<T> = x[skip..m].iter().map(|&v| t(v)).collect();
+        (n, mu, m)
+    };
+    for (x, idx, o, s) in rows(ty, "angular_momentum") {
+        let (n, mu, m) = split(&x, true, 1);
+        let l = angular_momentum(
+            &mu,
+            &triples::<T>(&x[m..m + 3 * n]),
+            &triples::<T>(&x[m + 3 * n..]),
+        )
+        .unwrap();
+        within(l[idx].to_f64(), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "center_of_mass") {
+        let (n, mu, m) = split(&x, true, 1);
+        let c = center_of_mass(
+            &mu,
+            &triples::<T>(&x[m..m + 3 * n]),
+            &triples::<T>(&x[m + 3 * n..]),
+        )
+        .unwrap();
+        within(c[idx / 3][idx % 3].to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "min_free_fall_time") {
+        let (_, mu, m) = split(&x, true, 1);
+        let v = min_free_fall_time(&mu, &triples::<T>(&x[m..])).unwrap();
+        within(v.to_f64(), o, s, eps);
+    }
+    for (x, _, o, s) in rows(ty, "min_crossing_time") {
+        let (n, _, m) = split(&x, false, 1);
+        let v = min_crossing_time(
+            &triples::<T>(&x[m..m + 3 * n]),
+            &triples::<T>(&x[m + 3 * n..]),
+        )
+        .unwrap();
+        within(v.to_f64(), o, s, eps);
+    }
+    for (x, idx, o, s) in rows(ty, "accelerations") {
+        let (n, mu, m) = split(&x, true, 2);
+        let mut acc = vec![[T::ZERO; 3]; n];
+        accelerations(&mu, &triples::<T>(&x[m..]), t(x[1]), &mut acc).unwrap();
+        within(acc[idx / 3][idx % 3].to_f64(), o, s, eps);
     }
 }
 
@@ -121,7 +175,6 @@ fn momentum_rejects_nonfinite_and_length_mismatch() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: the cgo binding lacks the 16 functions added after the first 21 (D5.9)"]
 fn cgo_binding_has_every_function() {
     let src = include_str!("../go/cgo/nbodycgo.go");
     let missing: Vec<&str> = [
