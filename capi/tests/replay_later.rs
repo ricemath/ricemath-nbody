@@ -58,28 +58,19 @@ mod tests {
         s.split(',').map(|x| T::from_f64(f(x))).collect()
     }
 
-    /// Groups a flat number list into vectors of three.
     fn regroup<T: Float>(s: &str) -> Vec<V3<T>> {
         nums::<T>(s).chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect()
     }
 
-    /// Reads `a;b;c` vectors, each a comma list of three.
     fn vecs<T: Float>(s: &str) -> Vec<V3<T>> {
         s.split(';').filter(|_| s != "-").map(|v| regroup::<T>(v)[0]).collect()
     }
 
     fn zero_detail() -> RmNbodyErrorDetail {
-        RmNbodyErrorDetail {
-            code: -1,
-            set: 9,
-            expected: 9,
-            found: 9,
-            index: 9,
-            expected_value: 9.0,
-            found_value: 9.0,
-            field: [7; 32],
-            reason: [7; 128],
-        }
+        // SAFETY: a plain C struct of integers, floats and character arrays; all zero bytes are valid.
+        let mut d: RmNbodyErrorDetail = unsafe { core::mem::zeroed() };
+        d.code = -1;
+        d
     }
 
     fn field_of(d: &RmNbodyErrorDetail) -> String {
@@ -260,12 +251,10 @@ mod tests {
         (mu, p, v)
     }
 
-    /// Positions then velocities of each body, in one list.
     fn output<T: Float>(p: &[V3<T>], v: &[V3<T>]) -> Vec<T> {
         p.iter().zip(v).flat_map(|(p, v)| p.iter().chain(v)).copied().collect()
     }
 
-    /// Applies the `short_<name>` fault of a row to the workspace arrays.
     fn fault<T: Float, const N: usize>(case: &str, names: [&str; N], w: &mut W<T, N>) {
         for (i, name) in names.into_iter().enumerate() {
             if case == format!("short_{name}") {
@@ -293,7 +282,6 @@ mod tests {
         });
     }
 
-    /// The one output value at the index named by a row, if it names one.
     fn pick<T: Float>(y: Vec<T>, index: &str) -> Vec<T> {
         index.parse::<usize>().ok().and_then(|i| y.get(i).copied()).into_iter().collect()
     }
@@ -356,13 +344,12 @@ mod tests {
     /// All 16 functions replayed with a value row; all but the two collision functions (checked in
     /// `explicit_errors`) replayed with an error row.
     fn assert_covered(t: &Tally) {
-        assert_eq!(t.0.len(), 16, "{t:?}");
-        assert!(t.0.values().all(|v| v.0 > 0), "a function has no value row: {t:?}");
-        assert!(t.0.values().filter(|v| v.1 == 0).count() <= 2, "no error row: {t:?}");
+        assert_eq!(t.len(), 16, "{t:?}");
+        assert!(t.values().all(|v| v.0 > 0), "a function has no value row: {t:?}");
+        assert!(t.values().filter(|v| v.1 == 0).count() <= 2, "no error row: {t:?}");
     }
 
-    /// Given the `tests/data` files of one float type, when the C replay runs, then every row
-    /// meets its tolerance.
+    /// Given `tests/data` of one float type, when the C replay runs, every row meets its tolerance.
     macro_rules! replay {
         ($name:ident, $t:ty, $sfx:literal) => {
             #[test]
@@ -389,8 +376,7 @@ mod tests {
     replay!(replay_later_functions_f64, f64, "");
     replay!(replay_later_functions_f32, f32, "_f32");
 
-    /// Given invalid input or no value for the two functions without error rows, when C runs, then
-    /// the status is `RM_NBODY_INVALID_INPUT` or `RM_NBODY_NO_VALUE`.
+    /// Given bad input for the two functions without error rows, C gives the invalid or no-value status.
     fn explicit_errors<T: Api>() {
         let (z, x) = ([T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]);
         let bad = [T::NAN, T::ZERO, T::ZERO];
