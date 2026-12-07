@@ -7,19 +7,14 @@ build copy.
 `py3-none-<platform>`: the package is pure Python over a platform library.
 """
 
-import importlib
 import os
 import shutil
 import sys
 from pathlib import Path
 
 from setuptools import Distribution, setup
+from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
-
-try:
-    from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:  # setuptools before 70.1 keeps the command in the wheel package
-    bdist_wheel = importlib.import_module("wheel.bdist_wheel").bdist_wheel
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent

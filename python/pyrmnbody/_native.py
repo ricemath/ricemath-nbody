@@ -23,19 +23,11 @@ def load() -> ct.CDLL:
     bundled = Path(__file__).resolve().parent / "_lib" / filename
     fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_NBODY_LIB")
-    if configured:
-        candidate = Path(configured)
-    elif bundled.is_file():
-        candidate = bundled
-    else:
-        candidate = fallback
     try:
-        library = ct.CDLL(str(candidate))
+        library = ct.CDLL(str(configured or (bundled if bundled.is_file() else fallback)))
     except OSError as exc:
-        message = (
-            f"RICEMATH_NBODY_LIB={configured!r}; wheel library {bundled}; "
-            f"repository library {fallback}: {exc}"
-        )
+        message = f"RICEMATH_NBODY_LIB={configured!r}; wheel library {bundled}; "
+        message += f"repository library {fallback}: {exc}"
         raise LibraryNotFoundError(message) from exc
     declare(library.rm_nbody_version, argtypes=[], restype=ct.c_char_p)
     return library
