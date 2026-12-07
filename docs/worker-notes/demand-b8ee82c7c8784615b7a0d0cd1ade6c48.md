@@ -7,3 +7,4 @@ Existing C replay covers all families; focused test is compiling. I found missin
 Both original and tightened C replays pass (3 tests, about 12 seconds). Added cgo InvalidInput checks for all 16 functions and a massless-merge NoValue check in both precisions; release binding build is in progress.
 The full gate has passed prerequisites, formatting, clippy, and lint checks and is building workspace tests. The focused cgo run is still compiling; gofumpt and goimports report no changes.
 Focused cgo tests pass, including the new error-kind matrix (0.217 seconds). Diff inspection confirms only replay tests and this required work note differ from the declared base; the full gate is still running workspace builds/tests.
+Workspace tests all pass, including the expanded C replay (12.19 seconds), and the validation report matches. The gate has moved to no_std checks; no implementation or fixture change is needed.
