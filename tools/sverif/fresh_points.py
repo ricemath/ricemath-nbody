@@ -304,7 +304,7 @@ def virial(mu: F, pos: Vs, vel: Vs, soft: float) -> Out:
     """2 K / |W| with softened potential."""
     k2 = _s(Decimal(m) * _dot(_d(v), _d(v)) for m, v in zip(mu, vel, strict=True))
     pairs = [(i, j, _sub(pos[j], pos[i])) for i in range(len(mu)) for j in range(i)]
-    pot = _s(Decimal(mu[i] * mu[j]) / (_dot(d, d) + Decimal(soft) ** 2).sqrt() for i, j, d in pairs)
+    pot = _s(Decimal(mu[i]) * Decimal(mu[j]) /(_dot(d, d) + Decimal(soft) ** 2).sqrt() for i, j, d in pairs)
     return [(0, k2 / pot, abs(k2 / pot))]
 
 
@@ -953,7 +953,10 @@ def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
     }
     if name in simple:
         of, sf = simple[name]
-        return of(), sf() or []
+        ov = of()
+        if name.endswith("jacobi"):  # O gives one [pos, vel] row per body; S indexes all pos first
+            ov = [b[:3] for b in ov] + [b[3:] for b in ov]
+        return ov, sf() or []
     if name == "to_center_of_mass_frame":
         fm.to_center_of_mass_frame(fm.MP, mm, pm, vm)
         return [*pm, *vm], com_frame(mu, pos, vel)
@@ -968,7 +971,7 @@ def _o_period(o: Oracle, mm: list, pm: list, vm: list) -> list:
     for i, j in combinations(range(len(mm)), 2):
         dr, dv = fm.sub(pm[j], pm[i]), fm.sub(vm[j], vm[i])
         if mm[i] + mm[j] > 0:
-            p = o.pe.elements(fm.MP, mm[i] + mm[j], dr, dv)[2]
+            p = o.pe.elements(o.pe.fm.MP, mm[i] + mm[j], dr, dv)[2]  # its own MP: 2 pi in mpmath
             best = p if p is not None and (best is None or p < best) else best
     return [best]
 
