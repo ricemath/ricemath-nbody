@@ -424,7 +424,7 @@ fn root_exports_every_spec_function() {
 }
 
 #[test]
-#[ignore = "F3 D2.1-D2.15: 27 spec functions lack fresh f64/f32 oracle rows"]
+#[ignore = "F3 D2: integrator families (leapfrog, composition, suzuki, kepler_drift, wisdom_holman) still lack fresh f64/f32 oracle rows"]
 fn fresh_points_cover_every_spec_function() {
     let missing: Vec<String> = spec_functions()
         .into_iter()
