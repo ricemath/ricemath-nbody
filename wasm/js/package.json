@@ -1,9 +1,14 @@
 {
   "name": "@ricemath/nbody",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Gravitational N-body functions of ricemath-nbody as a WebAssembly module with a small JavaScript wrapper.",
   "type": "module",
   "main": "./nbody.js",
   "types": "./nbody.d.ts",
   "exports": {".": {"types": "./nbody.d.ts", "import": "./nbody.js"}},
+  "files": ["nbody.js", "nbody.d.ts", "nbody.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "publishConfig": {"access": "public"},
+  "repository": {"type": "git", "url": "git+https://github.com/ricemath/ricemath-nbody-rust.git", "directory": "wasm/js"},
+  "engines": {"node": ">=22"},
   "license": "MIT OR Apache-2.0"
 }
