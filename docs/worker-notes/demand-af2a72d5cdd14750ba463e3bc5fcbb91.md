@@ -19,3 +19,4 @@ Final review confirms only four authorized paths changed, 104 statement rows ret
 Octave replay completed: 8,265 lines, zero differences and zero missing; all Octave tests pass. Gate has advanced to Excel checks. No additional source or test changes are needed.
 Gate reached final Wine harness but failed because the inherited runtime directory is read-only. Retrying with a private mode-700 XDG_RUNTIME_DIR under target; no source or infrastructure change is needed.
 Full gate retry uses only checkout-local temporary, cache and runtime directories. Rust/C checks are passing again; report records the first Wine environment failure and leaves the gate criterion pending until the retry completes.
+Runtime-isolated gate retry has passed core/no_std, C, Go, wasm and 264 ctypes tests; continuing through the remaining binding checks. No further edits to executable code have been made.
