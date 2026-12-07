@@ -271,7 +271,7 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
             fb = [gf.conv(ar, a) for a in (mu, pos, vel)]
             with o.np.errstate(all="ignore"):
                 if fn.endswith("compensated"):
-                    compensated_model(o, ar, fb, soft, dt, steps)
+                    compensated_model(o, ar, fb, (soft, dt, steps))
                 else:
                     fm.run_integrator(
                         ar, kind, wt, fm.Bodies(*fb), fm.Run(ar.c(soft), ar.c(dt), steps)
@@ -304,9 +304,10 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     return rows
 
 
-def compensated_model(o: Oracle, ar: object, fb: list, soft: float, dt: float, steps: int) -> None:
+def compensated_model(o: Oracle, ar: object, fb: list, run: tuple[float, float, int]) -> None:
     """Float model of the compensated leapfrog using the existing update rule."""
     fm = o.fm
+    soft, dt, steps = run
     mu, pos, vel = fb
     pc = [[ar.c(0)] * 3 for _ in mu]  # type: ignore[attr-defined]
     vc = [[ar.c(0)] * 3 for _ in mu]  # type: ignore[attr-defined]
