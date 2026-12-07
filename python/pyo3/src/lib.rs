@@ -87,7 +87,7 @@ fn status_class_name(status: i64) -> &'static str {
 /// Fails like the ctypes class: when `detail.reason` is not bytes that decode, or when the
 /// position of `status` is not an index of `names`.
 #[pyfunction]
-fn _nbody_error_init(
+fn nbody_error_init(
     slf: &Bound<'_, PyAny>,
     status: i64,
     detail: &Bound<'_, PyAny>,
@@ -180,7 +180,7 @@ fn error_to_pyerr(module: &Bound<'_, PyModule>, error: &Error) -> PyResult<PyErr
 /// Always: the mapped exception, or `ValueError` for an unknown kind name.
 #[pyfunction]
 #[pyo3(pass_module)]
-fn _raise_rust_error(module: &Bound<'_, PyModule>, kind: &str) -> PyResult<()> {
+fn raise_rust_error(module: &Bound<'_, PyModule>, kind: &str) -> PyResult<()> {
     let error = rust_error(kind)?;
     Err(error_to_pyerr(module, &error)?)
 }
@@ -216,11 +216,11 @@ fn make_class<'py>(
 /// # Errors
 ///
 /// Fails when a class or a function cannot be added.
-#[pymodule]
-fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_native_pyo3")]
+fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let partialmethod = PyModule::import(py, "functools")?.getattr("partialmethod")?;
-    let init = partialmethod.call1((wrap_pyfunction!(_nbody_error_init, module)?,))?;
+    let init = partialmethod.call1((wrap_pyfunction!(nbody_error_init, module)?,))?;
     let exception = py.get_type::<PyException>();
     let base = make_class(
         module,
@@ -242,6 +242,6 @@ fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     }
     module.add("STATUS_CLASSES", statuses)?;
     module.add_function(wrap_pyfunction!(status_class, module)?)?;
-    module.add_function(wrap_pyfunction!(_raise_rust_error, module)?)?;
+    module.add_function(wrap_pyfunction!(raise_rust_error, module)?)?;
     Ok(())
 }
