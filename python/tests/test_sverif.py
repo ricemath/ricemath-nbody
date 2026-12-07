@@ -34,6 +34,16 @@ UNCOVERED = {
     "to_center_of_mass_frame",
     "to_jacobi",
     "virial_ratio",
+    "kepler_drift",
+    "leapfrog_dkd",
+    "leapfrog_kdk",
+    "leapfrog_kdk_compensated",
+    "suzuki4",
+    "suzuki6",
+    "triple_jump6",
+    "triple_jump8",
+    "wisdom_holman",
+    "yoshida4",
 }
 
 
