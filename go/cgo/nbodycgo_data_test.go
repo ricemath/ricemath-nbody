@@ -3,6 +3,7 @@
 package nbodycgo
 
 import (
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -249,4 +250,49 @@ func TestLaterFunctionsAgreeWithPureGo(t *testing.T) {
 		parityBodies(t, purePure[float32](), rustLater32(), "_f32")
 		parityStepping(t, purePure[float32](), rustLater32(), "_f32")
 	})
+}
+
+// Given invalid inputs for all 16 later functions, when cgo calls C, then each error retains its kind.
+func invalidLater[T nbody.Float](t *testing.T, l later[T]) {
+	t.Helper()
+	z := [3]T{}
+	mu := []T{-1}
+	p, v := [][3]T{z}, [][3]T{z}
+	cases := []struct {
+		name string
+		call func() error
+	}{
+		{"changeover_weight", func() error { _, err := l.Changeover(-1, 1); return err }},
+		{"changeover_weight_derivative", func() error { _, err := l.ChangeoverDerivative(-1, 1); return err }},
+		{"mutual_hill_radius", func() error { _, err := l.MutualHill(-1, 1, 1, 1, 1); return err }},
+		{"linear_collision_time", func() error { _, _, err := l.Collision(z, z, z, z, -1, 1); return err }},
+		{"merge_pair", func() error { _, _, _, err := l.Merge(-1, z, z, 1, z, z); return err }},
+		{"moment_of_inertia", func() error { _, err := l.Inertia(mu, p); return err }},
+		{"moment_of_inertia_rate", func() error { _, err := l.InertiaRate(mu, p, v); return err }},
+		{"inertia_tensor", func() error { _, err := l.Tensor(mu, p); return err }},
+		{"pair_semi_major_axis", func() error { _, err := l.PairA(-1, z, z); return err }},
+		{"pair_eccentricity", func() error { _, err := l.PairE(-1, z, z); return err }},
+		{"min_pair_period", func() error { _, err := l.MinPeriod(mu, p, v); return err }},
+		{"kepler_drift", func() error { _, err := l.Kepler(-1, z, z, 1); return err }},
+		{"wisdom_holman", func() error { return l.WH(mu, p, v, zeros[T](1), zeros[T](1), zeros[T](1), 1, 1) }},
+		{"leapfrog_kdk_compensated", func() error { return l.Comp(mu, p, v, zeros[T](1), zeros[T](1), zeros[T](1), 0, 1, 1) }},
+		{"suzuki4", func() error { return l.Suzuki4(mu, p, v, zeros[T](1), 0, 1, 1) }},
+		{"suzuki6", func() error { return l.Suzuki6(mu, p, v, zeros[T](1), 0, 1, 1) }},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if err := c.call(); !errors.Is(err, nbody.ErrInvalidInput) {
+				t.Fatalf("expected InvalidInput, got %v", err)
+			}
+		})
+	}
+	// Given zero total mass, when cgo merges the pair, then C NoValue remains distinguishable.
+	if _, _, _, err := l.Merge(0, z, z, 0, z, z); !errors.Is(err, nbody.ErrNoValue) {
+		t.Fatalf("expected NoValue, got %v", err)
+	}
+}
+
+func TestLaterFunctionErrorKinds(t *testing.T) {
+	t.Run("float64", func(t *testing.T) { invalidLater(t, rustLater64()) })
+	t.Run("float32", func(t *testing.T) { invalidLater(t, rustLater32()) })
 }
