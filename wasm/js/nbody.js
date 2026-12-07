@@ -98,10 +98,35 @@ function result(layout, values) {
   return Object.freeze(Object.fromEntries(fields.map((field, i) => [field, Object.freeze(values.slice(i * width, (i + 1) * width))])));
 }
 
-/** Load caller-supplied bytes or a compiled module. No imports or network access.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+/** The module file packaged next to this file (see wasm/build-npm.sh). */
+const PACKAGED = "nbody.wasm";
+
+/** Read the packaged module: node:fs in Node, fetch in a browser.
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packaged() {
+  const url = new URL(PACKAGED, import.meta.url);
+  const proc = /** @type {{process?: {versions?: {node?: string}}}} */ (globalThis).process;
+  if (proc?.versions?.node) {
+    // Variable specifiers keep the browser bundle and the type check free of Node typings.
+    const fsName = "node:fs/promises", urlName = "node:url";
+    /** @type {{readFile(path: string): Promise<Uint8Array>}} */
+    const fs = await import(fsName);
+    /** @type {{fileURLToPath(url: URL): string}} */
+    const nodeUrl = await import(urlName);
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/** Load caller-supplied bytes or a compiled module; with no argument, the packaged nbody.wasm.
+ * The module has no imports.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  */
 export async function load(source) {
+  if (source === undefined) source = await packaged();
   // Keep the caller's backing buffer; WebAssembly.compile validates it at runtime.
   const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(
     /** @type {BufferSource} */ (source instanceof ArrayBuffer ? source : new Uint8Array(source.buffer, source.byteOffset, source.byteLength)));
