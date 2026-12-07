@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable, Iterable
 from decimal import Context, Decimal, setcontext
 from functools import partial
-from itertools import chain, product
+from itertools import chain, combinations, product
 from pathlib import Path
 
 setcontext(Context(prec=60))
@@ -265,7 +265,7 @@ def jacobi_inv(mu: F, pos: Vs, vel: Vs) -> Out:
 
 
 def closest(pos: Vs) -> Out | None:
-    """Indices (scale 0) and distance of the closest pair; None when nearly tied."""
+    """Return the indices (scale 0) and distance of the closest pair; None when nearly tied."""
     ds = sorted(
         (_dot(d := _sub(pos[j], pos[i]), d), j, i) for i in range(len(pos)) for j in range(i)
     )
@@ -324,8 +324,9 @@ def mutual_hill(a1: float, a2: float, m1: float, m2: float, mc: float) -> Out:
     return [(0, v, abs(v))]
 
 
-def merge(m1: float, r1: F, v1: F, m2: float, r2: F, v2: F) -> Out:
+def merge(a: tuple[float, F, F], b: tuple[float, F, F]) -> Out:
     """Return the combined mu (0), position (1 to 3) and velocity (4 to 6) weighted by mu2 / mu."""
+    (m1, r1, v1), (m2, r2, v2) = a, b
     mu = Decimal(m1) + Decimal(m2)
     w, out = Decimal(m2) / mu, [(0, mu, mu)]
     for off, p, q in ((1, r1, r2), (4, v1, v2)):
@@ -383,7 +384,7 @@ def pair_elements(mu: float, dr: F, dv: F) -> tuple[Out, Out]:
 def min_period(mu: F, pos: Vs, vel: Vs) -> Out | None:
     """Smallest 2 pi a sqrt(a / m) over bound pairs; None when none or ill-conditioned."""
     best: tuple[Decimal, Decimal] | None = None
-    for i, j in ((i, j) for i in range(len(mu)) for j in range(i)):
+    for i, j in combinations(range(len(mu)), 2):
         m, r = Decimal(mu[i]) + Decimal(mu[j]), _norm(_sub(pos[j], pos[i]))
         q = _dot(dv := _sub(vel[j], vel[i]), dv) / m if m > 0 else D0
         if m > 0 and (w := 2 / r - q) > 0:
@@ -474,7 +475,7 @@ def _smooth(rows: list[Row], ty: str, r: Rnd, k: int) -> None:
     emit("mutual_hill_radius", [a1, a2, m1, m2, mc], mutual_hill(a1, a2, m1, m2, mc))
     ma, mb = (0.0 if k == 2 else r(0.1, 3.0)), (0.0 if k == 3 else r(0.1, 3.0))  # a test particle
     ra, va, rb, vb = _vec(r, -6, 6), _vec(r, -2, 2), _vec(r, -6, 6), _vec(r, -2, 2)
-    emit("merge_pair", [ma, *ra, *va, mb, *rb, *vb], merge(ma, ra, va, mb, rb, vb))
+    emit("merge_pair", [ma, *ra, *va, mb, *rb, *vb], merge((ma, ra, va), (mb, rb, vb)))
 
 
 def closed_rows(ty: str, rng: Lcg) -> list[Row]:
