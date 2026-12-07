@@ -20,14 +20,7 @@ from pyrmnbody import _functions
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "python" / "pyo3"
 NAME = "pyrmnbody._native_pyo3"
-NAMES = [
-    "NbodyError",
-    "InvalidInputError",
-    "NoValueError",
-    "NullPointerError",
-    "PanicError",
-    "UnknownError",
-]
+NAMES = "NbodyError InvalidInputError NoValueError NullPointerError PanicError UnknownError".split()
 
 
 def load_pyo3() -> ModuleType:

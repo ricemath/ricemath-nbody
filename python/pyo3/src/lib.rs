@@ -54,9 +54,6 @@ fn status_class_name(status: i64) -> &'static str {
 }
 
 /// `NbodyError.__init__(self, status, detail, names)`: the fields of the ctypes class.
-///
-/// # Errors
-///
 /// Fails like the ctypes class: when `detail.reason` is not bytes that decode, or when the
 /// position of `status` is not an index of `names`.
 #[pyfunction]
@@ -91,9 +88,6 @@ fn nbody_error_init(
 }
 
 /// The class of the module that the ctypes layer raises for `status`.
-///
-/// # Errors
-///
 /// Fails when the module has no class of that name.
 #[pyfunction]
 #[pyo3(pass_module)]
@@ -103,9 +97,6 @@ fn status_class<'py>(module: &Bound<'py, PyModule>, status: i64) -> PyResult<Bou
 
 /// The Python exception of a Rust error: the class for its C status (as `capi/src/lib.rs`
 /// returns it), a detail record with `code`, `field` and `reason`, and no argument position.
-///
-/// # Errors
-///
 /// Fails when the class or the detail record cannot be made.
 fn error_to_pyerr(module: &Bound<'_, PyModule>, error: &Error) -> PyResult<PyErr> {
     let py = module.py();
@@ -126,9 +117,6 @@ fn error_to_pyerr(module: &Bound<'_, PyModule>, error: &Error) -> PyResult<PyErr
 }
 
 /// Raises the exception of a Rust error kind (`"invalid_input"` or `"no_value"`).
-///
-/// # Errors
-///
 /// Always: the mapped exception, or `ValueError` for an unknown kind name.
 #[pyfunction]
 #[pyo3(pass_module)]
@@ -147,9 +135,6 @@ fn raise_rust_error(module: &Bound<'_, PyModule>, kind: &str) -> PyResult<()> {
 }
 
 /// Makes the class `name(*bases)` with the documentation `doc` in this module.
-///
-/// # Errors
-///
 /// Fails when `type` refuses the bases.
 fn make_class<'py>(
     module: &Bound<'py, PyModule>,
@@ -167,9 +152,6 @@ fn make_class<'py>(
 }
 
 /// The module `pyrmnbody._native_pyo3`.
-///
-/// # Errors
-///
 /// Fails when a class or a function cannot be added.
 #[pymodule(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
