@@ -160,6 +160,11 @@ fn raise(py: Python<'_>, fault: Fault, names: &[&str]) -> PyErr {
     build().unwrap_or_else(|e| e)
 }
 
+/// A unit result as Python `None` (the unit type converts to an empty tuple).
+fn none(_: ()) -> Option<()> {
+    None
+}
+
 /// One value as a Python float.
 fn f<T: Float>(x: T) -> f64 {
     x.to_f64()
