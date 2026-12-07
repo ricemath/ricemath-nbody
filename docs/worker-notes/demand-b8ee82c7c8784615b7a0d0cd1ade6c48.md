@@ -20,3 +20,4 @@ Python passes 264 tests and Perl passes 150 checks. MATLAB lint and gateway comp
 MATLAB completed: 8,265 replay lines, zero differences, no missing cases. Excel type/lint/build checks are now running; the task diff remains limited to tests and the required note.
 Excel passes 17 tests and its add-in build. XLL cross-build/import/lint checks pass; the final Wine harness is running before the gate completion line.
 The gate reached its final Wine harness but wineserver could not create its default runtime directory on a read-only filesystem. I will rerun with XDG_RUNTIME_DIR in target as well as the writable cache overrides; all preceding checks passed.
+- 2026-12-07T01:32:02Z launcher: no commit for 60 s; 847 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
