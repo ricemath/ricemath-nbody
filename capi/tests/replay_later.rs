@@ -522,7 +522,7 @@ mod tests {
             x.chunks(3).map(|c| [t(c[0]), t(c[1]), t(c[2])]).collect()
         };
         for (x, idx, o, s) in fresh_rows(ty, "momentum") {
-            let n = x[0] as usize;
+            let n: usize = format!("{}", x[0]).parse().unwrap();
             let mu: Vec<T> = x[1..=n].iter().map(|&v| t(v)).collect();
             let vel = tri(&x[1 + n..]);
             let mut out = [T::ZERO; 3];
@@ -530,7 +530,7 @@ mod tests {
             within("momentum", out[idx], o, 16.0, s);
         }
         for (x, _, o, s) in fresh_rows(ty, "energy") {
-            let n = x[0] as usize;
+            let n: usize = format!("{}", x[0]).parse().unwrap();
             let mu: Vec<T> = x[2..2 + n].iter().map(|&v| t(v)).collect();
             let (pos, vel) = (tri(&x[2 + n..2 + 4 * n]), tri(&x[2 + 4 * n..]));
             let mut out = T::ZERO;
@@ -572,16 +572,7 @@ mod tests {
             impl CFresh for $t {
                 fn c_momentum(mu: &[Self], v: &[V3<Self>], o: &mut [Self; 3], d: Det) -> i32 {
                     // SAFETY: pointers come from live slices and arrays of the stated lengths.
-                    unsafe {
-                        $m(
-                            mu.as_ptr(),
-                            mu.len(),
-                            v.as_ptr().cast(),
-                            v.len(),
-                            o,
-                            d,
-                        )
-                    }
+                    unsafe { $m(mu.as_ptr(), mu.len(), v.as_ptr().cast(), v.len(), o, d) }
                 }
                 fn c_energy(
                     mu: &[Self],
@@ -685,11 +676,12 @@ mod tests {
         });
         let mut d = zero_detail();
         let code = T::c_hill_null_out(&raw mut d);
-        assert_eq!(code, RM_NBODY_NULL_POINTER, "null out pointer");
         assert_eq!(
-            T::c_hill_null_out(core::ptr::null_mut()),
-            RM_NBODY_NULL_POINTER
+            rm_nbody_error_kind(code),
+            RM_NBODY_NULL_POINTER,
+            "null out pointer"
         );
+        assert_eq!(T::c_hill_null_out(core::ptr::null_mut()), code);
     }
 
     #[test]
