@@ -132,6 +132,9 @@ func parityLater[T nbody.Float](t *testing.T, ref, got later[T], suffix string) 
 		}
 		agree(t, "linear_collision_time "+row[1], []T{t1}, []T{t2}, e1, e2)
 	}
+}
+
+func parityBodies[T nbody.Float](t *testing.T, ref, got later[T], suffix string) {
 	for _, row := range table(t, "inertia"+suffix+".tsv").Rows {
 		mu, pos, vel := bodies(list[T](t, row[2]), list[T](t, row[3]), list[T](t, row[4]))
 		var x, y []T
@@ -238,10 +241,12 @@ func clone[T nbody.Float](s [][3]T) [][3]T { return append([][3]T(nil), s...) }
 func TestLaterFunctionsAgreeWithPureGo(t *testing.T) {
 	t.Run("float64", func(t *testing.T) {
 		parityLater(t, purePure[float64](), rustLater64(), "")
+		parityBodies(t, purePure[float64](), rustLater64(), "")
 		parityStepping(t, purePure[float64](), rustLater64(), "")
 	})
 	t.Run("float32", func(t *testing.T) {
 		parityLater(t, purePure[float32](), rustLater32(), "_f32")
+		parityBodies(t, purePure[float32](), rustLater32(), "_f32")
 		parityStepping(t, purePure[float32](), rustLater32(), "_f32")
 	})
 }
