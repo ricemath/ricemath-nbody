@@ -1,4 +1,5 @@
-//! The pyo3 module `pyrmnbody._native_pyo3`: the exception classes of the Python package.
+//! The pyo3 module `pyrmnbody._native_pyo3`: the exception classes and the public functions of
+//! the Python package.
 //!
 //! The classes have the names, bases, fields and C status numbers of the classes that the ctypes
 //! layer (`python/pyrmnbody/_functions.py`) raises. A Rust [`Error`] maps to the class that the
@@ -9,6 +10,8 @@ use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyTuple, PyType};
 use ricemath_nbody::Error;
+
+mod functions;
 
 /// The C status of an unknown failure (`RM_NBODY_UNKNOWN_ERROR`).
 const UNKNOWN: i64 = 5;
@@ -130,5 +133,6 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("STATUS_CLASSES", statuses)?;
     module.add_function(wrap_pyfunction!(status_class, module)?)?;
     module.add_function(wrap_pyfunction!(raise_rust_error, module)?)?;
+    functions::add_all(module)?;
     Ok(())
 }

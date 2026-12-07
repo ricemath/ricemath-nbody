@@ -212,6 +212,13 @@ macro_rules! conv {
     }};
 }
 
+/// Binds a parameter; only the mutable kinds `w` and `c` are mutable bindings.
+macro_rules! bind {
+    ($t:ty, $objs:ident, w, $p:ident) => { let mut $p = conv!($t, $objs, w, $p); };
+    ($t:ty, $objs:ident, c, $p:ident) => { let mut $p = conv!($t, $objs, c, $p); };
+    ($t:ty, $objs:ident, $k:ident, $p:ident) => { let $p = conv!($t, $objs, $k, $p); };
+}
+
 /// Writes a mutable parameter back into its caller object.
 macro_rules! back {
     ($it:ident, w, $p:ident) => {
@@ -244,10 +251,7 @@ macro_rules! one {
             let mut names: Vec<&'static str> = Vec::new();
             $(cname!(names, $k, $p);)*
             let mut objs: Vec<Bound<'_, PyAny>> = Vec::new();
-            $(
-                #[allow(unused_mut, reason = "only mutable arrays are borrowed mutably")]
-                let mut $p = conv!($t, objs, $k, $p);
-            )*
+            $(bind!($t, objs, $k, $p);)*
             let check: bool = $check;
             if !check {
                 return Err(PyValueError::new_err("stage arrays must have equal body counts"));
