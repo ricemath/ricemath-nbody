@@ -238,6 +238,8 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
     } else {
         root_gm * dt / r0
     };
+    // The previous iterate and its residual, used to detect a rounding two-cycle.
+    let mut last: Option<(T, T)> = None;
     for _ in 0..50 {
         let z = alpha * chi * chi;
         let (c, s) = stumpff(z);
@@ -246,14 +248,26 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
         let residual = a * chi * chi * c + b * chi * chi * chi * s + r0 * chi - root_gm * dt;
         let derivative = a * chi * (T::ONE - z * s) + b * chi * chi * c + r0;
         let delta = residual / derivative;
-        chi = chi - delta;
-        std::eprintln!("DBG chi {} delta {} z {} alpha {} r0 {}", chi.to_f64(), delta.to_f64(), z.to_f64(), alpha.to_f64(), r0.to_f64());
-        if !chi.is_finite() || !delta.is_finite() {
+        let next = chi - delta;
+        if !next.is_finite() || !delta.is_finite() {
             break;
         }
-        if delta.abs() <= T::from(4) * T::EPSILON * chi.abs() {
-            return Ok(chi);
+        if delta.abs() <= T::from(4) * T::EPSILON * next.abs() {
+            return Ok(next);
         }
+        // Rounding noise in the residual can make Newton alternate between two
+        // values forever; that is the attainable accuracy, so keep the better one.
+        if let Some((prev, prev_residual)) = last {
+            if next == prev {
+                return Ok(if prev_residual.abs() < residual.abs() {
+                    prev
+                } else {
+                    chi
+                });
+            }
+        }
+        last = Some((chi, residual));
+        chi = next;
     }
     Err(no_value("the universal Kepler iteration did not converge"))
 }
@@ -264,7 +278,9 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 /// parameter `gm`. A zero step preserves the input bits. Stumpff functions use
 /// a series for `|alpha chi²| < 0.1`, and trigonometric or hyperbolic forms otherwise.
 /// Newton iteration starts at `sqrt(gm) alpha dt` for positive alpha, otherwise
-/// `sqrt(gm) dt / |pos|`; it stops at `|delta chi| <= 4 epsilon |chi|`.
+/// `sqrt(gm) dt / |pos|`; it stops at `|delta chi| <= 4 epsilon |chi|`, or, when
+/// rounding makes the iterates alternate between two values, at the one with the
+/// smaller residual.
 ///
 /// # Usage
 ///
