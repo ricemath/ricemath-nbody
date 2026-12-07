@@ -2,7 +2,7 @@
 // Usage: node replay.mjs <module.wasm> <fixture_results.tsv>
 // Standard library only. Exit 1 on any difference, a wrong END count or an unknown function.
 import { readFile } from "node:fs/promises";
-import { load } from "../js/nbody.js";
+import { load, STATUS } from "../js/nbody.js";
 
 const [wasmPath, rowsPath] = process.argv.slice(2);
 if (!wasmPath || !rowsPath) {
@@ -76,6 +76,22 @@ for (const [label, member, via] of [
   ["norm", [m.f32.norm(a)], m.f32.call("norm", a)],
 ]) {
   if (member.map(hexOf).join(",") !== via.map(hexOf).join(",")) problems.push(`member ${label} differs from call`);
+}
+
+// Binding contracts (R2-5): bad calls and invalid inputs raise NbodyError with kind, status and field.
+for (const [type, api] of [["f64", m.f64], ["f32", m.f32]]) {
+  try {
+    api.add([1, 2, 3]);
+    problems.push(`${type}: add with one vector did not throw`);
+  } catch (e) {
+    if (e?.name !== "NbodyError" || e.status !== STATUS.BAD_CALL || e.code !== "bad_call") problems.push(`${type}: wrong-count error has the wrong shape`);
+  }
+  try {
+    api.call("mutual_hill_radius", [-1, 1, 1, 1, 1]);
+    problems.push(`${type}: mutual_hill_radius with a negative mass did not throw`);
+  } catch (e) {
+    if (e?.name !== "NbodyError" || e.status === 0 || typeof e.code !== "string" || typeof e.input !== "string") problems.push(`${type}: invalid-input error has the wrong shape`);
+  }
 }
 
 for (const p of problems.slice(0, 20)) console.error(p);
