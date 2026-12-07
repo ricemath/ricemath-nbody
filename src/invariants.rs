@@ -67,6 +67,20 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// [`crate::angular_momentum`]: angular rather than linear momentum.
 /// [`crate::center_of_mass`]: mass-weighted position and velocity.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `vel` in `L/t`; the result (`G` times momentum) in `L^4/t^3`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
     check_mu(mu)?;
     check_vectors("vel", vel, mu.len())?;
@@ -107,6 +121,21 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 ///
 /// [`crate::momentum`]: linear momentum.
 /// [`crate::to_center_of_mass_frame`]: shifts the origin and bulk velocity.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; `vel` in `L/t`; the result (`G` times angular momentum)
+/// in `L^5/t^3`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn angular_momentum<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -153,6 +182,22 @@ pub fn angular_momentum<T: Float>(
 ///
 /// [`crate::to_center_of_mass_frame`]: subtracts the bulk position and velocity.
 /// [`crate::momentum`]: returns the mass-weighted velocity sum without division.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and the returned position in `L`; `vel` and the returned velocity
+/// in `L/t`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. The total
+/// of `mu` is positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn center_of_mass<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -209,6 +254,21 @@ pub fn center_of_mass<T: Float>(
 ///
 /// [`crate::center_of_mass`]: inspects the center without modifying slices.
 /// [`crate::to_jacobi`]: uses a different origin for each later body.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L` and `vel` in `L/t`, before and after the move.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. The total
+/// of `mu` is positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn to_center_of_mass_frame<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -240,6 +300,21 @@ pub fn to_center_of_mass_frame<T: Float>(
 /// ```
 /// # See also
 /// [`moment_of_inertia_rate`], [`inertia_tensor`].
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; the result in `L^5/t^2`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. The total
+/// of `mu` is positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
     let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut result = T::ZERO;
@@ -268,6 +343,21 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 /// ```
 /// # See also
 /// [`moment_of_inertia`], [`center_of_mass`].
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; `vel` in `L/t`; the result in `L^5/t^3`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. The total
+/// of `mu` is positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn moment_of_inertia_rate<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -299,6 +389,21 @@ pub fn moment_of_inertia_rate<T: Float>(
 /// ```
 /// # See also
 /// [`moment_of_inertia`], [`moment_of_inertia_rate`].
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; each tensor entry in `L^5/t^2`.
+///
+/// # Domain
+///
+/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. The total
+/// of `mu` is positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
+/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
 pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3], Error> {
     let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut tensor = [[T::ZERO; 3]; 3];
