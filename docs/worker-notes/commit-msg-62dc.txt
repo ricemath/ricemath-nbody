@@ -1,0 +1,6 @@
+NBODY-SVERIF-FIX-R3-2-CORE-BOUNDARY-MATRIX: remove lint exceptions from tests/sverif.rs
+
+Split the cases table and the D3 endpoints function into smaller
+functions so no #[expect] lint exception is needed (baseline is 0).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
