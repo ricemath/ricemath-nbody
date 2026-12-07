@@ -11,6 +11,7 @@ import struct
 import sys
 from collections.abc import Callable
 from decimal import Context, Decimal, setcontext
+from functools import partial
 from itertools import chain
 from pathlib import Path
 
@@ -470,6 +471,10 @@ def min_period(mu: list[float], pos: list[list[float]], vel: list[list[float]]) 
     return [(0, best[0], best[0] * (1 + Decimal("1.5") * best[1]))]
 
 
+def _rand(rng: Lcg, ty: str, lo: float, hi: float) -> float:
+    return to_type(lo + (hi - lo) * rng.random(), ty)
+
+
 def _fl(xs: list[list[float]]) -> list[float]:
     return list(chain.from_iterable(xs))
 
@@ -488,8 +493,7 @@ def _geometry(rows: list[Row], ty: str, rng: Lcg, st: tuple[int, list[float]]) -
     n, mu = st
     nmu = [n, *mu]
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
 
@@ -510,8 +514,7 @@ def _geometry(rows: list[Row], ty: str, rng: Lcg, st: tuple[int, list[float]]) -
 def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Closest approach on straight paths."""
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     # linear_closest_approach: interior, dt clamp, receding clamp, equal velocity, dt = 0
     r1, v1, r2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -5, 5)
@@ -525,7 +528,7 @@ def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     elif k == 2:
         v2 = [to_type(a + 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
     elif k == 3:
-        v2 = list(v1)
+        v2 = v1.copy()
     else:
         dt = 0.0
     _emit(
@@ -540,8 +543,7 @@ def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
 def _collide(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Collision time of two spheres."""
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     # linear_collision_time: hit, late, receding, miss, overlap
     want = ["hit", "late", "recede", "miss", "overlap"][k]
@@ -559,15 +561,14 @@ def _collide(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
         if collision(r1, v1, r2, v2, (rs, dt))[0] == want:
             break
     res = fmt(t) if want == "hit" else ("0" if want == "overlap" else "nan")
-    text = " ".join(fmt(x) for x in [*r1, *v1, *r2, *v2, rs, dt])
+    text = " ".join(fmt(x) for x in (*r1, *v1, *r2, *v2, rs, dt))
     rows.append(("linear_collision_time", ty, text, 0, res, fmt(t) if want == "hit" else "0"))
 
 
 def _smooth(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Changeover, mutual Hill radius and merge."""
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     # changeover: below, inside the ramp (three places), above
     rc = r(0.5, 4.0)
@@ -594,8 +595,7 @@ def _smooth(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
 def _pairs(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Pair semi-major axis and eccentricity."""
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     # pair elements: fraction f = v^2 r / mu from bound to unbound; k = 0 is circular
     f = [1.0, 0.3, 0.8, 2.6, 3.5][k]
@@ -621,8 +621,7 @@ def closed_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows of the closed forms and coordinate transforms for one float type."""
     rows: list[Row] = []
 
-    def r(lo: float, hi: float) -> float:
-        return to_type(lo + (hi - lo) * rng.random(), ty)
+    r = partial(_rand, rng, ty)
 
     for k in range(5):
         n = 3 + k % 3
@@ -672,9 +671,6 @@ def main() -> None:
     rng = Lcg(20261206)
     known = fixture_numbers()
 
-    def flat_(xs: list[list[float]]) -> list[float]:
-        return list(chain.from_iterable(xs))
-
     try:
         mp_version = str(importlib.import_module("mpmath").__version__)
     except ImportError:
@@ -682,8 +678,7 @@ def main() -> None:
     rows: list[Row] = []
     for ty in ("f64", "f32"):
 
-        def r(lo: float, hi: float, ty: str = ty) -> float:
-            return to_type(lo + (hi - lo) * rng.random(), ty)
+        r = partial(_rand, rng, ty)
 
         for k in range(5):
             n = 3 + k % 3
@@ -695,32 +690,32 @@ def main() -> None:
             e = to_type([0.37, 1e-6, 0.999][k % 3] * (1 + 0.001 * rng.random()), ty)
             a, mb, mc = r(0.5, 30.0), r(1e-6, 1e-3), r(0.5, 2.0)
             cases = [
-                ("momentum", [n, *mu, *flat_(vel)], momentum(mu, vel)),
+                ("momentum", [n, *mu, *_fl(vel)], momentum(mu, vel)),
                 (
                     "energy",
-                    [n, soft, *mu, *flat_(pos), *flat_(vel)],
+                    [n, soft, *mu, *_fl(pos), *_fl(vel)],
                     energy(mu, pos, vel, soft),
                 ),
                 ("hill_radius", [a, e, mb, mc], hill(a, e, mb, mc)),
                 (
                     "angular_momentum",
-                    [n, *mu, *flat_(pos), *flat_(vel)],
+                    [n, *mu, *_fl(pos), *_fl(vel)],
                     angular(mu, pos, vel),
                 ),
                 (
                     "center_of_mass",
-                    [n, *mu, *flat_(pos), *flat_(vel)],
+                    [n, *mu, *_fl(pos), *_fl(vel)],
                     com(mu, pos, vel),
                 ),
-                ("min_free_fall_time", [n, *mu, *flat_(pos)], free_fall(mu, pos)),
+                ("min_free_fall_time", [n, *mu, *_fl(pos)], free_fall(mu, pos)),
                 (
                     "min_crossing_time",
-                    [n, *flat_(pos), *flat_(vel)],
+                    [n, *_fl(pos), *_fl(vel)],
                     crossing(pos, vel),
                 ),
                 (
                     "accelerations",
-                    [n, soft, *mu, *flat_(pos)],
+                    [n, soft, *mu, *_fl(pos)],
                     accel(mu, pos, soft),
                 ),
             ]
