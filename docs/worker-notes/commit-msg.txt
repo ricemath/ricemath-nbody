@@ -1,6 +1,0 @@
-NBODY-SVERIF-FIX-2-C-REPLAY-LATER-FUNCTIONS: cut replay_later.rs to 400 lines
-
-Tally becomes a type alias, zero_detail uses a zeroed struct, and trivial
-doc lines are removed. Behaviour is unchanged; the 3 replay tests pass.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
