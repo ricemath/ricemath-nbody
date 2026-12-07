@@ -9,6 +9,7 @@ import contextlib
 import importlib
 import struct
 import sys
+from collections.abc import Callable
 from decimal import Context, Decimal, setcontext
 from itertools import chain
 from pathlib import Path
@@ -465,6 +466,127 @@ def min_period(mu: list[float], pos: list[list[float]], vel: list[list[float]]) 
     return [(0, best[0], best[0] * (1 + Decimal("1.5") * best[1]))]
 
 
+def _fl(xs: list[list[float]]) -> list[float]:
+    return list(chain.from_iterable(xs))
+
+
+def _emit(rows: list[Row], ty: str, name: str, inputs: list[float], outs: Out) -> None:
+    text = " ".join(fmt(x) for x in inputs)
+    rows.extend((name, ty, text, idx, fmt(o), fmt(s)) for idx, o, s in outs)
+
+
+def _vec(r: Callable[[float, float], float], lo: float, hi: float) -> list[float]:
+    return [r(lo, hi) for _ in range(3)]
+
+
+def closed_rows(ty: str, rng: Lcg) -> list[Row]:
+    """Fresh rows of the closed forms and coordinate transforms for one float type."""
+    rows: list[Row] = []
+
+    def r(lo: float, hi: float) -> float:
+        return to_type(lo + (hi - lo) * rng.random(), ty)
+
+    for k in range(5):
+        n = 3 + k % 3
+        mu = [r(0.1, 3.0) for _ in range(n)]
+        if k == 2:
+            mu[-1] = 0.0  # a test particle in the last place
+        pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
+        vel = [_vec(r, -1.9, 1.9) for _ in range(n)]
+        nmu = [n, *mu]
+        _emit(rows, ty, "to_center_of_mass_frame", [*nmu, *_fl(pos), *_fl(vel)], com_frame(mu, pos, vel))
+        _emit(rows, ty, "to_jacobi", [*nmu, *_fl(pos), *_fl(vel)], jacobi_fwd(mu, pos, vel))
+        _emit(rows, ty, "from_jacobi", [*nmu, *_fl(pos), *_fl(vel)], jacobi_inv(mu, pos, vel))
+        soft = r(0.0, 0.2) if k else 0.0
+        _emit(rows, ty, "virial_ratio", [n, soft, *mu, *_fl(pos), *_fl(vel)], virial(mu, pos, vel, soft))
+        _emit(rows, ty, "moment_of_inertia", [*nmu, *_fl(pos)], inertia(mu, pos))
+        _emit(rows, ty, "moment_of_inertia_rate", [*nmu, *_fl(pos), *_fl(vel)], inertia_rate(mu, pos, vel))
+        _emit(rows, ty, "inertia_tensor", [*nmu, *_fl(pos)], inertia_tens(mu, pos))
+        # closest_pair: draw until the closest pair is clear of a tie
+        while (cl := closest(pos)) is None:
+            pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
+        _emit(rows, ty, "closest_pair", [n, *_fl(pos)], cl)
+        # min_pair_period: bound pairs needed; slow bodies close together
+        while True:
+            pos2 = [_vec(r, -3.0, 3.0) for _ in range(n)]
+            vel2 = [_vec(r, -0.6, 0.6) for _ in range(n)]
+            mp = min_period(mu, pos2, vel2)
+            if mp is not None:
+                break
+        _emit(rows, ty, "min_pair_period", [*nmu, *_fl(pos2), *_fl(vel2)], mp)
+        # linear_closest_approach: interior, dt clamp, receding clamp, equal velocity, dt = 0
+        r1, v1, r2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -5, 5)
+        v2 = _vec(r, -1, 1)
+        dt = r(20.0, 50.0)
+        if k == 0:
+            v2 = [to_type(a - 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
+        elif k == 1:
+            dt = r(0.01, 0.2)
+            v2 = [to_type(a - 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
+        elif k == 2:
+            v2 = [to_type(a + 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
+        elif k == 3:
+            v2 = list(v1)
+        else:
+            dt = 0.0
+        _emit(rows, ty, "linear_closest_approach", [*r1, *v1, *r2, *v2, dt], lin_approach(r1, v1, r2, v2, dt))
+        # linear_collision_time: hit, late, receding, miss, overlap
+        want = ["hit", "late", "recede", "miss", "overlap"][k]
+        while True:
+            r1, v1, v2, r2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -1, 1), _vec(r, -5, 5)
+            if want == "overlap":
+                r2 = [to_type(a + 0.2 * (b - 0.5), ty) for a, b in zip(r1, _vec(r, 0, 1), strict=True)]
+            rs = r(0.3, 1.0)
+            cat, t = collision(r1, v1, r2, v2, rs, 1e9)
+            dt = r(1.0, 40.0)
+            if want in ("late", "hit") and cat == "hit":
+                dt = to_type(float(t) * (0.5 if want == "late" else 1.6), ty)
+            elif cat != want:
+                continue
+            if collision(r1, v1, r2, v2, rs, dt)[0] == want:
+                break
+        res = fmt(t) if want == "hit" else ("0" if want == "overlap" else "nan")
+        text = " ".join(fmt(x) for x in [*r1, *v1, *r2, *v2, rs, dt])
+        rows.append(("linear_collision_time", ty, text, 0, res, fmt(t) if want == "hit" else "0"))
+        # changeover: below, inside the ramp (three places), above
+        rc = r(0.5, 4.0)
+        rr = [0.05 * rc, 0.1 * rc, 0.4 * rc, rc, 1.7 * rc][k]
+        rr = to_type(rr + (0.03 * rc * rng.random() if k == 2 else 0.0), ty)
+        for name, outs in zip(("changeover_weight", "changeover_weight_derivative"), changeover(rr, rc), strict=True):
+            _emit(rows, ty, name, [rr, rc], outs)
+        # mutual Hill radius: bodies, a test particle, a heavy central mass
+        a1, a2 = r(0.5, 20.0), r(0.5, 20.0)
+        m1, m2 = r(1e-6, 1e-3), r(1e-6, 1e-3)
+        m1 = 0.0 if k == 2 else m1
+        mc = r(0.5, 2.0) if k != 3 else r(1e3, 1e5)
+        _emit(rows, ty, "mutual_hill_radius", [a1, a2, m1, m2, mc], mutual_hill(a1, a2, m1, m2, mc))
+        # merge_pair: bodies, a test particle first, a test particle second
+        ma, mb = r(0.1, 3.0), r(0.1, 3.0)
+        ma = 0.0 if k == 2 else ma
+        mb = 0.0 if k == 3 else mb
+        ra, va, rb, vb = _vec(r, -6, 6), _vec(r, -2, 2), _vec(r, -6, 6), _vec(r, -2, 2)
+        _emit(rows, ty, "merge_pair", [ma, *ra, *va, mb, *rb, *vb], merge(ma, ra, va, mb, rb, vb))
+        # pair elements: fraction f = v^2 r / mu from bound to unbound; k = 0 is circular
+        f = [1.0, 0.3, 0.8, 2.6, 3.5][k]
+        mp_ = r(0.5, 3.0)
+        dr = _vec(r, -3, 3)
+        rad = _norm(_d(dr))
+        if k == 0:
+            helper = _vec(r, -1, 1)
+            raw = _cross(_d(dr), _d(helper))
+            nr = _norm(raw)
+            sp = (Decimal(f) * Decimal(mp_) / rad).sqrt()
+            dv = [to_type(float(x / nr * sp), ty) for x in raw]
+        else:
+            u = _vec(r, -1, 1)
+            nu = _norm(_d(u))
+            sp = (Decimal(f) * Decimal(mp_) / rad).sqrt()
+            dv = [to_type(float(Decimal(x) / nu * sp), ty) for x in u]
+        _emit(rows, ty, "pair_semi_major_axis", [mp_, *dr, *dv], pair_a(mp_, dr, dv))
+        _emit(rows, ty, "pair_eccentricity", [mp_, *dr, *dv], pair_e(mp_, dr, dv))
+    return rows
+
+
 def main() -> None:
     """Draw fresh inputs, evaluate the oracle and write the tsv."""
     rng = Lcg(20261206)
@@ -525,6 +647,9 @@ def main() -> None:
             for name, inputs, outs in cases:
                 text = " ".join(fmt(x) for x in inputs)
                 rows.extend((name, ty, text, idx, fmt(o), fmt(s)) for idx, o, s in outs)
+    rng2 = Lcg(20261207)
+    for ty in ("f64", "f32"):
+        rows.extend(closed_rows(ty, rng2))
     clash = [x for x in rows if all(float(t) in known for t in x[2].split()[2:])]
     if clash:
         sys.exit(f"input row equals a fixture row: {clash[0]!r}")
