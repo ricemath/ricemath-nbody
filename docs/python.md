@@ -20,7 +20,7 @@ The wheel uses the compiled pyo3 module `pyrmnbody._native_pyo3` (one abi3 modul
 CPython 3.11 and later); it needs no compiler and no other package. `import pyrmnbody` uses
 that module when it is present. Without it (for example `PYTHONPATH=python` in the repository),
 the package uses the ctypes layer over the C library. Both layers give the same public names,
-signatures, error classes and result bits; `pyrmnbody._backend` is the layer in use.
+signatures, error classes and result bits; `pyrmnbody.BACKEND` is the layer in use.
 
 ## pyo3 module and ctypes layer
 

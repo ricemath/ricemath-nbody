@@ -53,8 +53,8 @@ def results_path() -> Path:
 
 def pyo3_module() -> ModuleType:
     """Return the pyo3 module: the one in use, else the cdylib named by RICEMATH_NBODY_PYO3."""
-    if nb._backend.__name__ == PYO3_NAME:
-        return nb._backend
+    if nb.BACKEND.__name__ == PYO3_NAME:
+        return nb.BACKEND
     if PYO3_NAME not in sys.modules:
         value = os.environ.get(PYO3_ENV)
         if not value:

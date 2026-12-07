@@ -335,7 +335,7 @@ mkdir -p target/wheel-run
 (
   cd target/wheel-run
   used=$(env -u RICEMATH_NBODY_LIB -u PYTHONPATH -u RICEMATH_NBODY_PYO3 "$OLDPWD/target/wheel-venv/bin/python" -c \
-    'import pyrmnbody; print(pyrmnbody._backend.__file__)')
+    'import pyrmnbody; print(pyrmnbody.BACKEND.__file__)')
   case "$used" in
     "$OLDPWD"/target/wheel-venv/*/pyrmnbody/_native_pyo3.abi3.so) echo "installed package uses the compiled module $used" ;;
     *) fail "installed package does not use pyrmnbody._native_pyo3 of the wheel: $used" ;;

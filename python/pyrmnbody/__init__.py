@@ -2,7 +2,7 @@
 
 The compiled pyo3 module `pyrmnbody._native_pyo3` is used when it is present (the wheel holds
 it). Otherwise the ctypes layer over the C library is used. Both give the same public names,
-signatures and error classes; `_backend` is the layer in use.
+signatures and error classes; `BACKEND` is the layer in use.
 """
 
 from types import ModuleType
@@ -15,7 +15,7 @@ except ImportError:
     _native_pyo3 = None
 
 _HELPERS = frozenset({"status_class", "raise_rust_error"})
-_backend: ModuleType
+BACKEND: ModuleType
 
 if _native_pyo3 is not None:
     from importlib import metadata as _metadata
@@ -27,7 +27,7 @@ if _native_pyo3 is not None:
     from ._native_pyo3 import PanicError as PanicError
     from ._native_pyo3 import UnknownError as UnknownError
 
-    _backend = _native_pyo3
+    BACKEND = _native_pyo3
     FUNCTIONS = {
         name: getattr(_native_pyo3, name)
         for name in sorted(dir(_native_pyo3))
@@ -42,7 +42,7 @@ if _native_pyo3 is not None:
     except _metadata.PackageNotFoundError:
         __version__ = "0.0.0+unknown"
 else:
-    from . import _functions as _backend
+    from . import _functions
     from ._functions import FUNCTIONS
     from ._functions import InvalidInputError as InvalidInputError
     from ._functions import NbodyError as NbodyError
@@ -51,6 +51,8 @@ else:
     from ._functions import PanicError as PanicError
     from ._functions import UnknownError as UnknownError
     from ._native import LIB
+
+    BACKEND = _functions
 
     __version__ = LIB.rm_nbody_version().decode()
 
