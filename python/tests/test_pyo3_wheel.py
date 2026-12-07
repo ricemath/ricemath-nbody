@@ -50,7 +50,7 @@ class Block(importlib.abc.MetaPathFinder):
             raise ImportError(name)
 
 
-def probe(with_pyo3: bool) -> dict:
+def probe(*, with_pyo3: bool) -> dict:
     """Import pyrmnbody afresh with or without the pyo3 module; return names and signatures."""
     saved = {k: v for k, v in sys.modules.items() if k.split(".")[0] == "pyrmnbody"}
     for key in saved:
