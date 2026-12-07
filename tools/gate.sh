@@ -307,7 +307,10 @@ cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+# setuptools and wheel are required like pytest: the gate admits no new skip path.
+python3 -c 'import setuptools, wheel' >/dev/null 2>&1 \
+  || fail "required Python modules setuptools and wheel are missing (the wheel step does not skip)"
+{
   wheel_dir="$PWD/target/wheels"
   mkdir -p "$wheel_dir"
   find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' -delete
@@ -338,9 +341,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
       "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
       --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py"
   )
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+}
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
