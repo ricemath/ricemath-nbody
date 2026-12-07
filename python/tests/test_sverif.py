@@ -1,5 +1,6 @@
 """SVERIF R2-5: fresh-point binding replay and error contracts through the ctypes package."""
 
+import math
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,8 @@ STEPPED = {
     "suzuki4",
     "suzuki6",
 }
+# Families whose bound multiple is the row k, as in tests/sverif.rs check_outputs.
+ROW_K = STEPPED | {"leapfrog_kdk_compensated", "kepler_drift", "wisdom_holman"}
 
 
 def state(x: list[float]) -> tuple[list[float], list[list[float]], list[list[float]]]:
@@ -218,7 +221,7 @@ CALLS = {
     "kepler_drift": lambda f, x: f(x[0], x[1:4], x[4:7], x[7]),
     "wisdom_holman": holman,
     "leapfrog_kdk_compensated": compensated,
-    **{name: stepped for name in STEPPED},
+    **dict.fromkeys(STEPPED, stepped),
 }
 
 
@@ -241,9 +244,9 @@ def test_given_fresh_table_when_every_family_replayed_then_within_bound(ty: str)
             x = [float(v) for v in c[2].split()]
             cache[key] = flat(CALLS[name](getattr(nb, name + SUFFIX[ty]), x))
         got, want = cache[key][int(c[3])], float(c[4])
-        k = float(c[7]) if name in STEPPED | {"leapfrog_kdk_compensated", "kepler_drift", "wisdom_holman"} else K
+        k = float(c[7]) if name in ROW_K else K
         tol = k * EPS[ty] * float(c[5])
-        ok = got != got if want != want else abs(got - want) <= tol
+        ok = math.isnan(got) if math.isnan(want) else abs(got - want) <= tol
         if not ok:
             bad.append((name, c[3], got, want, tol))
     assert not bad, bad[:10]
