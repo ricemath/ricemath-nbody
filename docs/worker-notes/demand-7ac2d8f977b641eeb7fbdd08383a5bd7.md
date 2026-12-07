@@ -16,3 +16,4 @@ Why: finding F3 says these D4 properties lack two-type evidence.
 - 2026-12-07T09:02:29Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md, tests/sverif.rs.
 - 2026-12-07T09:03:30Z launcher: no commit for 60 s; 633 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md, tests/sverif.rs.
 - 2026-12-07T09:04:30Z launcher: no commit for 60 s; 694 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md, tests/sverif.rs.
+- gate: GATE GREEN after clippy doc fixes. Done; open gaps listed in report E10 (D4.6, D4.8 tj8 f32, D4.9 energy window, D4.14 tangency, D4.17).
