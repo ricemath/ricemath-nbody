@@ -319,13 +319,17 @@ mod both_types {
         let mut a = [[T::ZERO; 3]; 3];
         accelerations(&mu, &pos, T::ZERO, &mut a).unwrap();
         let mut scale = 0.0_f64;
-        for i in 0..3 {
-            for k in 0..3 {
-                scale = scale.max((mu[i] * a[i][k]).to_f64().abs());
+        for (m, row) in mu.iter().zip(a.iter()) {
+            for c in row {
+                scale = scale.max((*m * *c).to_f64().abs());
             }
         }
-        for k in 0..3 {
-            let s: f64 = (0..3).map(|i| (mu[i] * a[i][k]).to_f64()).sum();
+        for k in 0..3_usize {
+            let s: f64 = mu
+                .iter()
+                .zip(a.iter())
+                .map(|(m, r)| (*m * r[k]).to_f64())
+                .sum();
             assert!(s.abs() <= bound::<T>(scale, 16.0), "third law {s}");
         }
         // Scaling all masses by 2 scales accelerations by 2 within rounding.
