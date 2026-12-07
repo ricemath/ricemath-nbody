@@ -124,21 +124,7 @@ mod tests {
     }
 
     /// Per function: (value rows, error rows) replayed.
-    #[derive(Default, Debug)]
-    struct Tally(std::collections::BTreeMap<String, (usize, usize)>);
-
-    impl Tally {
-        fn add(&mut self, function: &str, error: &str) {
-            let e = self.0.entry(function.to_string()).or_default();
-            if error == "-" {
-                e.0 += 1;
-            } else {
-                let known = error == "NoValue" || error.starts_with("InvalidInput:");
-                assert!(known, "unknown error {error}");
-                e.1 += 1;
-            }
-        }
-    }
+    type Tally = std::collections::BTreeMap<String, (usize, usize)>;
 
     /// Replays the rows of one file. `call` runs the C function on a row and gives its status and the
     /// values to compare with the oracle list in column `oc` (scale in `oc + 1`, `k` in `oc + 2`);
@@ -168,7 +154,14 @@ mod tests {
                     within(&label, *y, f(o), k, s.map_or(f(o).abs().max(1.0), |s| f(s)));
                 }
             }
-            t.add(r[0], r[ec]);
+            let e = t.entry(r[0].to_string()).or_default();
+            let known = r[ec] == "-" || r[ec] == "NoValue" || r[ec].starts_with("InvalidInput:");
+            assert!(known, "unknown error {}", r[ec]);
+            if r[ec] == "-" {
+                e.0 += 1;
+            } else {
+                e.1 += 1;
+            }
         }
     }
 
