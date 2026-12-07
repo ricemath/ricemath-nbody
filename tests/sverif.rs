@@ -75,6 +75,7 @@ fn replay<T: Float>(ty: &str, eps: f64) {
         within(h.to_f64(), o, s, eps);
     }
     replay_closed::<T>(ty, eps);
+    replay_scalars::<T>(ty, eps);
 }
 
 type St<T> = (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
@@ -104,10 +105,7 @@ fn each(ty: &str, name: &str, eps: f64, f: impl Fn(&[f64], usize) -> f64) {
 
 fn replay_closed<T: Float>(ty: &str, eps: f64) {
     let t = T::from_f64;
-    let (v3, z) = (
-        |x: &[f64]| triples::<T>(x)[0],
-        |n: usize| vec![[T::ZERO; 3]; n],
-    );
+    let z = |n: usize| vec![[T::ZERO; 3]; n];
     let idx = |k: usize| f64::from(u32::try_from(k).unwrap());
     each(ty, "to_center_of_mass_frame", eps, |x, i| {
         let (mu, mut p, mut v) = state::<T>(x);
@@ -137,12 +135,16 @@ fn replay_closed<T: Float>(ty: &str, eps: f64) {
     each(ty, "linear_collision_time", eps, |x, _| {
         let r = triples::<T>(&x[..12]);
         let c = linear_collision_time(r[0], r[1], r[2], r[3], t(x[12]), t(x[13]));
-        c.unwrap().map_or(f64::NAN, |c| c.to_f64())
+        c.unwrap().map_or(f64::NAN, Float::to_f64)
     });
     each(ty, "virial_ratio", eps, |x, _| {
         let (mu, p, v) = state::<T>(&[&x[..1], &x[2..]].concat());
         virial_ratio(&mu, &p, &v, t(x[1])).unwrap().to_f64()
     });
+}
+
+fn replay_scalars<T: Float>(ty: &str, eps: f64) {
+    let (t, v3) = (T::from_f64, |x: &[f64]| triples::<T>(x)[0]);
     each(ty, "changeover_weight", eps, |x, _| {
         changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64()
     });
@@ -395,7 +397,6 @@ fn no_value<V>(r: &Result<V, Error>) -> bool {
 #[test]
 fn closed_form_domain_edges() {
     let (o, x) = ([0.0_f64; 3], [1.0_f64, 0.0, 0.0]);
-    let (mut a, mut b, mut p, mut v) = ([o; 2], [o; 2], [o, x], [o, x]);
     // collision: bad radius or interval, equal velocities, overlap at the start
     assert!(invalid(&linear_collision_time(o, o, x, o, -1.0, 1.0)));
     assert!(invalid(&linear_collision_time(o, o, x, o, 1.0, -1.0)));
@@ -415,6 +416,12 @@ fn closed_form_domain_edges() {
         mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 1.0).unwrap(),
         0.0
     );
+}
+
+#[test]
+fn closed_form_domain_edges_test_particles_and_pairs() {
+    let (o, x) = ([0.0_f64; 3], [1.0_f64, 0.0, 0.0]);
+    let (mut a, mut b, mut p, mut v) = ([o; 2], [o; 2], [o, x], [o, x]);
     // test particles only: no combined mass, no centre, no potential
     assert!(no_value(&merge_pair(0.0_f64, o, o, 0.0, x, o)));
     assert!(no_value(&virial_ratio(&[0.0_f64; 2], &p, &v, 0.0)));
