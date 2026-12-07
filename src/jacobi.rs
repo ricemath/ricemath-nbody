@@ -247,6 +247,7 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
         let derivative = a * chi * (T::ONE - z * s) + b * chi * chi * c + r0;
         let delta = residual / derivative;
         chi = chi - delta;
+        std::eprintln!("DBG chi {} delta {} z {} alpha {} r0 {}", chi.to_f64(), delta.to_f64(), z.to_f64(), alpha.to_f64(), r0.to_f64());
         if !chi.is_finite() || !delta.is_finite() {
             break;
         }
