@@ -3,3 +3,4 @@
 Task NBODY-PYTHON-PYO3-PYRMNBODY-2: add every public ctypes function to the pyo3 module, by source module,
 with signature parity, buffer-protocol inputs, GIL release, .pyi stubs, and python/tests/test_pyo3_parity.py.
 Plan: read AGENTS.md/PLAN.md, inspect python/pyrmnbody and python/pyo3, port module by module, run gate.
+- 2026-12-07T21:59:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-fcba46f4deef4bd2af70e276daee2541.md.
