@@ -135,8 +135,8 @@ mod tests {
             .map(|l| l.split('\t').collect())
     }
 
-    /// Per function: (value rows, error rows) replayed.
-    type Tally = std::collections::BTreeMap<String, (usize, usize)>;
+    /// Per function: (value rows, invalid-input rows, no-value rows) replayed.
+    type Tally = std::collections::BTreeMap<String, (usize, usize, usize)>;
 
     /// Replays the rows of one file. `call` runs the C function on a row and gives its status and the
     /// values to compare with the oracle list in column `oc` (scale in `oc + 1`, `k` in `oc + 2`);
@@ -163,7 +163,22 @@ mod tests {
                 assert_eq!(ys.len(), os.len(), "{label}");
                 for (i, (y, o)) in ys.iter().zip(os).enumerate() {
                     let s = scales.get(i).or(scales.first());
-                    within(&label, *y, f(o), k, s.map_or(f(o).abs().max(1.0), |s| f(s)));
+                    let scale = s.map_or(f(o).abs().max(1.0), |s| f(s));
+                    within(&label, *y, f(o), k, scale);
+                    if let Some(x) = r.get(oc + 3).filter(|x| **x != "-") {
+                        let xs: Vec<&str> = x.split(',').collect();
+                        assert_eq!(xs.len(), ys.len(), "{label}: route X components");
+                        let factor = k * T::EPSILON.to_f64();
+                        let bound = if r[0].contains("inertia") {
+                            factor.max(1e-12) * scale
+                        } else {
+                            (0.05 + factor) * scale
+                        };
+                        assert!(
+                            (y.to_f64() - f(xs[i])).abs() <= bound,
+                            "{label}: route X component {i}, bound {bound}"
+                        );
+                    }
                 }
             }
             let e = t.entry(r[0].to_string()).or_default();
@@ -171,6 +186,8 @@ mod tests {
             assert!(known, "unknown error {}", r[ec]);
             if r[ec] == "-" {
                 e.0 += 1;
+            } else if r[ec] == "NoValue" {
+                e.2 += 1;
             } else {
                 e.1 += 1;
             }
@@ -400,10 +417,12 @@ mod tests {
             t.values().all(|v| v.0 > 0),
             "a function has no value row: {t:?}"
         );
-        assert!(
-            t.values().filter(|v| v.1 == 0).count() <= 2,
-            "no error row: {t:?}"
-        );
+        for (name, counts) in t {
+            if name != "linear_collision_time" && name != "merge_pair" {
+                assert!(counts.1 > 0, "{name}: no InvalidInput row");
+            }
+        }
+        assert!(t.values().any(|v| v.2 > 0), "no NoValue row: {t:?}");
     }
 
     /// Given `tests/data` of one float type, when the C replay runs, every row meets its tolerance.

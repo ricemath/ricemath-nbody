@@ -2,3 +2,5 @@ I will inspect the existing C and cgo replays for the 16 later functions.
 I will preserve the tests-only scope and leave root re-exports to their own row.
 I will check retained review claims against the current tree and add missing coverage where needed.
 I will run focused replay tests and the declared tools/gate.sh before handing in the change.
+
+Existing C replay covers all families; focused test is compiling. I found missing route-X checks and a tally that conflates InvalidInput with NoValue; I will tighten those and add cgo error checks without changing product files.
