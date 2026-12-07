@@ -48,5 +48,8 @@ fn signed_infinities_and_zeros_keep_their_sign() {
     assert_eq!(narrow(0x8000_0000_0000_0000), 0x8000_0000);
     // f32::MIN_POSITIVE (2^-126, f64 biased exponent 897) is exact in both formats.
     assert_eq!(narrow(0x3810_0000_0000_0000), f32::MIN_POSITIVE.to_bits());
-    assert_eq!(narrow(0xb810_0000_0000_0000), (-f32::MIN_POSITIVE).to_bits());
+    assert_eq!(
+        narrow(0xb810_0000_0000_0000),
+        (-f32::MIN_POSITIVE).to_bits()
+    );
 }
