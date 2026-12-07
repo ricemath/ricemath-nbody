@@ -6,3 +6,4 @@ I will run focused replay tests and the declared tools/gate.sh before handing in
 Existing C replay covers all families; focused test is compiling. I found missing route-X checks and a tally that conflates InvalidInput with NoValue; I will tighten those and add cgo error checks without changing product files.
 Both original and tightened C replays pass (3 tests, about 12 seconds). Added cgo InvalidInput checks for all 16 functions and a massless-merge NoValue check in both precisions; release binding build is in progress.
 The full gate has passed prerequisites, formatting, clippy, and lint checks and is building workspace tests. The focused cgo run is still compiling; gofumpt and goimports report no changes.
+Focused cgo tests pass, including the new error-kind matrix (0.217 seconds). Diff inspection confirms only replay tests and this required work note differ from the declared base; the full gate is still running workspace builds/tests.
