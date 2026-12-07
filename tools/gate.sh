@@ -306,6 +306,43 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+# setuptools and wheel are required like pytest: the gate admits no new skip path.
+python3 -c 'import setuptools, wheel' >/dev/null 2>&1 \
+  || fail "required Python modules setuptools and wheel are missing (the wheel step does not skip)"
+{
+  wheel_dir="$PWD/target/wheels"
+  mkdir -p "$wheel_dir"
+  find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' -delete
+  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w "$wheel_dir" ./python
+  mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' | sort)
+  [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmnbody wheel, found ${#wheels[@]}"
+  wheel_file="${wheels[0]}"
+  case "$(basename "$wheel_file")" in
+    pyrmnbody-0.1.0-py3-none-any.whl) fail "wheel is tagged -any: $wheel_file" ;;
+    pyrmnbody-0.1.0-py3-none-*.whl) ;;
+    *) fail "unexpected wheel name: $wheel_file" ;;
+  esac
+  python3 -I -m zipfile -l "$wheel_file" | grep -q 'pyrmnbody/_lib/libricemath_nbody_capi' \
+    || fail "wheel does not hold pyrmnbody/_lib/ with the C library: $wheel_file"
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$wheel_file"
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    loaded=$(env -u RICEMATH_NBODY_LIB -u PYTHONPATH "$OLDPWD/target/wheel-venv/bin/python" -c \
+      'import pyrmnbody; print(pyrmnbody.LIB._name)')
+    case "$loaded" in
+      "$OLDPWD"/target/wheel-venv/*/pyrmnbody/_lib/*) echo "installed package loads $loaded" ;;
+      *) fail "installed package does not load the library of the wheel: $loaded" ;;
+    esac
+    env -u RICEMATH_NBODY_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
+      RICEMATH_NBODY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+      --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py"
+  )
+}
+
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
 step "Perl: perl -c and podchecker (perl/)"

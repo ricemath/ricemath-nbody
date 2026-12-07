@@ -165,8 +165,9 @@ The package is private and not published; build and run it locally as shown in [
 
 ## Python
 
-The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
-and returns the bits of the Rust core. It is not published; see [docs/python.md](docs/python.md).
+The package `pyrmnbody` in `python/` calls the C library through `ctypes` (standard library only)
+and returns the bits of the Rust core; see [docs/python.md](docs/python.md).
+The PyPI package is `pyrmnbody` (`pip install pyrmnbody`, platform wheels with the C library inside).
 
 ## Check citations and licence
 

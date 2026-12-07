@@ -2,8 +2,21 @@
 
 ## Status
 
-The package `ricemath_nbody` in `python/` is not published. There is no wheel and no
-upload to PyPI. Use it from the repository.
+The package `pyrmnbody` in `python/` goes to PyPI as platform wheels with the C library
+inside (`.github/workflows/wheels.yml` builds them; the upload is by hand). In the repository,
+use it as shown under Setup.
+
+## Install
+
+```sh
+pip install pyrmnbody
+```
+
+```python
+import pyrmnbody
+```
+
+The wheel holds the C library in `pyrmnbody/_lib/`; it needs no compiler and no other package.
 
 ## Why ctypes
 
@@ -15,8 +28,10 @@ package needs no compiler and no third-party module.
 
 1. Build the C library: `cargo build --release -p ricemath-nbody-capi`.
 2. Make the package importable: `PYTHONPATH=python`.
-3. By default the package loads `target/release/libricemath_nbody_capi.so` (`.dylib` or
-   `.dll` on other systems). Set `RICEMATH_NBODY_LIB` to the full path of another build.
+3. The package loads, in this order: the full path in `RICEMATH_NBODY_LIB`, the library in
+   `_lib/` next to `_native.py` (installed wheel), then `target/release/libricemath_nbody_capi.so`
+   (`.dylib` or `.dll` on other systems).
+4. Build a wheel: `python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels ./python`.
 
 ## API
 
