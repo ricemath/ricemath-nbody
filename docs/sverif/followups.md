@@ -79,3 +79,4 @@ CRITERIA:
 2. Given available source texts and PROVENANCE.md, when citation claims are checked, then read status and locators are truthful; missing upstream inventories remain explicitly SKIPPED.
 3. Given existing doctests and binding examples, when the gate runs, then their results are recorded without treating a successful example as proof for undocumented public items.
 4. Given generator routes, when evidence is mapped, then independent/tolerance claims each have a reproducible command or remain unresolved.
+- R2-4 R2 report updated
