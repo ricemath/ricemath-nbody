@@ -155,6 +155,20 @@ Recheck 1 result (superseded): grade B on 2026-12-06 at ba03c371e68c8b99bc4f9bb0
 | D5.12 fresh-point replay per binding | Existing fixture replay (C, cgo, wasm); pure Go keeps its tolerance bounds (1e-12 f64, 1e-5 f32) | Fresh generated points through ctypes and every binding remain unreplayed. |
 | D5.14 supporting items | none new | Declaration-to-probe mapping for every public supporting item remains unresolved. |
 
+## R3-4 binding fresh replay (tests only; F3, D5.2, D5.3, D5.12, D5.14)
+
+| Requirement | Executable probe | State |
+|---|---|---|
+| D5.12 wasm fresh replay | wasm/tests/replay.mjs, fresh section: all 35 families of tests/sverif/generated/fresh_points.tsv, f64 and f32, bound k eps scale (k = 16 closed forms, row k for stepped families, as tests/sverif.rs); a family without a replay or a table without 35 families fails | Run here: 2504 values in bound, 35 families, 0 kepler_drift library errors. |
+| D5.12 wasm bit equality | wasm/tests/replay.mjs fixture section: every function of the module gives the native bits of target/wasm/fixture_results.tsv | Run here: 8265 rows equal, 43 of 43 functions. |
+| D5.12 ctypes fresh replay | python/tests/test_sverif.py::test_given_fresh_table_when_every_family_replayed_then_within_bound (f64, f32) and ::test_given_fresh_table_when_mapped_then_every_family_has_a_ctypes_call | Written for all 35 families; runs in tools/gate.sh (Python step). |
+| D5.12 C fresh replay | capi/tests/replay_later.rs::fresh_points_replay_through_c_f64 / _f32 | Unresolved: covers momentum, energy, hill_radius only; the other 32 families are listed in FRESH_UNCOVERED. The ctypes probe above calls the same C symbols for all 35 families. |
+| D5.12 cgo fresh replay | go/cgo/nbodycgo_data_test.go | Unresolved: no fresh replay written in this task. |
+| D5.2 C null/overlap/status per function | capi/tests/replay_later.rs::c_error_contracts_both_types (hill_radius null out) | Unresolved: per-function null and overlap enumeration is not written. |
+| D5.14 public supporting items | wasm: functionNames, call, f64/f32 members, STATUS and NbodyError probed by wasm/tests/replay.mjs | Unresolved for C, cgo and ctypes supporting items. |
+
+No library defect was found by the replays that ran.
+
 ## Documentation and source-evidence audit (R2-6: F3, D1.15, D6.1-D6.6, D7.1-D7.4)
 
 Method: `cargo test --offline --locked --test sverif -- --nocapture documentation_audit_core_items_are_inventoried` scans `src/*.rs` for `pub fn` items and reads the `///` block above each one. It inventories 43 public core functions. It prints gaps; it asserts nothing about numerical results and turns on no ignored test. A passing doctest proves only its own example, not the other fields of an undocumented item.
