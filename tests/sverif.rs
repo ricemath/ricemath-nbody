@@ -833,6 +833,18 @@ fn documentation_audit_core_items_are_inventoried() {
         names_where(&items, |d| !d.has("# Errors"))
     );
     eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.has("f32")));
+    // R3-5 (F3, D6.1-D6.5): every core item states units, domain, the f32 rule and its errors.
+    assert_eq!(items.len(), 43, "core public function count changed");
+    for field in ["# Units", "# Domain", "# Float types", "f32", "f64", "# Errors"] {
+        let missing = names_where(&items, |d| !d.has(field));
+        assert!(missing.is_empty(), "{field} missing on {missing:?}");
+    }
+    // The eight unchecked stage and vector helpers say they cannot fail and what they output.
+    for name in ["kick", "drift", "add", "sub", "scale", "dot", "cross", "norm"] {
+        let item = items.iter().find(|d| d.name == name).unwrap();
+        assert!(item.has("cannot fail"), "{name}: no cannot-fail statement");
+        assert!(item.has("Output:"), "{name}: no output-on-failure statement");
+    }
 }
 
 #[test]
