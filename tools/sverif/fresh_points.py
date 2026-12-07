@@ -304,7 +304,8 @@ def virial(mu: F, pos: Vs, vel: Vs, soft: float) -> Out:
     """2 K / |W| with softened potential."""
     k2 = _s(Decimal(m) * _dot(_d(v), _d(v)) for m, v in zip(mu, vel, strict=True))
     pairs = [(i, j, _sub(pos[j], pos[i])) for i in range(len(mu)) for j in range(i)]
-    pot = _s(Decimal(mu[i]) * Decimal(mu[j]) /(_dot(d, d) + Decimal(soft) ** 2).sqrt() for i, j, d in pairs)
+    soft2 = Decimal(soft) ** 2
+    pot = _s(Decimal(mu[i]) * Decimal(mu[j]) / (_dot(d, d) + soft2).sqrt() for i, j, d in pairs)
     return [(0, k2 / pot, abs(k2 / pot))]
 
 
@@ -869,11 +870,15 @@ def _o_extra(o: Oracle, name: str, xs: F) -> list:
     if name == "mutual_hill_radius":
         a1, a2, m1, m2, mc = m
         return [mp.cbrt((m1 + m2) / (3 * mc)) * (a1 + a2) / 2]
-    if name == "merge_pair":
-        ma, rb, mb = m[0], m[1:7], m[7]
-        rest = m[8:14]
-        mu = ma + mb
-        return [mu, *((ma * p + mb * q) / mu for p, q in zip(rb, rest, strict=True))]
+    ma, rb, mb = m[0], m[1:7], m[7]
+    mu = ma + mb
+    return [mu, *((ma * p + mb * q) / mu for p, q in zip(rb, m[8:14], strict=True))]
+
+
+def _o_collision(o: Oracle, xs: F) -> list:
+    """Route O in mpmath of linear_collision_time: the smaller root of |dr + t dv| = radius."""
+    mp = o.mp
+    m = _mpv(o, xs)
     r1, v1, r2, v2, rs = m[0:3], m[3:6], m[6:9], m[9:12], m[12]
     dr = [b - a for a, b in zip(r1, r2, strict=True)]
     dv = [b - a for a, b in zip(v1, v2, strict=True)]
@@ -887,19 +892,43 @@ def _o_extra(o: Oracle, name: str, xs: F) -> list:
     return [t if t <= m[13] else mp.nan]
 
 
-def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
-    """Route O (tools/oracle) and route S (Decimal above) for one closed-form row."""
-    fm, mpf = o.fm, o.mp.mpf
-    if name in ("changeover_weight", "changeover_weight_derivative"):
+def _closed_extra(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
+    """Route O and route S of the five closed forms with an mpmath route O written here."""
+    if name.startswith("changeover"):
         return _o_extra(o, name, xs), changeover(*xs)[name.endswith("derivative")]
     if name == "mutual_hill_radius":
         return _o_extra(o, name, xs), mutual_hill(*xs)
     if name == "merge_pair":
         return _o_extra(o, name, xs), merge((xs[0], xs[1:4], xs[4:7]), (xs[7], xs[8:11], xs[11:]))
-    if name == "linear_collision_time":
-        cat, t = collision(xs[0:3], xs[3:6], xs[6:9], xs[9:12], (xs[12], xs[13]))
-        val = t if cat == "hit" else Decimal("0" if cat == "overlap" else "nan")
-        return _o_extra(o, name, xs), [(0, val, t if cat == "hit" else D0)]
+    cat, t = collision(xs[0:3], xs[3:6], xs[6:9], xs[9:12], (xs[12], xs[13]))
+    val = t if cat == "hit" else Decimal("0" if cat == "overlap" else "nan")
+    return _o_collision(o, xs), [(0, val, t if cat == "hit" else D0)]
+
+
+EXTRA = (
+    "changeover_weight",
+    "changeover_weight_derivative",
+    "mutual_hill_radius",
+    "merge_pair",
+    "linear_collision_time",
+)
+
+
+def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
+    """Route O (tools/oracle) and route S (Decimal above) for one closed-form row."""
+    if name in EXTRA:
+        return _closed_extra(o, name, xs)
+    if name in ("hill_radius", "linear_closest_approach", "pair_semi_major_axis", "pair_eccentricity"):
+        return _closed_flat(o, name, xs)
+    n = int(xs[0])
+    if name in ("energy", "virial_ratio", "accelerations", "min_crossing_time", "closest_pair"):
+        return _closed_soft(o, name, xs, n)
+    return _closed_bodies(o, name, xs, n)
+
+
+def _closed_flat(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
+    """Hill radius, closest approach and pair elements: inputs with no body count."""
+    fm, mpf = o.fm, o.mp.mpf
     if name == "hill_radius":
         return [fm.hill_radius(fm.MP, *_mpv(o, xs))], hill(*xs)
     if name == "linear_closest_approach":
@@ -910,7 +939,12 @@ def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
         a, e, _ = o.pe.elements(o.pe.fm.MP, mpf(xs[0]), _mpv(o, xs[1:4]), _mpv(o, xs[4:7]))
         s = pair_elements(xs[0], xs[1:4], xs[4:7])
         return ([a], s[0]) if name.endswith("axis") else ([e], s[1])
-    n = int(xs[0])
+    return [], []
+
+
+def _closed_soft(o: Oracle, name: str, xs: F, n: int) -> tuple[list, Out]:
+    """Rows with a softening length, and the two rows with no masses."""
+    fm, mpf = o.fm, o.mp.mpf
     if name in ("energy", "virial_ratio", "accelerations"):
         soft, mu, rest = xs[1], xs[2 : 2 + n], xs[2 + n :]
         pos, vel = _grp(rest[: 3 * n]), _grp(rest[3 * n :])
@@ -926,6 +960,12 @@ def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
         if name == "closest_pair":
             return fm.closest_pair(fm.MP, pm), closest(pos) or []
         return [fm.min_crossing_time(fm.MP, pm, vm)], crossing(pos, vel)
+    return [], []
+
+
+def _closed_bodies(o: Oracle, name: str, xs: F, n: int) -> tuple[list, Out]:
+    """Rows with the layout [n, mu, pos, vel] (vel absent for some)."""
+    fm = o.fm
     mu, rest = xs[1 : 1 + n], xs[1 + n :]
     pos = _grp(rest[: 3 * n]) if name != "momentum" else []
     vel = _grp(rest[3 * n :] if name != "momentum" else rest) or [[0.0] * 3 for _ in mu]
