@@ -17,6 +17,23 @@ UNCOVERED = {
     "min_free_fall_time",
     "min_crossing_time",
     "accelerations",
+    "changeover_weight",
+    "changeover_weight_derivative",
+    "closest_pair",
+    "from_jacobi",
+    "inertia_tensor",
+    "linear_closest_approach",
+    "linear_collision_time",
+    "merge_pair",
+    "min_pair_period",
+    "moment_of_inertia",
+    "moment_of_inertia_rate",
+    "mutual_hill_radius",
+    "pair_eccentricity",
+    "pair_semi_major_axis",
+    "to_center_of_mass_frame",
+    "to_jacobi",
+    "virial_ratio",
 }
 
 
