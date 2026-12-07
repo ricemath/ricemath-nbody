@@ -656,11 +656,6 @@ fn root_exports_every_spec_function() {
 }
 
 #[test]
-<<<<<<< HEAD
-#[ignore = "F3 D2.1-D2.15: 27 spec functions lack fresh f64/f32 oracle rows; closed-form families still missing: changeover_weight, changeover_weight_derivative, mutual_hill_radius, linear_collision_time, merge_pair, closest_pair, linear_closest_approach, moment_of_inertia, moment_of_inertia_rate, inertia_tensor, to_center_of_mass_frame, to_jacobi, from_jacobi, pair_semi_major_axis, pair_eccentricity, min_pair_period, virial_ratio"]
-=======
-#[ignore = "F3 D2: integrator families (leapfrog, composition, suzuki, kepler_drift, wisdom_holman) still lack fresh f64/f32 oracle rows"]
->>>>>>> origin/dev-001
 fn fresh_points_cover_every_spec_function() {
     let missing: Vec<String> = spec_functions()
         .into_iter()
