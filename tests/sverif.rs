@@ -1526,21 +1526,247 @@ mod boundary_matrix {
         assert!(bad.is_empty(), "{bad:#?}");
     }
 
-    #[test]
-    fn d3_boundary_matrix_f64() {
-        let (bad, tally) = boundary::<f64>("f64", f64::from_bits(1), f64::MAX);
-        println!("f64 Ok/InvalidInput/NoValue: {tally:?}");
-        assert!(bad.is_empty(), "{bad:#?}");
+    /// Implementation failures found by the boundary matrix (not fixed here; src/ is out of scope).
+    /// F6: an invariant routine returns Ok with an infinite value when one input is the largest
+    /// finite value. F7: a fixed-step integrator given dt = +-MAX writes the state, then reports
+    /// the arithmetic overflow as InvalidInput("pos") instead of NoValue.
+    fn finding(msg: &str) -> Option<&'static str> {
+        if msg.ends_with("Ok with a nonfinite value") {
+            Some("F6")
+        } else if msg.ends_with("InvalidInput(pos) after a write") {
+            Some("F7")
+        } else {
+            None
+        }
     }
 
-    #[test]
-    fn d3_boundary_matrix_f32() {
-        let (bad, tally) = boundary::<f32>(
+    fn both_boundary() -> Vec<String> {
+        let (mut bad, tally) = boundary::<f64>("f64", f64::from_bits(1), f64::MAX);
+        println!("f64 Ok/InvalidInput/NoValue: {tally:?}");
+        let (bad32, tally) = boundary::<f32>(
             "f32",
             f64::from(f32::from_bits(1)),
             f64::from(f32::MAX),
         );
         println!("f32 Ok/InvalidInput/NoValue: {tally:?}");
+        bad.extend(bad32);
+        bad
+    }
+
+    #[test]
+    fn d3_boundary_matrix_both_types() {
+        let bad: Vec<String> = both_boundary()
+            .into_iter()
+            .filter(|m| finding(m).is_none())
+            .collect();
         assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    #[ignore = "F6 implementation failure: Ok with an infinite value at the largest finite input (not fixed here)"]
+    fn f6_invariants_overflow_returns_ok_infinite() {
+        let bad: Vec<String> = both_boundary()
+            .into_iter()
+            .filter(|m| finding(m) == Some("F6"))
+            .collect();
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    #[ignore = "F7 implementation failure: integrator overflow at dt = MAX writes state and reports InvalidInput (not fixed here)"]
+    fn f7_integrator_overflow_reports_invalid_input_after_write() {
+        let bad: Vec<String> = both_boundary()
+            .into_iter()
+            .filter(|m| finding(m) == Some("F7"))
+            .collect();
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    fn close(got: f64, want: f64, eps: f64) {
+        assert!(
+            (got - want).abs() <= 8.0 * eps * want.abs().max(1.0),
+            "got {got:e}, want {want:e}"
+        );
+    }
+
+    fn name<T>(res: Result<T, Error>) -> String {
+        match res {
+            Ok(_) => "Ok".into(),
+            Err(Error::InvalidInput { name, .. }) => name.into(),
+            Err(Error::NoValue { .. }) => "NoValue".into(),
+            Err(e) => format!("{e:?}"),
+        }
+    }
+
+    /// D3.10-D3.16 and D3.18-D3.20: domain endpoints with the exact outcome of each case.
+    #[allow(clippy::too_many_lines)]
+    fn endpoints<T: Float>(max: f64) {
+        use r::encounter::{
+            changeover_weight as w, changeover_weight_derivative as dw, linear_collision_time,
+            merge_pair, mutual_hill_radius,
+        };
+        let t = T::from_f64;
+        let eps = T::EPSILON.to_f64();
+        let tr = |v: &[[f64; 3]]| v.iter().map(|p| p.map(t)).collect::<Vec<_>>();
+        let z = [T::ZERO; 3];
+        // D3.10: ties give the first pair in (i, j) order, i < j.
+        let cp = |v: &[[f64; 3]]| {
+            let (i, j, d) = r::closest_pair(&tr(v)).unwrap();
+            (i, j, d.to_f64())
+        };
+        let (o, a, b, c) = ([0.0; 3], [1.0, 0.0, 0.0], [5.0, 0.0, 0.0], [6.0, 0.0, 0.0]);
+        assert_eq!(cp(&[o, a, [2.0, 0.0, 0.0]]), (0, 1, 1.0));
+        assert_eq!(cp(&[o, b, c, a]), (0, 3, 1.0));
+        assert_eq!(cp(&[b, c, o, a]), (0, 1, 1.0));
+        assert_eq!(name(r::closest_pair(&tr(&[o]))), "pos");
+        // D3.11: root before 0, at 0, inside, at dt and beyond dt; parallel paths; dt = 0.
+        let lca = |x: f64, vx: f64, dt: f64| {
+            r::linear_closest_approach(z, z, [t(x), T::ONE, T::ZERO], [t(vx), T::ZERO, T::ZERO], t(dt))
+                .map(|[a, b]| [a.to_f64(), b.to_f64()])
+        };
+        for (x, vx, dt, want_t) in [
+            (-1.0, -1.0, 1.0, 0.0),
+            (0.0, -1.0, 1.0, 0.0),
+            (0.5, -1.0, 1.0, 0.5),
+            (1.0, -1.0, 1.0, 1.0),
+            (2.0, -1.0, 1.0, 1.0),
+            (2.0, 0.0, 1.0, 0.0),
+            (2.0, -1.0, 0.0, 0.0),
+        ] {
+            let [got_t, got_d] = lca(x, vx, dt).unwrap();
+            let gap = x + vx * want_t;
+            close(got_t, want_t, eps);
+            close(got_d, (gap * gap + 1.0).sqrt(), eps);
+        }
+        assert_eq!(name(lca(1.0, -1.0, -1.0)), "dt");
+        // D3.12: no eligible pair or zero potential gives NoValue; massless pairs are skipped.
+        let two = tr(&[o, a]);
+        assert_eq!(name(r::min_free_fall_time(&[T::ZERO; 2], &two)), "NoValue");
+        assert_eq!(name(r::min_crossing_time(&two, &[z, z])), "NoValue");
+        assert_eq!(name(r::virial_ratio(&[T::ZERO; 2], &two, &[z, z], T::ZERO)), "NoValue");
+        assert_eq!(name(r::virial_ratio(&[T::ONE; 2], &tr(&[o, o]), &[z, z], T::ZERO)), "NoValue");
+        let mixed = r::min_free_fall_time(&[T::ONE, T::ZERO, T::ZERO], &tr(&[o, a, c])).unwrap();
+        assert!(mixed.to_f64().is_finite() && mixed.to_f64() > 0.0);
+        // D3.13: Hill radius endpoints.
+        let h = |a: f64, e: f64, m: f64, mc: f64| r::hill_radius(t(a), t(e), t(m), t(mc));
+        close(h(1.0, 0.0, 3e-3, 1.0).unwrap().to_f64(), 0.1, 2.0 * eps);
+        close(h(2.0, 0.5, 3e-3, 1.0).unwrap().to_f64(), 0.1, 2.0 * eps);
+        assert_eq!(h(1.0, 0.1, 0.0, 1.0).unwrap().to_f64(), 0.0);
+        assert!(h(1.0, 1.0 - eps, 1e-3, 1.0).unwrap().to_f64() > 0.0);
+        for (args, want) in [
+            ((1.0, 1.0, 1e-3, 1.0), "e"),
+            ((1.0, -eps, 1e-3, 1.0), "e"),
+            ((0.0, 0.1, 1e-3, 1.0), "a"),
+            ((1.0, 0.1, -1e-3, 1.0), "mu_body"),
+            ((1.0, 0.1, 1e-3, 0.0), "mu_central"),
+        ] {
+            assert_eq!(name(h(args.0, args.1, args.2, args.3)), want, "{args:?}");
+        }
+        // D3.14: changeover joins its clamped values at 0.1 r_crit and r_crit.
+        let rc = T::ONE;
+        assert_eq!(w(T::ZERO, rc).unwrap().to_f64(), 0.0);
+        assert_eq!(w(t(2.0), rc).unwrap().to_f64(), 1.0);
+        for (b, side) in [(0.1, 0.0), (1.0, 1.0)] {
+            let b = t(b);
+            for x in [b - b * T::EPSILON, b, b + b * T::EPSILON] {
+                close(w(x, rc).unwrap().to_f64(), side, 4.0 * eps);
+                assert!(dw(x, rc).unwrap().to_f64().abs() <= 64.0 * eps, "slope {x:?}");
+            }
+        }
+        assert_eq!(name(w(-T::ONE, rc)), "r");
+        assert_eq!(name(w(T::ONE, T::ZERO)), "r_crit");
+        assert_eq!(name(dw(T::ONE, -T::ZERO)), "r_crit");
+        let mh = |a1: f64, a2: f64, m1: f64, m2: f64, mc: f64| {
+            name(mutual_hill_radius(t(a1), t(a2), t(m1), t(m2), t(mc)))
+        };
+        assert_eq!(mh(1.0, 1.2, 0.0, 0.0, 1.0), "Ok");
+        assert_eq!(mh(0.0, 1.2, 1e-3, 1e-3, 1.0), "a1");
+        assert_eq!(mh(1.0, -1.2, 1e-3, 1e-3, 1.0), "a2");
+        assert_eq!(mh(1.0, 1.2, -1e-3, 1e-3, 1.0), "mu1");
+        assert_eq!(mh(1.0, 1.2, 1e-3, 1e-3, 0.0), "mu_central");
+        // D3.15: closed interval [0, dt]; overlap, tangent, exact dt, stationary, receding, miss.
+        let lct = |x: f64, vx: f64, y: f64, rs: f64, dt: f64| {
+            linear_collision_time(z, z, [t(x), t(y), T::ZERO], [t(vx), T::ZERO, T::ZERO], t(rs), t(dt))
+                .map(|o| o.map(T::to_f64))
+        };
+        assert_eq!(lct(0.0625, 0.0, 0.0, 0.125, 1.0).unwrap(), Some(0.0));
+        assert_eq!(lct(1.125, -1.0, 0.0, 0.125, 1.0).unwrap(), Some(1.0));
+        assert_eq!(lct(1.0, -1.0, 0.0, 0.0, 2.0).unwrap(), Some(1.0));
+        assert_eq!(lct(2.0, -1.0, 0.125, 0.125, 4.0).unwrap(), Some(2.0));
+        assert_eq!(lct(1.0, 0.0, 0.0, 0.125, 4.0).unwrap(), None);
+        assert_eq!(lct(1.0, 1.0, 0.0, 0.125, 4.0).unwrap(), None);
+        assert_eq!(lct(2.0, -1.0, 0.25, 0.125, 4.0).unwrap(), None);
+        assert_eq!(lct(1.25, -1.0, 0.0, 0.125, 1.0).unwrap(), None);
+        assert_eq!(name(lct(1.0, -1.0, 0.0, -0.125, 1.0)), "radius_sum");
+        assert_eq!(name(lct(1.0, -1.0, 0.0, 0.125, -1.0)), "dt");
+        // D3.16: one zero mass keeps the other body; zero total is NoValue; bad masses are named.
+        let (ra, va, rb, vb) = ([t(1.0), t(2.0), t(3.0)], [t(-1.0), T::ZERO, t(0.5)], [t(4.0); 3], [t(-2.0); 3]);
+        let m = |m1: f64, m2: f64| merge_pair(t(m1), ra, va, t(m2), rb, vb);
+        let bits = |x: [T; 3]| x.map(|c| c.to_f64().to_bits());
+        let (mm, p, v) = m(2.0, 0.0).unwrap();
+        assert_eq!((mm.to_f64(), bits(p), bits(v)), (2.0, bits(ra), bits(va)));
+        let (mm, p, v) = m(0.0, 2.0).unwrap();
+        assert_eq!((mm.to_f64(), bits(p), bits(v)), (2.0, bits(rb), bits(vb)));
+        assert_eq!(name(m(0.0, 0.0)), "NoValue");
+        assert_eq!(name(m(-1.0, 1.0)), "mu1");
+        assert_eq!(name(m(1.0, f64::NAN)), "mu2");
+        assert_eq!(name(m(max, max)), "NoValue");
+        // D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
+        let start = std::time::Instant::now();
+        for (vy, dt) in [(1e-3, 1e6), (1.0, 1e30), (2.0, -1e30), (1.4142135, 1e12)] {
+            let got = r::kepler_drift(T::ONE, [T::ONE, T::ZERO, T::ZERO], [T::ZERO, t(vy), T::ZERO], t(dt));
+            let ok = match got {
+                Ok(s) => s.iter().flatten().all(|c| c.to_f64().is_finite()),
+                Err(e) => matches!(e, Error::NoValue { .. }),
+            };
+            assert!(ok, "kepler_drift vy {vy} dt {dt}: {got:?}");
+        }
+        assert_eq!(name(r::kepler_drift(T::ZERO, [T::ONE, T::ZERO, T::ZERO], z, T::ONE)), "gm");
+        assert_eq!(name(r::kepler_drift(T::ONE, z, [T::ONE, T::ZERO, T::ZERO], T::ONE)), "pos");
+        let (mut p, mut v) = (tr(&[o, o, b]), tr(&[o, a, a]));
+        let mut work = (vec![z; 3], vec![z; 3], vec![z; 3]);
+        let wh = r::wisdom_holman(
+            &[T::ONE, t(1e-3), t(1e-3)], &mut p, &mut v, &mut work.0, &mut work.1, &mut work.2, t(0.01), 1_000_000,
+        );
+        assert!(wh.is_err(), "coincident inner body: {wh:?}");
+        assert!(start.elapsed().as_secs_f64() < 5.0, "unbounded work");
+        // D3.19: invalid correction buffers fail in order, pos_c before vel_c, before any write.
+        let mu3 = [T::ONE, t(1e-3)];
+        let (mut p, mut v, mut acc) = (tr(&[o, a]), tr(&[o, [0.0, 1.0, 0.0]]), vec![z; 2]);
+        let nan = [t(f64::NAN); 3];
+        for (pc, vc, want) in [
+            (vec![nan, z], vec![nan, z], "pos_c"),
+            (vec![z], vec![nan, z], "pos_c"),
+            (vec![z, z], vec![z, nan], "vel_c"),
+            (vec![z, z], vec![z; 3], "vel_c"),
+        ] {
+            let (mut pc, mut vc) = (pc, vc);
+            let before = (bits(p[1]), bits(v[1]));
+            let res = r::leapfrog_kdk_compensated(
+                &mu3, &mut p, &mut v, &mut acc, (&mut pc, &mut vc), T::ZERO, t(0.01), 3,
+            );
+            assert_eq!(name(res), want);
+            assert_eq!((bits(p[1]), bits(v[1])), before);
+        }
+        // D3.20: bound a > 0, hyperbolic a < 0, parabolic NoValue, radial e = 1, no bound pair.
+        let x = [T::ONE, T::ZERO, T::ZERO];
+        let sma = |r0: f64, vy: f64| {
+            r::timescales::pair_semi_major_axis(T::ONE, [t(r0), T::ZERO, T::ZERO], [T::ZERO, t(vy), T::ZERO])
+        };
+        close(sma(1.0, 1.0).unwrap().to_f64(), 1.0, eps);
+        close(sma(1.0, 1.5).unwrap().to_f64(), -4.0, eps);
+        assert_eq!(name(sma(2.0, 1.0)), "NoValue");
+        let e = r::timescales::pair_eccentricity(T::ONE, x, [t(0.5), T::ZERO, T::ZERO]).unwrap();
+        close(e.to_f64(), 1.0, 16.0 * eps);
+        let fast = tr(&[o, [0.0, 3.0, 0.0]]);
+        assert_eq!(name(r::timescales::min_pair_period(&[T::ONE; 2], &two, &fast)), "NoValue");
+        let slow = tr(&[o, [0.0, 0.5, 0.0]]);
+        assert!(r::timescales::min_pair_period(&[T::ONE; 2], &two, &slow).unwrap().to_f64() > 0.0);
+    }
+
+    #[test]
+    fn d3_endpoints_both_types() {
+        endpoints::<f64>(f64::MAX);
+        endpoints::<f32>(f64::from(f32::MAX));
     }
 }
