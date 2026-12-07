@@ -5,8 +5,8 @@ import struct
 from pathlib import Path
 
 import pytest
-import ricemath_nbody as nb
-from ricemath_nbody._functions import SHAPES
+import pyrmnbody as nb
+from pyrmnbody._functions import SHAPES
 
 NAMES = [
     "momentum",

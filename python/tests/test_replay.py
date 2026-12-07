@@ -10,8 +10,8 @@ import struct
 from pathlib import Path
 
 import pytest
-import ricemath_nbody as nb
-from ricemath_nbody._functions import PROTOTYPES, SHAPES
+import pyrmnbody as nb
+from pyrmnbody._functions import PROTOTYPES, SHAPES
 from test_part2 import NAMES, _flat, _inputs
 from test_part2 import _numbers as numbers
 

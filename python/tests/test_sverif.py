@@ -5,7 +5,7 @@ from itertools import chain
 from pathlib import Path
 
 import pytest
-import ricemath_nbody as nb
+import pyrmnbody as nb
 
 FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 K = 16.0
