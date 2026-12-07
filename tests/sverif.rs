@@ -1100,10 +1100,18 @@ mod boundary_matrix {
         ("mu", K::L, vec![1.0, 1e-3, 2e-3])
     }
     fn pos() -> Slot {
-        ("pos", K::T, vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0, 0.5])
+        (
+            "pos",
+            K::T,
+            vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0, 0.5],
+        )
     }
     fn vel() -> Slot {
-        ("vel", K::T, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.7, 0.0, 0.1])
+        (
+            "vel",
+            K::T,
+            vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.7, 0.0, 0.1],
+        )
     }
     fn out(name: &'static str) -> Slot {
         (name, K::O, vec![0.5; 9])
@@ -1304,11 +1312,19 @@ mod boundary_matrix {
             c("min_pair_period", sys(&[]), |a| {
                 r::timescales::min_pair_period(&a.l(0), &a.t(1), &a.t(2)).map(|x| vec![x])
             }),
-            c("leapfrog_kdk", integ_slots(), |a| integ(a, r::leapfrog_kdk::<T>)),
-            c("leapfrog_dkd", integ_slots(), |a| integ(a, r::leapfrog_dkd::<T>)),
+            c("leapfrog_kdk", integ_slots(), |a| {
+                integ(a, r::leapfrog_kdk::<T>)
+            }),
+            c("leapfrog_dkd", integ_slots(), |a| {
+                integ(a, r::leapfrog_dkd::<T>)
+            }),
             c("yoshida4", integ_slots(), |a| integ(a, r::yoshida4::<T>)),
-            c("triple_jump6", integ_slots(), |a| integ(a, r::triple_jump6::<T>)),
-            c("triple_jump8", integ_slots(), |a| integ(a, r::triple_jump8::<T>)),
+            c("triple_jump6", integ_slots(), |a| {
+                integ(a, r::triple_jump6::<T>)
+            }),
+            c("triple_jump8", integ_slots(), |a| {
+                integ(a, r::triple_jump8::<T>)
+            }),
             c("suzuki4", integ_slots(), |a| integ(a, r::suzuki4::<T>)),
             c("suzuki6", integ_slots(), |a| integ(a, r::suzuki6::<T>)),
             c(
@@ -1345,9 +1361,8 @@ mod boundary_matrix {
                 |a| {
                     let (mu, mut p, mut v) = (a.l(0), a.t(1), a.t(2));
                     let (mut w0, mut w1, mut w2) = (a.t(3), a.t(4), a.t(5));
-                    let res = r::wisdom_holman(
-                        &mu, &mut p, &mut v, &mut w0, &mut w1, &mut w2, a.s(6), 2,
-                    );
+                    let res =
+                        r::wisdom_holman(&mu, &mut p, &mut v, &mut w0, &mut w1, &mut w2, a.s(6), 2);
                     for (k, x) in [(1, &p), (2, &v), (3, &w0), (4, &w1), (5, &w2)] {
                         a.put(k, x);
                     }
@@ -1543,11 +1558,8 @@ mod boundary_matrix {
     fn both_boundary() -> Vec<String> {
         let (mut bad, tally) = boundary::<f64>("f64", f64::from_bits(1), f64::MAX);
         println!("f64 Ok/InvalidInput/NoValue: {tally:?}");
-        let (bad32, tally) = boundary::<f32>(
-            "f32",
-            f64::from(f32::from_bits(1)),
-            f64::from(f32::MAX),
-        );
+        let (bad32, tally) =
+            boundary::<f32>("f32", f64::from(f32::from_bits(1)), f64::from(f32::MAX));
         println!("f32 Ok/InvalidInput/NoValue: {tally:?}");
         bad.extend(bad32);
         bad
@@ -1621,8 +1633,14 @@ mod boundary_matrix {
         assert_eq!(name(r::closest_pair(&tr(&[o]))), "pos");
         // D3.11: root before 0, at 0, inside, at dt and beyond dt; parallel paths; dt = 0.
         let lca = |x: f64, vx: f64, dt: f64| {
-            r::linear_closest_approach(z, z, [t(x), T::ONE, T::ZERO], [t(vx), T::ZERO, T::ZERO], t(dt))
-                .map(|[a, b]| [a.to_f64(), b.to_f64()])
+            r::linear_closest_approach(
+                z,
+                z,
+                [t(x), T::ONE, T::ZERO],
+                [t(vx), T::ZERO, T::ZERO],
+                t(dt),
+            )
+            .map(|[a, b]| [a.to_f64(), b.to_f64()])
         };
         for (x, vx, dt, want_t) in [
             (-1.0, -1.0, 1.0, 0.0),
@@ -1643,8 +1661,19 @@ mod boundary_matrix {
         let two = tr(&[o, a]);
         assert_eq!(name(r::min_free_fall_time(&[T::ZERO; 2], &two)), "NoValue");
         assert_eq!(name(r::min_crossing_time(&two, &[z, z])), "NoValue");
-        assert_eq!(name(r::virial_ratio(&[T::ZERO; 2], &two, &[z, z], T::ZERO)), "NoValue");
-        assert_eq!(name(r::virial_ratio(&[T::ONE; 2], &tr(&[o, o]), &[z, z], T::ZERO)), "NoValue");
+        assert_eq!(
+            name(r::virial_ratio(&[T::ZERO; 2], &two, &[z, z], T::ZERO)),
+            "NoValue"
+        );
+        assert_eq!(
+            name(r::virial_ratio(
+                &[T::ONE; 2],
+                &tr(&[o, o]),
+                &[z, z],
+                T::ZERO
+            )),
+            "NoValue"
+        );
         let mixed = r::min_free_fall_time(&[T::ONE, T::ZERO, T::ZERO], &tr(&[o, a, c])).unwrap();
         assert!(mixed.to_f64().is_finite() && mixed.to_f64() > 0.0);
         // D3.13: Hill radius endpoints.
@@ -1670,7 +1699,10 @@ mod boundary_matrix {
             let b = t(b);
             for x in [b - b * T::EPSILON, b, b + b * T::EPSILON] {
                 close(w(x, rc).unwrap().to_f64(), side, 4.0 * eps);
-                assert!(dw(x, rc).unwrap().to_f64().abs() <= 64.0 * eps, "slope {x:?}");
+                assert!(
+                    dw(x, rc).unwrap().to_f64().abs() <= 64.0 * eps,
+                    "slope {x:?}"
+                );
             }
         }
         assert_eq!(name(w(-T::ONE, rc)), "r");
@@ -1686,8 +1718,15 @@ mod boundary_matrix {
         assert_eq!(mh(1.0, 1.2, 1e-3, 1e-3, 0.0), "mu_central");
         // D3.15: closed interval [0, dt]; overlap, tangent, exact dt, stationary, receding, miss.
         let lct = |x: f64, vx: f64, y: f64, rs: f64, dt: f64| {
-            linear_collision_time(z, z, [t(x), t(y), T::ZERO], [t(vx), T::ZERO, T::ZERO], t(rs), t(dt))
-                .map(|o| o.map(T::to_f64))
+            linear_collision_time(
+                z,
+                z,
+                [t(x), t(y), T::ZERO],
+                [t(vx), T::ZERO, T::ZERO],
+                t(rs),
+                t(dt),
+            )
+            .map(|o| o.map(T::to_f64))
         };
         assert_eq!(lct(0.0625, 0.0, 0.0, 0.125, 1.0).unwrap(), Some(0.0));
         assert_eq!(lct(1.125, -1.0, 0.0, 0.125, 1.0).unwrap(), Some(1.0));
@@ -1700,7 +1739,12 @@ mod boundary_matrix {
         assert_eq!(name(lct(1.0, -1.0, 0.0, -0.125, 1.0)), "radius_sum");
         assert_eq!(name(lct(1.0, -1.0, 0.0, 0.125, -1.0)), "dt");
         // D3.16: one zero mass keeps the other body; zero total is NoValue; bad masses are named.
-        let (ra, va, rb, vb) = ([t(1.0), t(2.0), t(3.0)], [t(-1.0), T::ZERO, t(0.5)], [t(4.0); 3], [t(-2.0); 3]);
+        let (ra, va, rb, vb) = (
+            [t(1.0), t(2.0), t(3.0)],
+            [t(-1.0), T::ZERO, t(0.5)],
+            [t(4.0); 3],
+            [t(-2.0); 3],
+        );
         let m = |m1: f64, m2: f64| merge_pair(t(m1), ra, va, t(m2), rb, vb);
         let bits = |x: [T; 3]| x.map(|c| c.to_f64().to_bits());
         let (mm, p, v) = m(2.0, 0.0).unwrap();
@@ -1714,19 +1758,47 @@ mod boundary_matrix {
         // D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
         let start = std::time::Instant::now();
         for (vy, dt) in [(1e-3, 1e6), (1.0, 1e30), (2.0, -1e30), (1.4142135, 1e12)] {
-            let got = r::kepler_drift(T::ONE, [T::ONE, T::ZERO, T::ZERO], [T::ZERO, t(vy), T::ZERO], t(dt));
+            let got = r::kepler_drift(
+                T::ONE,
+                [T::ONE, T::ZERO, T::ZERO],
+                [T::ZERO, t(vy), T::ZERO],
+                t(dt),
+            );
             let ok = match got {
                 Ok(s) => s.iter().flatten().all(|c| c.to_f64().is_finite()),
                 Err(e) => matches!(e, Error::NoValue { .. }),
             };
             assert!(ok, "kepler_drift vy {vy} dt {dt}: {got:?}");
         }
-        assert_eq!(name(r::kepler_drift(T::ZERO, [T::ONE, T::ZERO, T::ZERO], z, T::ONE)), "gm");
-        assert_eq!(name(r::kepler_drift(T::ONE, z, [T::ONE, T::ZERO, T::ZERO], T::ONE)), "pos");
+        assert_eq!(
+            name(r::kepler_drift(
+                T::ZERO,
+                [T::ONE, T::ZERO, T::ZERO],
+                z,
+                T::ONE
+            )),
+            "gm"
+        );
+        assert_eq!(
+            name(r::kepler_drift(
+                T::ONE,
+                z,
+                [T::ONE, T::ZERO, T::ZERO],
+                T::ONE
+            )),
+            "pos"
+        );
         let (mut p, mut v) = (tr(&[o, o, b]), tr(&[o, a, a]));
         let mut work = (vec![z; 3], vec![z; 3], vec![z; 3]);
         let wh = r::wisdom_holman(
-            &[T::ONE, t(1e-3), t(1e-3)], &mut p, &mut v, &mut work.0, &mut work.1, &mut work.2, t(0.01), 1_000_000,
+            &[T::ONE, t(1e-3), t(1e-3)],
+            &mut p,
+            &mut v,
+            &mut work.0,
+            &mut work.1,
+            &mut work.2,
+            t(0.01),
+            1_000_000,
         );
         assert!(wh.is_err(), "coincident inner body: {wh:?}");
         assert!(start.elapsed().as_secs_f64() < 5.0, "unbounded work");
@@ -1743,7 +1815,14 @@ mod boundary_matrix {
             let (mut pc, mut vc) = (pc, vc);
             let before = (bits(p[1]), bits(v[1]));
             let res = r::leapfrog_kdk_compensated(
-                &mu3, &mut p, &mut v, &mut acc, (&mut pc, &mut vc), T::ZERO, t(0.01), 3,
+                &mu3,
+                &mut p,
+                &mut v,
+                &mut acc,
+                (&mut pc, &mut vc),
+                T::ZERO,
+                t(0.01),
+                3,
             );
             assert_eq!(name(res), want);
             assert_eq!((bits(p[1]), bits(v[1])), before);
@@ -1751,7 +1830,11 @@ mod boundary_matrix {
         // D3.20: bound a > 0, hyperbolic a < 0, parabolic NoValue, radial e = 1, no bound pair.
         let x = [T::ONE, T::ZERO, T::ZERO];
         let sma = |r0: f64, vy: f64| {
-            r::timescales::pair_semi_major_axis(T::ONE, [t(r0), T::ZERO, T::ZERO], [T::ZERO, t(vy), T::ZERO])
+            r::timescales::pair_semi_major_axis(
+                T::ONE,
+                [t(r0), T::ZERO, T::ZERO],
+                [T::ZERO, t(vy), T::ZERO],
+            )
         };
         close(sma(1.0, 1.0).unwrap().to_f64(), 1.0, eps);
         close(sma(1.0, 1.5).unwrap().to_f64(), -4.0, eps);
@@ -1759,9 +1842,17 @@ mod boundary_matrix {
         let e = r::timescales::pair_eccentricity(T::ONE, x, [t(0.5), T::ZERO, T::ZERO]).unwrap();
         close(e.to_f64(), 1.0, 16.0 * eps);
         let fast = tr(&[o, [0.0, 3.0, 0.0]]);
-        assert_eq!(name(r::timescales::min_pair_period(&[T::ONE; 2], &two, &fast)), "NoValue");
+        assert_eq!(
+            name(r::timescales::min_pair_period(&[T::ONE; 2], &two, &fast)),
+            "NoValue"
+        );
         let slow = tr(&[o, [0.0, 0.5, 0.0]]);
-        assert!(r::timescales::min_pair_period(&[T::ONE; 2], &two, &slow).unwrap().to_f64() > 0.0);
+        assert!(
+            r::timescales::min_pair_period(&[T::ONE; 2], &two, &slow)
+                .unwrap()
+                .to_f64()
+                > 0.0
+        );
     }
 
     fn tangent<T: Float>() -> Option<f64> {
