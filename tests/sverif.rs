@@ -1713,15 +1713,20 @@ mod boundary_matrix {
         assert_eq!(
             name(r::virial_ratio(
                 &[T::ONE; 2],
-                &tr(&[o, o]),
+                &tr::<T>(&[o, o]),
                 &[z, z],
                 T::ZERO
             )),
             "NoValue"
         );
-        let mixed = r::min_free_fall_time(&[T::ONE, T::ZERO, T::ZERO], &tr(&[o, a, c])).unwrap();
+        let mixed =
+            r::min_free_fall_time(&[T::ONE, T::ZERO, T::ZERO], &tr::<T>(&[o, a, c])).unwrap();
         assert!(mixed.to_f64().is_finite() && mixed.to_f64() > 0.0);
-        // D3.13: Hill radius endpoints.
+    }
+
+    /// D3.13: Hill radius endpoints.
+    fn d3_13<T: Float>() {
+        let (t, eps) = (T::from_f64, T::EPSILON.to_f64());
         let h = |a: f64, e: f64, m: f64, mc: f64| r::hill_radius(t(a), t(e), t(m), t(mc));
         close(h(1.0, 0.0, 3e-3, 1.0).unwrap().to_f64(), 0.1, 2.0 * eps);
         close(h(2.0, 0.5, 3e-3, 1.0).unwrap().to_f64(), 0.1, 2.0 * eps);
@@ -1736,7 +1741,14 @@ mod boundary_matrix {
         ] {
             assert_eq!(name(h(args.0, args.1, args.2, args.3)), want, "{args:?}");
         }
-        // D3.14: changeover joins its clamped values at 0.1 r_crit and r_crit.
+    }
+
+    /// D3.14: changeover joins its clamped values at 0.1 r_crit and r_crit.
+    fn d3_14<T: Float>() {
+        use r::encounter::{
+            changeover_weight as w, changeover_weight_derivative as dw, mutual_hill_radius,
+        };
+        let (t, eps) = (T::from_f64, T::EPSILON.to_f64());
         let rc = T::ONE;
         assert_eq!(w(T::ZERO, rc).unwrap().to_f64(), 0.0);
         assert_eq!(w(t(2.0), rc).unwrap().to_f64(), 1.0);
@@ -1761,7 +1773,12 @@ mod boundary_matrix {
         assert_eq!(mh(1.0, -1.2, 1e-3, 1e-3, 1.0), "a2");
         assert_eq!(mh(1.0, 1.2, -1e-3, 1e-3, 1.0), "mu1");
         assert_eq!(mh(1.0, 1.2, 1e-3, 1e-3, 0.0), "mu_central");
-        // D3.15: closed interval [0, dt]; overlap, tangent, exact dt, stationary, receding, miss.
+    }
+
+    /// D3.15: closed interval [0, dt]; overlap, tangent, exact dt, stationary, receding, miss.
+    fn d3_15<T: Float>() {
+        use r::encounter::linear_collision_time;
+        let (t, z) = (T::from_f64, [T::ZERO; 3]);
         let lct = |x: f64, vx: f64, y: f64, rs: f64, dt: f64| {
             linear_collision_time(
                 z,
@@ -1783,7 +1800,12 @@ mod boundary_matrix {
         assert_eq!(lct(1.25, -1.0, 0.0, 0.125, 1.0).unwrap(), None);
         assert_eq!(name(lct(1.0, -1.0, 0.0, -0.125, 1.0)), "radius_sum");
         assert_eq!(name(lct(1.0, -1.0, 0.0, 0.125, -1.0)), "dt");
-        // D3.16: one zero mass keeps the other body; zero total is NoValue; bad masses are named.
+    }
+
+    /// D3.16: one zero mass keeps the other body; zero total is NoValue; bad masses are named.
+    fn d3_16<T: Float>(max: f64) {
+        use r::encounter::merge_pair;
+        let t = T::from_f64;
         let (ra, va, rb, vb) = (
             [t(1.0), t(2.0), t(3.0)],
             [t(-1.0), T::ZERO, t(0.5)],
@@ -1791,7 +1813,6 @@ mod boundary_matrix {
             [t(-2.0); 3],
         );
         let m = |m1: f64, m2: f64| merge_pair(t(m1), ra, va, t(m2), rb, vb);
-        let bits = |x: [T; 3]| x.map(|c| c.to_f64().to_bits());
         let (mm, p, v) = m(2.0, 0.0).unwrap();
         assert_eq!((mm.to_f64(), bits(p), bits(v)), (2.0, bits(ra), bits(va)));
         let (mm, p, v) = m(0.0, 2.0).unwrap();
@@ -1800,7 +1821,12 @@ mod boundary_matrix {
         assert_eq!(name(m(-1.0, 1.0)), "mu1");
         assert_eq!(name(m(1.0, f64::NAN)), "mu2");
         assert_eq!(name(m(max, max)), "NoValue");
-        // D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
+    }
+
+    /// D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
+    fn d3_18<T: Float>() {
+        let (t, z) = (T::from_f64, [T::ZERO; 3]);
+        let (o, a, b) = (PO, PA, PB);
         let start = std::time::Instant::now();
         for (vy, dt) in [
             (1e-3, 1e6),
@@ -1838,7 +1864,7 @@ mod boundary_matrix {
             )),
             "pos"
         );
-        let (mut p, mut v) = (tr(&[o, o, b]), tr(&[o, a, a]));
+        let (mut p, mut v) = (tr::<T>(&[o, o, b]), tr::<T>(&[o, a, a]));
         let mut work = (vec![z; 3], vec![z; 3], vec![z; 3]);
         let wh = r::wisdom_holman(
             &[T::ONE, t(1e-3), t(1e-3)],
@@ -1852,9 +1878,14 @@ mod boundary_matrix {
         );
         assert!(wh.is_err(), "coincident inner body: {wh:?}");
         assert!(start.elapsed().as_secs_f64() < 5.0, "unbounded work");
-        // D3.19: invalid correction buffers fail in order, pos_c before vel_c, before any write.
+    }
+
+    /// D3.19: invalid correction buffers fail in order, pos_c before vel_c, before any write.
+    fn d3_19<T: Float>() {
+        let (t, z, o, a) = (T::from_f64, [T::ZERO; 3], PO, PA);
         let mu3 = [T::ONE, t(1e-3)];
-        let (mut p, mut v, mut acc) = (tr(&[o, a]), tr(&[o, [0.0, 1.0, 0.0]]), vec![z; 2]);
+        let (mut p, mut v, mut acc) =
+            (tr::<T>(&[o, a]), tr::<T>(&[o, [0.0, 1.0, 0.0]]), vec![z; 2]);
         let nan = [t(f64::NAN); 3];
         for (pc, vc, want) in [
             (vec![nan, z], vec![nan, z], "pos_c"),
@@ -1877,7 +1908,12 @@ mod boundary_matrix {
             assert_eq!(name(res), want);
             assert_eq!((bits(p[1]), bits(v[1])), before);
         }
-        // D3.20: bound a > 0, hyperbolic a < 0, parabolic NoValue, radial e = 1, no bound pair.
+    }
+
+    /// D3.20: bound a > 0, hyperbolic a < 0, parabolic NoValue, radial e = 1, no bound pair.
+    fn d3_20<T: Float>() {
+        let (t, eps, o, a) = (T::from_f64, T::EPSILON.to_f64(), PO, PA);
+        let two = tr::<T>(&[o, a]);
         let x = [T::ONE, T::ZERO, T::ZERO];
         let sma = |r0: f64, vy: f64| {
             r::timescales::pair_semi_major_axis(
@@ -1891,12 +1927,12 @@ mod boundary_matrix {
         assert_eq!(name(sma(2.0, 1.0)), "NoValue");
         let e = r::timescales::pair_eccentricity(T::ONE, x, [t(0.5), T::ZERO, T::ZERO]).unwrap();
         close(e.to_f64(), 1.0, 16.0 * eps);
-        let fast = tr(&[o, [0.0, 3.0, 0.0]]);
+        let fast = tr::<T>(&[o, [0.0, 3.0, 0.0]]);
         assert_eq!(
             name(r::timescales::min_pair_period(&[T::ONE; 2], &two, &fast)),
             "NoValue"
         );
-        let slow = tr(&[o, [0.0, 0.5, 0.0]]);
+        let slow = tr::<T>(&[o, [0.0, 0.5, 0.0]]);
         assert!(
             r::timescales::min_pair_period(&[T::ONE; 2], &two, &slow)
                 .unwrap()
