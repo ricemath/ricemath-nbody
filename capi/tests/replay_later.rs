@@ -486,7 +486,7 @@ mod tests {
     /// Families of the fresh table that this C replay covers; every other family stays explicit.
     const FRESH_COVERED: [&str; 3] = ["momentum", "energy", "hill_radius"];
     /// Families of the fresh table that no C fresh replay covers yet (unresolved, listed on purpose).
-    const FRESH_UNCOVERED: [&str; 22] = [
+    const FRESH_UNCOVERED: [&str; 32] = [
         "angular_momentum",
         "center_of_mass",
         "min_free_fall_time",
@@ -509,6 +509,16 @@ mod tests {
         "to_center_of_mass_frame",
         "to_jacobi",
         "virial_ratio",
+        "kepler_drift",
+        "leapfrog_dkd",
+        "leapfrog_kdk",
+        "leapfrog_kdk_compensated",
+        "suzuki4",
+        "suzuki6",
+        "triple_jump6",
+        "triple_jump8",
+        "wisdom_holman",
+        "yoshida4",
     ];
 
     fn fresh_rows(ty: &str, name: &str) -> Vec<(Vec<f64>, usize, f64, f64)> {
