@@ -1,6 +1,0 @@
-NBODY-SVERIF-FIX-R3-2-CORE-BOUNDARY-MATRIX: split long sverif helpers, gate green
-
-Split cases_encounter into a fourth table group so every function is
-within the 80-line clippy limit without a lint exception.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
