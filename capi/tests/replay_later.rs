@@ -480,4 +480,221 @@ mod tests {
         explicit_errors::<f64>();
         explicit_errors::<f32>();
     }
+
+    const FRESH: &str = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+
+    /// Families of the fresh table that this C replay covers; every other family stays explicit.
+    const FRESH_COVERED: [&str; 3] = ["momentum", "energy", "hill_radius"];
+    /// Families of the fresh table that no C fresh replay covers yet (unresolved, listed on purpose).
+    const FRESH_UNCOVERED: [&str; 5] = [
+        "angular_momentum",
+        "center_of_mass",
+        "min_free_fall_time",
+        "min_crossing_time",
+        "accelerations",
+    ];
+
+    fn fresh_rows(ty: &str, name: &str) -> Vec<(Vec<f64>, usize, f64, f64)> {
+        let rows: Vec<_> = FRESH
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .skip(1)
+            .filter_map(|l| {
+                let c: Vec<&str> = l.split('\t').collect();
+                (c[0] == name && c[1] == ty).then(|| {
+                    (
+                        c[2].split(' ').map(f).collect(),
+                        c[3].parse().unwrap(),
+                        f(c[4]),
+                        f(c[5]),
+                    )
+                })
+            })
+            .collect();
+        assert!(rows.len() >= 3, "{name} {ty}: too few fresh rows");
+        rows
+    }
+
+    /// Given the fresh points, when C replays them, each value meets its independent bound.
+    fn fresh_c<T: Api + CFresh>(ty: &str) {
+        let t = T::from_f64;
+        let tri = |x: &[f64]| -> Vec<V3<T>> {
+            x.chunks(3).map(|c| [t(c[0]), t(c[1]), t(c[2])]).collect()
+        };
+        for (x, idx, o, s) in fresh_rows(ty, "momentum") {
+            let n = x[0] as usize;
+            let mu: Vec<T> = x[1..=n].iter().map(|&v| t(v)).collect();
+            let vel = tri(&x[1 + n..]);
+            let mut out = [T::ZERO; 3];
+            assert_eq!(T::c_momentum(&mu, &vel, &mut out, core::ptr::null_mut()), 0);
+            within("momentum", out[idx], o, 16.0, s);
+        }
+        for (x, _, o, s) in fresh_rows(ty, "energy") {
+            let n = x[0] as usize;
+            let mu: Vec<T> = x[2..2 + n].iter().map(|&v| t(v)).collect();
+            let (pos, vel) = (tri(&x[2 + n..2 + 4 * n]), tri(&x[2 + 4 * n..]));
+            let mut out = T::ZERO;
+            let code = T::c_energy(&mu, &pos, &vel, t(x[1]), &mut out, core::ptr::null_mut());
+            assert_eq!(code, 0);
+            within("energy", out, o, 16.0, s);
+        }
+        for (x, _, o, s) in fresh_rows(ty, "hill_radius") {
+            let mut out = T::ZERO;
+            let code = T::c_hill(
+                t(x[0]),
+                t(x[1]),
+                t(x[2]),
+                t(x[3]),
+                &mut out,
+                core::ptr::null_mut(),
+            );
+            assert_eq!(code, 0);
+            within("hill_radius", out, o, 16.0, s);
+        }
+    }
+
+    /// C calls of the first-release families, one trait for both precisions.
+    trait CFresh: Float {
+        fn c_momentum(mu: &[Self], v: &[V3<Self>], o: &mut [Self; 3], d: Det) -> i32;
+        fn c_energy(
+            mu: &[Self],
+            p: &[V3<Self>],
+            v: &[V3<Self>],
+            e: Self,
+            o: &mut Self,
+            d: Det,
+        ) -> i32;
+        fn c_hill(a: Self, e: Self, mb: Self, mc: Self, o: &mut Self, d: Det) -> i32;
+        fn c_hill_null_out(d: Det) -> i32;
+    }
+    macro_rules! cfresh {
+        ($t:ty, $m:ident, $e:ident, $h:ident) => {
+            impl CFresh for $t {
+                fn c_momentum(mu: &[Self], v: &[V3<Self>], o: &mut [Self; 3], d: Det) -> i32 {
+                    // SAFETY: pointers come from live slices and arrays of the stated lengths.
+                    unsafe {
+                        $m(
+                            mu.as_ptr(),
+                            mu.len(),
+                            v.as_ptr().cast(),
+                            v.len(),
+                            o,
+                            d,
+                        )
+                    }
+                }
+                fn c_energy(
+                    mu: &[Self],
+                    p: &[V3<Self>],
+                    v: &[V3<Self>],
+                    e: Self,
+                    o: &mut Self,
+                    d: Det,
+                ) -> i32 {
+                    // SAFETY: pointers come from live slices and a live reference of the stated lengths.
+                    unsafe {
+                        $e(
+                            mu.as_ptr(),
+                            mu.len(),
+                            p.as_ptr().cast(),
+                            p.len(),
+                            v.as_ptr().cast(),
+                            v.len(),
+                            e,
+                            o,
+                            d,
+                        )
+                    }
+                }
+                fn c_hill(a: Self, e: Self, mb: Self, mc: Self, o: &mut Self, d: Det) -> i32 {
+                    // SAFETY: `o` is a live reference; `d` is null or a live detail record.
+                    unsafe { $h(a, e, mb, mc, o, d) }
+                }
+                fn c_hill_null_out(d: Det) -> i32 {
+                    // SAFETY: a null output pointer is the case under test; the function checks it.
+                    unsafe { $h(1.0, 0.1, 1e-3, 1.0, core::ptr::null_mut(), d) }
+                }
+            }
+        };
+    }
+    cfresh!(
+        f64,
+        rm_nbody_momentum,
+        rm_nbody_energy,
+        rm_nbody_hill_radius
+    );
+    cfresh!(
+        f32,
+        rm_nbody_momentum_f32,
+        rm_nbody_energy_f32,
+        rm_nbody_hill_radius_f32
+    );
+
+    #[test]
+    fn fresh_points_replay_through_c_f64() {
+        fresh_c::<f64>("f64");
+    }
+
+    #[test]
+    fn fresh_points_replay_through_c_f32() {
+        fresh_c::<f32>("f32");
+    }
+
+    /// Given the fresh table, covered plus uncovered families are exactly its families.
+    #[test]
+    fn fresh_coverage_is_enumerated() {
+        let mut seen: Vec<&str> = FRESH
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .skip(1)
+            .map(|l| l.split('\t').next().unwrap())
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        let mut listed: Vec<&str> = FRESH_COVERED.into_iter().chain(FRESH_UNCOVERED).collect();
+        listed.sort_unstable();
+        assert_eq!(seen, listed);
+    }
+
+    /// Given invalid input, C gives the core variant and field; a null pointer gives the null status.
+    fn c_contracts<T: Api + CFresh>() {
+        let mut out = T::ZERO;
+        run("hill a=0", "InvalidInput:a", &mut |d| {
+            T::c_hill(
+                T::ZERO,
+                T::from_f64(0.1),
+                T::from_f64(1e-3),
+                T::ONE,
+                &mut out,
+                d,
+            )
+        });
+        run("hill e=1", "InvalidInput:e", &mut |d| {
+            T::c_hill(T::ONE, T::ONE, T::from_f64(1e-3), T::ONE, &mut out, d)
+        });
+        let z = [[T::ZERO; 3]; 2];
+        run("energy coincident", "NoValue", &mut |d| {
+            T::c_energy(&[T::ONE, T::ONE], &z, &z, T::ZERO, &mut out, d)
+        });
+        run("energy empty", "InvalidInput:mu", &mut |d| {
+            T::c_energy(&[], &[], &[], T::ZERO, &mut out, d)
+        });
+        let mut o3 = [T::ZERO; 3];
+        run("momentum mismatch", "InvalidInput:vel", &mut |d| {
+            T::c_momentum(&[T::ONE, T::ONE], &z[..1], &mut o3, d)
+        });
+        let mut d = zero_detail();
+        let code = T::c_hill_null_out(&raw mut d);
+        assert_eq!(code, RM_NBODY_NULL_POINTER, "null out pointer");
+        assert_eq!(
+            T::c_hill_null_out(core::ptr::null_mut()),
+            RM_NBODY_NULL_POINTER
+        );
+    }
+
+    #[test]
+    fn c_error_contracts_both_types() {
+        c_contracts::<f64>();
+        c_contracts::<f32>();
+    }
 }
