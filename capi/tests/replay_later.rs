@@ -304,7 +304,7 @@ mod tests {
     /// Builds the failing input of a named `wisdom_holman` error case, as the core test does.
     fn wh_error<T: Float>(case: &str) -> (Vec<T>, W<T, 5>, T) {
         let mut mu = vec![T::ONE, T::from_f64(0.001)];
-        let mut p = vec![[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
+        let p = vec![[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
         let v = vec![[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
         let mut w = [p.clone(), v, p.clone(), p.clone(), p];
         let mut dt = T::from_f64(0.01);
