@@ -2,55 +2,37 @@
 //!
 //! The classes have the names, bases, fields and C status numbers of the classes that the ctypes
 //! layer (`python/pyrmnbody/_functions.py`) raises. A Rust [`Error`] maps to the class that the
-//! ctypes layer raises for the C status of the same error (`capi/src/lib.rs`):
-//!
-//! | Status | Class | Rust error |
-//! |---|---|---|
-//! | 1 | `InvalidInputError(NbodyError, ValueError)` | `Error::InvalidInput` |
-//! | 2 | `NoValueError(NbodyError)` | `Error::NoValue` |
-//! | 3 | `NullPointerError(NbodyError)` | (C boundary only) |
-//! | 4 | `PanicError(NbodyError)` | (C boundary only) |
-//! | other | `UnknownError(NbodyError)` | a later error kind |
-//!
-//! The low 8 bits of a status are the kind; the higher bits are the 1-based argument position.
+//! ctypes layer raises for the C status of the same error (`capi/src/lib.rs`): status 1
+//! `InvalidInputError` (`Error::InvalidInput`), 2 `NoValueError` (`Error::NoValue`), 3
+//! `NullPointerError`, 4 `PanicError`, any other kind `UnknownError`. The low 8 bits of a status
+//! are the kind; the higher bits are the 1-based argument position.
 
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyTuple, PyType};
 use ricemath_nbody::Error;
 
-/// The module name that Python imports.
-const MODULE: &str = "pyrmnbody._native_pyo3";
-
-/// C status of `Error::InvalidInput` (`RM_NBODY_INVALID_INPUT`).
-const INVALID_INPUT: i64 = 1;
-/// C status of `Error::NoValue` (`RM_NBODY_NO_VALUE`).
-const NO_VALUE: i64 = 2;
-/// C status of a null pointer (`RM_NBODY_NULL_POINTER`).
-const NULL_POINTER: i64 = 3;
-/// C status of a caught panic (`RM_NBODY_PANIC`).
-const PANIC: i64 = 4;
-/// C status of an unknown failure (`RM_NBODY_UNKNOWN_ERROR`).
+/// The C status of an unknown failure (`RM_NBODY_UNKNOWN_ERROR`).
 const UNKNOWN: i64 = 5;
 
-/// The subclasses of `NbodyError`: name, C status, documentation, extra base.
+/// The subclasses of `NbodyError`: name, C status, documentation, `ValueError` as second base.
 const KINDS: [(&str, i64, &str, bool); 5] = [
     (
         "InvalidInputError",
-        INVALID_INPUT,
+        1,
         "The C library rejected an input.",
         true,
     ),
     (
         "NoValueError",
-        NO_VALUE,
+        2,
         "Valid inputs have no representable result.",
         false,
     ),
-    ("NullPointerError", NULL_POINTER, "A C pointer was null.", false),
+    ("NullPointerError", 3, "A C pointer was null.", false),
     (
         "PanicError",
-        PANIC,
+        4,
         "The C boundary caught an internal panic.",
         false,
     ),
@@ -61,15 +43,6 @@ const KINDS: [(&str, i64, &str, bool); 5] = [
         false,
     ),
 ];
-
-/// The C status of a Rust error, as `capi/src/lib.rs` returns it (position bits not set).
-fn error_status(error: &Error) -> i64 {
-    match error {
-        Error::InvalidInput { .. } => INVALID_INPUT,
-        Error::NoValue { .. } => NO_VALUE,
-        _ => UNKNOWN,
-    }
-}
 
 /// The class name of a C status: the kind is the low 8 bits, an unknown kind is `UnknownError`.
 fn status_class_name(status: i64) -> &'static str {
@@ -96,13 +69,12 @@ fn nbody_error_init(
     let py = slf.py();
     slf.setattr("status", status)?;
     slf.setattr("detail", detail)?;
-    let high = status >> 8;
-    let (position, name) = if high == 0 {
-        (py.None(), String::new())
-    } else {
-        let index = high - 1;
-        let name: String = names.get_item(index)?.extract()?;
-        (index.into_pyobject(py)?.into_any().unbind(), name)
+    let (position, name) = match status >> 8 {
+        0 => (py.None(), String::new()),
+        high => {
+            let name: String = names.get_item(high - 1)?.extract()?;
+            ((high - 1).into_pyobject(py)?.into_any().unbind(), name)
+        }
     };
     slf.setattr("position", position)?;
     slf.setattr("name", &name)?;
@@ -129,47 +101,27 @@ fn status_class<'py>(module: &Bound<'py, PyModule>, status: i64) -> PyResult<Bou
     module.getattr(status_class_name(status))
 }
 
-/// The C status of a Rust error kind named `kind` (`"invalid_input"`, `"no_value"`).
-///
-/// # Errors
-///
-/// Raises `ValueError` for another kind name.
-fn rust_error(kind: &str) -> PyResult<Error> {
-    match kind {
-        "invalid_input" => Ok(Error::InvalidInput {
-            name: "mu",
-            reason: "not finite",
-        }),
-        "no_value" => Ok(Error::NoValue {
-            reason: "bodies at the same position",
-        }),
-        _ => Err(PyValueError::new_err(format!("unknown kind {kind}"))),
-    }
-}
-
-/// The Python exception of a Rust error: the class for its C status, a detail record with
-/// `field` and `reason`, and no argument position.
+/// The Python exception of a Rust error: the class for its C status (as `capi/src/lib.rs`
+/// returns it), a detail record with `code`, `field` and `reason`, and no argument position.
 ///
 /// # Errors
 ///
 /// Fails when the class or the detail record cannot be made.
 fn error_to_pyerr(module: &Bound<'_, PyModule>, error: &Error) -> PyResult<PyErr> {
     let py = module.py();
-    let (field, reason) = match error {
-        Error::InvalidInput { name, reason } => (*name, *reason),
-        Error::NoValue { reason } => ("", *reason),
-        _ => ("", "unknown failure"),
+    let (status, field, reason) = match error {
+        Error::InvalidInput { name, reason } => (1, *name, *reason),
+        Error::NoValue { reason } => (2, "", *reason),
+        _ => (UNKNOWN, "", "unknown failure"),
     };
-    let status = error_status(error);
-    let namespace = PyModule::import(py, "types")?.getattr("SimpleNamespace")?;
     let fields = PyDict::new(py);
     fields.set_item("code", status)?;
     fields.set_item("field", PyBytes::new(py, field.as_bytes()))?;
     fields.set_item("reason", PyBytes::new(py, reason.as_bytes()))?;
+    let namespace = PyModule::import(py, "types")?.getattr("SimpleNamespace")?;
     let detail = namespace.call((), Some(&fields))?;
-    let names: Vec<String> = Vec::new();
     let class = module.getattr(status_class_name(status))?;
-    let value = class.call1((status, detail, names))?;
+    let value = class.call1((status, detail, Vec::<String>::new()))?;
     Ok(PyErr::from_value(value))
 }
 
@@ -181,7 +133,16 @@ fn error_to_pyerr(module: &Bound<'_, PyModule>, error: &Error) -> PyResult<PyErr
 #[pyfunction]
 #[pyo3(pass_module)]
 fn raise_rust_error(module: &Bound<'_, PyModule>, kind: &str) -> PyResult<()> {
-    let error = rust_error(kind)?;
+    let error = match kind {
+        "invalid_input" => Error::InvalidInput {
+            name: "mu",
+            reason: "not finite",
+        },
+        "no_value" => Error::NoValue {
+            reason: "bodies at the same position",
+        },
+        _ => return Err(PyValueError::new_err(format!("unknown kind {kind}"))),
+    };
     Err(error_to_pyerr(module, &error)?)
 }
 
@@ -195,18 +156,12 @@ fn make_class<'py>(
     name: &str,
     bases: &Bound<'py, PyTuple>,
     doc: &str,
-    init: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let py = module.py();
     let namespace = PyDict::new(py);
     namespace.set_item("__doc__", doc)?;
-    namespace.set_item("__module__", MODULE)?;
-    if let Some(init) = init {
-        namespace.set_item("__init__", init)?;
-    }
-    let class = py
-        .get_type::<PyType>()
-        .call1((name, bases, namespace))?;
+    namespace.set_item("__module__", "pyrmnbody._native_pyo3")?;
+    let class = py.get_type::<PyType>().call1((name, bases, namespace))?;
     module.add(name, &class)?;
     Ok(class)
 }
@@ -219,26 +174,23 @@ fn make_class<'py>(
 #[pymodule(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
+    let exception = py.get_type::<PyException>().into_any();
+    let doc = "C failure with the status, argument name, position and per-call detail.";
+    let base = make_class(module, "NbodyError", &PyTuple::new(py, [exception])?, doc)?;
     let partialmethod = PyModule::import(py, "functools")?.getattr("partialmethod")?;
     let init = partialmethod.call1((wrap_pyfunction!(nbody_error_init, module)?,))?;
-    let exception = py.get_type::<PyException>();
-    let base = make_class(
-        module,
-        "NbodyError",
-        &PyTuple::new(py, [exception.as_any()])?,
-        "C failure with the status, argument name, position and per-call detail.",
-        Some(&init),
-    )?;
-    let value_error = py.get_type::<PyValueError>();
+    base.setattr("__init__", init)?;
+    let value_error = py.get_type::<PyValueError>().into_any();
     let statuses = PyDict::new(py);
     for (name, status, doc, is_value_error) in KINDS {
-        let bases = if is_value_error {
-            PyTuple::new(py, [base.clone(), value_error.clone().into_any()])?
-        } else {
-            PyTuple::new(py, [base.clone()])?
-        };
-        let class = make_class(module, name, &bases, doc, None)?;
-        statuses.set_item(status, class)?;
+        let mut bases = vec![base.clone()];
+        if is_value_error {
+            bases.push(value_error.clone());
+        }
+        statuses.set_item(
+            status,
+            make_class(module, name, &PyTuple::new(py, bases)?, doc)?,
+        )?;
     }
     module.add("STATUS_CLASSES", statuses)?;
     module.add_function(wrap_pyfunction!(status_class, module)?)?;
