@@ -1,6 +1,23 @@
-/* Included by harness.c: the unchanged gate compiles and lints the replay too. */
+/* Standalone fixture replay: the same replay as harness.c, in its own translation unit. */
+#include <minwindef.h>
+#include <errhandlingapi.h>
+#include <libloaderapi.h>
+#include "xll_abi.h"
+#include "ricemath_nbody.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <errno.h>
+static const char *const functions[] = {
+#define UDF(name, id, shape, help, args) "xll_" #name,
+#include "udf_list.h"
+#undef UDF
+};
+const char *replay_type(const char *name);
+int replay(HMODULE library, const char *path);
 typedef XLOPER12 *(*Invoke)(FARPROC, XLOPER12 *, const double *);
 static XLOPER12 *invoke_SHAPE1(FARPROC address, XLOPER12 *r, const double *s) { union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *, double, XLOPER12 *); } entry; entry.raw = address; return entry.call(&r[0], &r[1], s[0], &r[2]); }
 static XLOPER12 *invoke_SHAPE2(FARPROC address, XLOPER12 *r, const double *s) { union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double); } entry; entry.raw = address; return entry.call(&r[0], &r[1], &r[2], s[0]); }
@@ -47,7 +64,7 @@ static Replay replays[] = {
     {"kepler_drift", "s0s1f0f1", "QBQQB$", invoke_SHAPE25, 0},     {"wisdom_holman", "Ns0s1m0v1v2v3v4v5", "QQQQQQQBB$", invoke_SHAPE26, 0},     {"leapfrog_kdk_compensated", "Ns0s1s2m0v1v2v3v4v5", "QQQQQQQBBB$", invoke_SHAPE27, 0},     {"kick", "Ns0v0v1", "QQQB$", invoke_STAGE, 0},
     {"drift", "Ns0v0v1", "QQQB$", invoke_STAGE, 0},     {"add", "f0f1", "QQQ$", invoke_VECTOR, 0},     {"sub", "f0f1", "QQQ$", invoke_VECTOR, 0},
 };
-static const char *replay_type(const char *name) { for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) { if (strcmp(name, replays[i].name) == 0) { return replays[i].type; } } return ""; }
+const char *replay_type(const char *name) { for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) { if (strcmp(name, replays[i].name) == 0) { return replays[i].type; } } return ""; }
 static int hex_values(char *field, double *values, size_t *count) {
     *count = 0;
     if (strcmp(field, "-") == 0) { return 1; }
@@ -129,7 +146,7 @@ static int replay_fields(char *line, char **fields) {
     while (part != NULL && count < 8) { fields[count++] = part; char *next = strchr(part, '\t'); if (next != NULL) { *next++ = '\0'; } part = next; }
     return count == 8 && part == NULL && strcmp(fields[0], "R") == 0;
 }
-static int replay(HMODULE library, const char *path) {
+int replay(HMODULE library, const char *path) {
     FILE *file = fopen(path, "r");
     if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
     char line[65536]; unsigned differences = 0; unsigned skipped = 0; unsigned rows = 0; unsigned f64 = 0; unsigned long expected = 0; int ended = 0;
