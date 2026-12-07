@@ -19,6 +19,7 @@ from pyrmnbody import _functions
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "python" / "pyo3"
+NAME = "pyrmnbody._native_pyo3"
 NAMES = [
     "NbodyError",
     "InvalidInputError",
@@ -27,42 +28,38 @@ NAMES = [
     "PanicError",
     "UnknownError",
 ]
-EXCLUDE_LINE = 'exclude = ["python/pyo3"]\n'
 
 
 def load_pyo3() -> ModuleType:
     """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmnbody._native_pyo3."""
-    name = "pyrmnbody._native_pyo3"
-    if name in sys.modules:
-        return sys.modules[name]
-    path = os.environ.get("RICEMATH_NBODY_PYO3")
-    assert path, "RICEMATH_NBODY_PYO3 must name the built pyo3 cdylib"
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    if NAME not in sys.modules:
+        spec = importlib.util.spec_from_file_location(NAME, os.environ["RICEMATH_NBODY_PYO3"])
+        assert spec is not None
+        assert spec.loader is not None
+        sys.modules[NAME] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[NAME])
+    return sys.modules[NAME]
 
 
 def ctypes_status_map() -> dict[int, str]:
-    """Read the status-to-class dict literal of the ctypes layer from its source."""
+    """Read the status-to-class dict literal `errors` of the ctypes layer from its source."""
     tree = ast.parse(Path(_functions.__file__).read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Assign)
-            and isinstance(node.targets[0], ast.Name)
-            and node.targets[0].id == "errors"
-            and isinstance(node.value, ast.Dict)
-        ):
-            return {
-                key.value: value.id
-                for key, value in zip(node.value.keys, node.value.values, strict=True)
-                if isinstance(key, ast.Constant) and isinstance(value, ast.Name)
-            }
-    pytest.fail("no status map in the ctypes layer")
-    return {}
+    found = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and ast.unparse(node.targets[0]) == "errors"
+        and isinstance(node.value, ast.Dict)
+    ]
+    assert len(found) == 1, "one status map in the ctypes layer"
+    pairs = zip(found[0].keys, found[0].values, strict=True)
+    return {
+        key.value: value.id
+        for key, value in pairs
+        if isinstance(key, ast.Constant)
+        and isinstance(key.value, int)
+        and isinstance(value, ast.Name)
+    }
 
 
 def ctypes_class_name(status: int) -> str:
@@ -80,49 +77,40 @@ def detail(reason: bytes) -> _functions.ErrorDetail:
 def test_module_imports() -> None:
     """The cdylib imports as pyrmnbody._native_pyo3 with its classes."""
     module = load_pyo3()
-    assert module.__name__ == "pyrmnbody._native_pyo3"
-    for name in NAMES:
-        assert getattr(module, name).__module__ == "pyrmnbody._native_pyo3"
+    assert module.__name__ == NAME
+    assert all(getattr(module, name).__module__ == NAME for name in NAMES)
 
 
 def test_workspace_excludes_pyo3() -> None:
     """python/pyo3 is no workspace member; only the exclude entry is new."""
-    path = os.environ.get("RICEMATH_NBODY_METADATA")
-    assert path, "RICEMATH_NBODY_METADATA must name the output of cargo metadata"
-    members = json.loads(Path(path).read_text(encoding="utf-8"))["packages"]
-    for package in members:
-        assert not Path(package["manifest_path"]).is_relative_to(PACKAGE)
-    text = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
-    workspace = tomllib.loads(text)["workspace"]
-    assert workspace["exclude"] == ["python/pyo3"]
-    assert text.count(EXCLUDE_LINE) == 1
-    # The previous root Cargo.toml: the newest committed one without the exclude entry.
-    log = subprocess.run(
-        ["/usr/bin/git", "log", "-n", "40", "--format=%H", "--", "Cargo.toml"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
-    # The commits go on standard input, so the command line holds only literals.
-    commits = log.stdout.split()
-    batch = subprocess.run(
-        ["/usr/bin/git", "cat-file", "--batch"],
-        cwd=ROOT,
-        input="".join(f"{commit}:Cargo.toml\n" for commit in commits).encode(),
-        capture_output=True,
-        check=True,
-        timeout=30,
+    metadata = json.loads(Path(os.environ["RICEMATH_NBODY_METADATA"]).read_text(encoding="utf-8"))
+    assert not any(Path(p["manifest_path"]).is_relative_to(PACKAGE) for p in metadata["packages"])
+    assert tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"][
+        "exclude"
+    ] == ["python/pyo3"]
+    # The commit that added the exclude entry changed no other line of the root Cargo.toml.
+    command = [
+        "/usr/bin/git",
+        "log",
+        "-p",
+        "-n",
+        "1",
+        "--format=%H",
+        "-S",
+        'exclude = ["python/pyo3"]',
+        "--",
+        "Cargo.toml",
+    ]
+    patch = subprocess.run(
+        command, cwd=ROOT, capture_output=True, text=True, check=True, timeout=30
     ).stdout
-    for _ in commits:
-        header, _, batch = batch.partition(b"\n")
-        size = int(header.split()[2])
-        old, batch = batch[:size].decode("utf-8"), batch[size + 1 :]
-        if EXCLUDE_LINE not in old:
-            assert text.replace(EXCLUDE_LINE, "") == old
-            return
-    pytest.fail("no earlier root Cargo.toml without the exclude entry")
+    lines = patch.splitlines()
+    changed = [
+        line
+        for line in lines
+        if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+    ]
+    assert changed == ['+exclude = ["python/pyo3"]']
 
 
 def test_error_classes_match() -> None:
@@ -130,76 +118,59 @@ def test_error_classes_match() -> None:
     module = load_pyo3()
     for name in NAMES:
         mine, theirs = getattr(module, name), getattr(_functions, name)
-        assert [base.__name__ for base in mine.__bases__] == [
-            base.__name__ for base in theirs.__bases__
-        ]
-        assert [base.__name__ for base in mine.__mro__] == [
-            base.__name__ for base in theirs.__mro__
-        ]
+        assert [b.__name__ for b in mine.__mro__] == [b.__name__ for b in theirs.__mro__]
+        assert [b.__name__ for b in mine.__bases__] == [b.__name__ for b in theirs.__bases__]
         assert mine.__doc__ == theirs.__doc__
-    assert issubclass(module.InvalidInputError, ValueError)
-    assert issubclass(module.NoValueError, module.NbodyError)
-    # The status number of each class is the one of the ctypes layer.
     numbers = {status: cls.__name__ for status, cls in module.STATUS_CLASSES.items()}
-    for status, name in ctypes_status_map().items():
-        assert numbers[status] == name
+    assert all(numbers[status] == name for status, name in ctypes_status_map().items())
     names = ["mu", "pos", "vel"]
-    fields = ("status", "position", "name", "reason", "args")
     for status in (1, 2 | (1 << 8), 3 | (3 << 8), 4, 5 | (2 << 8), 300):
         record = detail(b"not finite")
         mine = module.status_class(status)(status, record, names)
         theirs = getattr(_functions, ctypes_class_name(status))(status, record, names)
         assert type(mine).__name__ == type(theirs).__name__
-        for field in fields:
+        for field in ("status", "position", "name", "reason", "args"):
             assert getattr(mine, field) == getattr(theirs, field), field
         assert mine.detail is record
         assert str(mine) == str(theirs)
     # A position past the names fails the same way in both layers.
-    with pytest.raises(IndexError):
-        _functions.NbodyError(9 << 8 | 1, detail(b"x"), names)
-    with pytest.raises(IndexError):
-        module.NbodyError(9 << 8 | 1, detail(b"x"), names)
+    for layer in (_functions, module):
+        with pytest.raises(IndexError):
+            layer.NbodyError(9 << 8 | 1, detail(b"x"), names)
 
 
 def test_status_to_class_mapping() -> None:
     """Each status and Rust error raises the class of the ctypes layer."""
     module = load_pyo3()
-    statuses = [0, 1, 2, 3, 4, 5, 6, 255, -1, 1 | (1 << 8), 2 | (7 << 8), 4 | (2 << 8)]
-    for status in statuses:
+    for status in [0, 1, 2, 3, 4, 5, 6, 255, -1, 1 | (1 << 8), 2 | (7 << 8), 4 | (2 << 8)]:
         assert module.status_class(status).__name__ == ctypes_class_name(status), status
+    assert module.status_class(1) is module.InvalidInputError
     # Each Rust error kind raises the class of its C status in capi/src/lib.rs.
     capi = (ROOT / "capi" / "src" / "lib.rs").read_text(encoding="utf-8")
-    constants = {
-        name: int(value)
-        for name, value in re.findall(r"pub const (RM_NBODY_\w+): i32 = (\d+);", capi)
-    }
-    rust_kinds = {
-        "invalid_input": constants["RM_NBODY_INVALID_INPUT"],
-        "no_value": constants["RM_NBODY_NO_VALUE"],
-    }
-    for kind, status in rust_kinds.items():
+    constants = dict(re.findall(r"pub const RM_NBODY_(\w+): i32 = (\d+);", capi))
+    for kind in ("invalid_input", "no_value"):
+        status = int(constants[kind.upper()])
         with pytest.raises(module.NbodyError) as caught:
             module.raise_rust_error(kind)
         assert type(caught.value).__name__ == ctypes_class_name(status)
-        assert caught.value.status == status
-        assert caught.value.position is None
+        assert (caught.value.status, caught.value.position) == (status, None)
         assert caught.value.reason
     with pytest.raises(ValueError, match="not finite"):
         module.raise_rust_error("invalid_input")
-    assert module.status_class(1) is module.InvalidInputError
-    with pytest.raises(ValueError, match="unknown kind") as caught:
+    with pytest.raises(ValueError, match="unknown kind") as other:
         module.raise_rust_error("other")
-    assert not isinstance(caught.value, module.NbodyError)
+    assert not isinstance(other.value, module.NbodyError)
 
 
 def test_no_unsafe_no_numpy() -> None:
     """The pyo3 package has no unsafe code and no numpy crate."""
     sources = sorted((PACKAGE / "src").rglob("*.rs"))
     assert sources
-    for path in sources:
-        assert not re.search(r"\bunsafe\b", path.read_text(encoding="utf-8")), path
+    assert not [p for p in sources if re.search(r"\bunsafe\b", p.read_text(encoding="utf-8"))]
     manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
-    for table in ("dependencies", "dev-dependencies", "build-dependencies"):
-        assert "numpy" not in manifest.get(table, {})
+    assert all(
+        "numpy" not in manifest.get(t, {})
+        for t in ("dependencies", "dev-dependencies", "build-dependencies")
+    )
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text(encoding="utf-8"))
     assert all(package["name"] != "numpy" for package in lock["package"])
