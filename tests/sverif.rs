@@ -166,7 +166,7 @@ fn check_outputs(label: &str, got: &[f64], outs: &[Out], eps: f64) {
 type Triples<T> = Vec<[T; 3]>;
 
 fn body_state<T: Float>(x: &[f64]) -> (Vec<T>, Triples<T>, Triples<T>) {
-    let n = x[0] as usize;
+    let n: usize = whole(x[0]);
     let mu = x[4..4 + n].iter().map(|&v| T::from_f64(v)).collect();
     (
         mu,
@@ -207,7 +207,7 @@ fn replay_integrators<T: Float>(ty: &str, eps: f64) {
                 &mut acc,
                 T::from_f64(x[1]),
                 T::from_f64(x[2]),
-                x[3] as u32,
+                whole(x[3]),
             )
             .unwrap();
             check_outputs(name, &flat_state(&pos, &vel), &outs, eps);
@@ -218,7 +218,7 @@ fn replay_integrators<T: Float>(ty: &str, eps: f64) {
         let (mu, mut pos, mut vel) = body_state::<T>(&x);
         let mut acc = vec![[T::ZERO; 3]; mu.len()];
         let (mut pc, mut vc) = (vec![[T::ZERO; 3]; mu.len()], vec![[T::ZERO; 3]; mu.len()]);
-        let (soft, dt, steps) = (T::from_f64(x[1]), T::from_f64(x[2]), x[3] as u32);
+        let (soft, dt, steps) = (T::from_f64(x[1]), T::from_f64(x[2]), whole::<u32>(x[3]));
         for part in [steps / 2, steps - steps / 2] {
             ricemath_nbody::leapfrog_kdk_compensated(
                 &mu,
@@ -247,6 +247,19 @@ fn replay_integrators<T: Float>(ty: &str, eps: f64) {
 
 /// Replay kepler_drift and wisdom_holman; return the cases where the library gave an error.
 fn replay_drift_and_wh<T: Float>(ty: &str, eps: f64) -> Vec<String> {
+    let failures = replay_drift::<T>(ty, eps);
+    replay_wh::<T>(ty, eps);
+    failures
+}
+
+/// A whole number stored as a float in the tsv.
+fn whole<N: std::str::FromStr>(v: f64) -> N {
+    format!("{v}")
+        .parse()
+        .unwrap_or_else(|_| panic!("not a count"))
+}
+
+fn replay_drift<T: Float>(ty: &str, eps: f64) -> Vec<String> {
     let t = T::from_f64;
     let mut failures = Vec::new();
     let mut regimes = [0_u32; 3];
@@ -277,8 +290,13 @@ fn replay_drift_and_wh<T: Float>(ty: &str, eps: f64) -> Vec<String> {
         );
     }
     assert!(regimes.iter().all(|&c| c > 0), "regimes {regimes:?}");
+    failures
+}
+
+fn replay_wh<T: Float>(ty: &str, eps: f64) {
+    let t = T::from_f64;
     for (x, outs) in groups(ty, "wisdom_holman") {
-        let n = x[0] as usize;
+        let n: usize = whole(x[0]);
         let mu: Vec<T> = x[3..3 + n].iter().map(|&v| t(v)).collect();
         let mut pos = triples::<T>(&x[3 + n..3 + 4 * n]);
         let mut vel = triples::<T>(&x[3 + 4 * n..]);
@@ -295,12 +313,11 @@ fn replay_drift_and_wh<T: Float>(ty: &str, eps: f64) -> Vec<String> {
             &mut work.1,
             &mut work.2,
             t(x[1]),
-            x[2] as u32,
+            whole(x[2]),
         )
         .unwrap();
         check_outputs("wisdom_holman", &flat_state(&pos, &vel), &outs, eps);
     }
-    failures
 }
 
 #[test]
