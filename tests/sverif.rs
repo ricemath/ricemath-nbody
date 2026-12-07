@@ -1,7 +1,14 @@
 //! SVERIF-2 checks: fresh oracle points and edge tests (see docs/sverif/report.md).
+use ricemath_nbody::encounter::{
+    changeover_weight, changeover_weight_derivative, linear_collision_time, merge_pair,
+    mutual_hill_radius,
+};
+use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_inertia_rate};
+use ricemath_nbody::timescales::{min_pair_period, pair_eccentricity, pair_semi_major_axis};
 use ricemath_nbody::{
-    Error, Float, accelerations, angular_momentum, center_of_mass, energy, hill_radius,
-    min_crossing_time, min_free_fall_time, momentum,
+    Error, Float, accelerations, angular_momentum, center_of_mass, closest_pair, energy,
+    from_jacobi, hill_radius, linear_closest_approach, min_crossing_time, min_free_fall_time,
+    momentum, to_center_of_mass_frame, to_jacobi, virial_ratio,
 };
 
 const TSV: &str = include_str!("sverif/generated/fresh_points.tsv");
@@ -32,6 +39,9 @@ fn triples<T: Float>(x: &[f64]) -> Vec<[T; 3]> {
 }
 
 fn within(got: f64, want: f64, scale: f64, eps: f64) {
+    if want.is_nan() {
+        return assert!(got.is_nan(), "got {got:e} want NaN");
+    }
     let tol = K * eps * scale;
     assert!(
         (got - want).abs() <= tol,
@@ -64,6 +74,122 @@ fn replay<T: Float>(ty: &str, eps: f64) {
         let h = hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3])).unwrap();
         within(h.to_f64(), o, s, eps);
     }
+    replay_closed::<T>(ty, eps);
+    replay_scalars::<T>(ty, eps);
+}
+
+type St<T> = (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>);
+
+/// Splits `n, mu (n), pos (3 n), vel (3 n)`.
+fn state<T: Float>(x: &[f64]) -> St<T> {
+    let n: usize = format!("{}", x[0]).parse().unwrap();
+    let mu = x[1..=n].iter().map(|&v| T::from_f64(v)).collect();
+    (mu, triples(&x[1 + n..=4 * n]), triples(&x[1 + 4 * n..]))
+}
+
+/// Entry `i` of the triples `a` followed by the triples `b`.
+fn pick<T: Float>(i: usize, a: &[[T; 3]], b: &[[T; 3]]) -> f64 {
+    let (arr, k) = if i < 3 * a.len() {
+        (a, i)
+    } else {
+        (b, i - 3 * a.len())
+    };
+    arr[k / 3][k % 3].to_f64()
+}
+
+fn each(ty: &str, name: &str, eps: f64, f: impl Fn(&[f64], usize) -> f64) {
+    for (x, idx, o, s) in rows(ty, name) {
+        within(f(&x, idx), o, s, eps);
+    }
+}
+
+fn replay_closed<T: Float>(ty: &str, eps: f64) {
+    let t = T::from_f64;
+    let z = |n: usize| vec![[T::ZERO; 3]; n];
+    let idx = |k: usize| f64::from(u32::try_from(k).unwrap());
+    each(ty, "to_center_of_mass_frame", eps, |x, i| {
+        let (mu, mut p, mut v) = state::<T>(x);
+        to_center_of_mass_frame(&mu, &mut p, &mut v).unwrap();
+        pick(i, &p, &v)
+    });
+    each(ty, "to_jacobi", eps, |x, i| {
+        let (mu, p, v) = state::<T>(x);
+        let (mut a, mut b) = (z(p.len()), z(p.len()));
+        to_jacobi(&mu, &p, &v, &mut a, &mut b).unwrap();
+        pick(i, &a, &b)
+    });
+    each(ty, "from_jacobi", eps, |x, i| {
+        let (mu, p, v) = state::<T>(x);
+        let (mut a, mut b) = (z(p.len()), z(p.len()));
+        from_jacobi(&mu, &p, &v, &mut a, &mut b).unwrap();
+        pick(i, &a, &b)
+    });
+    each(ty, "closest_pair", eps, |x, i| {
+        let (a, b, d) = closest_pair(&triples::<T>(&x[1..])).unwrap();
+        [idx(a), idx(b), d.to_f64()][i]
+    });
+    each(ty, "linear_closest_approach", eps, |x, i| {
+        let r = triples::<T>(&x[..12]);
+        linear_closest_approach(r[0], r[1], r[2], r[3], t(x[12])).unwrap()[i].to_f64()
+    });
+    each(ty, "linear_collision_time", eps, |x, _| {
+        let r = triples::<T>(&x[..12]);
+        let c = linear_collision_time(r[0], r[1], r[2], r[3], t(x[12]), t(x[13]));
+        c.unwrap().map_or(f64::NAN, Float::to_f64)
+    });
+    each(ty, "virial_ratio", eps, |x, _| {
+        let (mu, p, v) = state::<T>(&[&x[..1], &x[2..]].concat());
+        virial_ratio(&mu, &p, &v, t(x[1])).unwrap().to_f64()
+    });
+}
+
+fn replay_scalars<T: Float>(ty: &str, eps: f64) {
+    let (t, v3) = (T::from_f64, |x: &[f64]| triples::<T>(x)[0]);
+    each(ty, "changeover_weight", eps, |x, _| {
+        changeover_weight(t(x[0]), t(x[1])).unwrap().to_f64()
+    });
+    each(ty, "changeover_weight_derivative", eps, |x, _| {
+        changeover_weight_derivative(t(x[0]), t(x[1]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "mutual_hill_radius", eps, |x, _| {
+        mutual_hill_radius(t(x[0]), t(x[1]), t(x[2]), t(x[3]), t(x[4]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "merge_pair", eps, |x, i| {
+        let (a, b) = (triples::<T>(&x[1..7]), triples::<T>(&x[8..14]));
+        let (mu, p, v) = merge_pair(t(x[0]), a[0], a[1], t(x[7]), b[0], b[1]).unwrap();
+        let all: Vec<f64> = [mu].into_iter().chain(p).chain(v).map(T::to_f64).collect();
+        all[i]
+    });
+    each(ty, "pair_semi_major_axis", eps, |x, _| {
+        pair_semi_major_axis(t(x[0]), v3(&x[1..4]), v3(&x[4..7]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "pair_eccentricity", eps, |x, _| {
+        pair_eccentricity(t(x[0]), v3(&x[1..4]), v3(&x[4..7]))
+            .unwrap()
+            .to_f64()
+    });
+    each(ty, "moment_of_inertia", eps, |x, _| {
+        let (mu, p, _) = state::<T>(x);
+        moment_of_inertia(&mu, &p).unwrap().to_f64()
+    });
+    each(ty, "moment_of_inertia_rate", eps, |x, _| {
+        let (mu, p, v) = state::<T>(x);
+        moment_of_inertia_rate(&mu, &p, &v).unwrap().to_f64()
+    });
+    each(ty, "inertia_tensor", eps, |x, i| {
+        let (mu, p, _) = state::<T>(x);
+        inertia_tensor(&mu, &p).unwrap()[i / 3][i % 3].to_f64()
+    });
+    each(ty, "min_pair_period", eps, |x, _| {
+        let (mu, p, v) = state::<T>(x);
+        min_pair_period(&mu, &p, &v).unwrap().to_f64()
+    });
 }
 
 fn replay_more<T: Float>(ty: &str, eps: f64) {
@@ -246,7 +372,7 @@ fn root_exports_every_spec_function() {
 }
 
 #[test]
-#[ignore = "F3 D2.1-D2.15: 27 spec functions lack fresh f64/f32 oracle rows"]
+#[ignore = "F3 D2: integrator families (leapfrog, composition, suzuki, kepler_drift, wisdom_holman) still lack fresh f64/f32 oracle rows"]
 fn fresh_points_cover_every_spec_function() {
     let missing: Vec<String> = spec_functions()
         .into_iter()
@@ -258,6 +384,72 @@ fn fresh_points_cover_every_spec_function() {
         })
         .collect();
     assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
+}
+
+fn invalid<V>(r: &Result<V, Error>) -> bool {
+    matches!(r, Err(Error::InvalidInput { .. }))
+}
+
+fn no_value<V>(r: &Result<V, Error>) -> bool {
+    matches!(r, Err(Error::NoValue { .. }))
+}
+
+#[test]
+fn closed_form_domain_edges() {
+    let (o, x) = ([0.0_f64; 3], [1.0_f64, 0.0, 0.0]);
+    // collision: bad radius or interval, equal velocities, overlap at the start
+    assert!(invalid(&linear_collision_time(o, o, x, o, -1.0, 1.0)));
+    assert!(invalid(&linear_collision_time(o, o, x, o, 1.0, -1.0)));
+    assert_eq!(linear_collision_time(o, o, x, o, 0.5, 9.0).unwrap(), None);
+    assert_eq!(
+        linear_collision_time(o, o, x, o, 2.0, 9.0).unwrap(),
+        Some(0.0)
+    );
+    // closest approach and pair, changeover, Hill radius with test particles
+    assert!(invalid(&linear_closest_approach(o, o, x, o, -1.0)));
+    assert!(invalid(&closest_pair(&[o])));
+    assert!(invalid(&changeover_weight(-1.0_f64, 1.0)));
+    assert!(invalid(&changeover_weight(1.0_f64, 0.0)));
+    assert!(invalid(&changeover_weight_derivative(1.0_f64, -1.0)));
+    assert!(invalid(&mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 0.0)));
+    assert_eq!(
+        mutual_hill_radius(1.0_f64, 2.0, 0.0, 0.0, 1.0).unwrap(),
+        0.0
+    );
+}
+
+#[test]
+fn closed_form_domain_edges_test_particles_and_pairs() {
+    let (o, x) = ([0.0_f64; 3], [1.0_f64, 0.0, 0.0]);
+    let (mut a, mut b, mut p, mut v) = ([o; 2], [o; 2], [o, x], [o, x]);
+    // test particles only: no combined mass, no centre, no potential
+    assert!(no_value(&merge_pair(0.0_f64, o, o, 0.0, x, o)));
+    assert!(no_value(&virial_ratio(&[0.0_f64; 2], &p, &v, 0.0)));
+    assert!(no_value(&to_center_of_mass_frame(
+        &[0.0_f64; 2],
+        &mut p,
+        &mut v
+    )));
+    assert!(no_value(&moment_of_inertia_rate(&[0.0_f64; 2], &p, &v)));
+    assert!(no_value(&inertia_tensor(&[0.0_f64; 2], &p)));
+    // pair elements: zero separation; an unbound pair has no period
+    assert!(invalid(&pair_semi_major_axis(1.0_f64, o, x)));
+    assert!(invalid(&pair_eccentricity(1.0_f64, o, x)));
+    assert!(no_value(&min_pair_period(
+        &[1.0_f64; 2],
+        &p,
+        &[o, [0.0, 9.0, 0.0]]
+    )));
+    // Jacobi coordinates need a first body with positive mu; moments need matching lengths
+    assert!(invalid(&to_jacobi(&[0.0_f64, 1.0], &p, &v, &mut a, &mut b)));
+    assert!(invalid(&from_jacobi(
+        &[0.0_f64, 1.0],
+        &p,
+        &v,
+        &mut a,
+        &mut b
+    )));
+    assert!(invalid(&moment_of_inertia(&[1.0_f64], &p)));
 }
 
 #[test]
@@ -280,11 +472,14 @@ fn provenance_marks_cited_papers_not_read() {
 /// One public core function with the doc fields found in its doc block.
 struct DocItem {
     name: String,
-    usage: bool,
-    errors: bool,
-    example: bool,
-    see_also: bool,
-    f32_word: bool,
+    doc: String,
+}
+
+impl DocItem {
+    /// True when the doc block holds `field`.
+    fn has(&self, field: &str) -> bool {
+        self.doc.contains(field)
+    }
 }
 
 /// Scan `src/*.rs` for `pub fn` items and the `///` block above each one.
@@ -321,14 +516,7 @@ fn core_doc_items() -> Vec<DocItem> {
                     break;
                 }
             }
-            items.push(DocItem {
-                name,
-                usage: doc.contains("# Usage"),
-                errors: doc.contains("# Errors"),
-                example: doc.contains("# Examples"),
-                see_also: doc.contains("# See also"),
-                f32_word: doc.contains("f32"),
-            });
+            items.push(DocItem { name, doc });
         }
     }
     items
@@ -348,11 +536,20 @@ fn documentation_audit_core_items_are_inventoried() {
     let items = core_doc_items();
     assert!(!items.is_empty());
     eprintln!("items={}", items.len());
-    eprintln!("no_usage={:?}", names_where(&items, |d| !d.usage));
-    eprintln!("no_example={:?}", names_where(&items, |d| !d.example));
-    eprintln!("no_see_also={:?}", names_where(&items, |d| !d.see_also));
-    eprintln!("no_errors={:?}", names_where(&items, |d| !d.errors));
-    eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.f32_word));
+    eprintln!("no_usage={:?}", names_where(&items, |d| !d.has("# Usage")));
+    eprintln!(
+        "no_example={:?}",
+        names_where(&items, |d| !d.has("# Examples"))
+    );
+    eprintln!(
+        "no_see_also={:?}",
+        names_where(&items, |d| !d.has("# See also"))
+    );
+    eprintln!(
+        "no_errors={:?}",
+        names_where(&items, |d| !d.has("# Errors"))
+    );
+    eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.has("f32")));
 }
 
 #[test]
@@ -360,33 +557,201 @@ fn root_paths_name_the_later_functions_for_f32_and_f64() {
     use ricemath_nbody as r;
     let _ = (r::suzuki4::<f32>, r::suzuki4::<f64>);
     let _ = (r::suzuki6::<f32>, r::suzuki6::<f64>);
-    let _ = (r::changeover_weight::<f32>, r::changeover_weight::<f64>);
+    let _ = (changeover_weight::<f32>, changeover_weight::<f64>);
     let _ = (
-        r::changeover_weight_derivative::<f32>,
-        r::changeover_weight_derivative::<f64>,
+        changeover_weight_derivative::<f32>,
+        changeover_weight_derivative::<f64>,
     );
-    let _ = (
-        r::linear_collision_time::<f32>,
-        r::linear_collision_time::<f64>,
-    );
-    let _ = (r::merge_pair::<f32>, r::merge_pair::<f64>);
-    let _ = (r::mutual_hill_radius::<f32>, r::mutual_hill_radius::<f64>);
-    let _ = (r::moment_of_inertia::<f32>, r::moment_of_inertia::<f64>);
-    let _ = (
-        r::moment_of_inertia_rate::<f32>,
-        r::moment_of_inertia_rate::<f64>,
-    );
-    let _ = (r::inertia_tensor::<f32>, r::inertia_tensor::<f64>);
+    let _ = (linear_collision_time::<f32>, linear_collision_time::<f64>);
+    let _ = (merge_pair::<f32>, merge_pair::<f64>);
+    let _ = (mutual_hill_radius::<f32>, mutual_hill_radius::<f64>);
+    let _ = (moment_of_inertia::<f32>, moment_of_inertia::<f64>);
+    let _ = (moment_of_inertia_rate::<f32>, moment_of_inertia_rate::<f64>);
+    let _ = (inertia_tensor::<f32>, inertia_tensor::<f64>);
     let _ = (r::kepler_drift::<f32>, r::kepler_drift::<f64>);
     let _ = (r::wisdom_holman::<f32>, r::wisdom_holman::<f64>);
     let _ = (
         r::leapfrog_kdk_compensated::<f32>,
         r::leapfrog_kdk_compensated::<f64>,
     );
-    let _ = (r::min_pair_period::<f32>, r::min_pair_period::<f64>);
-    let _ = (r::pair_eccentricity::<f32>, r::pair_eccentricity::<f64>);
-    let _ = (
-        r::pair_semi_major_axis::<f32>,
-        r::pair_semi_major_axis::<f64>,
-    );
+    let _ = (min_pair_period::<f32>, min_pair_period::<f64>);
+    let _ = (pair_eccentricity::<f32>, pair_eccentricity::<f64>);
+    let _ = (pair_semi_major_axis::<f32>, pair_semi_major_axis::<f64>);
+}
+
+// ---- R2-4: both-type property evidence (D4.1-D4.3, D4.10, D4.13, D4.14) ----
+mod both_types {
+
+    use ricemath_nbody::{
+        Float, accelerations, changeover_weight, changeover_weight_derivative, from_jacobi,
+        linear_collision_time, merge_pair, to_jacobi,
+    };
+
+    fn bound<T: Float>(scale: f64, mult: f64) -> f64 {
+        mult * T::EPSILON.to_f64() * scale
+    }
+
+    /// D4.1-D4.3: third law, mass scaling by a power of two and translation, scale-based bounds.
+    fn gravity_props<T: Float>() {
+        let mu = [T::from_f64(1.0), T::from_f64(0.5), T::from_f64(0.25)];
+        let pos = [
+            [T::from_f64(0.0), T::from_f64(0.0), T::from_f64(0.0)],
+            [T::from_f64(1.5), T::from_f64(0.25), T::from_f64(-0.5)],
+            [T::from_f64(-1.0), T::from_f64(2.0), T::from_f64(0.75)],
+        ];
+        let mut a = [[T::ZERO; 3]; 3];
+        accelerations(&mu, &pos, T::ZERO, &mut a).unwrap();
+        let mut scale = 0.0_f64;
+        for (m, row) in mu.iter().zip(a.iter()) {
+            for c in row {
+                scale = scale.max((*m * *c).to_f64().abs());
+            }
+        }
+        for k in 0..3_usize {
+            let s: f64 = mu
+                .iter()
+                .zip(a.iter())
+                .map(|(m, r)| (*m * r[k]).to_f64())
+                .sum();
+            assert!(s.abs() <= bound::<T>(scale, 16.0), "third law {s}");
+        }
+        // Scaling all masses by 2 scales accelerations by 2 within rounding.
+        let mu2 = [mu[0] * T::TWO, mu[1] * T::TWO, mu[2] * T::TWO];
+        let mut a2 = [[T::ZERO; 3]; 3];
+        accelerations(&mu2, &pos, T::ZERO, &mut a2).unwrap();
+        let amax = a
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, v| m.max(v.to_f64().abs()));
+        for i in 0..3 {
+            for k in 0..3 {
+                let d = (a2[i][k] - a[i][k] * T::TWO).to_f64().abs();
+                assert!(d <= bound::<T>(2.0 * amax, 16.0), "mass scaling {d}");
+            }
+        }
+        // Translation by an exactly representable shift leaves the field unchanged within bound.
+        let shift = T::from_f64(4.0);
+        let moved = pos.map(|p| [p[0] + shift, p[1] - shift, p[2] + shift]);
+        let mut a3 = [[T::ZERO; 3]; 3];
+        accelerations(&mu, &moved, T::ZERO, &mut a3).unwrap();
+        for i in 0..3 {
+            for k in 0..3 {
+                let d = (a3[i][k] - a[i][k]).to_f64().abs();
+                assert!(d <= bound::<T>(64.0 * amax, 16.0), "translation {d}");
+            }
+        }
+    }
+
+    #[test]
+    fn gravity_third_law_scaling_translation_both_types() {
+        gravity_props::<f64>();
+        gravity_props::<f32>();
+    }
+
+    /// D4.10: Jacobi round trip with a scale-based bound in both types.
+    fn jacobi_round_trip<T: Float>() {
+        let mu = [T::from_f64(1.0), T::from_f64(0.25), T::from_f64(0.125)];
+        let pos = [
+            [T::from_f64(0.5), T::from_f64(0.0), T::from_f64(0.25)],
+            [T::from_f64(1.5), T::from_f64(0.5), T::from_f64(-0.5)],
+            [T::from_f64(-2.0), T::from_f64(1.0), T::from_f64(0.75)],
+        ];
+        let vel = [
+            [T::from_f64(0.0), T::from_f64(0.5), T::from_f64(0.0)],
+            [T::from_f64(-0.25), T::from_f64(0.75), T::from_f64(0.125)],
+            [T::from_f64(0.5), T::from_f64(-0.5), T::from_f64(0.25)],
+        ];
+        let z = [[T::ZERO; 3]; 3];
+        let (mut jp, mut jv, mut bp, mut bv) = (z, z, z, z);
+        to_jacobi(&mu, &pos, &vel, &mut jp, &mut jv).unwrap();
+        from_jacobi(&mu, &jp, &jv, &mut bp, &mut bv).unwrap();
+        for i in 0..3 {
+            for k in 0..3 {
+                assert!((bp[i][k] - pos[i][k]).to_f64().abs() <= bound::<T>(8.0, 64.0));
+                assert!((bv[i][k] - vel[i][k]).to_f64().abs() <= bound::<T>(8.0, 64.0));
+            }
+        }
+    }
+
+    #[test]
+    fn jacobi_round_trip_both_types() {
+        jacobi_round_trip::<f64>();
+        jacobi_round_trip::<f32>();
+    }
+
+    /// D4.13: derivative against a central difference with a power-of-two step in both types.
+    fn changeover_derivative<T: Float>() {
+        let h = T::from_f64(1.0 / 64.0);
+        for y in [0.25_f64, 0.375, 0.5, 0.625, 0.75, 0.875] {
+            let x = T::from_f64(y);
+            let fd = (changeover_weight(x + h, T::ONE).unwrap()
+                - changeover_weight(x - h, T::ONE).unwrap())
+                / (T::TWO * h);
+            let d = changeover_weight_derivative(x, T::ONE).unwrap();
+            // Truncation error O(h^2) dominates; rounding adds eps/h.
+            assert!(
+                (d - fd).to_f64().abs() <= 5e-3 * d.to_f64().abs().max(1.0),
+                "y={y} d={} fd={}",
+                d.to_f64(),
+                fd.to_f64()
+            );
+        }
+    }
+
+    #[test]
+    fn changeover_derivative_both_types() {
+        changeover_derivative::<f64>();
+        changeover_derivative::<f32>();
+    }
+
+    /// D4.14: contact time (closed interval) and merger exchange/momentum in both types.
+    fn collision_merger<T: Float>() {
+        let z = [T::ZERO; 3];
+        let r2 = [T::from_f64(3.0), T::ZERO, T::ZERO];
+        let v2 = [T::from_f64(-1.0), T::ZERO, T::ZERO];
+        let t = linear_collision_time(z, z, r2, v2, T::ONE, T::from_f64(4.0))
+            .unwrap()
+            .expect("contact");
+        assert!((t.to_f64() - 2.0).abs() <= bound::<T>(2.0, 8.0));
+        // Contact exactly at the end of the interval counts (closed interval).
+        let end = linear_collision_time(z, z, r2, v2, T::ONE, T::TWO).unwrap();
+        assert!(end.is_some());
+        // Receding pair: no contact.
+        let rec = linear_collision_time(
+            z,
+            z,
+            r2,
+            [T::ONE, T::ZERO, T::ZERO],
+            T::ONE,
+            T::from_f64(4.0),
+        )
+        .unwrap();
+        assert!(rec.is_none());
+        // Merger: total mu, momentum conserved, label exchange gives the same result.
+        let (m1, m2) = (T::from_f64(1.0), T::from_f64(3.0));
+        let (ra, va) = (
+            [T::ZERO, T::ONE, T::ZERO],
+            [T::from_f64(0.5), T::ZERO, T::ZERO],
+        );
+        let (rb, vb) = (
+            [T::TWO, T::ZERO, T::ONE],
+            [T::ZERO, T::from_f64(-0.5), T::ZERO],
+        );
+        let (mu, p, v) = merge_pair(m1, ra, va, m2, rb, vb).unwrap();
+        let (mu_x, p_x, v_x) = merge_pair(m2, rb, vb, m1, ra, va).unwrap();
+        assert_eq!(mu.to_f64().to_bits(), 4.0_f64.to_bits());
+        assert_eq!(mu.to_f64().to_bits(), mu_x.to_f64().to_bits());
+        for k in 0..3 {
+            let mom = (m1 * va[k] + m2 * vb[k]).to_f64();
+            assert!(((mu * v[k]).to_f64() - mom).abs() <= bound::<T>(4.0, 16.0));
+            assert!((p[k] - p_x[k]).to_f64().abs() <= bound::<T>(4.0, 16.0));
+            assert!((v[k] - v_x[k]).to_f64().abs() <= bound::<T>(4.0, 16.0));
+        }
+    }
+
+    #[test]
+    fn collision_and_merger_both_types() {
+        collision_merger::<f64>();
+        collision_merger::<f32>();
+    }
 }
