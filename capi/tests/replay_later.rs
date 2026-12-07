@@ -86,7 +86,8 @@ mod tests {
     }
 
     fn field_of(d: &RmNbodyErrorDetail) -> String {
-        let bytes: Vec<u8> = d.field.iter().take_while(|c| **c != 0).map(|c| c.to_ne_bytes()[0]).collect();
+        let end = d.field.iter().position(|c| *c == 0).unwrap_or(d.field.len());
+        let bytes: Vec<u8> = d.field[..end].iter().map(|c| c.to_ne_bytes()[0]).collect();
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
@@ -100,7 +101,7 @@ mod tests {
         }
     }
 
-    /// Calls with a detail record, then with a null detail; checks both, and returns true on success.
+    /// Calls with a detail record, then with none; checks both, and returns true on success.
     /// The closure builds its own state, so the second call starts fresh.
     fn run(label: &str, column: &str, call: &mut dyn FnMut(Det) -> i32) -> bool {
         let mut d = zero_detail();
@@ -140,7 +141,8 @@ mod tests {
             if error == "-" {
                 e.0 += 1;
             } else {
-                assert!(error == "NoValue" || error.starts_with("InvalidInput:"), "unknown error {error}");
+                let known = error == "NoValue" || error.starts_with("InvalidInput:");
+                assert!(known, "unknown error {error}");
                 e.1 += 1;
             }
         }
@@ -168,7 +170,8 @@ mod tests {
             let a: Vec<T> = nums(r[2]);
             let v = |i: usize| [a[i], a[i + 1], a[i + 2]];
             let label = format!("{} {}", r[0], r[1]);
-            let (mut present, mut out, mut m) = (7_usize, T::from_f64(-123.0), [T::from_f64(-123.0); 7]);
+            let (mut present, mut out) = (7_usize, T::from_f64(-123.0));
+            let mut m = [out; 7];
             let (b0, b1, b2, b3) = (v(0), v(3), v(6), v(9));
             let (r1, v1, r2, v2) = (v(1), v(4), v(8), v(11));
             let lin = r[0] == "linear_collision_time";
@@ -263,8 +266,7 @@ mod tests {
         (mu, p, v)
     }
 
-    /// The `leapfrog` fixture names a system of `tests/fixtures/systems.tsv`; `circular` is `kepler`
-    /// with a massless second body.
+    /// A system of `tests/fixtures/systems.tsv`; `circular` is `kepler` with a massless body 1.
     fn fresh<T: Float>(name: &str) -> (Vec<T>, Vec<V3<T>>, Vec<V3<T>>) {
         let src = if name == "circular" { "kepler" } else { name };
         let line = include_str!("../../tests/fixtures/systems.tsv")
@@ -304,7 +306,8 @@ mod tests {
             let a: Vec<&str> = r[2].split(',').collect();
             let (mu, p, v) = fresh::<T>(r[3]);
             let n = mu.len();
-            let mut base = [p, v, vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]];
+            let (nan, zero) = (vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n]);
+            let mut base = [p, v, nan, zero.clone(), zero];
             fault(r[1], ["pos", "vel", "acc", "pos_c", "vel_c"], &mut base);
             let s = [T::from_f64(f(a[0])), T::from_f64(f(a[1]))];
             let (label, mut y) = (format!("{} {}", r[0], r[1]), Vec::new());
@@ -334,7 +337,8 @@ mod tests {
             let (label, mut y) = (format!("{} {}", r[0], r[1]), Vec::new());
             let ok = run(&label, r[5], &mut |d| {
                 let mut w = base.clone();
-                let code = if r[0] == "suzuki4" { T::s4(&mu, &mut w, s, steps, d) } else { T::s6(&mu, &mut w, s, steps, d) };
+                let call = if r[0] == "suzuki4" { T::s4 } else { T::s6 };
+                let code = call(&mu, &mut w, s, steps, d);
                 y = output(&w[0], &w[1]);
                 code
             });
@@ -387,7 +391,8 @@ mod tests {
                 let mu: Vec<T> = nums(r[2]);
                 let (p, v) = (regroup::<T>(r[3]), regroup::<T>(r[4]));
                 let mut w = [p.clone(), v, p.clone(), p.clone(), p];
-                let code = T::wh(&mu, &mut w, T::from_f64(f(r[5])), r[6].parse().unwrap_or(0), core::ptr::null_mut());
+                let (dt, steps) = (T::from_f64(f(r[5])), r[6].parse().unwrap_or(0));
+                let code = T::wh(&mu, &mut w, dt, steps, core::ptr::null_mut());
                 assert_eq!(code, 0, "{label}");
                 for (y, o) in output(&w[0], &w[1]).iter().zip(r[8].split(',')) {
                     within(&label, *y, f(o), f(r[10]), f(r[9]));
