@@ -337,6 +337,7 @@ if xll_ready; then
   XLL_LIB="target/$XLL_TARGET/release/libricemath_nbody_capi.a"
   $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_nbody.xll
   $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+  $XLL_CC $XLL_FLAGS -c excel-xll/tests/replay.c -o target/xll/replay.o
   node excel-xll/tests/imports.mjs
 fi
 step "XLL: clang-tidy and cppcheck"
