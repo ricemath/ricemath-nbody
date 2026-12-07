@@ -1,9 +1,0 @@
-NBODY-SVERIF-FIX-R3-1-KEPLER-F32-RETURN-STEP: diagnose f32 return-step NoValue; owner question
-
-Newton in universal_anomaly falls into a rounding two-cycle on the f32
-return step. The kepler_drift fixtures require NoValue for the same
-behaviour (one f32 row cycles at a narrower width), so no implementation
-change fits the unchanged fixtures. Code is restored to the base commit;
-NEEDS_OWNER.json carries the question.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
