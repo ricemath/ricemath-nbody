@@ -840,5 +840,202 @@ def main() -> None:
     sys.stdout.write(f"wrote {len(rows)} rows\n")
 
 
+def _flat(v: object) -> list:
+    if isinstance(v, (list, tuple)):
+        return list(chain.from_iterable(_flat(x) for x in v))
+    return [v]
+
+
+def _grp(xs: F) -> Vs:
+    return [xs[i : i + 3] for i in range(0, len(xs), 3)]
+
+
+def _mpv(o: Oracle, xs: F) -> list:
+    return [o.mp.mpf(x) for x in xs]
+
+
+def _o_extra(o: Oracle, name: str, xs: F) -> list:
+    """Route O in mpmath for the five closed forms with no function in tools/oracle."""
+    mp = o.mp
+    m = _mpv(o, xs)
+    if name.startswith("changeover"):
+        r, rc = m
+        width = rc * 9 / 10
+        y = (r - rc / 10) / width
+        inside = 0 < y < 1
+        if name == "changeover_weight":
+            return [10 * y**3 - 15 * y**4 + 6 * y**5 if inside else mp.mpf(int(y >= 1))]
+        return [30 * y**2 * (1 - y) ** 2 / width if inside else mp.mpf(0)]
+    if name == "mutual_hill_radius":
+        a1, a2, m1, m2, mc = m
+        return [mp.cbrt((m1 + m2) / (3 * mc)) * (a1 + a2) / 2]
+    if name == "merge_pair":
+        ma, rb, mb = m[0], m[1:7], m[7]
+        rest = m[8:14]
+        mu = ma + mb
+        return [mu, *((ma * p + mb * q) / mu for p, q in zip(rb, rest, strict=True))]
+    r1, v1, r2, v2, rs = m[0:3], m[3:6], m[6:9], m[9:12], m[12]
+    dr = [b - a for a, b in zip(r1, r2, strict=True)]
+    dv = [b - a for a, b in zip(v1, v2, strict=True)]
+    a, b = mp.fsum(x * x for x in dv), mp.fsum(x * y for x, y in zip(dr, dv, strict=True))
+    c = mp.fsum(x * x for x in dr) - rs**2
+    if c <= 0:
+        return [mp.mpf(0)]
+    if b >= 0 or b * b - a * c < 0:
+        return [mp.nan]
+    t = (-b - mp.sqrt(b * b - a * c)) / a
+    return [t if t <= m[13] else mp.nan]
+
+
+def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
+    """Route O (tools/oracle) and route S (Decimal above) for one closed-form row."""
+    fm, mpf = o.fm, o.mp.mpf
+    if name in ("changeover_weight", "changeover_weight_derivative"):
+        return _o_extra(o, name, xs), changeover(*xs)[name.endswith("derivative")]
+    if name == "mutual_hill_radius":
+        return _o_extra(o, name, xs), mutual_hill(*xs)
+    if name == "merge_pair":
+        return _o_extra(o, name, xs), merge((xs[0], xs[1:4], xs[4:7]), (xs[7], xs[8:11], xs[11:]))
+    if name == "linear_collision_time":
+        cat, t = collision(xs[0:3], xs[3:6], xs[6:9], xs[9:12], (xs[12], xs[13]))
+        val = t if cat == "hit" else Decimal("0" if cat == "overlap" else "nan")
+        return _o_extra(o, name, xs), [(0, val, t if cat == "hit" else D0)]
+    if name == "hill_radius":
+        return [fm.hill_radius(fm.MP, *_mpv(o, xs))], hill(*xs)
+    if name == "linear_closest_approach":
+        r1, v1, r2, v2 = (_mpv(o, xs[i : i + 3]) for i in (0, 3, 6, 9))
+        oo = fm.linear_closest_approach(fm.MP, (r1, v1), (r2, v2), mpf(xs[12]))
+        return oo, lin_approach(xs[0:3], xs[3:6], xs[6:9], xs[9:12], xs[12])
+    if name.startswith("pair_"):
+        a, e, _ = o.pe.elements(fm.MP, mpf(xs[0]), _mpv(o, xs[1:4]), _mpv(o, xs[4:7]))
+        s = pair_elements(xs[0], xs[1:4], xs[4:7])
+        return ([a], s[0]) if name.endswith("axis") else ([e], s[1])
+    n = int(xs[0])
+    if name in ("energy", "virial_ratio", "accelerations"):
+        soft, mu, rest = xs[1], xs[2 : 2 + n], xs[2 + n :]
+        pos, vel = _grp(rest[: 3 * n]), _grp(rest[3 * n :])
+        mm, pm, vm = _mpv(o, mu), [_mpv(o, p) for p in pos], [_mpv(o, v) for v in vel]
+        if name == "energy":
+            return [fm.energy(fm.MP, mm, pm, vm, mpf(soft))], energy(mu, pos, vel, soft)
+        if name == "virial_ratio":
+            return [fm.virial_ratio(fm.MP, mm, pm, vm, mpf(soft))], virial(mu, pos, vel, soft)
+        return fm.accelerations(fm.MP, mm, pm, mpf(soft)), accel(mu, pos, soft)
+    if name in ("min_crossing_time", "closest_pair"):
+        pos, vel = _grp(xs[1 : 1 + 3 * n]), _grp(xs[1 + 3 * n :])
+        pm, vm = [_mpv(o, p) for p in pos], [_mpv(o, v) for v in vel]
+        if name == "closest_pair":
+            return fm.closest_pair(fm.MP, pm), closest(pos) or []
+        return [fm.min_crossing_time(fm.MP, pm, vm)], crossing(pos, vel)
+    mu, rest = xs[1 : 1 + n], xs[1 + n :]
+    pos = _grp(rest[: 3 * n]) if name != "momentum" else []
+    vel = _grp(rest[3 * n :] if name != "momentum" else rest) or [[0.0] * 3 for _ in mu]
+    mm, pm, vm = _mpv(o, mu), [_mpv(o, p) for p in pos], [_mpv(o, v) for v in vel]
+    simple = {
+        "momentum": (lambda: fm.momentum(fm.MP, mm, vm), lambda: momentum(mu, vel)),
+        "angular_momentum": (
+            lambda: fm.angular_momentum(fm.MP, mm, pm, vm),
+            lambda: angular(mu, pos, vel),
+        ),
+        "center_of_mass": (
+            lambda: fm.center_of_mass(fm.MP, mm, pm, vm),
+            lambda: com(mu, pos, vel),
+        ),
+        "min_free_fall_time": (
+            lambda: [fm.min_free_fall_time(fm.MP, mm, pm)],
+            lambda: free_fall(mu, pos),
+        ),
+        "to_jacobi": (lambda: fm.to_jacobi(fm.MP, mm, pm, vm), lambda: jacobi_fwd(mu, pos, vel)),
+        "from_jacobi": (
+            lambda: fm.from_jacobi(fm.MP, mm, pm, vm),
+            lambda: jacobi_inv(mu, pos, vel),
+        ),
+        "min_pair_period": (lambda: _o_period(o, mm, pm, vm), lambda: min_period(mu, pos, vel)),
+    }
+    if name in simple:
+        of, sf = simple[name]
+        return of(), sf() or []
+    if name == "to_center_of_mass_frame":
+        fm.to_center_of_mass_frame(fm.MP, mm, pm, vm)
+        return [*pm, *vm], com_frame(mu, pos, vel)
+    k = ("moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor").index(name)
+    bodies = list(zip(mu, pos, vel, strict=True))
+    return o.gi.stated(fm.MP, bodies, name)[0], inertia(mu, pos, vel)[k]
+
+
+def _o_period(o: Oracle, mm: list, pm: list, vm: list) -> list:
+    """Smallest bound-pair period from the pair elements of tools/oracle/gen_pair_elements.py."""
+    fm, best = o.fm, None
+    for i, j in combinations(range(len(mm)), 2):
+        dr, dv = fm.sub(pm[j], pm[i]), fm.sub(vm[j], vm[i])
+        if mm[i] + mm[j] > 0:
+            p = o.pe.elements(fm.MP, mm[i] + mm[j], dr, dv)[2]
+            best = p if p is not None and (best is None or p < best) else best
+    return [best]
+
+
+def _stepped(o: Oracle, fn: str, ty: str, xs: F) -> tuple[list, list]:
+    """Route O and route S of one integrator or kepler_drift row."""
+    fm, gf, mpf = o.fm, o.gf, o.mp.mpf
+    if fn == "kepler_drift":
+        return o.kd.universal(xs, o.mp), o.kd.classical(xs)
+    wt = {n: [to_type(float(x), ty) for x in fm.weights(k)] for n, k in gf.ORDERS.items()}
+    wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
+    n, soft, dt, steps = int(xs[0]), xs[1], xs[2], int(xs[3])
+    mu, pos, vel = xs[4 : 4 + n], _grp(xs[4 + n : 4 + 4 * n]), _grp(xs[4 + 4 * n :])
+    kind = "leapfrog_kdk" if fn.endswith("compensated") else fn
+    run = fm.Run(mpf(soft), mpf(dt), steps)
+    ob, sb = ([gf.conv(fm.MP, a) for a in (mu, pos, vel)] for _ in range(2))
+    fm.run_integrator(fm.MP, kind, wt, fm.Bodies(*ob), run)
+    fm.s_run_integrator(kind, wt, fm.Bodies(*sb), run)
+    return gf.flat(ob[1], ob[2]), gf.flat(sb[1], sb[2])
+
+
+def compare_os() -> None:
+    """Compare route O with route S on every fresh row; print the maximum per family."""
+    o = Oracle()
+    o.gi = importlib.import_module("gen_inertia")  # type: ignore[attr-defined]
+    o.pe = importlib.import_module("gen_pair_elements")  # type: ignore[attr-defined]
+    o.mp.mp.dps = 60
+    mpf = o.mp.mpf
+    lines = (ROOT / "tests/sverif/generated/fresh_points.tsv").read_text().splitlines()[2:]
+    groups: dict[tuple[str, str, str], list[list[str]]] = {}
+    for line in lines:
+        cells = line.split("\t")
+        groups.setdefault((cells[0], cells[1], cells[2]), []).append(cells)
+    worst: dict[str, float] = {}
+    no_s = {"wisdom_holman": "no route S in tools/oracle; route O only, X by scipy"}
+    for (fn, ty, text), cells in groups.items():
+        if fn in no_s:
+            continue
+        xs = [float(t) for t in text.split()]
+        if cells[0][7] == "-":
+            ov, outs = _closed(o, fn, xs)
+            ov = _flat(ov)
+            pairs = [(ov[i], mpf(str(v)), mpf(str(s))) for i, v, s in outs]
+        else:
+            ov, sv = (_flat(x) for x in _stepped(o, fn, ty, xs))
+            scales = [mpf(c[5]) for c in cells]
+            pairs = [(a, b, s) for a, b, s in zip(ov, sv, scales, strict=True)]
+        for a, b, s in pairs:
+            if o.mp.isnan(b) and o.mp.isnan(a):
+                r = 0.0
+            elif s == 0:
+                r = 0.0 if a == b else math.inf  # scale zero: exact equality is required
+            else:
+                r = float(abs(mpf(a) - b) / (1e-30 * s))
+            worst[fn] = max(worst.get(fn, 0.0), r)
+    for fn in sorted(worst):
+        sys.stdout.write(f"{fn}\tmax |O-S|/(1e-30 scale) = {worst[fn]:.3e}\n")
+    for fn, why in no_s.items():
+        sys.stdout.write(f"{fn}\tnot compared: {why}\n")
+    top = max(worst.values())
+    sys.stdout.write(f"families {len(worst)} compared; overall max {top:.3e}\n")
+    if top > 1:
+        sys.exit("route O and route S differ by more than 1e-30 scale")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--compare-os"]:
+        compare_os()
+    else:
+        main()
