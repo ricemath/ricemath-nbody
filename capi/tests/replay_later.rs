@@ -161,11 +161,14 @@ mod tests {
                 code
             });
             if ok {
-                let k = r[oc + 2].parse().unwrap_or(16.0);
-                assert_eq!(ys.len(), r[oc].split(',').count(), "{label}");
-                let (o, s) = (r[oc].split(','), r[oc + 1].split(',').cycle());
-                for ((y, o), s) in ys.iter().zip(o).zip(s) {
-                    within(&label, *y, f(o), k, f(s));
+                // Rows without scale and `k` columns use `k = 4` and the oracle magnitude (at least 1).
+                let k = r.get(oc + 2).map_or(4.0, |k| k.parse().unwrap_or(16.0));
+                let scales: Vec<&str> = r.get(oc + 1).map_or(vec![], |s| s.split(',').collect());
+                let os: Vec<&str> = r[oc].split(',').filter(|o| *o != "none").collect();
+                assert_eq!(ys.len(), os.len(), "{label}");
+                for (i, (y, o)) in ys.iter().zip(os).enumerate() {
+                    let s = scales.get(i).or(scales.first());
+                    within(&label, *y, f(o), k, s.map_or(f(o).abs().max(1.0), |s| f(s)));
                 }
             }
             t.add(r[0], r[ec]);
