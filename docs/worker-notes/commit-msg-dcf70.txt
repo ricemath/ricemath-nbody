@@ -1,8 +1,0 @@
-NBODY-SVERIF-FIX-R2-5-BINDING-EVIDENCE: list new fresh-table families as uncovered
-
-The dev-001 merge regenerated tests/sverif/generated/fresh_points.tsv with 17 new
-families. The C and Python coverage checks list every family explicitly, so add the
-new families to FRESH_UNCOVERED (capi/tests/replay_later.rs) and UNCOVERED
-(python/tests/test_sverif.py). tools/gate.sh: GATE GREEN.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
