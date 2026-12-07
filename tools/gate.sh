@@ -301,10 +301,16 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
-step "Python: package tests under pytest (ctypes over the C library)"
+step "Python: pyo3 package python/pyo3 (clippy -D warnings, cdylib build, workspace metadata)"
 mkdir -p target/python
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --all-targets -- -D warnings
+cargo build --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3
+test -f target/pyo3/debug/lib_native_pyo3.so || fail "pyo3 cdylib target/pyo3/debug/lib_native_pyo3.so is missing"
+cargo metadata --offline --no-deps --format-version 1 > target/python/cargo-metadata.json
+
+step "Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)"
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
 # setuptools and wheel are required like pytest: the gate admits no new skip path.

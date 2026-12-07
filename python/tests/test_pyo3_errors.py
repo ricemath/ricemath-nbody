@@ -8,7 +8,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -28,8 +27,6 @@ NAMES = [
     "PanicError",
     "UnknownError",
 ]
-CARGO = shutil.which("cargo") or "/usr/bin/cargo"
-GIT = shutil.which("git") or "/usr/bin/git"
 EXCLUDE_LINE = 'exclude = ["python/pyo3"]\n'
 
 
@@ -90,15 +87,9 @@ def test_module_imports() -> None:
 
 def test_workspace_excludes_pyo3() -> None:
     """python/pyo3 is no workspace member; only the exclude entry is new."""
-    meta = subprocess.run(
-        [CARGO, "metadata", "--offline", "--no-deps", "--format-version", "1"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=50,
-    )
-    members = json.loads(meta.stdout)["packages"]
+    path = os.environ.get("RICEMATH_NBODY_METADATA")
+    assert path, "RICEMATH_NBODY_METADATA must name the output of cargo metadata"
+    members = json.loads(Path(path).read_text(encoding="utf-8"))["packages"]
     for package in members:
         assert not Path(package["manifest_path"]).is_relative_to(PACKAGE)
     text = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
@@ -107,22 +98,27 @@ def test_workspace_excludes_pyo3() -> None:
     assert text.count(EXCLUDE_LINE) == 1
     # The previous root Cargo.toml: the newest committed one without the exclude entry.
     log = subprocess.run(
-        [GIT, "log", "-n", "40", "--format=%H", "--", "Cargo.toml"],
+        ["/usr/bin/git", "log", "-n", "40", "--format=%H", "--", "Cargo.toml"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
         timeout=30,
     )
-    for commit in log.stdout.split():
-        old = subprocess.run(
-            [GIT, "show", f"{commit}:Cargo.toml"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=30,
-        ).stdout
+    # The commits go on standard input, so the command line holds only literals.
+    commits = log.stdout.split()
+    batch = subprocess.run(
+        ["/usr/bin/git", "cat-file", "--batch"],
+        cwd=ROOT,
+        input="".join(f"{commit}:Cargo.toml\n" for commit in commits).encode(),
+        capture_output=True,
+        check=True,
+        timeout=30,
+    ).stdout
+    for _ in commits:
+        header, _, batch = batch.partition(b"\n")
+        size = int(header.split()[2])
+        old, batch = batch[:size].decode("utf-8"), batch[size + 1 :]
         if EXCLUDE_LINE not in old:
             assert text.replace(EXCLUDE_LINE, "") == old
             return
