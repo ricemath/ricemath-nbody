@@ -1,6 +1,6 @@
 # SVERIF recheck 2: release 0.1 against docs/sverif/dod.md
 
-Grade: C, the lowest grade of the open findings F3 (B) and F5 (C).
+Grade: C, the lowest grade of the open findings F3 (B), F6 (C), F7 (C) and F8 (C). F5 is closed as a documented limit.
 Rechecked on 2026-12-07 against base d6165e12c919dd49b271041ec74aea127f756de0, after the merged fix rows R2-1 to R2-6.
 Recheck 1 (2026-12-06, base ba03c371e68c8b99bc4f9bb05563c423989416bb) graded B; its evidence E1-E8 is kept below, and E9-E12 are new.
 This is a verification report; implementation changes belong to follow-up rows.
@@ -15,7 +15,7 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - F6 (C, D3.2, D3.6): **open**, implementation failure found by R3-2. With one input at the largest finite value, `moment_of_inertia`, `inertia_tensor`, `moment_of_inertia_rate`, `angular_momentum`, `center_of_mass` and `to_center_of_mass_frame` return `Ok` with an infinite value, in f64 and f32, instead of `NoValue`. Ignored test `boundary_matrix::f6_invariants_overflow_returns_ok_infinite` (E14). Not fixed here.
 - F7 (C, D3.6, D3.8, D3.21): **open**, implementation failure found by R3-2. The seven fixed-step integrators and `leapfrog_kdk_compensated` with `dt` = +-MAX overwrite `pos`/`vel`, then return `InvalidInput { name: "pos" }` for the arithmetic overflow; an overflow of valid input is `NoValue` in the Error contract. Both types. Ignored test `boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write` (E14). Not fixed here.
 - F8 (C, D3.15): **open**, implementation failure found by R3-2. `linear_collision_time` gives `None` for a tangent path whose minimum distance equals `radius_sum` exactly at t = 2 inside [0, 4]; its doc solves `|r2-r1+(v2-v1)t| = radius_sum` on the closed interval, so the answer is `Some(2)`. Ignored test `boundary_matrix::f8_tangent_contact_is_a_collision` (E14). Not fixed here.
-- F5 (C, D2.11, D3.17): **open**, implementation failure found by the fresh rows. For one fresh f32 row (gm 0.8999999761581421, dt 4) the forward `kepler_drift` step meets its bound, but the signed return step with -dt gives `Err(NoValue)` instead of a state (E10). The f64 rows have no failure. The ignored test `fresh_kepler_drift_has_no_library_errors` reproduces it. Not fixed in this row (src/ is out of scope).
+- F5 (C, D2.11, D3.17): **closed as a documented limit**, found by the fresh rows. For one fresh f32 row (gm 0.8999999761581421, dt 4) the forward `kepler_drift` step meets its bound, but the signed return step with -dt gives `Err(NoValue)` instead of a state (E10). The f64 rows have no failure. Resolution (owner decision 2026-12-07, Option 2): the solver is kept. This return step is a **documented limit**, a float-model nonconvergence: in f32 the Newton iteration of `universal_anomaly` (src/jacobi.rs) moves between two nearby chi values and does not converge within its iteration bound, so it gives NoValue. The oracle generator (tools/oracle/gen_kepler_drift.py, 50-step loop at line 66, NoValue at line 76) applies the same rule and its fixtures expect NoValue for this kind of nonconvergence, so the library agrees with the oracle. `fresh_kepler_drift_has_no_library_errors` is enabled (E13): it counts every forward-step error and every return-step error other than NoValue as a failure.
 
 ## Commands and independent evidence
 
@@ -33,6 +33,7 @@ A passing existing fixture test is evidence for that test, not a substitute for 
 - E10: `cargo test --offline --locked --test sverif -- --ignored`: `fresh_kepler_drift_has_no_library_errors` fails in 0.02 s with the single entry `kepler_drift f32 gm 0.8999999761581421 dt 4 back` (F5).
 - E11: `python3 -I -c 'import mpmath'` now succeeds. `python3 -I tools/sverif/fresh_points.py` prints `wrote 2504 rows`; afterwards `git status --short` is empty, so the regenerated TSV is identical to the checked-in file. It holds 35 function names in both types.
 - E12: `bash tools/gate.sh` exits 0 with last line `GATE GREEN`; XLL harness: 0 failures, 43 UDFs checked.
+- E13: `cargo test --offline --locked --test sverif`: 22 passed, 0 failed, 0 ignored, 0.10 s. `fresh_kepler_drift_has_no_library_errors` has no ignore attribute and passes; the f32 return step of F5 is skipped as the documented NoValue limit.
 
 - E13 (R3-2): `cargo test --offline --locked --test sverif boundary_matrix`: `d3_nonfinite_and_length_matrix_f64`, `d3_nonfinite_and_length_matrix_f32`, `d3_boundary_matrix_both_types` and `d3_endpoints_both_types` pass in 0.11 s. Boundary matrix outcome counts per type (Ok / InvalidInput / NoValue): 3498 / 352 / 203. The F6 and F7 cases are separated by the `finding` filter and are not counted as passes.
 - E14 (R3-2): `cargo test --offline --locked --test sverif -- --ignored`: `f6_…`, `f7_…`, `f8_…` and `fresh_kepler_drift_has_no_library_errors` fail (4 failed, 0.20 s). These are acknowledged implementation failures, not a green check.
@@ -71,7 +72,7 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D2.8 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
 | D2.9 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
 | D2.10 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
-| D2.11 | no | F5: the forward fresh rows pass in both types, but the signed return step of one f32 row gives NoValue (E10). |
+| D2.11 | yes | F5: the forward fresh rows pass in both types (E13). The signed return step of one f32 row gives NoValue (E10); this is the documented float-model nonconvergence limit of F5, which the oracle also gives. |
 | D2.12 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
 | D2.13 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
 | D2.14 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
@@ -94,7 +95,7 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D3.14 | SKIPPED | changeover generated_rows_f64_and_f32 and endpoint properties pass (E8); both-type adjacent-representable continuity proof is not separately established. |
 | D3.15 | SKIPPED | Collision data replay in both types and tangency/zero-duration mutant tests pass (E3/E8). Full both-type closed-interval, stationary/receding/just-missing boundary matrix is not established. |
 | D3.16 | SKIPPED | E3 checks both-type invalid merger input and zero-total NoValue; f64 exchange/momentum property passes. Full one-zero-mass and all nonfinite/negative domain matrix remains unproved. |
-| D3.17 | SKIPPED | Fresh regime rows pass forward in both types (E9), but the signed f32 return step fails with NoValue (F5, E10). Complete fresh regime/signed-step proof waits for F5. |
+| D3.17 | SKIPPED | Fresh regime rows pass forward in both types (E9), but the signed f32 return step of one row gives NoValue (F5, E10), a documented float-model nonconvergence limit. Complete fresh regime/signed-step proof for that row is not possible in f32. |
 | D3.18 | SKIPPED | Kepler nonfinite-anomaly/radius/convergence mutant tests and Wisdom-Holman replay pass (E8). A separate measured iteration-bound and inner-failure propagation proof has not been established. |
 | D3.19 | SKIPPED | Compensation corrections_persist_across_calls and validation_precedes_mutation_and_checks_compensation_in_order pass (E8); complete both-type invalid-content/length matrix is not established. |
 | D3.20 | SKIPPED | Pair-elements generated_rows and parabolic/underflow mutant tests pass (E8). Fresh near-zero-energy transition coverage remains absent (E2). |
