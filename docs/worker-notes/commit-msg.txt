@@ -1,3 +1,0 @@
-NBODY-SVERIF-FIX-2-C: worker notes; replay_later tests and gate verified green
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
