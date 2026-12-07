@@ -217,7 +217,7 @@ class Oracle:
 
 
 def regular_system(rng: Lcg, ty: str) -> tuple[list[float], list[list[float]], list[list[float]]]:
-    """A central body and two or three well separated near-circular bodies."""
+    """Build a central body and two or three well separated near-circular bodies."""
     n = 3 + int(rng.random() * 2)
     mu = [1.0] + [1e-4 + 1e-2 * rng.random() for _ in range(n - 1)]
     pos, vel = [[0.01 * rng.random() for _ in range(3)]], [[0.001 * rng.random() for _ in range(3)]]
@@ -227,7 +227,11 @@ def regular_system(rng: Lcg, ty: str) -> tuple[list[float], list[list[float]], l
         pos.append([radius * math.cos(angle), radius * math.sin(angle), 0.1 * rng.random()])
         vel.append([-speed * math.sin(angle), speed * math.cos(angle), 0.02 * rng.random()])
     mu = [to_type(x, ty) for x in mu]
-    return mu, [[to_type(x, ty) for x in p] for p in pos], [[to_type(x, ty) for x in v] for v in vel]
+    return (
+        mu,
+        [[to_type(x, ty) for x in p] for p in pos],
+        [[to_type(x, ty) for x in v] for v in vel],
+    )
 
 
 def k_for(worst: float) -> float:
@@ -269,7 +273,9 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
                 if fn.endswith("compensated"):
                     compensated_model(o, ar, fb, soft, dt, steps)
                 else:
-                    fm.run_integrator(ar, kind, wt, fm.Bodies(*fb), fm.Run(ar.c(soft), ar.c(dt), steps))
+                    fm.run_integrator(
+                        ar, kind, wt, fm.Bodies(*fb), fm.Run(ar.c(soft), ar.c(dt), steps)
+                    )
             model = gf.flat(fb[1], fb[2])
             worst = 0.0
             for i, (a, m) in enumerate(zip(exact, model, strict=True)):
@@ -279,7 +285,18 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
                 xf = fm.x_flow(mu, pos, vel, soft, dt * steps)
                 if xf is not None:
                     xs = [fmt(x) for x in xf.ravel()]
-            text = " ".join(fmt(x) for x in [len(mu), soft, dt, steps, *mu, *sum(pos, []), *sum(vel, [])])
+            text = " ".join(
+                fmt(x)
+                for x in [
+                    len(mu),
+                    soft,
+                    dt,
+                    steps,
+                    *mu,
+                    *chain.from_iterable(pos),
+                    *chain.from_iterable(vel),
+                ]
+            )
             rows.extend(
                 (fn, ty, text, str(i), fmt(a), fmt(scale[i % 6]), "-", fmt(k_for(worst)), xs[i])
                 for i, a in enumerate(exact)
@@ -321,14 +338,30 @@ def kepler_rows(o: Oracle, ty: str) -> list[tuple[str, ...]]:
             values = [float(typ(x)) for x in (gm, r, 0, 0, 0, speed, 0, dt)]
             oracle, independent = kd.universal(values, mp), kd.classical(values)
             scale = max(mp.mpf(1), *(abs(x) for x in oracle))
-            if max(abs(a - b) for a, b in zip(oracle, independent, strict=True)) > scale * mp.mpf(10) ** -30:
+            if (
+                max(abs(a - b) for a, b in zip(oracle, independent, strict=True))
+                > scale * mp.mpf(10) ** -30
+            ):
                 sys.exit(f"route S differs: kepler_drift {values}")
             with np.errstate(all="ignore"):
                 model = kd.universal(values, typ)
-            worst = max(abs(mp.mpf(float(y)) - a) / (eps * scale) for y, a in zip(model, oracle, strict=True))
+            worst = max(
+                abs(mp.mpf(float(y)) - a) / (eps * scale)
+                for y, a in zip(model, oracle, strict=True)
+            )
             text = " ".join(fmt(x) for x in values)
             rows.extend(
-                ("kepler_drift", ty, text, str(i), mp.nstr(a, 40), fmt(scale), "-", fmt(k_for(float(worst))), "-")
+                (
+                    "kepler_drift",
+                    ty,
+                    text,
+                    str(i),
+                    mp.nstr(a, 40),
+                    fmt(scale),
+                    "-",
+                    fmt(k_for(float(worst))),
+                    "-",
+                )
                 for i, a in enumerate(oracle)
             )
     return rows
@@ -349,15 +382,39 @@ def wh_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
         exact = o.wh_map(
             [mpf(float(x)) for x in mu],
             ([[mpf(float(x)) for x in s] for s in p], [[mpf(float(x)) for x in s] for s in v]),
-            mpf(float(dt)), steps, mp,
+            mpf(float(dt)),
+            steps,
+            mp,
         )
         with np.errstate(all="ignore"):
             model = o.wh_map(mu, (p, v), dt, steps, typ)
         scale = max(1.0, *(abs(float(x)) for x in exact), *(abs(x) for s in p0 + v0 for x in s))
-        worst = max(abs(mpf(float(y)) - a) / (eps * scale) for y, a in zip(model, exact, strict=True))
-        text = " ".join(fmt(x) for x in [len(mu0), float(dt), steps, *mu0, *sum(p0, []), *sum(v0, [])])
+        worst = max(
+            abs(mpf(float(y)) - a) / (eps * scale) for y, a in zip(model, exact, strict=True)
+        )
+        text = " ".join(
+            fmt(x)
+            for x in [
+                len(mu0),
+                float(dt),
+                steps,
+                *mu0,
+                *chain.from_iterable(p0),
+                *chain.from_iterable(v0),
+            ]
+        )
         rows.extend(
-            ("wisdom_holman", ty, text, str(i), mp.nstr(a, 40), fmt(scale), "-", fmt(k_for(float(worst))), "-")
+            (
+                "wisdom_holman",
+                ty,
+                text,
+                str(i),
+                mp.nstr(a, 40),
+                fmt(scale),
+                "-",
+                fmt(k_for(float(worst))),
+                "-",
+            )
             for i, a in enumerate(exact)
         )
     return rows
