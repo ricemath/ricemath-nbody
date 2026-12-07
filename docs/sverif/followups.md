@@ -79,3 +79,13 @@ CRITERIA:
 2. Given available source texts and PROVENANCE.md, when citation claims are checked, then read status and locators are truthful; missing upstream inventories remain explicitly SKIPPED.
 3. Given existing doctests and binding examples, when the gate runs, then their results are recorded without treating a successful example as proof for undocumented public items.
 4. Given generator routes, when evidence is mapped, then independent/tolerance claims each have a reproducible command or remain unresolved.
+
+## Follow-ups from R2-6 documentation audit
+
+Protected files (`src/*.rs`, bindings, specs, PROVENANCE.md) are not edited by this row. Needed corrections:
+
+- FU-DOC-1: add per-item units and domain text, checked by a test, to the 43 core public functions in `src/`. Currently only crate-level text states units.
+- FU-DOC-2: add an `# Errors` or "cannot fail" statement and an output-on-failure (mutation) statement to `kick`, `drift`, `add`, `sub`, `scale`, `dot`, `cross`, `norm`. Add a per-item f32 note to the 42 items whose block lacks the word `f32`.
+- FU-DOC-3: add a per-spec map of route X applicability, tolerance index and scale-zero cases, with one reproducible command per claim.
+- FU-DOC-4: map binding declaration docs (C header, cgo, wasm, ctypes, Go) to units, domain, errors and example, item by item.
+- FU-DOC-5: if a paper locator is ever cited, read the paper first and add a PROVENANCE.md row; until then write no locator.
