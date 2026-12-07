@@ -24,6 +24,26 @@ use crate::float::Float;
 /// # See also
 ///
 /// [`sub`] forms a difference; [`scale`] multiplies by a scalar.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow, the affected parts of the returned vector are infinite or NaN, with no
+/// report.
+///
+/// # Units
+///
+/// The inputs share one unit; the result keeps it.
+///
+/// # Domain
+///
+/// Any `[T; 3]`; no range is checked.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -51,6 +71,26 @@ pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// # See also
 ///
 /// [`add`] combines vectors; [`norm`] measures the resulting separation.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow, the affected parts of the returned vector are infinite or NaN, with no
+/// report.
+///
+/// # Units
+///
+/// The inputs share one unit; the result keeps it.
+///
+/// # Domain
+///
+/// Any `[T; 3]`; no range is checked.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -78,6 +118,26 @@ pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// # See also
 ///
 /// [`add`] combines vectors; [`norm`] measures vector length.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow, the affected parts of the returned vector are infinite or NaN, with no
+/// report.
+///
+/// # Units
+///
+/// The result unit is the product of the units of `s` and `a`.
+///
+/// # Domain
+///
+/// Any `s` and `[T; 3]`; no range is checked.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
     let [a0, a1, a2] = a;
@@ -106,6 +166,25 @@ pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
 /// # See also
 ///
 /// [`norm`] takes the square root of a self dot product; [`cross`] returns a vector product.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow, the returned value is infinite or NaN, with no report.
+///
+/// # Units
+///
+/// The result unit is the product of the input units.
+///
+/// # Domain
+///
+/// Any `[T; 3]`; no range is checked.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -135,6 +214,26 @@ pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
 /// # See also
 ///
 /// [`dot`] returns a scalar product; [`norm`] measures the product vector's magnitude.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow, the affected parts of the returned vector are infinite or NaN, with no
+/// report.
+///
+/// # Units
+///
+/// The result unit is the product of the input units.
+///
+/// # Domain
+///
+/// Any `[T; 3]`; no range is checked.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -164,6 +263,27 @@ pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// # See also
 ///
 /// [`dot`] gives squared length with equal arguments; [`scale`] rescales a vector.
+///
+/// # Errors
+///
+/// This function cannot fail: it returns no `Result` and does not panic. Output: on a nonfinite
+/// input or an overflow of a square, the returned value is infinite or NaN, with no report; an
+/// underflow of the squares can return zero for a nonzero vector.
+///
+/// # Units
+///
+/// The result has the unit of `a`.
+///
+/// # Domain
+///
+/// Any `[T; 3]`; no range is checked. Parts above about the square root of the largest value of `T`
+/// overflow.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
+/// reach infinity sooner in `f32`; nothing is reported.
 #[must_use]
 pub fn norm<T: Float>(a: [T; 3]) -> T {
     dot(a, a).sqrt()
