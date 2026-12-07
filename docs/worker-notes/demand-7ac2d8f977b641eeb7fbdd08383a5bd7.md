@@ -12,3 +12,4 @@ Why: finding F3 says these D4 properties lack two-type evidence.
 - R3 tests: 15 pass, 2 finding-specific ignored (tangency rounding, tj8 f32 ratio); next: report.md evidence map, fmt, clippy, gate
 - report.md rows updated, fmt done; running tools/gate.sh
 - 2026-12-07T09:00:28Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md, tests/sverif.rs.
+- 2026-12-07T09:01:29Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-7ac2d8f977b641eeb7fbdd08383a5bd7.md, tests/sverif.rs.
