@@ -1700,7 +1700,7 @@ mod boundary_matrix {
         assert_eq!(name(lca(1.0, -1.0, -1.0)), "dt");
     }
 
-    /// D3.12: no eligible pair or zero potential gives NoValue; massless pairs are skipped.
+    /// D3.12: no eligible pair or zero potential gives `NoValue`; massless pairs are skipped.
     fn d3_12<T: Float>() {
         let (o, a, c, z) = (PO, PA, PC, [T::ZERO; 3]);
         let two = tr::<T>(&[o, a]);
@@ -1743,7 +1743,7 @@ mod boundary_matrix {
         }
     }
 
-    /// D3.14: changeover joins its clamped values at 0.1 r_crit and r_crit.
+    /// D3.14: changeover joins its clamped values at 0.1 `r_crit` and `r_crit`.
     fn d3_14<T: Float>() {
         use r::encounter::{
             changeover_weight as w, changeover_weight_derivative as dw, mutual_hill_radius,
@@ -1802,7 +1802,7 @@ mod boundary_matrix {
         assert_eq!(name(lct(1.0, -1.0, 0.0, 0.125, -1.0)), "dt");
     }
 
-    /// D3.16: one zero mass keeps the other body; zero total is NoValue; bad masses are named.
+    /// D3.16: one zero mass keeps the other body; zero total is `NoValue`; bad masses are named.
     fn d3_16<T: Float>(max: f64) {
         use r::encounter::merge_pair;
         let t = T::from_f64;
@@ -1823,7 +1823,7 @@ mod boundary_matrix {
         assert_eq!(name(m(max, max)), "NoValue");
     }
 
-    /// D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
+    /// D3.18: hard Kepler solves end quickly with a state or `NoValue`; inner failures propagate.
     fn d3_18<T: Float>() {
         let (t, z) = (T::from_f64, [T::ZERO; 3]);
         let (o, a, b) = (PO, PA, PB);
@@ -1880,7 +1880,7 @@ mod boundary_matrix {
         assert!(start.elapsed().as_secs_f64() < 5.0, "unbounded work");
     }
 
-    /// D3.19: invalid correction buffers fail in order, pos_c before vel_c, before any write.
+    /// D3.19: invalid correction buffers fail in order, `pos_c` before `vel_c`, before any write.
     fn d3_19<T: Float>() {
         let (t, z, o, a) = (T::from_f64, [T::ZERO; 3], PO, PA);
         let mu3 = [T::ONE, t(1e-3)];
@@ -1910,7 +1910,7 @@ mod boundary_matrix {
         }
     }
 
-    /// D3.20: bound a > 0, hyperbolic a < 0, parabolic NoValue, radial e = 1, no bound pair.
+    /// D3.20: bound a > 0, hyperbolic a < 0, parabolic `NoValue`, radial e = 1, no bound pair.
     fn d3_20<T: Float>() {
         let (t, eps, o, a) = (T::from_f64, T::EPSILON.to_f64(), PO, PA);
         let two = tr::<T>(&[o, a]);
