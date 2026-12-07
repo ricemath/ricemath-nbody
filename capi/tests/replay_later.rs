@@ -6,7 +6,7 @@
 #[cfg(test)]
 mod tests {
     use ricemath_nbody::Float;
-    use ricemath_nbody_capi::{RM_NBODY_INVALID_INPUT, RM_NBODY_NO_VALUE, RmNbodyErrorDetail, *};
+    use ricemath_nbody_capi::{RmNbodyErrorDetail, RM_NBODY_INVALID_INPUT, RM_NBODY_NO_VALUE, *};
 
     type Det = *mut RmNbodyErrorDetail;
     type V3<T> = [T; 3];
@@ -59,11 +59,17 @@ mod tests {
     }
 
     fn regroup<T: Float>(s: &str) -> Vec<V3<T>> {
-        nums::<T>(s).chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect()
+        nums::<T>(s)
+            .chunks_exact(3)
+            .map(|c| [c[0], c[1], c[2]])
+            .collect()
     }
 
     fn vecs<T: Float>(s: &str) -> Vec<V3<T>> {
-        s.split(';').filter(|_| s != "-").map(|v| regroup::<T>(v)[0]).collect()
+        s.split(';')
+            .filter(|_| s != "-")
+            .map(|v| regroup::<T>(v)[0])
+            .collect()
     }
 
     fn zero_detail() -> RmNbodyErrorDetail {
@@ -74,14 +80,22 @@ mod tests {
     }
 
     fn field_of(d: &RmNbodyErrorDetail) -> String {
-        let end = d.field.iter().position(|c| *c == 0).unwrap_or(d.field.len());
+        let end = d
+            .field
+            .iter()
+            .position(|c| *c == 0)
+            .unwrap_or(d.field.len());
         let bytes: Vec<u8> = d.field[..end].iter().map(|c| c.to_ne_bytes()[0]).collect();
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
     /// Checks one status code and detail against the `error` column.
     fn check_error(label: &str, column: &str, code: i32, d: &RmNbodyErrorDetail) {
-        let kind = if column == "NoValue" { RM_NBODY_NO_VALUE } else { RM_NBODY_INVALID_INPUT };
+        let kind = if column == "NoValue" {
+            RM_NBODY_NO_VALUE
+        } else {
+            RM_NBODY_INVALID_INPUT
+        };
         assert_eq!(rm_nbody_error_kind(code), kind, "{label}: code {code}");
         assert_eq!(d.code, code, "{label}: detail code");
         if let Some(name) = column.strip_prefix("InvalidInput:") {
@@ -94,7 +108,11 @@ mod tests {
     fn run(label: &str, column: &str, call: &mut dyn FnMut(Det) -> i32) -> bool {
         let mut d = zero_detail();
         let code = call(&raw mut d);
-        assert_eq!(code, call(core::ptr::null_mut()), "{label}: code with null detail");
+        assert_eq!(
+            code,
+            call(core::ptr::null_mut()),
+            "{label}: code with null detail"
+        );
         if column == "-" {
             assert_eq!(code, 0, "{label}: expected success, detail {d:?}");
         } else {
@@ -105,7 +123,10 @@ mod tests {
 
     fn within<T: Float>(label: &str, y: T, o: f64, k: f64, scale: f64) {
         let (y, bound) = (y.to_f64(), k * T::EPSILON.to_f64() * scale);
-        assert!(y.is_finite() && (y - o).abs() <= bound, "{label}: {y} vs {o}, bound {bound}");
+        assert!(
+            y.is_finite() && (y - o).abs() <= bound,
+            "{label}: {y} vs {o}, bound {bound}"
+        );
     }
 
     fn rows(text: &str) -> impl Iterator<Item = Vec<&str>> {
@@ -179,7 +200,10 @@ mod tests {
                 (code, if present == 1 { vec![out] } else { vec![] })
             } else {
                 let mut m = [out; 7];
-                (T::merge(a[0], [&v(1), &v(4)], a[7], [&v(8), &v(11)], &mut m, d), vec![m[0]])
+                (
+                    T::merge(a[0], [&v(1), &v(4)], a[7], [&v(8), &v(11)], &mut m, d),
+                    vec![m[0]],
+                )
             }
         });
     }
@@ -207,7 +231,14 @@ mod tests {
     fn kepler<T: Api>(text: &str, t: &mut Tally) {
         rep::<T>(text, t, (5, 6), |r, d| {
             let (a, mut out) = (nums::<T>(r[2]), [T::from_f64(-123.0); 6]);
-            let code = T::kd(a[0], &[a[1], a[2], a[3]], &[a[4], a[5], a[6]], a[7], &mut out, d);
+            let code = T::kd(
+                a[0],
+                &[a[1], a[2], a[3]],
+                &[a[4], a[5], a[6]],
+                a[7],
+                &mut out,
+                d,
+            );
             (code, pick(out.to_vec(), r[4]))
         });
     }
@@ -252,7 +283,11 @@ mod tests {
     }
 
     fn output<T: Float>(p: &[V3<T>], v: &[V3<T>]) -> Vec<T> {
-        p.iter().zip(v).flat_map(|(p, v)| p.iter().chain(v)).copied().collect()
+        p.iter()
+            .zip(v)
+            .flat_map(|(p, v)| p.iter().chain(v))
+            .copied()
+            .collect()
     }
 
     fn fault<T: Float, const N: usize>(case: &str, names: [&str; N], w: &mut W<T, N>) {
@@ -283,14 +318,22 @@ mod tests {
     }
 
     fn pick<T: Float>(y: Vec<T>, index: &str) -> Vec<T> {
-        index.parse::<usize>().ok().and_then(|i| y.get(i).copied()).into_iter().collect()
+        index
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| y.get(i).copied())
+            .into_iter()
+            .collect()
     }
 
     fn suzuki<T: Api>(text: &str, t: &mut Tally) {
         rep::<T>(text, t, (5, 6), |r, d| {
             let a: Vec<&str> = r[2].split(',').collect();
             let prefix = format!("# system\t{}\t", r[3]);
-            let values = text.lines().find_map(|l| l.strip_prefix(&prefix)).unwrap_or("-");
+            let values = text
+                .lines()
+                .find_map(|l| l.strip_prefix(&prefix))
+                .unwrap_or("-");
             let (mu, p, v) = body_system::<T>(values);
             let mut w = [p, v, vec![[T::NAN; 3]; mu.len()]];
             fault(r[1], ["pos", "vel", "acc"], &mut w);
@@ -336,7 +379,13 @@ mod tests {
             }
             let (mu, p, v) = (nums::<T>(r[2]), regroup::<T>(r[3]), regroup::<T>(r[4]));
             let mut w = [p.clone(), v, p.clone(), p.clone(), p];
-            let code = T::wh(&mu, &mut w, T::from_f64(f(r[5])), r[6].parse().unwrap_or(0), d);
+            let code = T::wh(
+                &mu,
+                &mut w,
+                T::from_f64(f(r[5])),
+                r[6].parse().unwrap_or(0),
+                d,
+            );
             (code, output(&w[0], &w[1]))
         });
     }
@@ -345,8 +394,14 @@ mod tests {
     /// `explicit_errors`) replayed with an error row.
     fn assert_covered(t: &Tally) {
         assert_eq!(t.len(), 16, "{t:?}");
-        assert!(t.values().all(|v| v.0 > 0), "a function has no value row: {t:?}");
-        assert!(t.values().filter(|v| v.1 == 0).count() <= 2, "no error row: {t:?}");
+        assert!(
+            t.values().all(|v| v.0 > 0),
+            "a function has no value row: {t:?}"
+        );
+        assert!(
+            t.values().filter(|v| v.1 == 0).count() <= 2,
+            "no error row: {t:?}"
+        );
     }
 
     /// Given `tests/data` of one float type, when the C replay runs, every row meets its tolerance.
@@ -382,7 +437,14 @@ mod tests {
         let bad = [T::NAN, T::ZERO, T::ZERO];
         let (mut present, mut out, mut m) = (0_usize, T::ZERO, [T::ZERO; 7]);
         run("lct nan", "InvalidInput:r1", &mut |d| {
-            T::lct([&bad, &z, &x, &z], T::ONE, T::ONE, &mut present, &mut out, d)
+            T::lct(
+                [&bad, &z, &x, &z],
+                T::ONE,
+                T::ONE,
+                &mut present,
+                &mut out,
+                d,
+            )
         });
         run("merge nan", "InvalidInput:mu1", &mut |d| {
             T::merge(T::NAN, [&z, &z], T::ONE, [&x, &z], &mut m, d)
