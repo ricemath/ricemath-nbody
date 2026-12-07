@@ -67,9 +67,15 @@ def test_workspace_excludes_pyo3() -> None:
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     assert workspace["exclude"] == ["python/pyo3"]
     # The commit that added the exclude entry changed no other line of the root Cargo.toml.
-    pickaxe = '-Sexclude = ["python/pyo3"]'
-    cmd = ["/usr/bin/git", "log", "-p", "-n1", "--format=", pickaxe, "--", "Cargo.toml"]
-    log = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True, timeout=30)
+    git = ["/usr/bin/git", "log", "-p", "-n1"]
+    log = subprocess.run(
+        [*git, '-Sexclude = ["python/pyo3"]', "Cargo.toml"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
     lines = log.stdout.splitlines()
     changed = [x for x in lines if x[:1] in {"+", "-"} and x[:3] not in {"+++", "---"}]
     assert changed == ['+exclude = ["python/pyo3"]']
