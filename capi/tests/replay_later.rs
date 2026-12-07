@@ -486,12 +486,29 @@ mod tests {
     /// Families of the fresh table that this C replay covers; every other family stays explicit.
     const FRESH_COVERED: [&str; 3] = ["momentum", "energy", "hill_radius"];
     /// Families of the fresh table that no C fresh replay covers yet (unresolved, listed on purpose).
-    const FRESH_UNCOVERED: [&str; 5] = [
+    const FRESH_UNCOVERED: [&str; 22] = [
         "angular_momentum",
         "center_of_mass",
         "min_free_fall_time",
         "min_crossing_time",
         "accelerations",
+        "changeover_weight",
+        "changeover_weight_derivative",
+        "closest_pair",
+        "from_jacobi",
+        "inertia_tensor",
+        "linear_closest_approach",
+        "linear_collision_time",
+        "merge_pair",
+        "min_pair_period",
+        "moment_of_inertia",
+        "moment_of_inertia_rate",
+        "mutual_hill_radius",
+        "pair_eccentricity",
+        "pair_semi_major_axis",
+        "to_center_of_mass_frame",
+        "to_jacobi",
+        "virial_ratio",
     ];
 
     fn fresh_rows(ty: &str, name: &str) -> Vec<(Vec<f64>, usize, f64, f64)> {
