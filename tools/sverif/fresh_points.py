@@ -340,7 +340,7 @@ def wh_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     typ = np.float32 if ty == "f32" else np.float64
     eps = mp.mpf(float(np.finfo(typ).eps))
     rows: list[tuple[str, ...]] = []
-    for steps in (3, 5):
+    for steps in (3, 4, 5):
         mu0, p0, v0 = regular_system(rng, ty)
         mu = [typ(x) for x in mu0]
         p, v = [[typ(x) for x in s] for s in p0], [[typ(x) for x in s] for s in v0]
