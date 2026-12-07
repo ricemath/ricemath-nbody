@@ -1974,3 +1974,674 @@ mod boundary_matrix {
         endpoints::<f32>(f64::from(f32::MAX));
     }
 }
+
+// ---- R3-3: both-type property evidence for the remaining D4 statements (finding F3) ----
+mod r3 {
+    use super::Integrator;
+    use ricemath_nbody::encounter::{
+        changeover_weight, changeover_weight_derivative, linear_collision_time, merge_pair,
+    };
+    use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_inertia_rate};
+    use ricemath_nbody::stages::{drift, kick};
+    use ricemath_nbody::vector::{cross, dot, norm};
+    use ricemath_nbody::{
+        self as r, Float, accelerations, angular_momentum, center_of_mass, energy, from_jacobi,
+        linear_closest_approach, momentum, to_center_of_mass_frame, to_jacobi,
+    };
+
+    /// Unequal, non-power-of-two masses and a nonsingular state used by several properties.
+    const MU3: [f64; 3] = [1.0, 0.3, 0.1];
+    const P3: [[f64; 3]; 3] = [[0.1, 0.0, 0.2], [1.3, 0.4, -0.5], [-1.1, 1.7, 0.6]];
+    const V3: [[f64; 3]; 3] = [[0.0, 0.1, 0.0], [-0.3, 0.7, 0.1], [0.4, -0.6, 0.2]];
+    /// Circular two-body orbit: relative radius 1, speed 1, total mu 1, angular rate 1.
+    const MU2: [f64; 2] = [0.75, 0.25];
+    const P2: [[f64; 3]; 2] = [[-0.25, 0.0, 0.0], [0.75, 0.0, 0.0]];
+    const V2: [[f64; 3]; 2] = [[0.0, -0.25, 0.0], [0.0, 0.75, 0.0]];
+
+    type Comp<T> = (Vec<[T; 3]>, Vec<[T; 3]>, Vec<[T; 3]>, Vec<[T; 3]>);
+
+    fn eps<T: Float>() -> f64 {
+        T::EPSILON.to_f64()
+    }
+    fn bound<T: Float>(scale: f64, mult: f64) -> f64 {
+        mult * eps::<T>() * scale
+    }
+    fn v3<T: Float>(a: [f64; 3]) -> [T; 3] {
+        a.map(T::from_f64)
+    }
+    fn vs<T: Float>(a: &[[f64; 3]]) -> Vec<[T; 3]> {
+        a.iter().map(|&x| v3(x)).collect()
+    }
+    fn ms<T: Float>(a: &[f64]) -> Vec<T> {
+        a.iter().map(|&x| T::from_f64(x)).collect()
+    }
+    fn gap<T: Float, U: Float>(a: &[[T; 3]], b: &[[U; 3]]) -> f64 {
+        a.iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .fold(0.0, |m, (x, y)| m.max((x.to_f64() - y.to_f64()).abs()))
+    }
+    fn amax<T: Float>(a: &[[T; 3]]) -> f64 {
+        a.iter().flatten().fold(0.0, |m, x| m.max(x.to_f64().abs()))
+    }
+    fn integrators<T: Float>() -> [(&'static str, Integrator<T>); 7] {
+        [
+            ("leapfrog_kdk", r::leapfrog_kdk::<T>),
+            ("leapfrog_dkd", r::leapfrog_dkd::<T>),
+            ("yoshida4", r::yoshida4::<T>),
+            ("triple_jump6", r::triple_jump6::<T>),
+            ("triple_jump8", r::triple_jump8::<T>),
+            ("suzuki4", r::suzuki4::<T>),
+            ("suzuki6", r::suzuki6::<T>),
+        ]
+    }
+
+    /// D4.1-D4.3 gap: Plummer softening ratios, monotone force, scaling by 3, circular energy.
+    fn softening_scaling<T: Float>() {
+        let mu = ms::<T>(&[1.0, 0.5]);
+        let pos = vs::<T>(&[[0.0; 3], [1.0, 0.0, 0.0]]);
+        let still = vs::<T>(&[[0.0; 3]; 2]);
+        let e0 = energy(&mu, &pos, &still, T::ZERO).unwrap().to_f64();
+        let mut prev = f64::INFINITY;
+        for s in [0.0, 0.125, 0.3, 0.5, 1.0, 2.0] {
+            let soft = T::from_f64(s);
+            let mut a = vec![[T::ZERO; 3]; 2];
+            accelerations(&mu, &pos, soft, &mut a).unwrap();
+            let m = a[0][0].to_f64().abs();
+            assert!(m < prev, "softening {s}: force not decreasing");
+            prev = m;
+            // Unit separation: potential ratio 1/sqrt(1+s^2), force ratio its cube.
+            let want = 1.0 / (1.0 + s * s).sqrt();
+            let es = energy(&mu, &pos, &still, soft).unwrap().to_f64();
+            assert!(
+                (es / e0 - want).abs() <= bound::<T>(1.0, 16.0),
+                "potential {s}"
+            );
+            assert!(
+                (m / 0.5 - want.powi(3)).abs() <= bound::<T>(1.0, 16.0),
+                "force {s}"
+            );
+        }
+        // Mass scaling by 3 (not a power of two): accelerations scale by 3 within rounding.
+        let (mu3, p3) = (ms::<T>(&MU3), vs::<T>(&P3));
+        let mut a = vec![[T::ZERO; 3]; 3];
+        accelerations(&mu3, &p3, T::ZERO, &mut a).unwrap();
+        let three = T::from_f64(3.0);
+        let tripled: Vec<T> = mu3.iter().map(|&m| m * three).collect();
+        let mut a3 = vec![[T::ZERO; 3]; 3];
+        accelerations(&tripled, &p3, T::ZERO, &mut a3).unwrap();
+        let want: Vec<[T; 3]> = a.iter().map(|x| x.map(|c| c * three)).collect();
+        assert!(
+            gap(&a3, &want) <= bound::<T>(3.0 * amax(&a), 16.0),
+            "scale by 3"
+        );
+        // Mass scaling by 4 (a power of two) is exact in binary: bit equality.
+        let four = T::from_f64(4.0);
+        let quad: Vec<T> = mu3.iter().map(|&m| m * four).collect();
+        let mut a4 = vec![[T::ZERO; 3]; 3];
+        accelerations(&quad, &p3, T::ZERO, &mut a4).unwrap();
+        let want4: Vec<[T; 3]> = a.iter().map(|x| x.map(|c| c * four)).collect();
+        assert_eq!(bits(&a4), bits(&want4), "scale by 4 bits");
+        // Circular unsoftened orbit: E = U/2 (virial), so E / U(still) = 1/2.
+        let (mu2, p2) = (ms::<T>(&MU2), vs::<T>(&P2));
+        let ec = energy(&mu2, &p2, &vs::<T>(&V2), T::ZERO).unwrap().to_f64();
+        let u = energy(&mu2, &p2, &vs::<T>(&[[0.0; 3]; 2]), T::ZERO)
+            .unwrap()
+            .to_f64();
+        assert!(
+            (ec / u - 0.5).abs() <= bound::<T>(1.0, 16.0),
+            "circular energy"
+        );
+    }
+
+    #[test]
+    fn d4_1_3_softening_scaling_circular_both_types() {
+        softening_scaling::<f64>();
+        softening_scaling::<f32>();
+    }
+
+    /// D4.4: center frame zeroes the center and momentum; a second move is idempotent.
+    fn frame<T: Float>() {
+        let mu = ms::<T>(&MU3);
+        let (mut p, mut v) = (vs::<T>(&P3), vs::<T>(&V3));
+        to_center_of_mass_frame(&mu, &mut p, &mut v).unwrap();
+        let c = center_of_mass(&mu, &p, &v).unwrap();
+        let pm = momentum(&mu, &v).unwrap();
+        let (sp, sv) = (amax(&p), amax(&v));
+        for k in 0..3 {
+            assert!(c[0][k].to_f64().abs() <= bound::<T>(sp, 16.0), "center pos");
+            assert!(c[1][k].to_f64().abs() <= bound::<T>(sv, 16.0), "center vel");
+            assert!(
+                pm[k].to_f64().abs() <= bound::<T>(1.4 * sv, 16.0),
+                "momentum"
+            );
+        }
+        let (mut p2, mut v2) = (p.clone(), v.clone());
+        to_center_of_mass_frame(&mu, &mut p2, &mut v2).unwrap();
+        assert!(gap(&p, &p2) <= bound::<T>(sp, 16.0), "idempotent pos");
+        assert!(gap(&v, &v2) <= bound::<T>(sv, 16.0), "idempotent vel");
+    }
+
+    #[test]
+    fn d4_4_center_frame_both_types() {
+        frame::<f64>();
+        frame::<f32>();
+    }
+
+    /// D4.5: every fixed-step integrator keeps momentum and angular momentum within a
+    /// rounding bound that grows linearly with the step count (no truncation term).
+    fn conservation<T: Float>() {
+        let mu = ms::<T>(&MU3);
+        let steps = 200_u32;
+        for (name, run) in integrators::<T>() {
+            let (mut p, mut v) = (vs::<T>(&P3), vs::<T>(&V3));
+            let p0 = momentum(&mu, &v).unwrap();
+            let l0 = angular_momentum(&mu, &p, &v).unwrap();
+            let mut acc = vec![[T::ZERO; 3]; 3];
+            run(
+                &mu,
+                &mut p,
+                &mut v,
+                &mut acc,
+                T::ZERO,
+                T::from_f64(0.01),
+                steps,
+            )
+            .unwrap();
+            let p1 = momentum(&mu, &v).unwrap();
+            let l1 = angular_momentum(&mu, &p, &v).unwrap();
+            let ps = 1.4 * (amax(&v) + 1.0);
+            let ls = ps * (amax(&p) + 1.0);
+            let n = f64::from(steps);
+            for k in 0..3 {
+                let dp = (p1[k] - p0[k]).to_f64().abs();
+                let dl = (l1[k] - l0[k]).to_f64().abs();
+                assert!(dp <= bound::<T>(ps * n, 16.0), "{name} momentum {dp:e}");
+                assert!(dl <= bound::<T>(ls * n, 16.0), "{name} angular {dl:e}");
+            }
+        }
+    }
+
+    #[test]
+    fn d4_5_integrators_conserve_momenta_both_types() {
+        conservation::<f64>();
+        conservation::<f32>();
+    }
+
+    fn wh_run<T: Float>(mu: &[T], p: &mut [[T; 3]], v: &mut [[T; 3]], dt: T, steps: u32) {
+        let n = mu.len();
+        let mut a = vec![[T::ZERO; 3]; n];
+        let mut jp = vec![[T::ZERO; 3]; n];
+        let mut jv = vec![[T::ZERO; 3]; n];
+        r::wisdom_holman(mu, p, v, &mut a, &mut jp, &mut jv, dt, steps).unwrap();
+    }
+
+    /// D4.6: signed forward/backward runs return to the start (WH: 1000 eps of scale;
+    /// the others 50 eps of scale per step, a linear rounding growth with step count).
+    fn reversal<T: Float>() {
+        let mu = ms::<T>(&MU3);
+        let (dt, steps) = (T::from_f64(0.01), 20_u32);
+        for (name, run) in integrators::<T>() {
+            let (mut p, mut v) = (vs::<T>(&P3), vs::<T>(&V3));
+            let mut acc = vec![[T::ZERO; 3]; 3];
+            run(&mu, &mut p, &mut v, &mut acc, T::ZERO, dt, steps).unwrap();
+            run(&mu, &mut p, &mut v, &mut acc, T::ZERO, -dt, steps).unwrap();
+            let lim = bound::<T>(2.0, 50.0 * f64::from(steps));
+            assert!(gap(&p, &vs::<T>(&P3)) <= lim, "{name} pos");
+            assert!(gap(&v, &vs::<T>(&V3)) <= lim, "{name} vel");
+        }
+        let mu = ms::<T>(&[1.0, 1e-3, 1e-3]);
+        let start_p = vs::<T>(&[[0.0; 3], [1.0, 0.0, 0.0], [2.3, 0.0, 0.0]]);
+        let start_v = vs::<T>(&[[0.0; 3], [0.0, 1.0, 0.0], [0.0, 0.66, 0.0]]);
+        let (mut p, mut v) = (start_p.clone(), start_v.clone());
+        wh_run(&mu, &mut p, &mut v, T::from_f64(0.05), 20);
+        wh_run(&mu, &mut p, &mut v, T::from_f64(-0.05), 20);
+        assert!(gap(&p, &start_p) <= bound::<T>(2.3, 1000.0), "WH pos");
+        assert!(gap(&v, &start_v) <= bound::<T>(1.0, 1000.0), "WH vel");
+    }
+
+    #[test]
+    fn d4_6_signed_reversal_both_types() {
+        reversal::<f64>();
+        reversal::<f32>();
+    }
+
+    /// Relative position error of the circular orbit at elapsed time `t` after `n` steps.
+    fn orbit_error<T: Float>(run: Integrator<T>, t: f64, n: u32) -> f64 {
+        let mu = ms::<T>(&MU2);
+        let (mut p, mut v) = (vs::<T>(&P2), vs::<T>(&V2));
+        let mut acc = vec![[T::ZERO; 3]; 2];
+        let dt = T::from_f64(t / f64::from(n));
+        run(&mu, &mut p, &mut v, &mut acc, T::ZERO, dt, n).unwrap();
+        let rel = [0, 1, 2].map(|k| p[1][k].to_f64() - p[0][k].to_f64());
+        let want = [t.cos(), t.sin(), 0.0];
+        (0..3)
+            .map(|k| (rel[k] - want[k]).powi(2))
+            .sum::<f64>()
+            .sqrt()
+    }
+
+    /// Relative energy error of the circular orbit at elapsed time `t` after `n` steps.
+    fn energy_error<T: Float>(run: Integrator<T>, t: f64, n: u32) -> f64 {
+        let mu = ms::<T>(&MU2);
+        let (mut p, mut v) = (vs::<T>(&P2), vs::<T>(&V2));
+        let e0 = energy(&mu, &p, &v, T::ZERO).unwrap().to_f64();
+        let mut acc = vec![[T::ZERO; 3]; 2];
+        let dt = T::from_f64(t / f64::from(n));
+        run(&mu, &mut p, &mut v, &mut acc, T::ZERO, dt, n).unwrap();
+        ((energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() - e0) / e0).abs()
+    }
+
+    /// Position-error ratio when the step count doubles from `n` at elapsed time 4.
+    fn ratio<T: Float>(run: Integrator<T>, n: u32) -> f64 {
+        orbit_error(run, 4.0, n) / orbit_error(run, 4.0, 2 * n)
+    }
+
+    /// D4.7-D4.9: the circular-orbit position error falls by 2^p when dt halves, with the
+    /// spec's factor-two allowance ([2,8], [8,32], [32,128], [128,512]). The step count
+    /// per type is the coarsest n at which rounding is small (f32 reaches it earlier).
+    /// Energy error is reported, not bounded by order: on this circular orbit it falls
+    /// faster than 2^p (leapfrog ratio 16), so only "at least order p" is asserted.
+    fn convergence<T: Float>(rows: [(usize, u32, f64); 6]) {
+        let list = integrators::<T>();
+        for (index, n, lo) in rows {
+            let (name, run) = list[index];
+            let q = ratio(run, n);
+            assert!((lo..=4.0 * lo).contains(&q), "{name} n={n} ratio {q}");
+            let h = 4.0 / f64::from(n);
+            let e = energy_error(run, 4.0, n);
+            let e2 = energy_error(run, 4.0, 2 * n);
+            // The energy ratio is meaningful only while e2 is above rounding (1000 eps).
+            if e2 > bound::<T>(1.0, 1000.0) {
+                assert!(e / e2 >= lo, "{name} energy ratio {}", e / e2);
+            }
+            assert!(e <= h.powf(lo.log2() + 1.0), "{name} energy bound {e:e}");
+        }
+    }
+
+    #[test]
+    fn d4_7_9_order_ratios_both_types() {
+        // (integrator index, n, lower end of the ratio window); triple_jump8 f32 is F3 below.
+        convergence::<f64>([
+            (0, 16, 2.0),
+            (1, 16, 2.0),
+            (2, 16, 8.0),
+            (3, 32, 32.0),
+            (5, 8, 8.0),
+            (6, 4, 32.0),
+        ]);
+        convergence::<f32>([
+            (0, 16, 2.0),
+            (1, 16, 2.0),
+            (2, 16, 8.0),
+            (3, 16, 32.0),
+            (5, 8, 8.0),
+            (6, 2, 32.0),
+        ]);
+        let q = ratio(r::triple_jump8::<f64>, 32);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
+    }
+
+    /// Finding F3-D4.8-tj8-f32: in f32 the eighth-order ratio never reaches [128, 512]
+    /// on this orbit; rounding dominates before the asymptotic range (measured 73 at
+    /// n = 8 and 64 at n = 16).
+    #[test]
+    #[ignore = "F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)"]
+    fn f3_d4_8_triple_jump8_f32_order_ratio() {
+        let q = ratio(r::triple_jump8::<f32>, 16);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f32 ratio {q}");
+    }
+
+    /// D4.8/D4.9 weight sums: one step of a free particle (single body, no force) with
+    /// unit velocity and dt moves by the weight sum; it must equal 1 within 4 eps.
+    fn weight_sums<T: Float>() -> Vec<String> {
+        let mut bad = Vec::new();
+        for (name, run) in integrators::<T>() {
+            let (mut p, mut v) = (vec![[T::ZERO; 3]], vec![[T::ONE, T::ZERO, T::ZERO]]);
+            let mut acc = vec![[T::ZERO; 3]];
+            run(&[T::ONE], &mut p, &mut v, &mut acc, T::ZERO, T::ONE, 1).unwrap();
+            let d = (p[0][0].to_f64() - 1.0).abs();
+            if d > bound::<T>(1.0, 4.0) {
+                bad.push(format!("{name}: {d:e}"));
+            }
+        }
+        bad
+    }
+
+    #[test]
+    fn d4_8_9_weight_sums_both_types() {
+        let mut bad = weight_sums::<f64>();
+        bad.extend(weight_sums::<f32>());
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    /// D4.10 gap: `rho_0` is the center, two-body `rho_1` is the difference, kinetic energy
+    /// equals the center term plus the reduced-mass Jacobi terms (test particle included).
+    fn jacobi_center_reduced<T: Float>() {
+        for masses in [MU3, [1.0, 0.0, 0.3]] {
+            let mu = ms::<T>(&masses);
+            let (p, v) = (vs::<T>(&P3), vs::<T>(&V3));
+            let (mut jp, mut jv) = (vec![[T::ZERO; 3]; 3], vec![[T::ZERO; 3]; 3]);
+            to_jacobi(&mu, &p, &v, &mut jp, &mut jv).unwrap();
+            let c = center_of_mass(&mu, &p, &v).unwrap();
+            for k in 0..3 {
+                assert!((jp[0][k] - c[0][k]).to_f64().abs() <= bound::<T>(2.0, 16.0));
+                assert!((jv[0][k] - c[1][k]).to_f64().abs() <= bound::<T>(1.0, 16.0));
+            }
+            let sq = |a: [T; 3]| a.iter().map(|x| x.to_f64().powi(2)).sum::<f64>();
+            let body: f64 = mu.iter().zip(&v).map(|(m, x)| m.to_f64() * sq(*x)).sum();
+            let mut big = mu[0].to_f64();
+            let mut jac = 0.0;
+            for i in 1..3 {
+                let prev = big;
+                big += mu[i].to_f64();
+                jac += mu[i].to_f64() * prev / big * sq(jv[i]);
+            }
+            jac += big * sq(jv[0]);
+            assert!(
+                (body - jac).abs() <= bound::<T>(body, 64.0),
+                "kinetic {body} {jac}"
+            );
+        }
+        let mu = ms::<T>(&[0.7, 0.3]);
+        let (p, v) = (vs::<T>(&P3[..2]), vs::<T>(&V3[..2]));
+        let (mut jp, mut jv) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
+        to_jacobi(&mu, &p, &v, &mut jp, &mut jv).unwrap();
+        for k in 0..3 {
+            let dr = (jp[1][k] - (p[1][k] - p[0][k])).to_f64().abs();
+            let dv = (jv[1][k] - (v[1][k] - v[0][k])).to_f64().abs();
+            assert!(dr <= bound::<T>(2.0, 16.0) && dv <= bound::<T>(1.0, 16.0));
+        }
+        let (mut bp, mut bv) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
+        from_jacobi(&mu, &jp, &jv, &mut bp, &mut bv).unwrap();
+        assert!(gap(&bp, &p) <= bound::<T>(2.0, 64.0));
+        assert!(gap(&bv, &v) <= bound::<T>(1.0, 64.0));
+    }
+
+    #[test]
+    fn d4_10_jacobi_center_two_body_reduced_mass_both_types() {
+        jacobi_center_reduced::<f64>();
+        jacobi_center_reduced::<f32>();
+    }
+
+    /// D4.11: exchange and translation invariance; minimum no greater than the endpoints.
+    fn closest<T: Float>() {
+        let cases: [[[f64; 3]; 4]; 3] = [
+            [[0.0; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0]],
+            [
+                [0.1, -0.3, 0.7],
+                [0.2, 0.1, -0.1],
+                [1.7, 0.9, -0.4],
+                [-0.6, -0.2, 0.3],
+            ],
+            [[0.0; 3], [0.0; 3], [1.0, 0.5, 0.0], [1.0, 0.0, 0.0]],
+        ];
+        let shift = v3::<T>([0.3, -0.7, 1.1]);
+        let tm = 3.0;
+        let tmax = T::from_f64(tm);
+        for [r1, u1, r2, u2] in cases {
+            let (a, b, c, d) = (v3::<T>(r1), v3::<T>(u1), v3::<T>(r2), v3::<T>(u2));
+            let [t, m] = linear_closest_approach(a, b, c, d, tmax).unwrap();
+            let [tx, mx] = linear_closest_approach(c, d, a, b, tmax).unwrap();
+            let mv = |x: [T; 3]| [0, 1, 2].map(|k| x[k] + shift[k]);
+            let [ts, msh] = linear_closest_approach(mv(a), b, mv(c), d, tmax).unwrap();
+            let lim = bound::<T>(4.0, 64.0);
+            let near = |x: T, y: T| (x - y).to_f64().abs() <= lim;
+            assert!(near(t, tx) && near(m, mx), "exchange");
+            assert!(near(t, ts) && near(m, msh), "translation");
+            let dist = |s: f64| {
+                (0..3)
+                    .map(|k| (r2[k] + u2[k] * s - r1[k] - u1[k] * s).powi(2))
+                    .sum::<f64>()
+                    .sqrt()
+            };
+            let mm = m.to_f64();
+            assert!(mm <= dist(0.0) + lim && mm <= dist(tm) + lim, "endpoint");
+            assert!((0.0..=tm).contains(&t.to_f64()), "time in interval");
+        }
+    }
+
+    #[test]
+    fn d4_11_closest_approach_exchange_translation_endpoints_both_types() {
+        closest::<f64>();
+        closest::<f32>();
+    }
+
+    /// D4.13 gap: a tighter derivative bound for both types. Richardson extrapolation of
+    /// two central differences cancels the h^2 term; the rest is O(h^4) plus rounding of
+    /// about 4 eps / h, so the bound is 1e-4 (truncation, h = 1/32) plus 64 eps / h.
+    fn changeover_tight<T: Float>() {
+        let h = 1.0 / 32.0;
+        let cd = |x: f64, s: f64| {
+            let (a, b) = (T::from_f64(x + s), T::from_f64(x - s));
+            (changeover_weight(a, T::ONE).unwrap().to_f64()
+                - changeover_weight(b, T::ONE).unwrap().to_f64())
+                / (2.0 * s)
+        };
+        for y in [0.25_f64, 0.375, 0.5, 0.625, 0.75, 0.875] {
+            let rich = (4.0 * cd(y, h / 2.0) - cd(y, h)) / 3.0;
+            let d = changeover_weight_derivative(T::from_f64(y), T::ONE)
+                .unwrap()
+                .to_f64();
+            let lim = 1e-4 + 64.0 * eps::<T>() / h;
+            assert!(
+                (d - rich).abs() <= lim,
+                "y={y} d={d} rich={rich} lim={lim:e}"
+            );
+        }
+    }
+
+    #[test]
+    fn d4_13_changeover_derivative_tight_both_types() {
+        changeover_tight::<f64>();
+        changeover_tight::<f32>();
+    }
+
+    /// Tangent path: |dr + dv t| has minimum exactly `radius` at time `when`.
+    fn tangent<T: Float>(r2: [f64; 3], radius: f64, when: f64) {
+        let z = [T::ZERO; 3];
+        let r2 = v3::<T>(r2);
+        let u2 = v3::<T>([1.0, 0.0, 0.0]);
+        let (rs, end) = (T::from_f64(radius), T::from_f64(2.0 * when));
+        let t = linear_collision_time(z, z, r2, u2, rs, end)
+            .unwrap()
+            .expect("tangent contact");
+        assert!(
+            (t.to_f64() - when).abs() <= bound::<T>(when, 8.0),
+            "tangent time"
+        );
+        let x = linear_collision_time(r2, u2, z, z, rs, end).unwrap();
+        assert_eq!(x.map(|c| c.to_f64().to_bits()), Some(t.to_f64().to_bits()));
+    }
+
+    /// Finding F3-D4.14-tangency: with a separation whose length is not representable
+    /// (|dr| = sqrt(10), `radius_sum` 1, closest distance exactly 1), the rounded
+    /// c = (d - R)(d + R) makes the discriminant negative and the contact is lost.
+    #[test]
+    #[ignore = "F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)"]
+    fn f3_d4_14_tangent_contact_with_rounded_distance() {
+        tangent::<f64>([-3.0, 1.0, 0.0], 1.0, 3.0);
+        tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
+    }
+
+    /// D4.14 gap: tangent contact (distance equals `radius_sum` at one instant) and a
+    /// merger with one zero-mass body, in both types.
+    fn tangency_zero_mass<T: Float>() {
+        // |dr| = 5 exactly; closest distance 3 = radius_sum at t = 4.
+        tangent::<T>([-4.0, 3.0, 0.0], 3.0, 4.0);
+        let (ra, va) = (v3::<T>([0.1, 0.2, 0.3]), v3::<T>([0.7, -0.1, 0.0]));
+        let (rb, vb) = (v3::<T>([1.0, 0.0, 0.5]), v3::<T>([0.0, 0.3, 0.0]));
+        let m = T::from_f64(0.3);
+        for (mu, p, v) in [
+            merge_pair(m, ra, va, T::ZERO, rb, vb).unwrap(),
+            merge_pair(T::ZERO, rb, vb, m, ra, va).unwrap(),
+        ] {
+            assert_eq!(mu.to_f64().to_bits(), m.to_f64().to_bits());
+            assert!(gap(&[p], &[ra]) <= bound::<T>(1.0, 4.0), "merger pos");
+            assert!(gap(&[v], &[va]) <= bound::<T>(1.0, 4.0), "merger vel");
+        }
+    }
+
+    #[test]
+    fn d4_14_tangency_and_zero_mass_merger_both_types() {
+        tangency_zero_mass::<f64>();
+        tangency_zero_mass::<f32>();
+    }
+
+    /// D4.15: tensor symmetry and trace 2 I, I >= 0, central-difference I' along straight
+    /// lines (I is quadratic in time), and invariance under an exact translation.
+    fn inertia<T: Float>() {
+        let (mu, p, v) = (ms::<T>(&MU3), vs::<T>(&P3), vs::<T>(&V3));
+        let i = moment_of_inertia(&mu, &p).unwrap().to_f64();
+        let ten = inertia_tensor(&mu, &p).unwrap();
+        assert!(i >= 0.0);
+        for a in 0..3 {
+            assert!(ten[a][a].to_f64() >= 0.0);
+            for b in 0..3 {
+                assert_eq!(ten[a][b].to_f64().to_bits(), ten[b][a].to_f64().to_bits());
+            }
+        }
+        let trace = (ten[0][0] + ten[1][1] + ten[2][2]).to_f64();
+        assert!(
+            (trace - 2.0 * i).abs() <= bound::<T>(2.0 * i, 32.0),
+            "trace"
+        );
+        let h = 1.0 / 64.0;
+        let at = |s: f64| {
+            let q: Vec<[T; 3]> = p
+                .iter()
+                .zip(&v)
+                .map(|(x, u)| [0, 1, 2].map(|k| x[k] + u[k] * T::from_f64(s)))
+                .collect();
+            moment_of_inertia(&mu, &q).unwrap().to_f64()
+        };
+        let fd = (at(h) - at(-h)) / (2.0 * h);
+        let rate = moment_of_inertia_rate(&mu, &p, &v).unwrap().to_f64();
+        assert!(
+            (rate - fd).abs() <= 64.0 * eps::<T>() * i / h,
+            "rate {rate} fd {fd}"
+        );
+        let two = T::from_f64(2.0);
+        let moved: Vec<[T; 3]> = p.iter().map(|x| x.map(|c| c + two)).collect();
+        let i2 = moment_of_inertia(&mu, &moved).unwrap().to_f64();
+        assert!((i2 - i).abs() <= bound::<T>(i + 8.0, 32.0), "translated I");
+        let t2 = inertia_tensor(&mu, &moved).unwrap();
+        assert!(
+            gap(&t2, &ten) <= bound::<T>(i + 8.0, 32.0),
+            "translated tensor"
+        );
+    }
+
+    #[test]
+    fn d4_15_inertia_symmetry_trace_rate_translation_both_types() {
+        inertia::<f64>();
+        inertia::<f32>();
+    }
+
+    /// D4.17 two-body part: Wisdom-Holman of a pair equals one Kepler drift of the
+    /// relative coordinate. The 64 eps of the spec is per step here (rounding of n steps).
+    fn wh_two_body<T: Float>() {
+        let mu = ms::<T>(&MU2);
+        let mut p = vs::<T>(&P2);
+        let mut v = vs::<T>(&[[0.0, -0.3, 0.0], [0.1, 0.9, 0.0]]);
+        let rel = |a: &[[T; 3]]| [0, 1, 2].map(|k| a[1][k] - a[0][k]);
+        let (r0, u0) = (rel(&p), rel(&v));
+        let steps = 10_u32;
+        wh_run(&mu, &mut p, &mut v, T::from_f64(0.1), steps);
+        let total = T::from_f64(0.1) * T::from_f64(10.0);
+        let [kp, kv] = r::kepler_drift(T::ONE, r0, u0, total).unwrap();
+        let lim = bound::<T>(2.0, 64.0 * f64::from(steps));
+        let (dp, dv) = (gap(&[rel(&p)], &[kp]), gap(&[rel(&v)], &[kv]));
+        assert!(dp <= lim && dv <= lim, "WH pos {dp:e} vel {dv:e}");
+    }
+
+    #[test]
+    fn d4_17_wisdom_holman_two_body_kepler_both_types() {
+        wh_two_body::<f64>();
+        wh_two_body::<f32>();
+    }
+
+    fn kdk_comp<T: Float>(parts: &[u32], dt: f64) -> Comp<T> {
+        let mu = ms::<T>(&MU2);
+        let (mut p, mut v) = (vs::<T>(&P2), vs::<T>(&V2));
+        let mut acc = vec![[T::ZERO; 3]; 2];
+        let (mut pc, mut vc) = (vec![[T::ZERO; 3]; 2], vec![[T::ZERO; 3]; 2]);
+        let h = T::from_f64(dt);
+        for &n in parts {
+            let corr = (pc.as_mut_slice(), vc.as_mut_slice());
+            r::leapfrog_kdk_compensated(&mu, &mut p, &mut v, &mut acc, corr, T::ZERO, h, n)
+                .unwrap();
+        }
+        (p, v, pc, vc)
+    }
+
+    fn bits<T: Float>(a: &[[T; 3]]) -> Vec<u64> {
+        a.iter().flatten().map(|x| x.to_f64().to_bits()).collect()
+    }
+
+    /// D4.18 split-call part: the state and corrections of 37 + 63 steps equal 100 steps.
+    fn split_calls<T: Float>() {
+        let one = kdk_comp::<T>(&[100], 0.01);
+        let two = kdk_comp::<T>(&[37, 63], 0.01);
+        assert_eq!(bits(&one.0), bits(&two.0));
+        assert_eq!(bits(&one.1), bits(&two.1));
+        assert_eq!(bits(&one.2), bits(&two.2));
+        assert_eq!(bits(&one.3), bits(&two.3));
+    }
+
+    #[test]
+    fn d4_18_compensated_split_calls_both_types() {
+        split_calls::<f64>();
+        split_calls::<f32>();
+    }
+
+    /// D4.18 improvement part (f32 by the spec): 10000 steps of the circular orbit;
+    /// compensated position error against the f64 KDK is at most a quarter of plain KDK's.
+    #[test]
+    fn d4_18_compensated_f32_improvement() {
+        let (dt, n) = (0.01, 10_000_u32);
+        let mut p64 = vs::<f64>(&P2);
+        let mut v64 = vs::<f64>(&V2);
+        let mut a64 = vec![[0.0; 3]; 2];
+        r::leapfrog_kdk(&MU2, &mut p64, &mut v64, &mut a64, 0.0, dt, n).unwrap();
+        let mu = ms::<f32>(&MU2);
+        let (mut p, mut v) = (vs::<f32>(&P2), vs::<f32>(&V2));
+        let mut a = vec![[0.0_f32; 3]; 2];
+        r::leapfrog_kdk(&mu, &mut p, &mut v, &mut a, 0.0, 0.01, n).unwrap();
+        let comp = kdk_comp::<f32>(&[n], dt).0;
+        let (e_plain, e_comp) = (gap(&p, &p64), gap(&comp, &p64));
+        assert!(
+            e_comp <= 0.25 * e_plain,
+            "comp {e_comp:e} plain {e_plain:e}"
+        );
+    }
+
+    /// D4.20: cross antisymmetry and dot symmetry (exact: products commute and the sum
+    /// order is fixed), norm^2 against dot within 4 eps, and signed stage round trips.
+    fn vectors<T: Float>() {
+        let a = v3::<T>([0.1, -1.0 / 3.0, 2.7]);
+        let b = v3::<T>([-0.7, 0.45, 1.0 / 7.0]);
+        let ab = cross(a, b).map(|x| x.to_f64().to_bits());
+        let ba = cross(b, a).map(|x| (-x).to_f64().to_bits());
+        assert_eq!(ab, ba, "cross antisymmetry");
+        assert_eq!(dot(a, b).to_f64().to_bits(), dot(b, a).to_f64().to_bits());
+        let n = norm(a).to_f64();
+        let dd = dot(a, a).to_f64();
+        assert!((n * n - dd).abs() <= bound::<T>(dd, 4.0), "norm^2 vs dot");
+        let (mut vel, mut pos) = (vec![a, b], vec![b, a]);
+        let (rate, h) = (vec![b, a], T::from_f64(0.3));
+        kick(&mut vel, &rate, h);
+        kick(&mut vel, &rate, -h);
+        drift(&mut pos, &vel, h);
+        drift(&mut pos, &vel, -h);
+        let lim = bound::<T>(3.0, 4.0);
+        assert!(gap(&vel, &[a, b]) <= lim, "kick round trip");
+        assert!(gap(&pos, &[b, a]) <= lim, "drift round trip");
+    }
+
+    #[test]
+    fn d4_20_vector_and_stage_symmetry_both_types() {
+        vectors::<f64>();
+        vectors::<f32>();
+    }
+}
