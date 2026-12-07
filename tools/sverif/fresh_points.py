@@ -187,6 +187,7 @@ def accel(mu: list[float], pos: list[list[float]], soft: float) -> Out:
 
 
 D0 = Decimal(0)
+Vs = list[list[float]]
 
 
 def _dot(a: list[Decimal], b: list[Decimal]) -> Decimal:
@@ -197,92 +198,78 @@ def _norm(a: list[Decimal]) -> Decimal:
     return _dot(a, a).sqrt()
 
 
-def _cbrt(x: Decimal) -> Decimal:
-    return D0 if x == 0 else (x.ln() / 3).exp()
-
-
-def _atan_inv(n: int) -> Decimal:
-    """Return atan(1/n) by its series."""
-    x = Decimal(1) / n
-    total, term, k = D0, x, 0
-    while abs(term) > Decimal(10) ** -65:
-        total += term / (2 * k + 1)
-        term = -term * x * x
-        k += 1
-    return total
-
-
 def _pi() -> Decimal:
-    return 16 * _atan_inv(5) - 4 * _atan_inv(239)
+    def atan_inv(n: int) -> Decimal:
+        x = Decimal(1) / n
+        total, term, k = D0, x, 0
+        while abs(term) > Decimal(10) ** -65:
+            total, term, k = total + term / (2 * k + 1), -term * x * x, k + 1
+        return total
+
+    return 16 * atan_inv(5) - 4 * atan_inv(239)
 
 
-def com_frame(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
-    """Positions then velocities minus the centre of mass (index 3 i + c, then 3 n + 3 i + c)."""
-    total = sum(_d(mu), D0)
-    out: Out = []
-    for off, arr in ((0, pos), (3 * len(mu), vel)):
-        for c in range(3):
-            terms = [Decimal(m) * Decimal(a[c]) for m, a in zip(mu, arr, strict=True)]
-            cm = sum(terms, D0) / total
-            sa = sum((abs(t) for t in terms), D0) / total
-            out.extend(
-                (off + 3 * i + c, Decimal(a[c]) - cm, abs(Decimal(a[c])) + sa)
-                for i, a in enumerate(arr)
-            )
-    return out
+def _cols(mu: list[float], pos: Vs, vel: Vs, fn: Callable[[int, int, list[Decimal]], Out]) -> Out:
+    """Apply fn(offset, axis, column) to each position and velocity axis (index off + 3 i + c)."""
+    return [
+        row
+        for off, arr in ((0, pos), (3 * len(mu), vel))
+        for c in range(3)
+        for row in fn(off, c, [Decimal(a[c]) for a in arr])
+    ]
 
 
-def jacobi_fwd(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
-    """Jacobi coordinates (index 3 k + c, velocities from 3 n)."""
-    out: Out = []
-    for off, arr in ((0, pos), (3 * len(mu), vel)):
-        for c in range(3):
-            mass = Decimal(mu[0])
-            s = mass * Decimal(arr[0][c])
-            sa = abs(s)
-            for k in range(1, len(mu)):
-                x = Decimal(arr[k][c])
-                out.append((off + 3 * k + c, x - s / mass, abs(x) + sa / mass))
-                s += Decimal(mu[k]) * x
-                sa += Decimal(mu[k]) * abs(x)
-                mass += Decimal(mu[k])
-            out.append((off + c, s / mass, sa / mass))
-    return out
+def com_frame(mu: list[float], pos: Vs, vel: Vs) -> Out:
+    """Positions and velocities minus the centre of mass."""
+    w = _d(mu)
+
+    def one(off: int, c: int, x: list[Decimal]) -> Out:
+        t = [m * v for m, v in zip(w, x, strict=True)]
+        cm, sa = sum(t, D0) / sum(w, D0), sum(map(abs, t), D0) / sum(w, D0)
+        return [(off + 3 * i + c, v - cm, abs(v) + sa) for i, v in enumerate(x)]
+
+    return _cols(mu, pos, vel, one)
 
 
-def jacobi_inv(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
-    """Inverse transform; pos and vel hold Jacobi coordinates (same index as to_jacobi)."""
-    out: Out = []
-    for off, arr in ((0, pos), (3 * len(mu), vel)):
-        for c in range(3):
-            rho = [Decimal(a[c]) for a in arr]
-            scale = sum((abs(x) for x in rho), D0)
-            m = Decimal(mu[0])
-            t = D0
-            for j in range(1, len(mu)):
-                m += Decimal(mu[j])
-                t += Decimal(mu[j]) / m * rho[j]
-            big = rho[0] - t
-            out.append((off + c, big, scale))
-            m = Decimal(mu[0])
-            for k in range(1, len(mu)):
-                out.append((off + 3 * k + c, rho[k] + big, scale))
-                m += Decimal(mu[k])
-                big += Decimal(mu[k]) / m * rho[k]
-    return out
+def jacobi_fwd(mu: list[float], pos: Vs, vel: Vs) -> Out:
+    """Jacobi coordinates; the barycentre sits at index c."""
+    w = _d(mu)
+
+    def one(off: int, c: int, x: list[Decimal]) -> Out:
+        m, s, sa, out = w[0], w[0] * x[0], abs(w[0] * x[0]), []
+        for k in range(1, len(w)):
+            out.append((off + 3 * k + c, x[k] - s / m, abs(x[k]) + sa / m))
+            s, sa, m = s + w[k] * x[k], sa + w[k] * abs(x[k]), m + w[k]
+        return [*out, (off + c, s / m, sa / m)]
+
+    return _cols(mu, pos, vel, one)
 
 
-def closest(pos: list[list[float]]) -> Out | None:
-    """Return indices i, j (scale 0) and distance of the closest pair; None when nearly tied."""
+def jacobi_inv(mu: list[float], pos: Vs, vel: Vs) -> Out:
+    """Inverse transform; pos and vel hold Jacobi coordinates."""
+    w = _d(mu)
+    m = [sum(w[: k + 1], D0) for k in range(len(w))]
+
+    def one(off: int, c: int, x: list[Decimal]) -> Out:
+        big = x[0] - sum((w[j] / m[j] * x[j] for j in range(1, len(w))), D0)
+        sc, out = sum(map(abs, x), D0), [(off + c, big, sum(map(abs, x), D0))]
+        for k in range(1, len(w)):
+            out.append((off + 3 * k + c, x[k] + big, sc))
+            big += w[k] / m[k] * x[k]
+        return out
+
+    return _cols(mu, pos, vel, one)
+
+
+def closest(pos: Vs) -> Out | None:
+    """Indices (scale 0) and distance of the closest pair; None when nearly tied."""
     d2s = sorted(
-        (_dot(_sub(pos[j], pos[i]), _sub(pos[j], pos[i])), i, j)
-        for i in range(len(pos))
-        for j in range(i + 1, len(pos))
+        (_dot(d := _sub(pos[j], pos[i]), d), i, j) for i in range(len(pos)) for j in range(i)
     )
     if d2s[1][0] < d2s[0][0] * Decimal("1.01"):
         return None
     d2, i, j = d2s[0]
-    return [(0, Decimal(i), D0), (1, Decimal(j), D0), (2, d2.sqrt(), d2.sqrt())]
+    return [(0, Decimal(j), D0), (1, Decimal(i), D0), (2, d2.sqrt(), d2.sqrt())]
 
 
 def lin_approach(
@@ -291,192 +278,150 @@ def lin_approach(
     """Time (0) and distance (1) of closest approach on [0, dt]."""
     dr, dv = _sub(r2, r1), _sub(v2, v1)
     w = _dot(dv, dv)
-    t = D0
-    if w > 0:
-        t = min(max(-_dot(dr, dv) / w, D0), Decimal(dt))
+    t = min(max(-_dot(dr, dv) / w, D0), Decimal(dt)) if w > 0 else D0
     d = _norm([a + t * b for a, b in zip(dr, dv, strict=True)])
-    ts = _norm(dr) * _norm(dv) / w if w > 0 else D0
-    return [(0, t, ts), (1, d, _norm(dr) + t * _norm(dv))]
+    return [(0, t, _norm(dr) * _norm(dv) / w if w > 0 else D0), (1, d, _norm(dr) + t * _norm(dv))]
 
 
 def collision(
     r1: list[float], v1: list[float], r2: list[float], v2: list[float], lim: tuple[float, float]
 ) -> tuple[str, Decimal]:
-    """Category (overlap, recede, miss, late, hit, edge) and the contact time."""
-    rs, dt = lim
-    dr, dv = _sub(r2, r1), _sub(v2, v1)
-    a, b = _dot(dv, dv), _dot(dr, dv)
-    c = _dot(dr, dr) - Decimal(rs) ** 2
-    if c <= 0:
-        return ("overlap" if c < -(Decimal(rs) ** 2) / 10 else "edge"), D0
-    if b >= 0:
-        return ("recede" if b > _norm(dr) * _norm(dv) / 10 else "edge"), D0
-    disc = b * b - a * c
-    if disc < 0:
-        return ("miss" if -disc > b * b / 10 else "edge"), D0
-    if disc < b * b / 10:
-        return "edge", D0
+    """Category (overlap, recede, miss, late, hit) and the contact time; lim is [[radius, dt]]."""
+    (rs, dt), dr, dv = lim, _sub(r2, r1), _sub(v2, v1)
+    a, b, c = _dot(dv, dv), _dot(dr, dv), _dot(dr, dr) - Decimal(rs) ** 2
+    if c <= 0 or b >= 0 or (disc := b * b - a * c) < 0:
+        return ("overlap" if c <= 0 else "recede" if b >= 0 else "miss"), D0
     t = c / (-b + disc.sqrt())
-    if Decimal(dt) < t:
-        return ("late" if Decimal(dt) < t * Decimal("0.8") else "edge"), t
-    return ("hit" if Decimal(dt) > t * Decimal("1.2") else "edge"), t
+    return ("late" if Decimal(dt) < t else "hit"), t
 
 
-def virial(mu: list[float], pos: list[list[float]], vel: list[list[float]], soft: float) -> Out:
+def virial(mu: list[float], pos: Vs, vel: Vs, soft: float) -> Out:
     """2 K / |W| with softened potential."""
     k2 = sum((Decimal(m) * _dot(_d(v), _d(v)) for m, v in zip(mu, vel, strict=True)), D0)
-    pot = D0
-    for i in range(len(mu)):
-        for j in range(i + 1, len(mu)):
-            d = _sub(pos[j], pos[i])
-            pot += Decimal(mu[i]) * Decimal(mu[j]) / (_dot(d, d) + Decimal(soft) ** 2).sqrt()
-    v = k2 / pot
-    return [(0, v, abs(v))]
+    pairs = ((i, j, _sub(pos[j], pos[i])) for i in range(len(mu)) for j in range(i))
+    pot = sum(
+        (
+            Decimal(mu[i]) * Decimal(mu[j]) / (_dot(d, d) + Decimal(soft) ** 2).sqrt()
+            for i, j, d in pairs
+        ),
+        D0,
+    )
+    return [(0, k2 / pot, abs(k2 / pot))]
 
 
 def changeover(r: float, rc: float) -> tuple[Out, Out]:
     """Fifth degree weight and its derivative; both are clamped outside the ramp."""
     width = Decimal(rc) * Decimal(9) / 10
     y = (Decimal(r) - Decimal(rc) / 10) / width
-    if y <= 0:
-        return [(0, D0, Decimal(1))], [(0, D0, D0)]
-    if y >= 1:
-        return [(0, Decimal(1), Decimal(1))], [(0, D0, D0)]
-    w = y**3 * (10 + y * (6 * y - 15))
-    dw = (30 * y**2 - 60 * y**3 + 30 * y**4) / width
+    if not 0 < y < 1:
+        return [(0, Decimal(int(y >= 1)), Decimal(1))], [(0, D0, D0)]
     dy = (abs(Decimal(r)) + Decimal(rc) / 10 + width) / width  # size of the terms of y
     ds = (30 * y**2 + 60 * y**3 + 30 * y**4 + (60 * y + 180 * y**2 + 120 * y**3) * dy) / width
-    return [(0, w, Decimal(1))], [(0, dw, ds)]
+    dw = (30 * y**2 - 60 * y**3 + 30 * y**4) / width
+    return [(0, y**3 * (10 + y * (6 * y - 15)), Decimal(1))], [(0, dw, ds)]
 
 
 def mutual_hill(a1: float, a2: float, m1: float, m2: float, mc: float) -> Out:
     """Return cbrt((m1 + m2) / (3 mc)) (a1 + a2) / 2."""
     ratio = (Decimal(m1) + Decimal(m2)) / (3 * Decimal(mc))
-    v = _cbrt(ratio) * (Decimal(a1) + Decimal(a2)) / 2
+    v = (ratio.ln() / 3).exp() * (Decimal(a1) + Decimal(a2)) / 2 if ratio else D0
     return [(0, v, abs(v))]
 
 
 def merge(
-    a: tuple[float, list[float], list[float]], b: tuple[float, list[float], list[float]]
+    m1: float, r1: list[float], v1: list[float], m2: float, r2: list[float], v2: list[float]
 ) -> Out:
     """Return the combined mu (0), position (1 to 3) and velocity (4 to 6) weighted by mu2 / mu."""
-    (m1, r1, v1), (m2, r2, v2) = a, b
     mu = Decimal(m1) + Decimal(m2)
     w = Decimal(m2) / mu
     out: Out = [(0, mu, mu)]
     for off, p, q in ((1, r1, r2), (4, v1, v2)):
-        for c in range(3):
-            dx = Decimal(q[c]) - Decimal(p[c])
-            out.append((off + c, Decimal(p[c]) + w * dx, abs(Decimal(p[c])) + w * abs(dx)))
+        dx = _sub(q, p)
+        out += [
+            (off + c, Decimal(p[c]) + w * dx[c], abs(Decimal(p[c])) + w * abs(dx[c]))
+            for c in range(3)
+        ]
     return out
 
 
-def _centred(mu: list[float], pos: list[list[float]]) -> tuple[list[Decimal], list[list[Decimal]]]:
-    total = sum(_d(mu), D0)
+def _cen(mu: list[float], pos: Vs) -> tuple[list[Decimal], list[Decimal], list[list[Decimal]]]:
+    w = _d(mu)
     cm = [
-        sum((Decimal(m) * Decimal(p[c]) for m, p in zip(mu, pos, strict=True)), D0) / total
+        sum((m * Decimal(p[c]) for m, p in zip(w, pos, strict=True)), D0) / sum(w, D0)
         for c in range(3)
     ]
-    return cm, [[Decimal(p[c]) - cm[c] for c in range(3)] for p in pos]
+    return w, cm, [[Decimal(p[c]) - cm[c] for c in range(3)] for p in pos]
 
 
-def _inertia_scale(mu: list[float], pos: list[list[float]]) -> Decimal:
-    cm, dd = _centred(mu, pos)
-    return sum(
+def inertia(mu: list[float], pos: Vs, vel: Vs) -> tuple[Out, Out, Out]:
+    """Moment of inertia, its rate (2 sum mu (r - R) . (v - V)) and the tensor (index 3 a + b)."""
+    w, cm, dd = _cen(mu, pos)
+    _, vm, uu = _cen(mu, vel)
+    n = _norm
+    s = sum((m * n(d) * (n(d) + n(_d(p)) + n(cm)) for m, d, p in zip(w, dd, pos, strict=True)), D0)
+    rate = 2 * sum((m * _dot(d, u) for m, d, u in zip(w, dd, uu, strict=True)), D0)
+    terms = zip(w, dd, uu, pos, vel, strict=True)
+    rs = 2 * sum(
         (
-            Decimal(m) * _norm(d) * (_norm(d) + _norm(_d(p)) + _norm(cm))
-            for m, d, p in zip(mu, dd, pos, strict=True)
+            m * (n(d) * (n(u) + n(_d(q)) + n(vm)) + n(u) * (n(_d(p)) + n(cm)))
+            for m, d, u, p, q in terms
         ),
         D0,
     )
-
-
-def inertia(mu: list[float], pos: list[list[float]]) -> Out:
-    """Scalar moment of inertia."""
-    _, dd = _centred(mu, pos)
-    v = sum((Decimal(m) * _dot(d, d) for m, d in zip(mu, dd, strict=True)), D0)
-    return [(0, v, _inertia_scale(mu, pos))]
-
-
-def inertia_rate(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out:
-    """Return 2 sum mu (r - R) . (v - V)."""
-    cm, dd = _centred(mu, pos)
-    vm, uu = _centred(mu, vel)
-    v = 2 * sum((Decimal(m) * _dot(d, u) for m, d, u in zip(mu, dd, uu, strict=True)), D0)
-    s = 2 * sum(
+    tens = [
         (
-            Decimal(m)
-            * (
-                _norm(d) * (_norm(u) + _norm(_d(w)) + _norm(vm))
-                + _norm(u) * (_norm(_d(p)) + _norm(cm))
-            )
-            for m, d, u, p, w in zip(mu, dd, uu, pos, vel, strict=True)
-        ),
-        D0,
+            3 * a + b,
+            sum(
+                (
+                    m * ((_dot(d, d) if a == b else D0) - d[a] * d[b])
+                    for m, d in zip(w, dd, strict=True)
+                ),
+                D0,
+            ),
+            s,
+        )
+        for a in range(3)
+        for b in range(3)
+    ]
+    return (
+        [(0, sum((m * _dot(d, d) for m, d in zip(w, dd, strict=True)), D0), s)],
+        [(0, rate, rs)],
+        tens,
     )
-    return [(0, v, s)]
 
 
-def inertia_tens(mu: list[float], pos: list[list[float]]) -> Out:
-    """Inertia tensor entries (index 3 a + b)."""
-    _, dd = _centred(mu, pos)
-    s = _inertia_scale(mu, pos)
-    out: Out = []
-    for a in range(3):
-        for b in range(3):
-            v = D0
-            for m, d in zip(mu, dd, strict=True):
-                v += Decimal(m) * ((_dot(d, d) if a == b else D0) - d[a] * d[b])
-            out.append((3 * a + b, v, s))
-    return out
-
-
-def pair_a(mu: float, dr: list[float], dv: list[float]) -> Out:
-    """Semi-major axis 1 / (2 / r - v^2 / mu), scaled by its condition number."""
-    r = _norm(_d(dr))
-    q = _dot(_d(dv), _d(dv)) / Decimal(mu)
+def pair_elements(mu: float, dr: list[float], dv: list[float]) -> tuple[Out, Out]:
+    """Semi-major axis 1 / (2 / r - v^2 / mu) with its condition number, and the eccentricity."""
+    d, v, m = _d(dr), _d(dv), Decimal(mu)
+    r, v2, p = _norm(d), _dot(v, v), _dot(d, v)
+    q = v2 / m
     a = 1 / (2 / r - q)
-    return [(0, a, abs(a) * (2 / r + q) / abs(2 / r - q))]
-
-
-def pair_e(mu: float, dr: list[float], dv: list[float]) -> Out:
-    """Return |(v^2 - mu / r) dr - (dr . dv) dv| / mu."""
-    d, v = _d(dr), _d(dv)
-    r, v2, m = _norm(d), _dot(v, v), Decimal(mu)
-    p = _dot(d, v)
     vec = [(v2 - m / r) * x - p * y for x, y in zip(d, v, strict=True)]
-    return [(0, _norm(vec) / m, (2 * v2 * r + m) / m)]
+    return [(0, a, abs(a) * (2 / r + q) / abs(2 / r - q))], [
+        (0, _norm(vec) / m, (2 * v2 * r + m) / m)
+    ]
 
 
-def min_period(mu: list[float], pos: list[list[float]], vel: list[list[float]]) -> Out | None:
+def min_period(mu: list[float], pos: Vs, vel: Vs) -> Out | None:
     """Smallest 2 pi a sqrt(a / m) over bound pairs; None when none or ill-conditioned."""
-    best = None
-    for i in range(len(mu)):
-        for j in range(i + 1, len(mu)):
-            m = Decimal(mu[i]) + Decimal(mu[j])
-            if m <= 0:
-                continue
-            dr, dv = _sub(pos[j], pos[i]), _sub(vel[j], vel[i])
-            r = _norm(dr)
-            q = _dot(dv, dv) / m
-            w = 2 / r - q
-            if w <= 0:
-                continue
-            a = 1 / w
-            p = 2 * _pi() * a * (a / m).sqrt()
-            if best is None or p < best[0]:
-                best = (p, (2 / r + q) / w)
+    best: tuple[Decimal, Decimal] | None = None
+    for i, j in ((i, j) for i in range(len(mu)) for j in range(i)):
+        m, r = Decimal(mu[i]) + Decimal(mu[j]), _norm(_sub(pos[j], pos[i]))
+        q = _dot(dv := _sub(vel[j], vel[i]), dv) / m if m > 0 else D0
+        if m > 0 and (w := 2 / r - q) > 0:
+            p = 2 * _pi() * (a := 1 / w) * (a / m).sqrt()
+            best = (p, (2 / r + q) / w) if best is None or p < best[0] else best
     if best is None or best[1] > 20:
         return None
     return [(0, best[0], best[0] * (1 + Decimal("1.5") * best[1]))]
 
 
-def _rand(rng: Lcg, ty: str, lo: float, hi: float) -> float:
-    return to_type(lo + (hi - lo) * rng.random(), ty)
-
-
-def _fl(xs: list[list[float]]) -> list[float]:
+def _fl(xs: Vs) -> list[float]:
     return list(chain.from_iterable(xs))
+
+
+def _vec(r: Callable[[float, float], float], lo: float, hi: float) -> list[float]:
+    return [r(lo, hi) for _ in range(3)]
 
 
 def _emit(rows: list[Row], ty: str, name: str, inputs: list[float], outs: Out) -> None:
@@ -484,181 +429,125 @@ def _emit(rows: list[Row], ty: str, name: str, inputs: list[float], outs: Out) -
     rows.extend((name, ty, text, idx, fmt(o), fmt(s)) for idx, o, s in outs)
 
 
-def _vec(r: Callable[[float, float], float], lo: float, hi: float) -> list[float]:
-    return [r(lo, hi) for _ in range(3)]
-
-
-def _geometry(rows: list[Row], ty: str, rng: Lcg, st: tuple[int, list[float]]) -> None:
-    """Closest pair and minimum pair period."""
-    n, mu = st
-    nmu = [n, *mu]
-
-    r = partial(_rand, rng, ty)
-
-    pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
-
-    # closest_pair: draw until the closest pair is clear of a tie
-    while (cl := closest(pos)) is None:
-        pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
-    _emit(rows, ty, "closest_pair", [n, *_fl(pos)], cl)
-    # min_pair_period: bound pairs needed; slow bodies close together
-    while True:
-        pos2 = [_vec(r, -3.0, 3.0) for _ in range(n)]
-        vel2 = [_vec(r, -0.6, 0.6) for _ in range(n)]
-        mp = min_period(mu, pos2, vel2)
-        if mp is not None:
-            break
-    _emit(rows, ty, "min_pair_period", [*nmu, *_fl(pos2), *_fl(vel2)], mp)
-
-
-def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
-    """Closest approach on straight paths."""
-    r = partial(_rand, rng, ty)
-
+def _paths(rows: list[Row], ty: str, r: Callable[[float, float], float], k: int) -> None:
+    """Closest approach, collision time and the pair elements for scenario k."""
+    emit = partial(_emit, rows, ty)
     # linear_closest_approach: interior, dt clamp, receding clamp, equal velocity, dt = 0
-    r1, v1, r2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -5, 5)
-    v2 = _vec(r, -1, 1)
-    dt = r(20.0, 50.0)
-    if k == 0:
-        v2 = [to_type(a - 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
-    elif k == 1:
-        dt = r(0.01, 0.2)
-        v2 = [to_type(a - 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
-    elif k == 2:
-        v2 = [to_type(a + 0.3 * (b - c), ty) for a, b, c in zip(v1, r2, r1, strict=True)]
-    elif k == 3:
-        v2 = v1.copy()
-    else:
-        dt = 0.0
-    _emit(
-        rows,
-        ty,
+    r1, v1, r2, v2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -5, 5), _vec(r, -1, 1)
+    if k < 3:
+        v2 = [
+            to_type(a + (0.3 if k == 2 else -0.3) * (b - c), ty)
+            for a, b, c in zip(v1, r2, r1, strict=True)
+        ]
+    dt = 0.0 if k == 4 else r(0.01, 0.2) if k == 1 else r(20.0, 50.0)
+    emit(
         "linear_closest_approach",
-        [*r1, *v1, *r2, *v2, dt],
-        lin_approach(r1, v1, r2, v2, dt),
+        [*r1, *v1, *r2, *(v1 if k == 3 else v2), dt],
+        lin_approach(r1, v1, r2, v1 if k == 3 else v2, dt),
     )
-
-
-def _collide(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
-    """Collision time of two spheres."""
-    r = partial(_rand, rng, ty)
-
-    # linear_collision_time: hit, late, receding, miss, overlap
-    want = ["hit", "late", "recede", "miss", "overlap"][k]
+    # linear_collision_time: hit, late, receding, miss, overlap (stable under 5 % radius and 20 % dt)
+    want = ("hit", "late", "recede", "miss", "overlap")[k]
     while True:
         r1, v1, v2, r2 = _vec(r, -5, 5), _vec(r, -1, 1), _vec(r, -1, 1), _vec(r, -5, 5)
         if want == "overlap":
-            r2 = [to_type(a + 0.2 * (b - 0.5), ty) for a, b in zip(r1, _vec(r, 0, 1), strict=True)]
+            r2 = [to_type(a + 0.2 * b, ty) for a, b in zip(r1, _vec(r, 0, 1), strict=True)]
         rs = r(0.3, 1.0)
-        cat, t = collision(r1, v1, r2, v2, (rs, 1e9))
-        dt = r(1.0, 40.0)
-        if want in ("late", "hit") and cat == "hit":
-            dt = to_type(float(t) * (0.5 if want == "late" else 1.6), ty)
-        elif cat != want:
-            continue
-        if collision(r1, v1, r2, v2, (rs, dt))[0] == want:
+        t = collision(r1, v1, r2, v2, (rs, 1e9))[1]
+        dt = (
+            to_type(float(t) * (0.5 if want == "late" else 1.6), ty)
+            if want in ("hit", "late")
+            else r(1.0, 40.0)
+        )
+        cats = {
+            collision(r1, v1, r2, v2, (rs * f, dt * g))[0]
+            for f in (0.95, 1.05)
+            for g in (0.8, 1.0, 1.2)
+        }
+        if cats == {want}:
             break
-    res = fmt(t) if want == "hit" else ("0" if want == "overlap" else "nan")
-    text = " ".join(fmt(x) for x in (*r1, *v1, *r2, *v2, rs, dt))
-    rows.append(("linear_collision_time", ty, text, 0, res, fmt(t) if want == "hit" else "0"))
+    res = fmt(t) if want == "hit" else "0" if want == "overlap" else "nan"
+    rows.append(
+        (
+            "linear_collision_time",
+            ty,
+            " ".join(fmt(x) for x in (*r1, *v1, *r2, *v2, rs, dt)),
+            0,
+            res,
+            fmt(t) if want == "hit" else "0",
+        )
+    )
+    # pair elements: f = v^2 r / mu from bound to unbound; k = 0 is circular
+    mp, dr, u = r(0.5, 3.0), _vec(r, -3, 3), _d(_vec(r, -1, 1))
+    u = _cross(_d(dr), u) if k == 0 else u
+    sp = (Decimal((1.0, 0.3, 0.8, 2.6, 3.5)[k]) * Decimal(mp) / _norm(_d(dr))).sqrt()
+    dv = [to_type(float(x / _norm(u) * sp), ty) for x in u]
+    sma, ecc = pair_elements(mp, dr, dv)
+    emit("pair_semi_major_axis", [mp, *dr, *dv], sma)
+    emit("pair_eccentricity", [mp, *dr, *dv], ecc)
 
 
-def _smooth(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
-    """Changeover, mutual Hill radius and merge."""
-    r = partial(_rand, rng, ty)
-
-    # changeover: below, inside the ramp (three places), above
-    rc = r(0.5, 4.0)
-    rr = [0.05 * rc, 0.1 * rc, 0.4 * rc, rc, 1.7 * rc][k]
-    rr = to_type(rr + (0.03 * rc * rng.random() if k == 2 else 0.0), ty)
+def _smooth(rows: list[Row], ty: str, r: Callable[[float, float], float], k: int) -> None:
+    """Changeover, mutual Hill radius and merge for scenario k."""
+    emit = partial(_emit, rows, ty)
+    rc = r(0.5, 4.0)  # below, inside the ramp (three places), above
+    rr = to_type((0.05, 0.1, 0.4, 1.0, 1.7)[k] * rc + (0.03 * rc * r(0, 1) if k == 2 else 0.0), ty)
     for name, outs in zip(
         ("changeover_weight", "changeover_weight_derivative"), changeover(rr, rc), strict=True
     ):
-        _emit(rows, ty, name, [rr, rc], outs)
-    # mutual Hill radius: bodies, a test particle, a heavy central mass
-    a1, a2 = r(0.5, 20.0), r(0.5, 20.0)
-    m1, m2 = r(1e-6, 1e-3), r(1e-6, 1e-3)
-    m1 = 0.0 if k == 2 else m1
-    mc = r(0.5, 2.0) if k != 3 else r(1e3, 1e5)
-    _emit(rows, ty, "mutual_hill_radius", [a1, a2, m1, m2, mc], mutual_hill(a1, a2, m1, m2, mc))
-    # merge_pair: bodies, a test particle first, a test particle second
-    ma, mb = r(0.1, 3.0), r(0.1, 3.0)
-    ma = 0.0 if k == 2 else ma
-    mb = 0.0 if k == 3 else mb
+        emit(name, [rr, rc], outs)
+    a1, a2, m1, m2 = r(0.5, 20.0), r(0.5, 20.0), r(1e-6, 1e-3), r(1e-6, 1e-3)
+    m1, mc = (
+        (0.0 if k == 2 else m1),
+        (r(1e3, 1e5) if k == 3 else r(0.5, 2.0)),
+    )  # test particle, heavy centre
+    emit("mutual_hill_radius", [a1, a2, m1, m2, mc], mutual_hill(a1, a2, m1, m2, mc))
+    ma, mb = (
+        (0.0 if k == 2 else r(0.1, 3.0)),
+        (0.0 if k == 3 else r(0.1, 3.0)),
+    )  # test particle first, second
     ra, va, rb, vb = _vec(r, -6, 6), _vec(r, -2, 2), _vec(r, -6, 6), _vec(r, -2, 2)
-    _emit(rows, ty, "merge_pair", [ma, *ra, *va, mb, *rb, *vb], merge((ma, ra, va), (mb, rb, vb)))
-
-
-def _pairs(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
-    """Pair semi-major axis and eccentricity."""
-    r = partial(_rand, rng, ty)
-
-    # pair elements: fraction f = v^2 r / mu from bound to unbound; k = 0 is circular
-    f = [1.0, 0.3, 0.8, 2.6, 3.5][k]
-    mp_ = r(0.5, 3.0)
-    dr = _vec(r, -3, 3)
-    rad = _norm(_d(dr))
-    if k == 0:
-        helper = _vec(r, -1, 1)
-        raw = _cross(_d(dr), _d(helper))
-        nr = _norm(raw)
-        sp = (Decimal(f) * Decimal(mp_) / rad).sqrt()
-        dv = [to_type(float(x / nr * sp), ty) for x in raw]
-    else:
-        u = _vec(r, -1, 1)
-        nu = _norm(_d(u))
-        sp = (Decimal(f) * Decimal(mp_) / rad).sqrt()
-        dv = [to_type(float(Decimal(x) / nu * sp), ty) for x in u]
-    _emit(rows, ty, "pair_semi_major_axis", [mp_, *dr, *dv], pair_a(mp_, dr, dv))
-    _emit(rows, ty, "pair_eccentricity", [mp_, *dr, *dv], pair_e(mp_, dr, dv))
+    emit("merge_pair", [ma, *ra, *va, mb, *rb, *vb], merge(ma, ra, va, mb, rb, vb))
 
 
 def closed_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows of the closed forms and coordinate transforms for one float type."""
     rows: list[Row] = []
+    emit = partial(_emit, rows, ty)
 
-    r = partial(_rand, rng, ty)
+    def r(lo: float, hi: float) -> float:
+        return to_type(lo + (hi - lo) * rng.random(), ty)
 
     for k in range(5):
         n = 3 + k % 3
         mu = [r(0.1, 3.0) for _ in range(n)]
-        if k == 2:
-            mu[-1] = 0.0  # a test particle in the last place
-        pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
-        vel = [_vec(r, -1.9, 1.9) for _ in range(n)]
-        nmu = [n, *mu]
-        _emit(
-            rows,
-            ty,
-            "to_center_of_mass_frame",
-            [*nmu, *_fl(pos), *_fl(vel)],
-            com_frame(mu, pos, vel),
-        )
-        _emit(rows, ty, "to_jacobi", [*nmu, *_fl(pos), *_fl(vel)], jacobi_fwd(mu, pos, vel))
-        _emit(rows, ty, "from_jacobi", [*nmu, *_fl(pos), *_fl(vel)], jacobi_inv(mu, pos, vel))
-        soft = r(0.0, 0.2) if k else 0.0
-        _emit(
-            rows,
-            ty,
-            "virial_ratio",
-            [n, soft, *mu, *_fl(pos), *_fl(vel)],
-            virial(mu, pos, vel, soft),
-        )
-        _emit(rows, ty, "moment_of_inertia", [*nmu, *_fl(pos)], inertia(mu, pos))
-        _emit(
-            rows,
-            ty,
-            "moment_of_inertia_rate",
-            [*nmu, *_fl(pos), *_fl(vel)],
-            inertia_rate(mu, pos, vel),
-        )
-        _emit(rows, ty, "inertia_tensor", [*nmu, *_fl(pos)], inertia_tens(mu, pos))
-        st = (n, mu)
-        _geometry(rows, ty, rng, st)
-        _approach(rows, ty, rng, k)
-        _collide(rows, ty, rng, k)
-        _smooth(rows, ty, rng, k)
-        _pairs(rows, ty, rng, k)
+        mu[-1] = 0.0 if k == 2 else mu[-1]  # a test particle in the last place
+        pos, vel = [_vec(r, -7.3, 7.3) for _ in range(n)], [_vec(r, -1.9, 1.9) for _ in range(n)]
+        head, soft = [n, *mu], r(0.0, 0.2) if k else 0.0
+        emit("to_center_of_mass_frame", [*head, *_fl(pos), *_fl(vel)], com_frame(mu, pos, vel))
+        emit("to_jacobi", [*head, *_fl(pos), *_fl(vel)], jacobi_fwd(mu, pos, vel))
+        emit("from_jacobi", [*head, *_fl(pos), *_fl(vel)], jacobi_inv(mu, pos, vel))
+        emit("virial_ratio", [n, soft, *mu, *_fl(pos), *_fl(vel)], virial(mu, pos, vel, soft))
+        for name, out, args in zip(
+            ("moment_of_inertia", "moment_of_inertia_rate", "inertia_tensor"),
+            inertia(mu, pos, vel),
+            (_fl(pos), [*_fl(pos), *_fl(vel)], _fl(pos)),
+            strict=True,
+        ):
+            emit(name, [*head, *args], out)
+        while (cl := closest(pos)) is None:  # draw again while the closest pair is tied
+            pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
+        emit("closest_pair", [n, *_fl(pos)], cl)
+        while (
+            mp := min_period(
+                mu,
+                p2 := [_vec(r, -3.0, 3.0) for _ in range(n)],
+                v2 := [_vec(r, -0.6, 0.6) for _ in range(n)],
+            )
+        ) is None:
+            continue  # bound pairs needed: slow bodies close together
+        emit("min_pair_period", [*head, *_fl(p2), *_fl(v2)], mp)
+        _paths(rows, ty, r, k)
+        _smooth(rows, ty, r, k)
     return rows
 
 
@@ -667,6 +556,9 @@ def main() -> None:
     rng = Lcg(20261206)
     known = fixture_numbers()
 
+    def flat_(xs: list[list[float]]) -> list[float]:
+        return list(chain.from_iterable(xs))
+
     try:
         mp_version = str(importlib.import_module("mpmath").__version__)
     except ImportError:
@@ -674,7 +566,8 @@ def main() -> None:
     rows: list[Row] = []
     for ty in ("f64", "f32"):
 
-        r = partial(_rand, rng, ty)
+        def r(lo: float, hi: float, ty: str = ty) -> float:
+            return to_type(lo + (hi - lo) * rng.random(), ty)
 
         for k in range(5):
             n = 3 + k % 3
@@ -686,32 +579,32 @@ def main() -> None:
             e = to_type([0.37, 1e-6, 0.999][k % 3] * (1 + 0.001 * rng.random()), ty)
             a, mb, mc = r(0.5, 30.0), r(1e-6, 1e-3), r(0.5, 2.0)
             cases = [
-                ("momentum", [n, *mu, *_fl(vel)], momentum(mu, vel)),
+                ("momentum", [n, *mu, *flat_(vel)], momentum(mu, vel)),
                 (
                     "energy",
-                    [n, soft, *mu, *_fl(pos), *_fl(vel)],
+                    [n, soft, *mu, *flat_(pos), *flat_(vel)],
                     energy(mu, pos, vel, soft),
                 ),
                 ("hill_radius", [a, e, mb, mc], hill(a, e, mb, mc)),
                 (
                     "angular_momentum",
-                    [n, *mu, *_fl(pos), *_fl(vel)],
+                    [n, *mu, *flat_(pos), *flat_(vel)],
                     angular(mu, pos, vel),
                 ),
                 (
                     "center_of_mass",
-                    [n, *mu, *_fl(pos), *_fl(vel)],
+                    [n, *mu, *flat_(pos), *flat_(vel)],
                     com(mu, pos, vel),
                 ),
-                ("min_free_fall_time", [n, *mu, *_fl(pos)], free_fall(mu, pos)),
+                ("min_free_fall_time", [n, *mu, *flat_(pos)], free_fall(mu, pos)),
                 (
                     "min_crossing_time",
-                    [n, *_fl(pos), *_fl(vel)],
+                    [n, *flat_(pos), *flat_(vel)],
                     crossing(pos, vel),
                 ),
                 (
                     "accelerations",
-                    [n, soft, *mu, *_fl(pos)],
+                    [n, soft, *mu, *flat_(pos)],
                     accel(mu, pos, soft),
                 ),
             ]
