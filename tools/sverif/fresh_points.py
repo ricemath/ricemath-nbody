@@ -918,7 +918,7 @@ def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
     """Route O (tools/oracle) and route S (Decimal above) for one closed-form row."""
     if name in EXTRA:
         return _closed_extra(o, name, xs)
-    if name in ("hill_radius", "linear_closest_approach", "pair_semi_major_axis", "pair_eccentricity"):
+    if name in ("hill_radius", "linear_closest_approach") or name.startswith("pair_"):
         return _closed_flat(o, name, xs)
     n = int(xs[0])
     if name in ("energy", "virial_ratio", "accelerations", "min_crossing_time", "closest_pair"):
@@ -1065,7 +1065,6 @@ def compare_os() -> None:
     o.gi = importlib.import_module("gen_inertia")  # type: ignore[attr-defined]
     o.pe = importlib.import_module("gen_pair_elements")  # type: ignore[attr-defined]
     o.mp.mp.dps = 60
-    mpf = o.mp.mpf
     lines = (ROOT / "tests/sverif/generated/fresh_points.tsv").read_text().splitlines()[2:]
     groups: dict[tuple[str, str, str], list[list[str]]] = {}
     for line in lines:

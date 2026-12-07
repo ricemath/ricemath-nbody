@@ -195,4 +195,24 @@ Generator routes (D7.1-D7.4), reproducible commands:
 
 Statement results are unchanged by this audit: D6.1-D6.6, D1.15 and D7.2-D7.4 remain SKIPPED, with the gaps above now named.
 
+## R3-6 O/S agreement, tolerance map and route X map (F3, D2.17, D7.2-D7.4)
+
+O/S command: `python3 -I tools/sverif/fresh_points.py --compare-os` (needs mpmath, numpy, scipy; reads the checked-in TSV, writes nothing, exits 1 when a family exceeds 1e-30 scale). Route O is the mpmath function of tools/oracle (formulas.py; gen_inertia.stated; pair elements of the formulas; gen_kepler_drift.universal; run_integrator at 60 digits). Route S is the Decimal evaluator of fresh_points.py, s_run_integrator (integrators, now both types, not only f64) and gen_kepler_drift.classical. For changeover_weight, changeover_weight_derivative, mutual_hill_radius, merge_pair and linear_collision_time tools/oracle has no callable function, so `--compare-os` holds a separate mpmath route O written in a different algebraic form (expanded polynomial, cbrt, barycentric sum, smaller quadratic root). Both-NaN outputs count as equal; a scale-zero output must be exactly equal.
+
+Measured (this row): 34 of 35 families compared, all within bound; overall max |O-S| / (1e-30 scale) = 1.939e-29 (linear_collision_time), so |O-S| <= 2e-59 scale. Per family max ratio: accelerations 7.3e-30, energy 5.6e-30, virial_ratio 8.0e-30, mutual_hill_radius 1.0e-29, hill_radius 5.9e-30, all others below 6.1e-30; integrators and kepler_drift below 1.1e-30. Not compared: wisdom_holman, which has no route S in tools/oracle (route O only, X by gen_wisdom_holman.independent with scipy); this is the single remaining D2.17 gap.
+
+Findings fixed in the generator during the comparison: virial_ratio S formed mu_i*mu_j as a float product before Decimal (relative error 1e-17); it now multiplies in Decimal. Regeneration leaves the 17-digit TSV values unchanged. Regeneration on this machine changes only the last digits of the scipy X column of the integrator rows (solver noise, within the 0.05 scale X bound), so the TSV is kept as checked in.
+
+Tolerance map (tests/sverif.rs):
+
+| Constant | Spec bound | Index | Scale-zero handling |
+|---|---|---|---|
+| `K = 16.0` in `within` | O bound 16 eps scale of every closed-form spec (the k of formulas route O) | TSV `index` column; per family the layout of the S evaluator (pos then vel, 3 i + c; tensor 3 a + b) | NaN want requires NaN; scale 0 gives tolerance 0, so the value must be exact (centre of mass of a zero row, clamped changeover derivative, overlap collision time) |
+| row `k` in `check_outputs` | k eps scale, k = smallest power of two >= 16 and >= 4 times the float-model error (k_for) | TSV index over flat_state (pos then vel) | scale is max(|r|, |v|) or max(1, ...) for kepler_drift and wisdom_holman, never zero |
+| `0.05 * s` in `check_outputs` | route X trajectory check (scipy solve_ivp) | same index | X absent (`-`) skips; scale never zero |
+| `1e4 * eps * max(gm, 1)` (kepler_drift return step) | signed reversal of D3.17 | whole state | max(.,1) removes scale zero |
+| `5e-3` relative (changeover derivative, both_types) | finite-difference truncation of D4.13 | single value | max(|d|, 1) removes scale zero |
+
+Route X map per spec: gravity (accelerations, energy): X applied, x_accelerations/x_energy, 16 eps scale (E7). invariants (momentum, angular_momentum, center_of_mass): X applied, x_vector, 16 eps scale (E7). Integrators (leapfrog_kdk, leapfrog_dkd, yoshida4, triple_jump6, triple_jump8, leapfrog_kdk_compensated, suzuki4, suzuki6): X applied, x_flow trajectory, 0.05 scale. wisdom_holman: X applied in its generator (independent, scipy), not in the fresh TSV. kepler_drift: not applicable, closed-form universal-variable map has no float64 library counterpart; route S (classical) used instead. timescales, hill, jacobi, encounter, collision/merger, changeover, inertia, pair_elements, frame: not applicable in the fresh table, their X column is `-`; gen_inertia.vector_form and gen_pair_elements.numpy_value give X for fixtures only, and the other closed forms have no NumPy/SciPy routine beyond the same arithmetic as route O.
+
 SVERIF: C 2026-12-07 d6165e12c919dd49b271041ec74aea127f756de0
