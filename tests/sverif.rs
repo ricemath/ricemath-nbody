@@ -1172,10 +1172,11 @@ mod boundary_matrix {
         ]
     }
 
-    /// One table row for each of the 35 spec functions, in three groups.
+    /// One table row for each of the 35 spec functions, in four groups.
     fn cases<T: Float>() -> Vec<Case<T>> {
         let mut all = cases_system::<T>();
         all.extend(cases_encounter::<T>());
+        all.extend(cases_timescales::<T>());
         all.extend(cases_integrators::<T>());
         all
     }
@@ -1282,6 +1283,12 @@ mod boundary_matrix {
                 vec![s("r", 0.5), s("r_crit", 1.0)],
                 |a| r::encounter::changeover_weight_derivative(a.s(0), a.s(1)).map(|x| vec![x]),
             ),
+        ]
+    }
+
+    fn cases_timescales<T: Float>() -> Vec<Case<T>> {
+        let c = |name, slots, call: Call<T>| Case { name, slots, call };
+        vec![
             c(
                 "mutual_hill_radius",
                 vec![
