@@ -138,6 +138,16 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 
 SVERIF: B 2026-12-06 ba03c371e68c8b99bc4f9bb05563c423989416bb
 
+## R2-5 binding evidence (tests only)
+
+| Requirement | Executable evidence | Unresolved case |
+|---|---|---|
+| D5.3 / D5.12 error kinds | go/cgo/nbodycgo_data_test.go::TestLaterFunctionErrorKinds (16 families, f64 and f32: InvalidInput and not NoValue; zero-mass merge is NoValue) | Not run on this machine: no Go toolchain here. |
+| D5.14 wasm shapes | wasm/tests/replay.mjs: wrong argument count gives NbodyError BAD_CALL; negative mass gives NbodyError with status, code and input field; both f64 and f32 | Not run here: the wasm module is built by tools/gate.sh only. |
+| D5.2 C pointer matrix | capi/tests/replay_later.rs and tests/sverif.rs (R2-4) | Exhaustive per-function null/overlap/status enumeration remains unresolved. |
+| D5.12 fresh-point replay per binding | Existing fixture replay (C, cgo, wasm); pure Go keeps its tolerance bounds (1e-12 f64, 1e-5 f32) | Fresh generated points through ctypes and every binding remain unreplayed. |
+| D5.14 supporting items | none new | Declaration-to-probe mapping for every public supporting item remains unresolved. |
+
 ## Documentation and source-evidence audit (R2-6: F3, D1.15, D6.1-D6.6, D7.1-D7.4)
 
 Method: `cargo test --offline --locked --test sverif -- --nocapture documentation_audit_core_items_are_inventoried` scans `src/*.rs` for `pub fn` items and reads the `///` block above each one. It inventories 43 public core functions. It prints gaps; it asserts nothing about numerical results and turns on no ignored test. A passing doctest proves only its own example, not the other fields of an undocumented item.
