@@ -148,21 +148,45 @@ mod tests {
         }
     }
 
-    fn changeover<T: Api>(text: &str, t: &mut Tally) {
+    /// Replays the rows of one file. `call` runs the C function on a row and gives its status and the
+    /// values to compare with the oracle list in column `oc` (scale in `oc + 1`, `k` in `oc + 2`);
+    /// the status is checked against column `ec`.
+    fn rep<T: Float>(
+        text: &str,
+        t: &mut Tally,
+        (ec, oc): (usize, usize),
+        mut call: impl FnMut(&[&str], Det) -> (i32, Vec<T>),
+    ) {
         for r in rows(text) {
-            let a: Vec<T> = nums(r[2]);
-            let mut out = T::from_f64(-123.0);
             let label = format!("{} {}", r[0], r[1]);
-            let ok = run(&label, r[3], &mut |d| match r[0] {
+            let mut ys = Vec::new();
+            let ok = run(&label, r[ec], &mut |d| {
+                let (code, y) = call(&r, d);
+                ys = y;
+                code
+            });
+            if ok {
+                let k = r[oc + 2].parse().unwrap_or(16.0);
+                assert_eq!(ys.len(), r[oc].split(',').count(), "{label}");
+                let (o, s) = (r[oc].split(','), r[oc + 1].split(',').cycle());
+                for ((y, o), s) in ys.iter().zip(o).zip(s) {
+                    within(&label, *y, f(o), k, f(s));
+                }
+            }
+            t.add(r[0], r[ec]);
+        }
+    }
+
+    fn changeover<T: Api>(text: &str, t: &mut Tally) {
+        rep::<T>(text, t, (3, 4), |r, d| {
+            let (a, mut out) = (nums::<T>(r[2]), T::from_f64(-123.0));
+            let code = match r[0] {
                 "changeover_weight" => T::cw(a[0], a[1], &mut out, d),
                 "changeover_weight_derivative" => T::cwd(a[0], a[1], &mut out, d),
                 _ => T::mhr([a[0], a[1], a[2], a[3], a[4]], &mut out, d),
-            });
-            if ok {
-                within(&label, out, f(r[4]), f(r[6]), f(r[5]));
-            }
-            t.add(r[0], r[3]);
-        }
+            };
+            (code, vec![out])
+        });
     }
 
     fn collision<T: Api>(text: &str, t: &mut Tally) {
