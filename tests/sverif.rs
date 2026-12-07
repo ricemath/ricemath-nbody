@@ -1172,16 +1172,16 @@ mod boundary_matrix {
         ]
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one table row for each of the 35 spec functions"
-    )]
+    /// One table row for each of the 35 spec functions, in three groups.
     fn cases<T: Float>() -> Vec<Case<T>> {
+        let mut all = cases_system::<T>();
+        all.extend(cases_encounter::<T>());
+        all.extend(cases_integrators::<T>());
+        all
+    }
+
+    fn cases_system<T: Float>() -> Vec<Case<T>> {
         let c = |name, slots, call: Call<T>| Case { name, slots, call };
-        let mut lc = line_slots();
-        lc.push(s("dt", 4.0));
-        let mut lt = line_slots();
-        lt.extend([s("radius_sum", 0.5), s("dt", 4.0)]);
         vec![
             c(
                 "accelerations",
@@ -1229,6 +1229,16 @@ mod boundary_matrix {
             c("from_jacobi", sys(&[out("out_pos"), out("out_vel")]), |a| {
                 jac(a, r::from_jacobi::<T>)
             }),
+        ]
+    }
+
+    fn cases_encounter<T: Float>() -> Vec<Case<T>> {
+        let c = |name, slots, call: Call<T>| Case { name, slots, call };
+        let mut lc = line_slots();
+        lc.push(s("dt", 4.0));
+        let mut lt = line_slots();
+        lt.extend([s("radius_sum", 0.5), s("dt", 4.0)]);
+        vec![
             c("closest_pair", vec![pos()], |a| {
                 r::closest_pair(&a.t(0)).map(|(_, _, d)| vec![d])
             }),
@@ -1314,6 +1324,12 @@ mod boundary_matrix {
             c("min_pair_period", sys(&[]), |a| {
                 r::timescales::min_pair_period(&a.l(0), &a.t(1), &a.t(2)).map(|x| vec![x])
             }),
+        ]
+    }
+
+    fn cases_integrators<T: Float>() -> Vec<Case<T>> {
+        let c = |name, slots, call: Call<T>| Case { name, slots, call };
+        vec![
             c("leapfrog_kdk", integ_slots(), |a| {
                 integ(a, r::leapfrog_kdk::<T>)
             }),
@@ -1614,32 +1630,49 @@ mod boundary_matrix {
         )
     }
 
+    const PO: [f64; 3] = [0.0; 3];
+    const PA: [f64; 3] = [1.0, 0.0, 0.0];
+    const PB: [f64; 3] = [5.0, 0.0, 0.0];
+    const PC: [f64; 3] = [6.0, 0.0, 0.0];
+
+    fn tr<T: Float>(v: &[[f64; 3]]) -> Vec<[T; 3]> {
+        v.iter().map(|p| p.map(T::from_f64)).collect()
+    }
+
+    fn bits<T: Float>(x: [T; 3]) -> [u64; 3] {
+        x.map(|c| c.to_f64().to_bits())
+    }
+
     /// D3.10-D3.16 and D3.18-D3.20: domain endpoints with the exact outcome of each case.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "flat list of D3 endpoint assertions in statement order"
-    )]
     fn endpoints<T: Float>(max: f64) {
-        use r::encounter::{
-            changeover_weight as w, changeover_weight_derivative as dw, linear_collision_time,
-            merge_pair, mutual_hill_radius,
-        };
-        let t = T::from_f64;
-        let eps = T::EPSILON.to_f64();
-        let tr = |v: &[[f64; 3]]| v.iter().map(|p| p.map(t)).collect::<Vec<_>>();
-        let z = [T::ZERO; 3];
-        // D3.10: ties give the first pair in (i, j) order, i < j.
+        d3_10::<T>();
+        d3_11::<T>();
+        d3_12::<T>();
+        d3_13::<T>();
+        d3_14::<T>();
+        d3_15::<T>();
+        d3_16::<T>(max);
+        d3_18::<T>();
+        d3_19::<T>();
+        d3_20::<T>();
+    }
+
+    /// D3.10: ties give the first pair in (i, j) order, i < j.
+    fn d3_10<T: Float>() {
+        let (o, a, b, c) = (PO, PA, PB, PC);
         let cp = |v: &[[f64; 3]]| {
-            let (i, j, d) = r::closest_pair(&tr(v)).unwrap();
+            let (i, j, d) = r::closest_pair(&tr::<T>(v)).unwrap();
             (i, j, d.to_f64())
         };
-        let (o, a, b, c) = ([0.0; 3], [1.0, 0.0, 0.0], [5.0, 0.0, 0.0], [6.0, 0.0, 0.0]);
         assert_eq!(cp(&[o, a, [2.0, 0.0, 0.0]]), (0, 1, 1.0));
         assert_eq!(cp(&[o, b, c, a]), (0, 3, 1.0));
         assert_eq!(cp(&[b, c, o, a]), (0, 1, 1.0));
-        assert_eq!(name(r::closest_pair(&tr(&[o]))), "pos");
-        // D3.11: root before 0, at 0, inside, at dt and beyond dt; parallel paths; dt = 0.
+        assert_eq!(name(r::closest_pair(&tr::<T>(&[o]))), "pos");
+    }
+
+    /// D3.11: root before 0, at 0, inside, at dt and beyond dt; parallel paths; dt = 0.
+    fn d3_11<T: Float>() {
+        let (t, z, eps) = (T::from_f64, [T::ZERO; 3], T::EPSILON.to_f64());
         let lca = |x: f64, vx: f64, dt: f64| {
             r::linear_closest_approach(
                 z,
@@ -1665,8 +1698,12 @@ mod boundary_matrix {
             close(got_d, (gap * gap + 1.0).sqrt(), eps);
         }
         assert_eq!(name(lca(1.0, -1.0, -1.0)), "dt");
-        // D3.12: no eligible pair or zero potential gives NoValue; massless pairs are skipped.
-        let two = tr(&[o, a]);
+    }
+
+    /// D3.12: no eligible pair or zero potential gives NoValue; massless pairs are skipped.
+    fn d3_12<T: Float>() {
+        let (o, a, c, z) = (PO, PA, PC, [T::ZERO; 3]);
+        let two = tr::<T>(&[o, a]);
         assert_eq!(name(r::min_free_fall_time(&[T::ZERO; 2], &two)), "NoValue");
         assert_eq!(name(r::min_crossing_time(&two, &[z, z])), "NoValue");
         assert_eq!(
