@@ -67,23 +67,9 @@ def test_workspace_excludes_pyo3() -> None:
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     assert workspace["exclude"] == ["python/pyo3"]
     # The commit that added the exclude entry changed no other line of the root Cargo.toml.
-    log = subprocess.run(
-        [
-            "/usr/bin/git",
-            "log",
-            "-p",
-            "-n1",
-            "--format=",
-            '-Sexclude = ["python/pyo3"]',
-            "--",
-            "Cargo.toml",
-        ],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
+    pickaxe = '-Sexclude = ["python/pyo3"]'
+    cmd = ["/usr/bin/git", "log", "-p", "-n1", "--format=", pickaxe, "--", "Cargo.toml"]
+    log = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True, timeout=30)
     lines = log.stdout.splitlines()
     changed = [x for x in lines if x[:1] in {"+", "-"} and x[:3] not in {"+++", "---"}]
     assert changed == ['+exclude = ["python/pyo3"]']
@@ -118,7 +104,7 @@ def test_error_classes_match() -> None:
 def test_status_to_class_mapping() -> None:
     """Each status and Rust error raises the class of the ctypes layer."""
     module = load_pyo3()
-    for status in [0, 1, 2, 3, 4, 5, 6, 255, -1, 1 | (1 << 8), 2 | (7 << 8), 4 | (2 << 8)]:
+    for status in (0, 1, 2, 3, 4, 5, 6, 255, -1, 1 | (1 << 8), 2 | (7 << 8), 4 | (2 << 8)):
         assert module.status_class(status).__name__ == ctypes_class_name(status), status
     assert module.status_class(1) is module.InvalidInputError
     # Each Rust error kind raises the class of its C status in capi/src/lib.rs.
@@ -144,9 +130,7 @@ def test_no_unsafe_no_numpy() -> None:
     assert sources
     assert not [p for p in sources if re.search(r"\bunsafe\b", p.read_text(encoding="utf-8"))]
     manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
-    assert all(
-        "numpy" not in manifest.get(t, {})
-        for t in ("dependencies", "dev-dependencies", "build-dependencies")
-    )
+    kinds = ("dependencies", "dev-dependencies", "build-dependencies")
+    assert all("numpy" not in manifest.get(t, {}) for t in kinds)
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text(encoding="utf-8"))
     assert all(package["name"] != "numpy" for package in lock["package"])
