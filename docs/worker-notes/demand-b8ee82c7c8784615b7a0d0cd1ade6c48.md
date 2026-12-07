@@ -4,3 +4,4 @@ I will check retained review claims against the current tree and add missing cov
 I will run focused replay tests and the declared tools/gate.sh before handing in the change.
 
 Existing C replay covers all families; focused test is compiling. I found missing route-X checks and a tally that conflates InvalidInput with NoValue; I will tighten those and add cgo error checks without changing product files.
+Both original and tightened C replays pass (3 tests, about 12 seconds). Added cgo InvalidInput checks for all 16 functions and a massless-merge NoValue check in both precisions; release binding build is in progress.
