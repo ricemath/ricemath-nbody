@@ -16,3 +16,4 @@ Writable cache overrides resolved the environment failure: staticcheck and golan
 Go race tests and benchmark smoke checks pass, including cgo (3.641 seconds under the race detector). Cross-platform Go builds are in progress; no code changes have been needed after the first focused checks.
 Cross-platform Go builds pass. WebAssembly builds/types and 8,265 fixture-row bit comparisons pass across 43 functions; the gate is now checking the Python binding before the remaining language wrappers.
 Python passes 264 tests and Perl passes 150 checks. MATLAB lint and gateway compilation pass; Octave has passed docs/errors/package checks and is running its replay.
+- 2026-12-07T01:29:31Z launcher: no commit for 60 s; 696 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
