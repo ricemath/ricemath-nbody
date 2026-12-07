@@ -1035,6 +1035,30 @@ def _stepped(o: Oracle, fn: str, ty: str, xs: F) -> tuple[list, list]:
     return gf.flat(ob[1], ob[2]), gf.flat(sb[1], sb[2])
 
 
+def _row_pairs(o: Oracle, key: tuple[str, str, str], cells: list[list[str]]) -> list[tuple]:
+    """(O value, S value, scale) for each output of one input row."""
+    fn, ty, text = key
+    mpf = o.mp.mpf
+    xs = [float(t) for t in text.split()]
+    if cells[0][7] == "-":
+        ov, outs = _closed(o, fn, xs)
+        flat = _flat(ov)
+        return [(flat[i], mpf(str(v)), mpf(str(s))) for i, v, s in outs]
+    ov, sv = (_flat(x) for x in _stepped(o, fn, ty, xs))
+    scales = [mpf(c[5]) for c in cells]
+    return list(zip(ov, sv, scales, strict=True))
+
+
+def _ratio(o: Oracle, a: object, b: object, s: object) -> float:
+    """|O - S| / (1e-30 scale); both NaN is 0; scale zero requires exact equality."""
+    mp = o.mp
+    if mp.isnan(b) and mp.isnan(a):
+        return 0.0
+    if s == 0:
+        return 0.0 if a == b else math.inf
+    return float(abs(mp.mpf(a) - b) / (mp.mpf("1e-30") * s))
+
+
 def compare_os() -> None:
     """Compare route O with route S on every fresh row; print the maximum per family."""
     o = Oracle()
@@ -1052,23 +1076,8 @@ def compare_os() -> None:
     for (fn, ty, text), cells in groups.items():
         if fn in no_s:
             continue
-        xs = [float(t) for t in text.split()]
-        if cells[0][7] == "-":
-            ov, outs = _closed(o, fn, xs)
-            ov = _flat(ov)
-            pairs = [(ov[i], mpf(str(v)), mpf(str(s))) for i, v, s in outs]
-        else:
-            ov, sv = (_flat(x) for x in _stepped(o, fn, ty, xs))
-            scales = [mpf(c[5]) for c in cells]
-            pairs = [(a, b, s) for a, b, s in zip(ov, sv, scales, strict=True)]
-        for a, b, s in pairs:
-            if o.mp.isnan(b) and o.mp.isnan(a):
-                r = 0.0
-            elif s == 0:
-                r = 0.0 if a == b else math.inf  # scale zero: exact equality is required
-            else:
-                r = float(abs(mpf(a) - b) / (1e-30 * s))
-            worst[fn] = max(worst.get(fn, 0.0), r)
+        for a, b, s in _row_pairs(o, (fn, ty, text), cells):
+            worst[fn] = max(worst.get(fn, 0.0), _ratio(o, a, b, s))
     for fn in sorted(worst):
         sys.stdout.write(f"{fn}\tmax |O-S|/(1e-30 scale) = {worst[fn]:.3e}\n")
     for fn, why in no_s.items():
