@@ -252,6 +252,7 @@ macro_rules! one {
             $(cname!(names, $k, $p);)*
             let mut objs: Vec<Bound<'_, PyAny>> = Vec::new();
             $(bind!($t, objs, $k, $p);)*
+            objs.shrink_to_fit();
             let check: bool = $check;
             if !check {
                 return Err(PyValueError::new_err("stage arrays must have equal body counts"));
@@ -259,8 +260,8 @@ macro_rules! one {
             let result = py.detach(|| guarded(|| $call, &names));
             let mut it = objs.iter();
             $(back!(it, $k, $p);)*
-            let $r = result.map_err(|fault| raise(module, fault, &names))?;
-            ($out).into_py_any(py)
+            debug_assert!(it.next().is_none(), "every caller object is written back");
+            result.map_err(|fault| raise(module, fault, &names)).and_then(|$r| ($out).into_py_any(py))
         }
     };
 }
@@ -284,11 +285,6 @@ macro_rules! integrator {
     )*};
 }
 
-/// Infallible core results as `Ok`.
-fn ok<X>(x: X) -> Result<X, Error> {
-    Ok(x)
-}
-
 // Module `gravity`.
 export!(accelerations, accelerations_f32, (mu: m, pos: v, softening: s, acc: w),
     ricemath_nbody::accelerations(&mu, &pos, softening, &mut acc), |r| r);
@@ -297,17 +293,17 @@ export!(energy, energy_f32, (mu: m, pos: v, vel: v, softening: s),
 
 // Module `stages`.
 export!(kick, kick_f32, (vel: w, acc: v, h: s), vel.len() == acc.len(),
-    ok(ricemath_nbody::stages::kick(&mut vel, &acc, h)), |r| r);
+    { ricemath_nbody::stages::kick(&mut vel, &acc, h); Ok::<(), Error>(()) }, |r| r);
 export!(drift, drift_f32, (pos: w, vel: v, h: s), pos.len() == vel.len(),
-    ok(ricemath_nbody::stages::drift(&mut pos, &vel, h)), |r| r);
+    { ricemath_nbody::stages::drift(&mut pos, &vel, h); Ok::<(), Error>(()) }, |r| r);
 
 // Module `vector`.
-export!(add, add_f32, (a: x, b: x), ok(ricemath_nbody::vector::add(a, b)), |r| v(r));
-export!(sub, sub_f32, (a: x, b: x), ok(ricemath_nbody::vector::sub(a, b)), |r| v(r));
-export!(scale, scale_f32, (s: s, a: x), ok(ricemath_nbody::vector::scale(s, a)), |r| v(r));
-export!(dot, dot_f32, (a: x, b: x), ok(ricemath_nbody::vector::dot(a, b)), |r| f(r));
-export!(cross, cross_f32, (a: x, b: x), ok(ricemath_nbody::vector::cross(a, b)), |r| v(r));
-export!(norm, norm_f32, (a: x), ok(ricemath_nbody::vector::norm(a)), |r| f(r));
+export!(add, add_f32, (a: x, b: x), Ok::<_, Error>(ricemath_nbody::vector::add(a, b)), |r| v(r));
+export!(sub, sub_f32, (a: x, b: x), Ok::<_, Error>(ricemath_nbody::vector::sub(a, b)), |r| v(r));
+export!(scale, scale_f32, (s: s, a: x), Ok::<_, Error>(ricemath_nbody::vector::scale(s, a)), |r| v(r));
+export!(dot, dot_f32, (a: x, b: x), Ok::<_, Error>(ricemath_nbody::vector::dot(a, b)), |r| f(r));
+export!(cross, cross_f32, (a: x, b: x), Ok::<_, Error>(ricemath_nbody::vector::cross(a, b)), |r| v(r));
+export!(norm, norm_f32, (a: x), Ok::<_, Error>(ricemath_nbody::vector::norm(a)), |r| f(r));
 
 // Module `encounter`.
 export!(closest_pair, closest_pair_f32, (pos: v),
