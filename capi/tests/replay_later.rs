@@ -45,11 +45,11 @@ macro_rules! api {
                 api!(@c $sfx, rm_nbody_mutual_hill_radius, rm_nbody_mutual_hill_radius_f32, (a[0], a[1], a[2], a[3], a[4], o, d))
             }
             fn lct(b: [&V3<$t>; 4], rs: $t, dt: $t, p: &mut usize, o: &mut $t, d: Det) -> i32 {
-                let a = (b[0].as_ptr(), b[1].as_ptr(), b[2].as_ptr(), b[3].as_ptr());
+                let a = (core::ptr::from_ref(b[0]), core::ptr::from_ref(b[1]), core::ptr::from_ref(b[2]), core::ptr::from_ref(b[3]));
                 api!(@c $sfx, rm_nbody_linear_collision_time, rm_nbody_linear_collision_time_f32, (a.0, a.1, a.2, a.3, rs, dt, p, o, d))
             }
             fn merge(m1: $t, b1: [&V3<$t>; 2], m2: $t, b2: [&V3<$t>; 2], o: &mut [$t; 7], d: Det) -> i32 {
-                api!(@c $sfx, rm_nbody_merge_pair, rm_nbody_merge_pair_f32, (m1, b1[0].as_ptr(), b1[1].as_ptr(), m2, b2[0].as_ptr(), b2[1].as_ptr(), o.as_mut_ptr(), d))
+                api!(@c $sfx, rm_nbody_merge_pair, rm_nbody_merge_pair_f32, (m1, core::ptr::from_ref(b1[0]), core::ptr::from_ref(b1[1]), m2, core::ptr::from_ref(b2[0]), core::ptr::from_ref(b2[1]), o.as_mut_ptr(), d))
             }
             fn moi(mu: &[$t], pos: &[V3<$t>], o: &mut $t, d: Det) -> i32 {
                 api!(@c $sfx, rm_nbody_moment_of_inertia, rm_nbody_moment_of_inertia_f32, (mu.as_ptr(), mu.len(), pos.as_ptr().cast(), pos.len(), o, d))
@@ -61,31 +61,31 @@ macro_rules! api {
                 api!(@c $sfx, rm_nbody_inertia_tensor, rm_nbody_inertia_tensor_f32, (mu.as_ptr(), mu.len(), pos.as_ptr().cast(), pos.len(), o.as_mut_ptr(), d))
             }
             fn sma(mu: $t, dr: &V3<$t>, dv: &V3<$t>, o: &mut $t, d: Det) -> i32 {
-                api!(@c $sfx, rm_nbody_pair_semi_major_axis, rm_nbody_pair_semi_major_axis_f32, (mu, dr.as_ptr(), dv.as_ptr(), o, d))
+                api!(@c $sfx, rm_nbody_pair_semi_major_axis, rm_nbody_pair_semi_major_axis_f32, (mu, core::ptr::from_ref(dr), core::ptr::from_ref(dv), o, d))
             }
             fn ecc(mu: $t, dr: &V3<$t>, dv: &V3<$t>, o: &mut $t, d: Det) -> i32 {
-                api!(@c $sfx, rm_nbody_pair_eccentricity, rm_nbody_pair_eccentricity_f32, (mu, dr.as_ptr(), dv.as_ptr(), o, d))
+                api!(@c $sfx, rm_nbody_pair_eccentricity, rm_nbody_pair_eccentricity_f32, (mu, core::ptr::from_ref(dr), core::ptr::from_ref(dv), o, d))
             }
             fn mpp(mu: &[$t], pos: &[V3<$t>], vel: &[V3<$t>], o: &mut $t, d: Det) -> i32 {
                 api!(@c $sfx, rm_nbody_min_pair_period, rm_nbody_min_pair_period_f32, (mu.as_ptr(), mu.len(), pos.as_ptr().cast(), pos.len(), vel.as_ptr().cast(), vel.len(), o, d))
             }
             fn kd(gm: $t, pos: &V3<$t>, vel: &V3<$t>, dt: $t, o: &mut [$t; 6], d: Det) -> i32 {
-                api!(@c $sfx, rm_nbody_kepler_drift, rm_nbody_kepler_drift_f32, (gm, pos.as_ptr(), vel.as_ptr(), dt, o.as_mut_ptr(), d))
+                api!(@c $sfx, rm_nbody_kepler_drift, rm_nbody_kepler_drift_f32, (gm, core::ptr::from_ref(pos), core::ptr::from_ref(vel), dt, o.as_mut_ptr(), d))
             }
             fn wh(mu: &[$t], w: &mut [Vec<V3<$t>>; 5], dt: $t, steps: u32, d: Det) -> i32 {
-                let [p, v, a, jp, jv] = w.each_mut().map(|x| (x.as_mut_ptr().cast::<$t>(), x.len()));
+                let [p, v, a, jp, jv] = w.each_mut().map(|x| (x.as_mut_ptr(), x.len()));
                 api!(@c $sfx, rm_nbody_wisdom_holman, rm_nbody_wisdom_holman_f32, (mu.as_ptr(), mu.len(), p.0, p.1, v.0, v.1, a.0, a.1, jp.0, jp.1, jv.0, jv.1, dt, steps, d))
             }
             fn lkc(mu: &[$t], w: &mut [Vec<V3<$t>>; 5], s: [$t; 2], steps: u32, d: Det) -> i32 {
-                let [p, v, a, pc, vc] = w.each_mut().map(|x| (x.as_mut_ptr().cast::<$t>(), x.len()));
+                let [p, v, a, pc, vc] = w.each_mut().map(|x| (x.as_mut_ptr(), x.len()));
                 api!(@c $sfx, rm_nbody_leapfrog_kdk_compensated, rm_nbody_leapfrog_kdk_compensated_f32, (mu.as_ptr(), mu.len(), p.0, p.1, v.0, v.1, a.0, a.1, pc.0, pc.1, vc.0, vc.1, s[0], s[1], steps, d))
             }
             fn s4(mu: &[$t], w: &mut [Vec<V3<$t>>; 3], s: [$t; 2], steps: u32, d: Det) -> i32 {
-                let [p, v, a] = w.each_mut().map(|x| (x.as_mut_ptr().cast::<$t>(), x.len()));
+                let [p, v, a] = w.each_mut().map(|x| (x.as_mut_ptr(), x.len()));
                 api!(@c $sfx, rm_nbody_suzuki4, rm_nbody_suzuki4_f32, (mu.as_ptr(), mu.len(), p.0, p.1, v.0, v.1, a.0, a.1, s[0], s[1], steps, d))
             }
             fn s6(mu: &[$t], w: &mut [Vec<V3<$t>>; 3], s: [$t; 2], steps: u32, d: Det) -> i32 {
-                let [p, v, a] = w.each_mut().map(|x| (x.as_mut_ptr().cast::<$t>(), x.len()));
+                let [p, v, a] = w.each_mut().map(|x| (x.as_mut_ptr(), x.len()));
                 api!(@c $sfx, rm_nbody_suzuki6, rm_nbody_suzuki6_f32, (mu.as_ptr(), mu.len(), p.0, p.1, v.0, v.1, a.0, a.1, s[0], s[1], steps, d))
             }
         }
@@ -337,11 +337,7 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
     let mut done = std::collections::BTreeSet::new();
     for r in rows(text) {
         let args: Vec<&str> = r[2].split(',').collect();
-        let (mut mu, mut p, mut v) = body_system::<T>(&systems_tsv(r[3]));
-        if r[3] == "circular" {
-            mu[1] = T::ZERO;
-            v[1] = [T::ZERO, T::ONE, T::ZERO];
-        }
+        let (mu, p, v) = fresh::<T>(r[3]);
         let n = mu.len();
         let mut w = [p, v, vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]];
         for (i, name) in ["pos", "vel", "acc", "pos_c", "vel_c"].into_iter().enumerate() {
@@ -356,7 +352,9 @@ fn leapfrog<T: Api>(text: &str, t: &mut Tally) {
             }
         }
         let label = format!("{} {}", r[0], r[1]);
+        let base = w.clone();
         let ok = run(&label, r[5], &mut |d| {
+            let mut w = base.clone();
             T::lkc(&mu, &mut w, [num(args[0]), num(args[1])], args[2].parse().unwrap_or(0), d)
         });
         // The writable arrays change on each call: the first call has run, so run once more from fresh state is not needed;
@@ -405,7 +403,7 @@ fn suzuki<T: Api>(text: &str, t: &mut Tally) {
         let steps: u32 = args[2].parse().unwrap_or(0);
         let s = [num::<T>(args[0]), num::<T>(args[1])];
         let label = format!("{} {}", r[0], r[1]);
-        let mut call = |w: &mut [Vec<V3<T>>; 3], d: Det| if r[0] == "suzuki4" { T::s4(&mu, w, s, steps, d) } else { T::s6(&mu, w, s, steps, d) };
+        let call = |w: &mut [Vec<V3<T>>; 3], d: Det| if r[0] == "suzuki4" { T::s4(&mu, w, s, steps, d) } else { T::s6(&mu, w, s, steps, d) };
         let ok = run(&label, r[5], &mut |d| call(&mut build(), d));
         if ok {
             let mut w = build();
@@ -475,8 +473,10 @@ fn wisdom<T: Api>(text: &str, t: &mut Tally) {
             }
             true
         } else {
-            let (mu, mut w, dt) = wh_error::<T>(r[1]);
-            run(&label, r[7], &mut |d| T::wh(&mu, &mut w, dt, 1, d))
+            run(&label, r[7], &mut |d| {
+                let (mu, mut w, dt) = wh_error::<T>(r[1]);
+                T::wh(&mu, &mut w, dt, 1, d)
+            })
         };
         t.add(r[0], ok);
     }
