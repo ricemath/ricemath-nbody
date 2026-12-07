@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 06:09:46 UTC
+Updated: 2026-12-07 12:33:58 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 91
-Commits to the 500 close: 409
+Commits main..dev-001: 101
+Commits to the 500 close: 399
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 91 | 1 | 0 | 1 |
+| 101 | 2 | 0 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `NBODY-SVERIF-FIX-R2-6-DOCUMENTATION-AUDIT`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
