@@ -7,6 +7,7 @@ build copy.
 `py3-none-<platform>`: the package is pure Python over a platform library.
 """
 
+import importlib
 import os
 import shutil
 import sys
@@ -17,8 +18,8 @@ from setuptools.command.build_py import build_py
 
 try:
     from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:
-    from wheel.bdist_wheel import bdist_wheel
+except ImportError:  # setuptools before 70.1 keeps the command in the wheel package
+    bdist_wheel = importlib.import_module("wheel.bdist_wheel").bdist_wheel
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -83,6 +84,9 @@ class PlatformWheel(bdist_wheel):
 
     def get_tag(self) -> tuple[str, str, str]:
         """Keep the platform tag of the build and drop the interpreter and ABI tags."""
+        if not self.distribution.has_ext_modules():
+            message = "the wheel holds a native library and must be platform specific"
+            raise RuntimeError(message)
         _, _, platform = super().get_tag()
         return "py3", "none", platform
 

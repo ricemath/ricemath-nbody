@@ -10,6 +10,12 @@ class LibraryNotFoundError(OSError):
     """The configured or repository library could not be loaded."""
 
 
+def declare(target: object, **attributes: object) -> None:
+    """Set attributes such as ctypes `argtypes` and `restype` on a function object."""
+    for key, value in attributes.items():
+        setattr(target, key, value)
+
+
 def load() -> ct.CDLL:
     """Load the explicit path, the library of the installed wheel, or the repository build."""
     suffix = ".dylib" if sys.platform == "darwin" else ".dll" if sys.platform == "win32" else ".so"
@@ -31,8 +37,7 @@ def load() -> ct.CDLL:
             f"repository library {fallback}: {exc}"
         )
         raise LibraryNotFoundError(message) from exc
-    library.rm_nbody_version.argtypes = []
-    library.rm_nbody_version.restype = ct.c_char_p
+    declare(library.rm_nbody_version, argtypes=[], restype=ct.c_char_p)
     return library
 
 
