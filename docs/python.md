@@ -2,8 +2,8 @@
 
 ## Status
 
-The package `pyrmnbody` in `python/` goes to PyPI as platform wheels with the C library
-inside (`.github/workflows/wheels.yml` builds them; the upload is by hand). In the repository,
+The package `pyrmnbody` in `python/` goes to PyPI as abi3 platform wheels
+(`.github/workflows/wheels.yml` builds them with maturin; the upload is by hand). In the repository,
 use it as shown under Setup.
 
 ## Install
@@ -16,22 +16,27 @@ pip install pyrmnbody
 import pyrmnbody
 ```
 
-The wheel holds the C library in `pyrmnbody/_lib/`; it needs no compiler and no other package.
+The wheel uses the compiled pyo3 module `pyrmnbody._native_pyo3` (one abi3 module for
+CPython 3.11 and later); it needs no compiler and no other package. `import pyrmnbody` uses
+that module when it is present. Without it (for example `PYTHONPATH=python` in the repository),
+the package uses the ctypes layer over the C library. Both layers give the same public names,
+signatures, error classes and result bits; `pyrmnbody._backend` is the layer in use.
 
-## Why ctypes
+## pyo3 module and ctypes layer
 
-The package uses only the standard library. `ctypes` loads the C library of
-[docs/c-api.md](c-api.md), so every result has the bits of the Rust core, and the
-package needs no compiler and no third-party module.
+The pyo3 module (`python/pyo3`) calls the Rust core directly and has a smaller call overhead.
+The ctypes layer uses only the standard library and loads the C library of
+[docs/c-api.md](c-api.md). Every result has the bits of the Rust core in both layers.
 
 ## Setup
 
 1. Build the C library: `cargo build --release -p ricemath-nbody-capi`.
 2. Make the package importable: `PYTHONPATH=python`.
-3. The package loads, in this order: the full path in `RICEMATH_NBODY_LIB`, the library in
+3. Without the pyo3 module, the ctypes layer loads, in this order: the full path in `RICEMATH_NBODY_LIB`, the library in
    `_lib/` next to `_native.py` (installed wheel), then `target/release/libricemath_nbody_capi.so`
    (`.dylib` or `.dll` on other systems).
-4. Build a wheel: `python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels ./python`.
+4. Build a wheel (maturin, abi3 pyo3 module and the ctypes layer):
+   `cd python && maturin build --release --locked --out ../target/wheels`.
 
 ## API
 
