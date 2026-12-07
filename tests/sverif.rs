@@ -1088,6 +1088,8 @@ mod boundary_matrix {
     }
 
     type Call<T> = fn(&mut A<T>) -> Result<Vec<T>, Error>;
+    type Tri<T> = [[T; 3]];
+    type JacobiFn<T> = fn(&[T], &Tri<T>, &Tri<T>, &mut Tri<T>, &mut Tri<T>) -> Result<(), Error>;
     type Slot = (&'static str, K, Vec<f64>);
 
     struct Case<T> {
@@ -1135,10 +1137,7 @@ mod boundary_matrix {
         none(res)
     }
 
-    fn jac<T: Float>(
-        a: &mut A<T>,
-        f: fn(&[T], &[[T; 3]], &[[T; 3]], &mut [[T; 3]], &mut [[T; 3]]) -> Result<(), Error>,
-    ) -> Result<Vec<T>, Error> {
+    fn jac<T: Float>(a: &mut A<T>, f: JacobiFn<T>) -> Result<Vec<T>, Error> {
         let (mut op, mut ov) = (a.t(3), a.t(4));
         let res = f(&a.l(0), &a.t(1), &a.t(2), &mut op, &mut ov);
         a.put(3, &op);
@@ -1173,7 +1172,10 @@ mod boundary_matrix {
         ]
     }
 
-    #[allow(clippy::too_many_lines)]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one table row for each of the 35 spec functions"
+    )]
     fn cases<T: Float>() -> Vec<Case<T>> {
         let c = |name, slots, call: Call<T>| Case { name, slots, call };
         let mut lc = line_slots();
@@ -1410,7 +1412,7 @@ mod boundary_matrix {
     }
 
     /// D3.1 and D3.3: each input value set to NaN, +inf and -inf, and each slice length set to
-    /// n-1 and n+1 and the whole system to zero length, gives InvalidInput naming that argument,
+    /// n-1 and n+1 and the whole system to zero length, gives `InvalidInput` naming that argument,
     /// before any write to an output, scratch or in-place slice.
     fn nonfinite_and_lengths<T: Float>(ty: &str) -> Vec<String> {
         let mut bad = Vec::new();
@@ -1484,8 +1486,8 @@ mod boundary_matrix {
     }
 
     /// D3.2, D3.6 and D3.8: each input value set to +0, -0, -1, the smallest signed subnormal and
-    /// the signed largest finite value. Ok results must be finite; InvalidInput names the
-    /// argument and writes nothing; NoValue from `to_center_of_mass_frame` writes nothing.
+    /// the signed largest finite value. Ok results must be finite; `InvalidInput` names the
+    /// argument and writes nothing; `NoValue` from `to_center_of_mass_frame` writes nothing.
     fn boundary<T: Float>(ty: &str, tiny: f64, max: f64) -> (Vec<String>, [usize; 3]) {
         let mut bad = Vec::new();
         let mut tally = [0_usize; 3];
@@ -1544,7 +1546,7 @@ mod boundary_matrix {
     /// Implementation failures found by the boundary matrix (not fixed here; src/ is out of scope).
     /// F6: an invariant routine returns Ok with an infinite value when one input is the largest
     /// finite value. F7: a fixed-step integrator given dt = +-MAX writes the state, then reports
-    /// the arithmetic overflow as InvalidInput("pos") instead of NoValue.
+    /// the arithmetic overflow as `InvalidInput("pos")` instead of `NoValue`.
     fn finding(msg: &str) -> Option<&'static str> {
         if msg.ends_with("Ok with a nonfinite value") {
             Some("F6")
@@ -1602,16 +1604,22 @@ mod boundary_matrix {
     }
 
     fn name<T>(res: Result<T, Error>) -> String {
-        match res {
-            Ok(_) => "Ok".into(),
-            Err(Error::InvalidInput { name, .. }) => name.into(),
-            Err(Error::NoValue { .. }) => "NoValue".into(),
-            Err(e) => format!("{e:?}"),
-        }
+        res.err().map_or_else(
+            || "Ok".into(),
+            |e| match e {
+                Error::InvalidInput { name, .. } => name.into(),
+                Error::NoValue { .. } => "NoValue".into(),
+                e => format!("{e:?}"),
+            },
+        )
     }
 
     /// D3.10-D3.16 and D3.18-D3.20: domain endpoints with the exact outcome of each case.
-    #[allow(clippy::too_many_lines)]
+    #[expect(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "flat list of D3 endpoint assertions in statement order"
+    )]
     fn endpoints<T: Float>(max: f64) {
         use r::encounter::{
             changeover_weight as w, changeover_weight_derivative as dw, linear_collision_time,
@@ -1757,7 +1765,12 @@ mod boundary_matrix {
         assert_eq!(name(m(max, max)), "NoValue");
         // D3.18: hard Kepler solves end quickly with a state or NoValue; inner failures propagate.
         let start = std::time::Instant::now();
-        for (vy, dt) in [(1e-3, 1e6), (1.0, 1e30), (2.0, -1e30), (1.4142135, 1e12)] {
+        for (vy, dt) in [
+            (1e-3, 1e6),
+            (1.0, 1e30),
+            (2.0, -1e30),
+            (core::f64::consts::SQRT_2, 1e12),
+        ] {
             let got = r::kepler_drift(
                 T::ONE,
                 [T::ONE, T::ZERO, T::ZERO],
