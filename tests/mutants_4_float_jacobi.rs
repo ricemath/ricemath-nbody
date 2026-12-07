@@ -24,10 +24,19 @@ fn nan_and_infinity_conversion_keep_the_exponent_and_payload_bits() {
     assert_eq!(to_f32_bits(f64::INFINITY), 0x7f80_0000);
     assert_eq!(to_f32_bits(f64::NEG_INFINITY), 0xff80_0000);
     // The quiet f64 NaN has only fraction bit 51 set; it maps to fraction bit 22.
-    assert_eq!(to_f32_bits(f64::from_bits(0x7ff8_0000_0000_0000)), 0x7fc0_0000);
+    assert_eq!(
+        to_f32_bits(f64::from_bits(0x7ff8_0000_0000_0000)),
+        0x7fc0_0000
+    );
     // A signaling NaN with the top payload bits set is quieted and keeps those bits.
-    assert_eq!(to_f32_bits(f64::from_bits(0x7ff7_ffff_e000_0000)), 0x7fff_ffff);
-    assert_eq!(to_f32_bits(f64::from_bits(0xfff0_0000_2000_0000)), 0xffc0_0001);
+    assert_eq!(
+        to_f32_bits(f64::from_bits(0x7ff7_ffff_e000_0000)),
+        0x7fff_ffff
+    );
+    assert_eq!(
+        to_f32_bits(f64::from_bits(0xfff0_0000_2000_0000)),
+        0xffc0_0001
+    );
 }
 
 #[test]
@@ -91,7 +100,10 @@ fn min_crossing_time_ignores_pairs_with_equal_velocities() {
     // and at distance 4 from body 1.
     let pos = [[0.0_f64, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 4.0, 0.0]];
     let vel = [[2.0_f64, -1.0, 0.5], [2.0, -1.0, 0.5], [3.0, -1.0, 0.5]];
-    assert_eq!(min_crossing_time(&pos, &vel).unwrap().to_bits(), 4.0_f64.to_bits());
+    assert_eq!(
+        min_crossing_time(&pos, &vel).unwrap().to_bits(),
+        4.0_f64.to_bits()
+    );
     let one = [[1.0_f64, 2.0, 3.0]];
     assert!(matches!(
         min_crossing_time(&one, &[[5.0, 5.0, 5.0]]),
