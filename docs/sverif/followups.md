@@ -89,3 +89,5 @@ Protected files (`src/*.rs`, bindings, specs, PROVENANCE.md) are not edited by t
 - FU-DOC-3: add a per-spec map of route X applicability, tolerance index and scale-zero cases, with one reproducible command per claim.
 - FU-DOC-4: map binding declaration docs (C header, cgo, wasm, ctypes, Go) to units, domain, errors and example, item by item.
 - FU-DOC-5: if a paper locator is ever cited, read the paper first and add a PROVENANCE.md row; until then write no locator.
+
+- R2-4 R2 report updated
