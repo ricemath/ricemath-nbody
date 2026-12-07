@@ -8,13 +8,14 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from types import ModuleType
 
 import pytest
-
 from pyrmnbody import _functions
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,10 +28,12 @@ NAMES = [
     "PanicError",
     "UnknownError",
 ]
+CARGO = shutil.which("cargo") or "/usr/bin/cargo"
+GIT = shutil.which("git") or "/usr/bin/git"
 EXCLUDE_LINE = 'exclude = ["python/pyo3"]\n'
 
 
-def load_pyo3():
+def load_pyo3() -> ModuleType:
     """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmnbody._native_pyo3."""
     name = "pyrmnbody._native_pyo3"
     if name in sys.modules:
@@ -46,8 +49,8 @@ def load_pyo3():
     return module
 
 
-def ctypes_status_map():
-    """The status-to-class dict literal of the ctypes layer, read from its source."""
+def ctypes_status_map() -> dict[int, str]:
+    """Read the status-to-class dict literal of the ctypes layer from its source."""
     tree = ast.parse(Path(_functions.__file__).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if (
@@ -65,28 +68,30 @@ def ctypes_status_map():
     return {}
 
 
-def ctypes_class_name(status):
-    """The class name that the ctypes layer raises for status."""
+def ctypes_class_name(status: int) -> str:
+    """Return the class name that the ctypes layer raises for status."""
     return ctypes_status_map().get(status & 255, "UnknownError")
 
 
-def detail(reason):
-    """A ctypes detail record with the reason bytes."""
+def detail(reason: bytes) -> _functions.ErrorDetail:
+    """Make a ctypes detail record with the reason bytes."""
     record = _functions.ErrorDetail()
     record.reason = reason
     return record
 
 
-def test_module_imports():
+def test_module_imports() -> None:
+    """The cdylib imports as pyrmnbody._native_pyo3 with its classes."""
     module = load_pyo3()
     assert module.__name__ == "pyrmnbody._native_pyo3"
     for name in NAMES:
         assert getattr(module, name).__module__ == "pyrmnbody._native_pyo3"
 
 
-def test_workspace_excludes_pyo3():
+def test_workspace_excludes_pyo3() -> None:
+    """python/pyo3 is no workspace member; only the exclude entry is new."""
     meta = subprocess.run(
-        ["cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"],
+        [CARGO, "metadata", "--offline", "--no-deps", "--format-version", "1"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -102,7 +107,7 @@ def test_workspace_excludes_pyo3():
     assert text.count(EXCLUDE_LINE) == 1
     # The previous root Cargo.toml: the newest committed one without the exclude entry.
     log = subprocess.run(
-        ["git", "log", "-n", "40", "--format=%H", "--", "Cargo.toml"],
+        [GIT, "log", "-n", "40", "--format=%H", "--", "Cargo.toml"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -111,7 +116,7 @@ def test_workspace_excludes_pyo3():
     )
     for commit in log.stdout.split():
         old = subprocess.run(
-            ["git", "show", f"{commit}:Cargo.toml"],
+            [GIT, "show", f"{commit}:Cargo.toml"],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -124,7 +129,8 @@ def test_workspace_excludes_pyo3():
     pytest.fail("no earlier root Cargo.toml without the exclude entry")
 
 
-def test_error_classes_match():
+def test_error_classes_match() -> None:
+    """Each class has the name, bases, fields and status of the ctypes class."""
     module = load_pyo3()
     for name in NAMES:
         mine, theirs = getattr(module, name), getattr(_functions, name)
@@ -159,7 +165,8 @@ def test_error_classes_match():
         module.NbodyError(9 << 8 | 1, detail(b"x"), names)
 
 
-def test_status_to_class_mapping():
+def test_status_to_class_mapping() -> None:
+    """Each status and Rust error raises the class of the ctypes layer."""
     module = load_pyo3()
     statuses = [0, 1, 2, 3, 4, 5, 6, 255, -1, 1 | (1 << 8), 2 | (7 << 8), 4 | (2 << 8)]
     for status in statuses:
@@ -189,7 +196,8 @@ def test_status_to_class_mapping():
     assert not isinstance(caught.value, module.NbodyError)
 
 
-def test_no_unsafe_no_numpy():
+def test_no_unsafe_no_numpy() -> None:
+    """The pyo3 package has no unsafe code and no numpy crate."""
     sources = sorted((PACKAGE / "src").rglob("*.rs"))
     assert sources
     for path in sources:
