@@ -513,7 +513,6 @@ def _geometry(rows: list[Row], ty: str, rng: Lcg, st: tuple[int, list[float]]) -
 
 def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Closest approach on straight paths."""
-
     r = partial(_rand, rng, ty)
 
     # linear_closest_approach: interior, dt clamp, receding clamp, equal velocity, dt = 0
@@ -542,7 +541,6 @@ def _approach(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
 
 def _collide(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Collision time of two spheres."""
-
     r = partial(_rand, rng, ty)
 
     # linear_collision_time: hit, late, receding, miss, overlap
@@ -567,7 +565,6 @@ def _collide(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
 
 def _smooth(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Changeover, mutual Hill radius and merge."""
-
     r = partial(_rand, rng, ty)
 
     # changeover: below, inside the ramp (three places), above
@@ -594,7 +591,6 @@ def _smooth(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
 
 def _pairs(rows: list[Row], ty: str, rng: Lcg, k: int) -> None:
     """Pair semi-major axis and eccentricity."""
-
     r = partial(_rand, rng, ty)
 
     # pair elements: fraction f = v^2 r / mu from bound to unbound; k = 0 is circular
