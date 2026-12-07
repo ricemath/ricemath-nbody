@@ -4,8 +4,8 @@ import os
 import struct
 from pathlib import Path
 
-import pytest
 import pyrmnbody as nb
+import pytest
 from pyrmnbody._functions import SHAPES
 
 NAMES = [

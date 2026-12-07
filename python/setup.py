@@ -1,14 +1,13 @@
 """Build the platform wheel `pyrmnbody` with the C library of `capi/` inside.
 
-The `build_py` step runs `cargo build --release --locked -p ricemath-nbody-capi` in the
-repository root and copies the shared library into `pyrmnbody/_lib/` of the build copy.
+The `build_py` step runs `cargo build --release --locked -p ricemath-nbody-capi` of the
+repository root (its manifest path) and copies the shared library into `pyrmnbody/_lib/` of the build copy.
 `CARGO_BUILD_TARGET` selects `target/<triple>/release/`. The wheel tag is
 `py3-none-<platform>`: the package is pure Python over a platform library.
 """
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -53,8 +52,11 @@ class BuildPyWithLibrary(build_py):
 
     def run(self) -> None:
         """Run cargo, the normal `build_py`, then copy the library into `_lib/`."""
-        command = ["cargo", "build", "--release", "--locked", "-p", "ricemath-nbody-capi"]
-        subprocess.run(command, cwd=ROOT, check=True)
+        manifest = str(ROOT / "Cargo.toml")
+        self.spawn(
+            ["cargo", "build", "--release", "--locked", "--manifest-path", manifest]
+            + ["-p", "ricemath-nbody-capi"]
+        )
         library = release_dir() / library_name()
         if not library.is_file():
             message = f"cargo build did not produce {library}"

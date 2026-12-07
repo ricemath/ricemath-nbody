@@ -9,8 +9,8 @@ import os
 import struct
 from pathlib import Path
 
-import pytest
 import pyrmnbody as nb
+import pytest
 from pyrmnbody._functions import PROTOTYPES, SHAPES
 from test_part2 import NAMES, _flat, _inputs
 from test_part2 import _numbers as numbers
