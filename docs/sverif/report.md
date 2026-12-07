@@ -137,3 +137,29 @@ Fresh component counts per precision: accelerations 57, energy 5, momentum 15, a
 | D7.9 | yes | Changes against the fixed recheck base are limited to tests/sverif.rs, report.md, followups.md and the required worker-notes exception. Protected implementations, fixtures, generators, plans and service state remain untouched. |
 
 SVERIF: B 2026-12-06 ba03c371e68c8b99bc4f9bb05563c423989416bb
+
+## Documentation and source-evidence audit (R2-6: F3, D1.15, D6.1-D6.6, D7.1-D7.4)
+
+Method: `cargo test --offline --locked --test sverif -- --nocapture documentation_audit_core_items_are_inventoried` scans `src/*.rs` for `pub fn` items and reads the `///` block above each one. It inventories 43 public core functions. It prints gaps; it asserts nothing about numerical results and turns on no ignored test. A passing doctest proves only its own example, not the other fields of an undocumented item.
+
+Core item map (measured):
+
+- Usage section: 43 of 43. Examples section: 43 of 43. See-also section: 43 of 43.
+- Errors section: 35 of 43. Missing: `kick`, `drift`, `add`, `sub`, `scale`, `dot`, `cross`, `norm` (the stage and vector helpers). Whether they can fail, and what they leave in the output slice on a failure, is not stated in their own docs.
+- Item-level f32 rule (the word `f32` in the item block): 1 of 43 (`norm` has it; the 42 others do not). The f32 rule is stated only at crate level in `src/lib.rs` (functions generic over `Float`, `f32` and `f64`). Exact missing field: a per-item f32 note for 42 items.
+- Units and domain: the unit rule (L, t, mu in L^3/t^2, G-scaled invariants) is stated at crate level only. This audit checks the `# Usage` heading exists per item, not that units are named inside it; a per-item units/domain text check is unresolved (follow-up FU-DOC-1).
+- Citation: the composition module header (`src/composition.rs`) names the method of Yoshida and the Suzuki fractal composition by author only, with no year, page or equation locator; PROVENANCE.md lists Yoshida 1990 as `read: none`. No `pub fn` doc block cites a source, and no locator was invented. Exact missing field for the 43 items: a citation, or a statement that none applies.
+- Bindings (C, cgo, wasm, ctypes, Go): only the cgo function inventory (`cgo_binding_has_every_function`) is enumerated by a test. Per-declaration unit/domain/error documentation of the bindings is NOT mapped here; D6.2 and D6.4 stay SKIPPED for the bindings.
+
+Citation and source status (D6.6, D1.15): `provenance_marks_cited_papers_not_read` checks that the Yoshida and IAS15 rows say not read / `read: none` and that the denylist text is present. No text of any paper was read in this audit, no locator is written, and the upstream completeness inventories named by D1.15 are unavailable in the checkout, so D1.15 stays SKIPPED.
+
+Example and doctest results (D6.4): the existing recheck evidence E8 records 42 core doctests and 11 docs example/link tests passing. This audit adds no run of them: the full gate cannot reach `GATE GREEN` in this environment (E8, Wine harness). Passing examples are not counted as proof for items whose docs lack the fields above.
+
+Generator routes (D7.1-D7.4), reproducible commands:
+
+- Route O/S independence: E7 (isolated oracle interpreter, `tools/oracle/formulas.py` against `tools/sverif/fresh_points.py`). Reproducible; interpreter path is environment-specific.
+- Fresh-point regeneration equals the checked-in TSV: E6. Reproducible.
+- Tolerance claims (`16*eps*scale`, constant `K` in `tests/sverif.rs`): reproduced for the eight fresh families only (E1, E7). For the other 27 spec functions no fresh rows exist, so their independent/tolerance claims are UNRESOLVED. D7.2, D7.3 and D7.4 stay SKIPPED.
+- Route X (numpy/scipy) applicability per spec and f32 property exclusions: no command maps them yet; unresolved (follow-up FU-DOC-3).
+
+Statement results are unchanged by this audit: D6.1-D6.6, D1.15 and D7.2-D7.4 remain SKIPPED, with the gaps above now named.
