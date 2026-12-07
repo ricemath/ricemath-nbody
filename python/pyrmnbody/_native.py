@@ -11,15 +11,25 @@ class LibraryNotFoundError(OSError):
 
 
 def load() -> ct.CDLL:
-    """Load the explicit path, or the platform library under the repository root."""
+    """Load the explicit path, the library of the installed wheel, or the repository build."""
     suffix = ".dylib" if sys.platform == "darwin" else ".dll" if sys.platform == "win32" else ".so"
     filename = ("" if sys.platform == "win32" else "lib") + "ricemath_nbody_capi" + suffix
+    bundled = Path(__file__).resolve().parent / "_lib" / filename
     fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_NBODY_LIB")
+    if configured:
+        candidate = Path(configured)
+    elif bundled.is_file():
+        candidate = bundled
+    else:
+        candidate = fallback
     try:
-        library = ct.CDLL(str(configured or fallback))
+        library = ct.CDLL(str(candidate))
     except OSError as exc:
-        message = f"RICEMATH_NBODY_LIB={configured!r}; repository library {fallback}: {exc}"
+        message = (
+            f"RICEMATH_NBODY_LIB={configured!r}; wheel library {bundled}; "
+            f"repository library {fallback}: {exc}"
+        )
         raise LibraryNotFoundError(message) from exc
     library.rm_nbody_version.argtypes = []
     library.rm_nbody_version.restype = ct.c_char_p
