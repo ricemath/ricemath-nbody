@@ -3,7 +3,6 @@
 The gate builds python/pyo3 and names the cdylib in RICEMATH_NBODY_PYO3.
 """
 
-import ast
 import importlib.util
 import json
 import os
@@ -20,7 +19,8 @@ from pyrmnbody import _functions
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "python" / "pyo3"
 NAME = "pyrmnbody._native_pyo3"
-NAMES = "NbodyError InvalidInputError NoValueError NullPointerError PanicError UnknownError".split()
+NAMES = ["NbodyError", "InvalidInputError", "NoValueError"]
+NAMES += ["NullPointerError", "PanicError", "UnknownError"]
 
 
 def load_pyo3() -> ModuleType:
@@ -36,23 +36,9 @@ def load_pyo3() -> ModuleType:
 
 def ctypes_status_map() -> dict[int, str]:
     """Read the status-to-class dict literal `errors` of the ctypes layer from its source."""
-    tree = ast.parse(Path(_functions.__file__).read_text(encoding="utf-8"))
-    found = [
-        node.value
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Assign)
-        and ast.unparse(node.targets[0]) == "errors"
-        and isinstance(node.value, ast.Dict)
-    ]
+    found = re.findall(r"errors = \{(.*)\}", Path(_functions.__file__).read_text(encoding="utf-8"))
     assert len(found) == 1, "one status map in the ctypes layer"
-    pairs = zip(found[0].keys, found[0].values, strict=True)
-    return {
-        key.value: value.id
-        for key, value in pairs
-        if isinstance(key, ast.Constant)
-        and isinstance(key.value, int)
-        and isinstance(value, ast.Name)
-    }
+    return {int(status): name for status, name in re.findall(r"(\d+): (\w+)", found[0])}
 
 
 def ctypes_class_name(status: int) -> str:
