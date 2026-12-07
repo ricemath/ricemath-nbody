@@ -907,7 +907,7 @@ def _closed(o: Oracle, name: str, xs: F) -> tuple[list, Out]:
         oo = fm.linear_closest_approach(fm.MP, (r1, v1), (r2, v2), mpf(xs[12]))
         return oo, lin_approach(xs[0:3], xs[3:6], xs[6:9], xs[9:12], xs[12])
     if name.startswith("pair_"):
-        a, e, _ = o.pe.elements(fm.MP, mpf(xs[0]), _mpv(o, xs[1:4]), _mpv(o, xs[4:7]))
+        a, e, _ = o.pe.elements(o.pe.fm.MP, mpf(xs[0]), _mpv(o, xs[1:4]), _mpv(o, xs[4:7]))
         s = pair_elements(xs[0], xs[1:4], xs[4:7])
         return ([a], s[0]) if name.endswith("axis") else ([e], s[1])
     n = int(xs[0])
@@ -971,7 +971,9 @@ def _o_period(o: Oracle, mm: list, pm: list, vm: list) -> list:
     for i, j in combinations(range(len(mm)), 2):
         dr, dv = fm.sub(pm[j], pm[i]), fm.sub(vm[j], vm[i])
         if mm[i] + mm[j] > 0:
-            p = o.pe.elements(o.pe.fm.MP, mm[i] + mm[j], dr, dv)[2]  # its own MP: 2 pi in mpmath
+            m = mm[i] + mm[j]
+            w = 2 / o.mp.sqrt(fm.dot(dr, dr)) - fm.dot(dv, dv) / m
+            p = 2 * o.mp.pi * o.mp.power(w, -1.5) / o.mp.sqrt(m) if w > 0 else None
             best = p if p is not None and (best is None or p < best) else best
     return [best]
 
