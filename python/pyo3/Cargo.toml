@@ -15,7 +15,7 @@ crate-type = ["cdylib"]
 # Python route 1). No numpy crate.
 [dependencies]
 ricemath-nbody = { path = "../..", default-features = false }
-pyo3 = { version = "=0.27.1", features = ["abi3-py311", "extension-module"] }
+pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
 
 # The root workspace excludes this package, so it cannot inherit the lint tables: these are the
 # root [workspace.lints.*] tables of lint standard v1, copied unchanged.
