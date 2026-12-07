@@ -197,7 +197,10 @@ fn cgo_binding_has_every_function() {
         "Suzuki6(",
     ]
     .into_iter()
-    .filter(|name| !src.contains(&format!("func {name}")))
+    .filter(|name| {
+        let stem = name.trim_end_matches('(');
+        !src.contains(&format!("func {name}")) || !src.contains(&format!("func {stem}F32("))
+    })
     .collect();
     assert!(missing.is_empty(), "cgo lacks: {missing:?}");
 }
@@ -236,7 +239,10 @@ fn root_exports_every_spec_function() {
         .into_iter()
         .filter(|name| !tokens.contains(&name.as_str()))
         .collect();
-    assert!(missing.is_empty(), "F4 D1.12 missing root exports: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "F4 D1.12 missing root exports: {missing:?}"
+    );
 }
 
 #[test]
@@ -247,8 +253,7 @@ fn fresh_points_cover_every_spec_function() {
         .flat_map(|name| {
             ["f64", "f32"].into_iter().filter_map(move |ty| {
                 let prefix = format!("{name}\t{ty}\t");
-                (!TSV.lines().any(|line| line.starts_with(&prefix)))
-                    .then(|| format!("{name} {ty}"))
+                (!TSV.lines().any(|line| line.starts_with(&prefix))).then(|| format!("{name} {ty}"))
             })
         })
         .collect();
