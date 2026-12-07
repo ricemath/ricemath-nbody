@@ -225,7 +225,6 @@ fn spec_functions() -> Vec<String> {
 }
 
 #[test]
-#[ignore = "F4 D1.12: 16 later functions lack promised root re-exports"]
 fn root_exports_every_spec_function() {
     let source = include_str!("../src/lib.rs");
     let exports: String = source
@@ -259,4 +258,40 @@ fn fresh_points_cover_every_spec_function() {
         })
         .collect();
     assert!(missing.is_empty(), "F3 D2 fresh oracle gaps: {missing:?}");
+}
+
+#[test]
+fn root_paths_name_the_later_functions_for_f32_and_f64() {
+    use ricemath_nbody as r;
+    let _ = (r::suzuki4::<f32>, r::suzuki4::<f64>);
+    let _ = (r::suzuki6::<f32>, r::suzuki6::<f64>);
+    let _ = (r::changeover_weight::<f32>, r::changeover_weight::<f64>);
+    let _ = (
+        r::changeover_weight_derivative::<f32>,
+        r::changeover_weight_derivative::<f64>,
+    );
+    let _ = (
+        r::linear_collision_time::<f32>,
+        r::linear_collision_time::<f64>,
+    );
+    let _ = (r::merge_pair::<f32>, r::merge_pair::<f64>);
+    let _ = (r::mutual_hill_radius::<f32>, r::mutual_hill_radius::<f64>);
+    let _ = (r::moment_of_inertia::<f32>, r::moment_of_inertia::<f64>);
+    let _ = (
+        r::moment_of_inertia_rate::<f32>,
+        r::moment_of_inertia_rate::<f64>,
+    );
+    let _ = (r::inertia_tensor::<f32>, r::inertia_tensor::<f64>);
+    let _ = (r::kepler_drift::<f32>, r::kepler_drift::<f64>);
+    let _ = (r::wisdom_holman::<f32>, r::wisdom_holman::<f64>);
+    let _ = (
+        r::leapfrog_kdk_compensated::<f32>,
+        r::leapfrog_kdk_compensated::<f64>,
+    );
+    let _ = (r::min_pair_period::<f32>, r::min_pair_period::<f64>);
+    let _ = (r::pair_eccentricity::<f32>, r::pair_eccentricity::<f64>);
+    let _ = (
+        r::pair_semi_major_axis::<f32>,
+        r::pair_semi_major_axis::<f64>,
+    );
 }

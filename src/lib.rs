@@ -66,13 +66,22 @@ pub use error::Error;
 pub use float::Float;
 
 // Root-level re-exports of the functions of every module.
-pub use composition::{triple_jump6, triple_jump8, yoshida4};
-pub use encounter::{closest_pair, linear_closest_approach};
+pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4};
+pub use encounter::{
+    changeover_weight, changeover_weight_derivative, closest_pair, linear_closest_approach,
+    linear_collision_time, merge_pair, mutual_hill_radius,
+};
 pub use gravity::{accelerations, energy};
-pub use invariants::{angular_momentum, center_of_mass, momentum, to_center_of_mass_frame};
-pub use jacobi::{from_jacobi, to_jacobi};
-pub use leapfrog::{leapfrog_dkd, leapfrog_kdk};
-pub use timescales::{hill_radius, min_crossing_time, min_free_fall_time, virial_ratio};
+pub use invariants::{
+    angular_momentum, center_of_mass, inertia_tensor, moment_of_inertia, moment_of_inertia_rate,
+    momentum, to_center_of_mass_frame,
+};
+pub use jacobi::{from_jacobi, kepler_drift, to_jacobi, wisdom_holman};
+pub use leapfrog::{leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated};
+pub use timescales::{
+    hill_radius, min_crossing_time, min_free_fall_time, min_pair_period, pair_eccentricity,
+    pair_semi_major_axis, virial_ratio,
+};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
