@@ -1,6 +1,7 @@
 """SVERIF R2-5: fresh-point binding replay and error contracts through the ctypes package."""
 
 import math
+from itertools import chain
 from pathlib import Path
 
 import pytest
@@ -156,7 +157,7 @@ def frame(fn: object, x: list[float]) -> list[float]:
     """Run the in-place centre-of-mass frame shift."""
     mu, pos, vel = state(x)
     fn(mu, pos, vel)  # type: ignore[operator]
-    return [c for v in pos + vel for c in v]
+    return list(chain.from_iterable(pos + vel))
 
 
 def jacobi(fn: object, x: list[float]) -> list[float]:
@@ -164,7 +165,7 @@ def jacobi(fn: object, x: list[float]) -> list[float]:
     mu, pos, vel = state(x)
     a, b = zeros(len(mu)), zeros(len(mu))
     fn(mu, pos, vel, a, b)  # type: ignore[operator]
-    return [c for v in a + b for c in v]
+    return list(chain.from_iterable(a + b))
 
 
 def accel(fn: object, x: list[float]) -> list[float]:
@@ -172,7 +173,7 @@ def accel(fn: object, x: list[float]) -> list[float]:
     n = int(x[0])
     acc = zeros(n)
     fn(x[2 : 2 + n], triples(x[2 + n :]), x[1], acc)  # type: ignore[operator]
-    return [c for v in acc for c in v]
+    return list(chain.from_iterable(acc))
 
 
 def flat(value: object) -> list[float]:
