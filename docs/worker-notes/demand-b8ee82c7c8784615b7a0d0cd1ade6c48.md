@@ -10,3 +10,4 @@ Focused cgo tests pass, including the new error-kind matrix (0.217 seconds). Dif
 Workspace tests all pass, including the expanded C replay (12.19 seconds), and the validation report matches. The gate has moved to no_std checks; no implementation or fixture change is needed.
 - 2026-12-07T01:22:58Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: capi/tests/replay_later.rs, docs/worker-notes/demand-b8ee82c7c8784615b7a0d0cd1ade6c48.md, go/cgo/nbodycgo_data_test.go.
 The gate passed Rust/no_std/docs/C checks but staticcheck failed because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME and lint caches redirected to the writable target directory.
+The gate rerun uses writable caches and has passed lint and reached the expanded C replay again. Focused tests remain green; remaining work is the unchanged gate's binding and cross-build checks.
