@@ -197,4 +197,23 @@ Generator routes (D7.1-D7.4), reproducible commands:
 
 Statement results are unchanged by this audit: D6.1-D6.6, D1.15 and D7.2-D7.4 remain SKIPPED, with the gaps above now named.
 
+## Documentation fields follow-up (R3-5: F3, D6.1-D6.5, FU-DOC-1, FU-DOC-2, FU-DOC-4)
+
+Method: `cargo test --offline --locked --test sverif -- --nocapture documentation_audit` runs `documentation_audit_core_items_are_inventoried` and `documentation_audit_binding_declarations_are_mapped`. Only `///` doc comments in `src/*.rs` were changed; no code line was changed.
+
+Core items (asserted, not only printed): all 43 public core functions now have the sections `# Units`, `# Domain`, `# Float types` (which names `f32` and `f64`) and `# Errors`. The test fails if the count is not 43 or if any item lacks one of these fields (FU-DOC-1, FU-DOC-2 closed for the core items).
+
+- The eight stage and vector helpers (`kick`, `drift`, `add`, `sub`, `scale`, `dot`, `cross`, `norm`) now have an `# Errors` section that says the function cannot fail (no `Result`, no panic) and, under `Output:`, what it leaves in its output on a nonfinite input or an overflow. `kick` and `drift` also say that entries past the shorter slice stay unchanged. The test asserts both statements for each of the eight.
+- The `# Float types` text gives the rounding scale (`T::EPSILON`) and the `f32` range limit; for functions that return `Result`, it points to the `# Errors` section for the nonfinite results that are reported. It states no new tolerance.
+
+Binding declarations (measured and printed per item, FU-DOC-4; not asserted complete):
+
+- C header `capi/include/ricemath_nbody.h`: 87 `rm_nbody_` declarations, each with a comment above it (0 without). The comments are function-name labels only: 87 do not contain the word `unit` and 86 do not contain `error`. Per-declaration units, domain and errors are not documented in the C header.
+- Go `go/vector.go` and `go/stages.go` (the eight helpers): 8 of 8 have a comment that states it is unchecked with no errors. `Kick` and `Drift` give units as `L`, `L/t`, `t` symbols (the test looks for the word `unit`, so it lists them).
+- Python `__init__.pyi` uses docstrings below each `def`, and wasm uses one dispatch entry point (`call`); neither is mapped by this test. The other Go files are not mapped by this test.
+
+Citation (D6.6, D1.15): no text was read in this follow-up and no citation locator was written; D6.6 and D1.15 stay SKIPPED while the texts are unavailable.
+
+Statement results: D6.1, D6.3 and D6.5 have their core-item part proved by the asserting test above; they stay SKIPPED because the binding declarations (C header, Python, wasm) lack per-item units, domain and errors, and citation status is open. D6.2 and D6.4 stay SKIPPED for the bindings.
+
 SVERIF: C 2026-12-07 d6165e12c919dd49b271041ec74aea127f756de0
