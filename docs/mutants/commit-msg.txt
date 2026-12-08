@@ -1,0 +1,7 @@
+NBODY-MUTANTS-5-FLOAT-JACOBI-TIMESCALES: list the 8 missed mutants as equivalent
+
+All 8 mutants that the tests miss in src/float.rs, src/jacobi.rs and src/timescales.rs
+give the same results as the real code. docs/mutants/5-float-jacobi.md gives the reason for each.
+No change to src/.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
