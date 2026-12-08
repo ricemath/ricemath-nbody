@@ -115,7 +115,7 @@ def test_wheel_contents() -> None:
 
 
 def test_workflow_publish_is_trusted_and_tag_gated() -> None:
-    """wheels.yml builds with maturin-action; upload runs only in the py-v tag job, with no secret."""
+    """wheels.yml builds with maturin-action; upload runs only in the py-v tag job, no secret."""
     raw = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
     # Comments may say what the workflow does not do; only the YAML lines count.
     text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
