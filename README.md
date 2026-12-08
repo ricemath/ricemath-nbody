@@ -1,51 +1,42 @@
 # ricemath-nbody
 
-<!-- factory-progress:start -->
-## Factory progress
+This crate calculates gravitational N-body accelerations and orbits in Rust.
+It is for engineers and scientists.
+It uses Newtonian direct pair sums, Plummer softening, and leapfrog and Yoshida symplectic integration.
+You use consistent length and time units.
 
-Updated: 2026-12-07 19:03:43 UTC
-Development branch: `dev-001`
-Commits main..dev-001: 105
-Commits to the 500 close: 395
+- `no_std` without the default feature `std`.
+- No allocation: you supply the state, output and work slices.
+- No unsafe code.
+- `f32` and `f64`.
+- The same bits on every platform: transcendental operations use `libm`.
 
-| Done | Ready | Blocked | In work |
-| ---: | ---: | ---: | ---: |
-| 105 | 3 | 1 | 1 |
+## Install
 
-Last 10 merged tasks:
-- None recorded.
+Run this command:
 
-In work now:
-- `NBODY-MUTANTS-4-FLOAT-JACOBI-TIMESCALES`
+```sh
+cargo add ricemath-nbody
+```
 
-Last cycle close: none recorded.
-<!-- factory-progress:end -->
-
-Compute gravitational N-body accelerations and orbits in Rust for engineers and scientists using Newtonian direct pair sums, Plummer softening, leapfrog and Yoshida symplectic integration in consistent length and time units.
-
-## What you can compute
-
-Use the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a calculation.
-
-- [Compute gravitational accelerations and energy](docs/guide/gravitational-accelerations-and-energy.md): direct pair sums with Plummer softening.
-- [Compute momentum and the center-of-mass frame](docs/guide/momentum-and-center-of-mass-frame.md): linear and angular momentum, frame shifts.
-- [Integrate orbits with leapfrog and Yoshida methods](docs/guide/leapfrog-and-yoshida-orbits.md): fixed-step symplectic orders 2, 4, 6 and 8.
-- [Convert body and Jacobi coordinates](docs/guide/body-and-jacobi-coordinates.md): positions and velocities in both directions.
-- [Detect close encounters](docs/guide/close-encounter-detection.md): nearest pairs and straight-line closest approaches.
-- [Compute time scales, Hill radius and virial ratio](docs/guide/time-scales-hill-radius-and-virial-ratio.md): pair time scales and system diagnostics.
-
-## Install and compute gravitational acceleration
-
-Release 0.1.0 is ready for the owner to publish. It is not yet on crates.io;
-`publish = false` remains set. After publication, add this dependency:
+Or add this line to `Cargo.toml`:
 
 ```toml
 [dependencies]
-ricemath-nbody = "0.1.0"
+ricemath-nbody = "0.1"
 ```
 
-Before publication, use a local checkout with `ricemath-nbody = { path = "../ricemath-nbody-rust" }`.
-This quick start computes the acceleration and energy of a star and a small orbiting body:
+For `no_std`, disable the default `std` feature:
+
+```toml
+[dependencies]
+ricemath-nbody = { version = "0.1", default-features = false }
+```
+
+## Example
+
+This example calculates the acceleration and energy of a star and a small orbiting body.
+Put it in a function that returns `Result<(), ricemath_nbody::Error>`.
 
 ```rust
 use ricemath_nbody::{accelerations, energy};
@@ -60,18 +51,42 @@ assert!(scaled_energy < 0.0);
 Ok::<(), ricemath_nbody::Error>(())
 ```
 
-The example body runs in a function returning `Result<(), ricemath_nbody::Error>`;
-[`tests/doc_examples.rs`](tests/doc_examples.rs) compiles and runs it.
+The test file [`tests/doc_examples.rs`](tests/doc_examples.rs) compiles and runs this example.
+
+## What you can calculate
+
+Use the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a calculation.
+
+### What you can compute
+
+- [Compute gravitational accelerations and energy](docs/guide/gravitational-accelerations-and-energy.md): direct pair sums with Plummer softening.
+- [Compute momentum and the center-of-mass frame](docs/guide/momentum-and-center-of-mass-frame.md): linear and angular momentum, frame shifts.
+- [Integrate orbits with leapfrog and Yoshida methods](docs/guide/leapfrog-and-yoshida-orbits.md): fixed-step symplectic orders 2, 4, 6 and 8.
+- [Convert body and Jacobi coordinates](docs/guide/body-and-jacobi-coordinates.md): positions and velocities in both directions.
+- [Detect close encounters](docs/guide/close-encounter-detection.md): nearest pairs and straight-line closest approaches.
+- [Compute time scales, Hill radius and virial ratio](docs/guide/time-scales-hill-radius-and-virial-ratio.md): pair time scales and system diagnostics.
 
 ## Find a function by quantity and units
 
-These are all 19 public functions re-exported by [`src/lib.rs`](src/lib.rs).
-Every function returns `Result<_, Error>`. An output described as “writes” is caller-owned;
-the function returns `()` on success.
+The crate root re-exports 35 functions; see [`src/lib.rs`](src/lib.rs).
+The table lists 19 of them.
+The other 16 functions are:
 
-Use one length unit `L` and one time unit `t`. Positions, distances, semimajor axis `a`
-and softening have units `L`; velocities have units `L/t`; `mu = G m` has units `L³/t²`.
-The crate does not convert units. Divide scaled energy or momentum by your `G` to recover physical quantities.
+- Integrators: `suzuki4`, `suzuki6`, `leapfrog_kdk_compensated`, `wisdom_holman`, `kepler_drift`.
+- Encounters: `changeover_weight`, `changeover_weight_derivative`, `linear_collision_time`, `merge_pair`, `mutual_hill_radius`.
+- Inertia: `inertia_tensor`, `moment_of_inertia`, `moment_of_inertia_rate`.
+- Pairs: `min_pair_period`, `pair_eccentricity`, `pair_semi_major_axis`.
+
+The modules `stages` and `vector` contain more public helper functions.
+Every function in this list and in the table returns `Result<_, Error>`.
+“Writes” means that the function writes into your slices and returns `()` on success.
+
+Use one length unit `L` and one time unit `t`.
+Positions, distances, semimajor axis `a` and softening have units `L`.
+Velocities have units `L/t`.
+`mu = G m` has units `L³/t²`.
+The crate does not convert units.
+Divide scaled energy or momentum by your `G` to get the physical quantity.
 
 | Function | Result or written output (units) | Main inputs (units) | Method or input note |
 |---|---|---|---|
@@ -97,24 +112,28 @@ The crate does not convert units. Divide scaled energy or momentum by your `G` t
 
 ## Handle errors and choose f32, f64 or no_std
 
-[`Error`](src/error.rs) is non-exhaustive and implements `Display` and `core::error::Error`.
+[`Error`](src/error.rs) is non-exhaustive.
+It implements `Display` and `core::error::Error`.
 All functions check inputs first, in argument order.
-`Error::InvalidInput { name, reason }` identifies the first invalid argument:
-non-finite values, an out-of-domain value or an incorrect slice length.
-`Error::NoValue { reason }` means valid inputs have no finite result.
+`Error::InvalidInput { name, reason }` identifies the first invalid argument.
+The cause is a non-finite value, a value out of its domain or an incorrect slice length.
+`Error::NoValue { reason }` means that valid inputs have no finite result.
 
-System slices are nonempty and have the same body count. Input vectors must be finite.
-Gravitational parameters are finite and nonnegative; zero denotes a test particle.
-Work and output slices have one slot per body; their initial contents need not be finite.
-Softening is a finite, nonnegative Plummer length. Zero gives the unsoftened field.
+The next rules apply to the functions in the table:
+
+- System slices are nonempty and have the same body count.
+- Input vectors must be finite.
+- Gravitational parameters are finite and nonnegative. Zero denotes a test particle.
+- Work and output slices have one slot for each body. Their initial contents need not be finite.
+- Softening is a finite, nonnegative Plummer length. Zero gives the unsoftened field.
 
 | Functions | Additional input rules or `NoValue` cases |
 |---|---|
-| `accelerations`, `energy`, all five integrators, `virial_ratio` | Unresolved coincident bodies with zero softening, including squared-distance underflow, give `NoValue`. |
+| `accelerations`, `energy`, the five integrators in the table, `virial_ratio` | Unresolved coincident bodies with zero softening, including squared-distance underflow, give `NoValue`. |
 | `momentum`, `angular_momentum` | Finite velocities, and positions for angular momentum; non-finite computed sums give `NoValue`. |
 | `center_of_mass`, `to_center_of_mass_frame` | Zero total mass gives `NoValue`. |
 | `to_jacobi`, `from_jacobi` | `mu[0]` must be positive, otherwise `InvalidInput`. |
-| All five integrators | Finite `dt` may be zero or negative; steps is any `u32`. Zero steps or zero `dt` preserves the state after input checks. |
+| The five integrators in the table | Finite `dt` may be zero or negative; steps is any `u32`. Zero steps or zero `dt` preserves the state after input checks. |
 | `closest_pair` | Fewer than two positions gives `InvalidInput`; a non-finite distance gives `NoValue`. |
 | `linear_closest_approach` | `dt` must be finite and nonnegative; non-finite computed time or distance gives `NoValue`. |
 | `min_free_fall_time` | No pair with positive total gravitational parameter gives `NoValue`. |
@@ -122,62 +141,73 @@ Softening is a finite, nonnegative Plummer length. Zero gives the unsoftened fie
 | `hill_radius` | Finite `a > 0`, `0 <= e < 1`, `mu_body >= 0`, `mu_central > 0`; violations give `InvalidInput`. |
 | `virial_ratio` | Zero potential magnitude gives `NoValue`. |
 
-Non-finite computed results also give `NoValue`. See [`spec/`](spec/) and the module rustdoc
-for each check and its order. Mutating calls can leave partial output when computation fails;
-keep a copy if you need to restore the original state.
+Non-finite computed results also give `NoValue`.
+See [`spec/`](spec/) and the module rustdoc for each check and its order.
+A call that changes slices can leave partial output when the calculation fails.
+Keep a copy if you must restore the original state.
 
-Every function is generic over the sealed root `Float` trait, implemented only for `f32` and `f64`.
+Every function is generic over the sealed root `Float` trait.
+Only `f32` and `f64` implement it.
 Choose the type through inputs such as `1.0_f32` or `1.0_f64`.
-The crate allocates nothing: callers supply state, output and work slices.
-Transcendental operations use `libm`. Disable the default `std` feature for `no_std`:
 
-```toml
-[dependencies]
-ricemath-nbody = { version = "0.1.0", default-features = false }
-```
+## Accuracy and validation
 
-Before publication, replace `version` with the local `path` as above.
+- The [validation report](docs/validation-report.json) covers the 19 functions of the table in both types.
+  Each type has 1,638 rows, with 161 expected-error rows and 1,307 route X rows.
+- Route O compares the stated operations with mpmath at 60 digits.
+- Route S independently checks the mathematics of the oracle, as [PLAN.md](PLAN.md) describes.
+- Route X is a coarse trajectory check. It uses numpy float64 forms or SciPy DOP853 integration.
+- Route P tests properties, such as time reversal and coordinate round trips.
+- The report does not count the route P or route S tests.
+- The report `worst` values give the error in units of `eps * scale`, not the relative error.
+- Each fixture accepts `k * eps * scale`, with its own scale and tolerance factor.
+- These checks measure agreement with the specified operations.
+- They do not measure long-run energy conservation or speed.
+- High-order steps can have large rounding errors in sensitive systems (see PLAN.md).
 
-## Interpret accuracy and validation
+## Other languages
 
-- The [validation report](docs/validation-report.json) covers 19 functions in both types: 1,638 rows per type, including 161 expected-error rows and 1,307 route X rows.
-- Route O compares the stated operations with mpmath at 60 digits; route S independently checks the oracle mathematics, as described in [PLAN.md](PLAN.md).
-- Route X uses numpy float64 forms or SciPy DOP853 integration as a coarse trajectory check. Route P tests properties such as time reversal and coordinate round trips; the report does not count P or S tests.
-- Report `worst` values measure error in units of `eps * scale`, not relative error. Each fixture accepts `k * eps * scale` with its own scale and tolerance factor.
-- These checks measure agreement with the specified operations. Long-run energy conservation and speed are not measured; high-order steps can have large rounding errors in sensitive systems (see PLAN.md).
+### Python
 
-## C library
+The repository of this crate also contains a binding over the C library for Python. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-The C library `capi/` exposes every function to C with the bits of the Rust result,
-on caller-owned arrays, also without `std`. It uses `unsafe` only at the C boundary;
-the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
+### C
 
-A pure Go port of every function is in `go/` (package `nbody`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
-Perl binding: `Math::RiceMath::Nbody` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
-MATLAB and Octave: the package `ricemath.nbody` calls the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
-- [Excel add-in](docs/excel.md)
-- [Excel XLL](docs/excel-xll.md)
+The repository of this crate also contains a binding over the C library for C. Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 
-## JavaScript and WebAssembly
+### WebAssembly and JavaScript
 
-The WebAssembly module exposes every function through a JavaScript wrapper for f64 and f32.
-The package is private and not published; build and run it locally as shown in [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a complete port for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
-## Python
+### Go
 
-The package `pyrmnbody` in `python/` calls the C library through `ctypes` (standard library only)
-and returns the bits of the Rust core; see [docs/python.md](docs/python.md).
-The PyPI package is `pyrmnbody` (`pip install pyrmnbody`, platform wheels with the C library inside).
+The repository of this crate also contains a complete port for Go. Status: complete, not yet published. See [docs/go.md](docs/go.md).
 
-## Check citations and licence
+### Perl
 
-The [specifications](spec/) record these citations and read states;
-[PROVENANCE.md](PROVENANCE.md) records permitted sources and their use.
+The repository of this crate also contains a binding over the C library for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
 
-- Newtonian point-mass relations and conserved quantities, as given in celestial-mechanics textbooks: `read: none`, `locator: missing`. No specific textbook text was read.
+### Excel (Office add-in)
+
+The repository of this crate also contains a complete port for Excel (Office add-in). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (XLL add-in). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
+
+## Citations and licence
+
+The [specifications](spec/) record these citations and read states.
+[PROVENANCE.md](PROVENANCE.md) records the permitted sources and their use.
+
+- Newtonian point-mass relations and conserved quantities, as given in celestial-mechanics textbooks: `read: none`, `locator: missing`. Nobody read a specific textbook text.
 - H. Yoshida, *Construction of higher order symplectic integrators* (1990): `read: none`, `locator: missing`. Cited for the triple-jump construction.
-- H. Rein and D. S. Spiegel, *IAS15* (2015): `read: none`, `locator: missing`. Named by the plan; IAS15 is not implemented in this release.
-- mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (BSD-3-Clause): `read: none`. The recorded locator is route O/S values from mpmath and route X values from numpy and `scipy.integrate.solve_ivp`; packages were called for values, source was not read.
+- H. Rein and D. S. Spiegel, *IAS15* (2015): `read: none`, `locator: missing`. The plan names it. This release does not implement IAS15.
+- mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (BSD-3-Clause): `read: none`. The locator is: route O and S values from mpmath; route X values from numpy and `scipy.integrate.solve_ivp`. The tools called these packages for values. Nobody read their source.
 
-Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
-See [NOTICE](NOTICE) for third-party material and the [release checklist](docs/release-checklist-0.1.md) for publication steps.
+Licence: **MIT OR Apache-2.0**, as [Cargo.toml](Cargo.toml) declares.
+See [NOTICE](NOTICE) for third-party material.
