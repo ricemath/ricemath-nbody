@@ -1,4 +1,4 @@
-"""The maturin wheel, the import switch of pyrmnbody, the wheel workflow and the docs.
+"""The maturin wheel, the import switch of pyrmathnbody, the wheel workflow and the docs.
 
 The gate builds the wheel and names it in RICEMATH_NBODY_WHEEL. In the source tree the
 cdylib of RICEMATH_NBODY_PYO3 stands in for the module of the wheel.
@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import pyrmnbody as nb
+import pyrmathnbody as nb
 import pytest
 from test_pyo3_errors import load_pyo3
 
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "pyrmnbody._native_pyo3"
+NAME = "pyrmathnbody._native_pyo3"
 ERRORS = [
     "NbodyError",
     "InvalidInputError",
@@ -43,8 +43,8 @@ PLATFORMS = {
 
 
 def probe(*, with_pyo3: bool) -> dict:
-    """Import pyrmnbody afresh with or without the pyo3 module; return names and signatures."""
-    saved = {k: v for k, v in sys.modules.items() if k.split(".")[0] == "pyrmnbody"}
+    """Import pyrmathnbody afresh with or without the pyo3 module; return names and signatures."""
+    saved = {k: v for k, v in sys.modules.items() if k.split(".")[0] == "pyrmathnbody"}
     for key in saved:
         del sys.modules[key]
     try:
@@ -53,7 +53,7 @@ def probe(*, with_pyo3: bool) -> dict:
         blocker = (saved.get(NAME) or load_pyo3()) if with_pyo3 else None
         # The import system accepts None here; the typeshed type of sys.modules does not.
         sys.modules[NAME] = cast("ModuleType", blocker)
-        fresh = importlib.import_module("pyrmnbody")
+        fresh = importlib.import_module("pyrmathnbody")
         backend = fresh.BACKEND
         return {
             "backend": backend.__name__,
@@ -65,7 +65,7 @@ def probe(*, with_pyo3: bool) -> dict:
         }
     finally:
         keep = sys.modules.get(NAME)
-        for key in [k for k in sys.modules if k.split(".")[0] == "pyrmnbody"]:
+        for key in [k for k in sys.modules if k.split(".")[0] == "pyrmathnbody"]:
             del sys.modules[key]
         sys.modules.update(saved)
         if keep is not None:
@@ -81,7 +81,7 @@ def wheel_file() -> Path:
 
 
 def test_native_module_in_use() -> None:
-    """With the pyo3 module present, `import pyrmnbody` uses it as the compiled module."""
+    """With the pyo3 module present, `import pyrmathnbody` uses it as the compiled module."""
     view = probe(with_pyo3=True)
     assert view["backend"] == NAME
     assert re.search(r"_native_pyo3\.(abi3\.so|pyd|so)$", view["file"]), view["file"]
@@ -94,7 +94,7 @@ def test_native_module_in_use() -> None:
 def test_ctypes_fallback() -> None:
     """Without the pyo3 module the ctypes layer is used, with the same names and signatures."""
     ctypes_view, pyo3 = probe(with_pyo3=False), probe(with_pyo3=True)
-    assert ctypes_view["backend"] == "pyrmnbody._functions"
+    assert ctypes_view["backend"] == "pyrmathnbody._functions"
     assert ctypes_view["names"] == pyo3["names"]
     assert ctypes_view["signatures"] == pyo3["signatures"]
     assert ctypes_view["errors"] == pyo3["errors"]
@@ -105,13 +105,13 @@ def test_ctypes_fallback() -> None:
 def test_wheel_contents() -> None:
     """The wheel holds the abi3 pyo3 module and the ctypes layer files."""
     path = wheel_file()
-    assert re.fullmatch(r"pyrmnbody-[^-]+-cp311-abi3-[^-]+\.whl", path.name), path.name
+    assert re.fullmatch(r"pyrmathnbody-[^-]+-cp311-abi3-[^-]+\.whl", path.name), path.name
     names = zipfile.ZipFile(path).namelist()
-    native = [n for n in names if re.fullmatch(r"pyrmnbody/_native_pyo3\.(abi3\.so|pyd)", n)]
+    native = [n for n in names if re.fullmatch(r"pyrmathnbody/_native_pyo3\.(abi3\.so|pyd)", n)]
     assert native, names
     for layer in ("__init__.py", "_functions.py", "_native.py", "_errors.py", "py.typed"):
-        assert f"pyrmnbody/{layer}" in names, layer
-    assert "pyrmnbody/_native_pyo3.pyi" in names
+        assert f"pyrmathnbody/{layer}" in names, layer
+    assert "pyrmathnbody/_native_pyo3.pyi" in names
 
 
 def test_workflow_no_publish_no_secret() -> None:
@@ -132,5 +132,5 @@ def test_workflow_no_publish_no_secret() -> None:
 def test_docs_mention_pyo3() -> None:
     """docs/python.md says that the wheel uses the compiled pyo3 module."""
     text = (ROOT / "docs" / "python.md").read_text(encoding="utf-8")
-    assert "pyrmnbody._native_pyo3" in text
+    assert "pyrmathnbody._native_pyo3" in text
     assert re.search(r"wheel[^.]*compiled pyo3 module", text)

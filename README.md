@@ -165,9 +165,9 @@ The package is private and not published; build and run it locally as shown in [
 
 ## Python
 
-The package `pyrmnbody` in `python/` calls the C library through `ctypes` (standard library only)
+The package `pyrmathnbody` in `python/` calls the C library through `ctypes` (standard library only)
 and returns the bits of the Rust core; see [docs/python.md](docs/python.md).
-The PyPI package is `pyrmnbody` (`pip install pyrmnbody`, platform wheels with the C library inside).
+The PyPI package is `pyrmathnbody` (`pip install pyrmathnbody`, platform wheels with the C library inside).
 
 ## Check citations and licence
 

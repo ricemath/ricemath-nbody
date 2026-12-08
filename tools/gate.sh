@@ -204,6 +204,12 @@ fi
 step "JavaScript lint v1"
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' || true)" ]; then
+  fail "old Python name prefix: rename to pyrmath"
+fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -313,14 +319,14 @@ step "Python: wheel build with maturin (abi3 pyo3 module and the ctypes layer)"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (the wheel step does not skip)"
 wheel_dir="$PWD/target/wheels"
 mkdir -p "$wheel_dir"
-find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' -delete
+find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' -delete
 (cd python && maturin build --quiet --release --offline --locked --compatibility linux \
   --target-dir "$OLDPWD/target/maturin" --out "$wheel_dir")
-mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' | sort)
-[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmnbody wheel, found ${#wheels[@]}"
+mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' | sort)
+[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmnbody-0.1.0-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.0-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 
@@ -335,10 +341,10 @@ mkdir -p target/wheel-run
 (
   cd target/wheel-run
   used=$(env -u RICEMATH_NBODY_LIB -u PYTHONPATH -u RICEMATH_NBODY_PYO3 "$OLDPWD/target/wheel-venv/bin/python" -c \
-    'import pyrmnbody; print(pyrmnbody.BACKEND.__file__)')
+    'import pyrmathnbody; print(pyrmathnbody.BACKEND.__file__)')
   case "$used" in
-    "$OLDPWD"/target/wheel-venv/*/pyrmnbody/_native_pyo3.abi3.so) echo "installed package uses the compiled module $used" ;;
-    *) fail "installed package does not use pyrmnbody._native_pyo3 of the wheel: $used" ;;
+    "$OLDPWD"/target/wheel-venv/*/pyrmathnbody/_native_pyo3.abi3.so) echo "installed package uses the compiled module $used" ;;
+    *) fail "installed package does not use pyrmathnbody._native_pyo3 of the wheel: $used" ;;
   esac
   # RICEMATH_NBODY_LIB serves the ctypes fallback test and the shape tables of the replay only.
   env -u PYTHONPATH -u RICEMATH_NBODY_PYO3 PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_INSTALLED=1 \

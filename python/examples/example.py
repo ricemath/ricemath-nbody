@@ -2,7 +2,7 @@
 
 import sys
 
-import pyrmnbody as nb
+import pyrmathnbody as nb
 
 KINDS = {1: "invalid_input", 2: "no_value", 3: "null_pointer", 4: "panic"}
 

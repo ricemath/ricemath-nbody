@@ -1,4 +1,4 @@
-# pyrmnbody
+# pyrmathnbody
 
 Python package of the `ricemath-nbody` Rust crate: gravitational N-body functions
 (Plummer-softened forces, leapfrog and Yoshida symplectic integrators, Jacobi coordinates,
@@ -8,11 +8,11 @@ The platform wheel holds the C library of the crate and loads it with `ctypes`, 
 result has the bits of the Rust core. The package has no runtime dependency.
 
 ```sh
-pip install pyrmnbody
+pip install pyrmathnbody
 ```
 
 ```python
-import pyrmnbody
+import pyrmathnbody
 ```
 
 Repository and documentation: <https://github.com/ricemath/ricemath-nbody-rust>

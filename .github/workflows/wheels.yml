@@ -1,5 +1,5 @@
-# Platform wheels of the Python package pyrmnbody: maturin builds the abi3 pyo3 module of
-# python/pyo3 (pyrmnbody._native_pyo3) and packs it with the Python files of the ctypes layer.
+# Platform wheels of the Python package pyrmathnbody: maturin builds the abi3 pyo3 module of
+# python/pyo3 (pyrmathnbody._native_pyo3) and packs it with the Python files of the ctypes layer.
 # This workflow builds and tests the wheels and keeps them as an artifact. It publishes nothing and
 # uses no secret: the owner uploads to PyPI by hand.
 # Action pins: owner-verified 2026-12-07 with git ls-remote.
@@ -46,9 +46,9 @@ jobs:
           cargo run --locked --release -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
           cargo build --locked --release -p ricemath-nbody-capi
           python -m pip install pytest
-          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmnbody
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathnbody
           lib=$(find "$PWD/target/release" -maxdepth 1 -name '*ricemath_nbody_capi.*' \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) | head -n 1)
-          wheel=$(find "$PWD/wheelhouse" -name 'pyrmnbody-*.whl' | head -n 1)
+          wheel=$(find "$PWD/wheelhouse" -name 'pyrmathnbody-*.whl' | head -n 1)
           mkdir -p target/wheel-run
           cd target/wheel-run
           RICEMATH_NBODY_LIB="$lib" RICEMATH_NBODY_WHEEL="$wheel" RICEMATH_NBODY_INSTALLED=1 \

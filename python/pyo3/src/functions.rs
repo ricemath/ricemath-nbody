@@ -1,4 +1,4 @@
-//! The public functions of the ctypes layer (`python/pyrmnbody/_functions.py`), in f64 and f32
+//! The public functions of the ctypes layer (`python/pyrmathnbody/_functions.py`), in f64 and f32
 //! forms, grouped by the source module of the core crate.
 //!
 //! Each function has the name and the parameter names of the ctypes function. A slice input is a
@@ -139,7 +139,7 @@ fn guarded<X>(f: impl FnOnce() -> Result<X, Error>, names: &[&str]) -> Result<X,
 fn raise(py: Python<'_>, fault: Fault, names: &[&str]) -> PyErr {
     let (status, field, reason) = fault;
     let build = || -> PyResult<PyErr> {
-        let module = PyModule::import(py, "pyrmnbody._native_pyo3")?;
+        let module = PyModule::import(py, "pyrmathnbody._native_pyo3")?;
         let module = &module;
         let fields = PyDict::new(py);
         fields.set_item("code", status)?;

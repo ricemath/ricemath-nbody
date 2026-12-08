@@ -4,7 +4,7 @@ import math
 from itertools import chain
 from pathlib import Path
 
-import pyrmnbody as nb
+import pyrmathnbody as nb
 import pytest
 
 FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
