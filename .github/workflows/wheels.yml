@@ -1,0 +1,105 @@
+# Platform wheels of the Python package pyrmathnbody: maturin builds the abi3 pyo3 module of
+# python/pyo3 (pyrmathnbody._native_pyo3) and packs it with the Python files of the ctypes layer.
+# It builds the wheels and publishes them on a py-v* tag, through PyPI trusted publishing (no token,
+# no secret). A push of a v* tag (the Rust release) does not start this workflow.
+# Action pins: owner-verified 2026-12-07 with git ls-remote.
+name: wheels
+on:
+  push:
+    tags: ["py-v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    name: wheel ${{ matrix.os }} ${{ matrix.target }} ${{ matrix.kind }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: x86_64, kind: manylinux, manylinux: auto, test: true }
+          - { os: ubuntu-24.04, target: x86_64, kind: musllinux, manylinux: musllinux_1_2, test: false }
+          - { os: ubuntu-24.04-arm, target: aarch64, kind: manylinux, manylinux: auto, test: true }
+          - { os: ubuntu-24.04-arm, target: aarch64, kind: musllinux, manylinux: musllinux_1_2, test: false }
+          - { os: macos-13, target: x86_64, kind: macos, manylinux: "off", test: true }
+          - { os: macos-14, target: aarch64, kind: macos, manylinux: "off", test: true }
+          - { os: windows-2022, target: x64, kind: windows, manylinux: "off", test: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out ../wheelhouse
+      # The replay compares the wheel with the results of the native Rust run. The ctypes layer
+      # reads its function shapes through the C library, so the test also builds capi/.
+      - name: replay through the installed wheel
+        if: ${{ matrix.test }}
+        shell: bash
+        run: |
+          mkdir -p target/python
+          cargo run --locked --release -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
+          cargo build --locked --release -p ricemath-nbody-capi
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathnbody
+          lib=$(find "$PWD/target/release" -maxdepth 1 -name '*ricemath_nbody_capi.*' \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) | head -n 1)
+          wheel=$(find "$PWD/wheelhouse" -name 'pyrmathnbody-*.whl' | head -n 1)
+          mkdir -p target/wheel-run
+          cd target/wheel-run
+          RICEMATH_NBODY_LIB="$lib" RICEMATH_NBODY_WHEEL="$wheel" RICEMATH_NBODY_INSTALLED=1 \
+            RICEMATH_NBODY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+            python -m pytest -q -p no:cacheprovider \
+            "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.kind }}
+          path: wheelhouse/*.whl
+  publish:
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathnbody
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: check the version against the tag
+        shell: bash
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          expected="${GITHUB_REF_NAME#py-v}"
+          if [ "$version" != "$expected" ]; then
+            echo "python/pyproject.toml version $version does not match tag py-v$expected" >&2
+            exit 1
+          fi
+      - name: check the wheel names
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(dist/*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no files in dist" >&2
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            case "$(basename "$file")" in
+              pyrmathnbody-*) ;;
+              *) echo "unexpected file in dist: $file" >&2; exit 1 ;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist

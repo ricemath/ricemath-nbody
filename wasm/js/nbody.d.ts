@@ -87,4 +87,5 @@ export type Nbody = Readonly<{
   f64: Readonly<Functions>;
   f32: Readonly<Functions>;
 }>;
-export declare function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Nbody>;
+/** With no argument, loads the nbody.wasm file packaged next to nbody.js. */
+export declare function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Nbody>;

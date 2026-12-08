@@ -5,17 +5,22 @@ result bits, status, detail. Numbers use f64 hex bits; the last line is END <cou
 The decoding and comparison helpers are reusable by the thread test.
 """
 
+import importlib.util
 import os
 import struct
+import sys
 from pathlib import Path
+from types import ModuleType
 
+import pyrmathnbody as nb
 import pytest
-import ricemath_nbody as nb
-from ricemath_nbody._functions import PROTOTYPES, SHAPES
+from pyrmathnbody._functions import PROTOTYPES, SHAPES
 from test_part2 import NAMES, _flat, _inputs
 from test_part2 import _numbers as numbers
 
 ENV = "RICEMATH_NBODY_RESULTS"
+PYO3_ENV = "RICEMATH_NBODY_PYO3"
+PYO3_NAME = "pyrmathnbody._native_pyo3"
 SHOW = 10
 
 # Part-two wire layouts use the existing decoder. Other entries give the wire order;
@@ -44,6 +49,27 @@ def results_path() -> Path:
     if not path.is_file():
         pytest.fail(f"{ENV} names {path}, which is not a file")
     return path
+
+
+def pyo3_module() -> ModuleType:
+    """Return the pyo3 module: the one in use, else the cdylib named by RICEMATH_NBODY_PYO3."""
+    if nb.BACKEND.__name__ == PYO3_NAME:
+        return nb.BACKEND
+    if PYO3_NAME not in sys.modules:
+        value = os.environ.get(PYO3_ENV)
+        if not value:
+            pytest.fail(f"pyrmathnbody does not use {PYO3_NAME} and {PYO3_ENV} is not set")
+        spec = importlib.util.spec_from_file_location(PYO3_NAME, value)
+        assert spec is not None
+        assert spec.loader is not None
+        sys.modules[PYO3_NAME] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[PYO3_NAME])
+    return sys.modules[PYO3_NAME]
+
+
+def layer_module(layer: str) -> ModuleType:
+    """Return the module that the replay calls: the package as imported, or the pyo3 module."""
+    return pyo3_module() if layer == "pyo3" else nb
 
 
 def read_lines(path: Path) -> tuple[list[list[str]], int | None]:
@@ -88,15 +114,15 @@ def decode(name: str, raw: list[float]) -> dict:
     return args
 
 
-def call_line(row: list[str]) -> tuple[int, str, list[str]]:
-    """Call the package for one `R` line: the status, the detail field and the result bits."""
+def call_line(row: list[str], module: ModuleType = nb) -> tuple[int, str, list[str]]:
+    """Call the module for one `R` line: the status, the detail field and the result bits."""
     _, precision, name, _, arguments, _, _, _ = row
-    function = getattr(nb, name + ("_f32" if precision == "f32" else ""))
+    function = getattr(module, name + ("_f32" if precision == "f32" else ""))
     args = decode(name, numbers(arguments))
     failure = None
     try:
         result = function(**args)
-    except nb.NbodyError as error:
+    except module.NbodyError as error:
         failure = error
     if failure is not None:
         error = failure
@@ -113,13 +139,13 @@ def call_line(row: list[str]) -> tuple[int, str, list[str]]:
     return 0, "-", [struct.pack(">d", v).hex() for v in ([] if result is None else _flat(result))]
 
 
-def compare_line(row: list[str]) -> str | None:
-    """`None` when the package equals the line, else a one-line description of the difference."""
+def compare_line(row: list[str], module: ModuleType = nb) -> str | None:
+    """`None` when the module equals the line, else a one-line description of the difference."""
     _, precision, name, case, _, results, status, detail = row
     where = f"{precision} {name} {case}"
-    if not callable(getattr(nb, name + ("_f32" if precision == "f32" else ""), None)):
+    if not callable(getattr(module, name + ("_f32" if precision == "f32" else ""), None)):
         return f"{where}: package binding is missing"
-    got_status, got_detail, got_bits = call_line(row)
+    got_status, got_detail, got_bits = call_line(row, module)
     status = str(c_status(name, int(status), detail))
     if str(got_status) != status:
         return f"{where}: status {got_status}, native {status}"
@@ -153,11 +179,14 @@ def c_status(name: str, status: int, detail: str) -> int:
     return (status & 255) + 256 * (parameters.index(detail) + 1)
 
 
-def test_fixture_rows_replay() -> None:
-    """Every `R` line gives the same status, detail field and result bits."""
+@pytest.mark.parametrize("layer", ["package", "pyo3"])
+def test_fixture_rows_replay(layer: str) -> None:
+    """Every `R` line (f64 and f32) gives the same status, detail field and result bits."""
+    module = layer_module(layer)
     rows, _ = read_lines(results_path())
     assert rows, "no R line in the result file"
-    problems = [p for p in map(compare_line, rows) if p]
+    assert {row[1] for row in rows} == {"f64", "f32"}
+    problems = [p for p in (compare_line(row, module) for row in rows) if p]
     assert not problems, f"{len(problems)} differences, first {SHOW}:\n" + "\n".join(
         problems[:SHOW]
     )

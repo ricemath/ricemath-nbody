@@ -1,22 +1,42 @@
 # Python package
 
-## Status
+## Install
 
-The package `ricemath_nbody` in `python/` is not published. There is no wheel and no
-upload to PyPI. Use it from the repository.
+```sh
+pip install pyrmathnbody
+```
 
-## Why ctypes
+```python
+import pyrmathnbody
+```
 
-The package uses only the standard library. `ctypes` loads the C library of
-[docs/c-api.md](c-api.md), so every result has the bits of the Rust core, and the
-package needs no compiler and no third-party module.
+The package needs Python 3.11 or later. `.github/workflows/wheels.yml` builds the wheels with maturin for
+Linux (x86_64 and aarch64, manylinux and musllinux), macOS (x86_64 and arm64) and Windows (x64).
+A wheel has no runtime dependency.
+
+To build from source, install maturin and run `cd python && maturin build --release --locked --out ../target/wheels`.
+
+The wheel uses the compiled pyo3 module `pyrmathnbody._native_pyo3` (one abi3 module for
+CPython 3.11 and later); it needs no compiler and no other package. `import pyrmathnbody` uses
+that module when it is present. Without it (for example `PYTHONPATH=python` in the repository),
+the package uses the ctypes layer over the C library. Both layers give the same public names,
+signatures, error classes and result bits; `pyrmathnbody.BACKEND` is the layer in use.
+
+## pyo3 module and ctypes layer
+
+The pyo3 module (`python/pyo3`) calls the Rust core directly and has a smaller call overhead.
+The ctypes layer uses only the standard library and loads the C library of
+[docs/c-api.md](c-api.md). Every result has the bits of the Rust core in both layers.
 
 ## Setup
 
 1. Build the C library: `cargo build --release -p ricemath-nbody-capi`.
 2. Make the package importable: `PYTHONPATH=python`.
-3. By default the package loads `target/release/libricemath_nbody_capi.so` (`.dylib` or
-   `.dll` on other systems). Set `RICEMATH_NBODY_LIB` to the full path of another build.
+3. Without the pyo3 module, the ctypes layer loads, in this order: the full path in `RICEMATH_NBODY_LIB`, the library in
+   `_lib/` next to `_native.py` (installed wheel), then `target/release/libricemath_nbody_capi.so`
+   (`.dylib` or `.dll` on other systems).
+4. Build a wheel (maturin, abi3 pyo3 module and the ctypes layer):
+   `cd python && maturin build --release --locked --out ../target/wheels`.
 
 ## API
 

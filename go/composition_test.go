@@ -39,8 +39,8 @@ func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 	require(t, err == nil, err)
 	all := make([]replayCase[T], 0, len(tab.Rows))
 	for _, r := range tab.Rows {
-		index, err := strconv.Atoi(r[4])
-		require(t, err == nil, err)
+		index, atoiErr := strconv.Atoi(r[4])
+		require(t, atoiErr == nil, atoiErr)
 		bodies, ok := sys[r[3]]
 		require(t, ok, r[3])
 		c := replayCase[T]{r[0], r[1], r[3], r[5], numbers(t, r[2]), bodies, index, number(t, r[6]), number(t, r[7]), number(t, r[8]), number(t, r[9]), r[9] != "-"}
@@ -67,7 +67,6 @@ func testCompositionReplay[T Float](t *testing.T) {
 		require(t, failures == "", failures)
 		require(t, r.rows == choose(isSuzuki, 816, 186) && r.errorRows == 12 && r.xRows > 0, r)
 		t.Logf("%s float32=%v: %+v", name, is32[T](), r)
-
 	}
 }
 

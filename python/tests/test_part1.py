@@ -5,9 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pyrmathnbody as nb
 import pytest
-import ricemath_nbody as nb
-from ricemath_nbody._native import load
+from pyrmathnbody._native import load
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,7 +22,7 @@ def test_given_missing_override_when_imported_then_names_both_paths() -> None:
     """An explicit missing library fails without hiding the attempted paths."""
     missing = str(ROOT / "target" / "missing-nbody-library")
     run = subprocess.run(
-        [sys.executable, "-c", "import ricemath_nbody"],
+        [sys.executable, "-c", "import pyrmathnbody"],
         env={**os.environ, "RICEMATH_NBODY_LIB": missing},
         capture_output=True,
         text=True,

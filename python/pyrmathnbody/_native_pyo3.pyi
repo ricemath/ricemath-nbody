@@ -1,19 +1,30 @@
+# Type stubs of the pyo3 module pyrmathnbody._native_pyo3 (same signatures as the ctypes layer).
+
 from collections.abc import MutableSequence, Sequence
 from typing import TypeAlias
-
-from ._functions import InvalidInputError as InvalidInputError
-from ._functions import NbodyError as NbodyError
-from ._functions import NoValueError as NoValueError
-from ._functions import NullPointerError as NullPointerError
-from ._functions import PanicError as PanicError
-from ._functions import UnknownError as UnknownError
-from ._native import LibraryNotFoundError as LibraryNotFoundError
 
 Masses: TypeAlias = Sequence[float]
 Vectors: TypeAlias = Sequence[Sequence[float]]
 Work: TypeAlias = MutableSequence[list[float]]
-__version__: str
 
+class NbodyError(Exception):
+    status: int
+    detail: object
+    position: int | None
+    name: str
+    reason: str
+    def __init__(self, status: int, detail: object, names: list[str]) -> None: ...
+
+class InvalidInputError(NbodyError, ValueError): ...
+class NoValueError(NbodyError): ...
+class NullPointerError(NbodyError): ...
+class PanicError(NbodyError): ...
+class UnknownError(NbodyError): ...
+
+STATUS_CLASSES: dict[int, type[NbodyError]]
+
+def status_class(status: int) -> type[NbodyError]: ...
+def raise_rust_error(kind: str) -> None: ...
 def momentum(mu: Masses, vel: Vectors) -> list[float]: ...
 def momentum_f32(mu: Masses, vel: Vectors) -> list[float]: ...
 def angular_momentum(mu: Masses, pos: Vectors, vel: Vectors) -> list[float]: ...
