@@ -1,4 +1,4 @@
-"""The pyo3 module pyrmnbody._native_pyo3 against the ctypes exception classes.
+"""The pyo3 module pyrmathnbody._native_pyo3 against the ctypes exception classes.
 
 The gate builds python/pyo3 and names the cdylib in RICEMATH_NBODY_PYO3.
 """
@@ -14,17 +14,17 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from pyrmnbody import _functions
+from pyrmathnbody import _functions
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "python" / "pyo3"
-NAME = "pyrmnbody._native_pyo3"
+NAME = "pyrmathnbody._native_pyo3"
 NAMES = ["NbodyError", "InvalidInputError", "NoValueError"]
 NAMES += ["NullPointerError", "PanicError", "UnknownError"]
 
 
 def load_pyo3() -> ModuleType:
-    """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmnbody._native_pyo3."""
+    """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmathnbody._native_pyo3."""
     if NAME not in sys.modules:
         spec = importlib.util.spec_from_file_location(NAME, os.environ["RICEMATH_NBODY_PYO3"])
         assert spec is not None
@@ -54,7 +54,7 @@ def detail(reason: bytes) -> _functions.ErrorDetail:
 
 
 def test_module_imports() -> None:
-    """The cdylib imports as pyrmnbody._native_pyo3 with its classes."""
+    """The cdylib imports as pyrmathnbody._native_pyo3 with its classes."""
     module = load_pyo3()
     assert module.__name__ == NAME
     assert all(getattr(module, name).__module__ == NAME for name in NAMES)

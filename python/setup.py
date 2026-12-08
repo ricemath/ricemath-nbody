@@ -1,7 +1,7 @@
-"""Build the platform wheel `pyrmnbody` with the C library of `capi/` inside.
+"""Build the platform wheel `pyrmathnbody` with the C library of `capi/` inside.
 
 The `build_py` step runs `cargo build --release --locked -p ricemath-nbody-capi` with the
-manifest of the repository root and copies the shared library into `pyrmnbody/_lib/` of the
+manifest of the repository root and copies the shared library into `pyrmathnbody/_lib/` of the
 build copy.
 `CARGO_BUILD_TARGET` selects `target/<triple>/release/`. The wheel tag is
 `py3-none-<platform>`: the package is pure Python over a platform library.
@@ -61,7 +61,7 @@ class BuildPyWithLibrary(build_py):
             message = f"cargo build did not produce {library}"
             raise FileNotFoundError(message)
         super().run()
-        destination = Path(self.build_lib) / "pyrmnbody" / "_lib"
+        destination = Path(self.build_lib) / "pyrmathnbody" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library, destination / library.name)
 

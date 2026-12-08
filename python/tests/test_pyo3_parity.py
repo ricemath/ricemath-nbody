@@ -1,4 +1,4 @@
-"""Parity of the pyo3 functions of pyrmnbody._native_pyo3 with the ctypes layer.
+"""Parity of the pyo3 functions of pyrmathnbody._native_pyo3 with the ctypes layer.
 
 The gate builds python/pyo3 and names the cdylib in RICEMATH_NBODY_PYO3.
 """
@@ -17,9 +17,9 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from pyrmnbody import _functions
+from pyrmathnbody import _functions
 
-NAME = "pyrmnbody._native_pyo3"
+NAME = "pyrmathnbody._native_pyo3"
 STUBS = Path(_functions.__file__).resolve().parent / "_native_pyo3.pyi"
 HELPERS = {"status_class", "raise_rust_error"}
 MU = [1.0, 0.001, 0.002]
@@ -29,7 +29,7 @@ NAN = float("nan")
 
 
 def load_pyo3() -> ModuleType:
-    """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmnbody._native_pyo3."""
+    """Import the cdylib named by RICEMATH_NBODY_PYO3 as pyrmathnbody._native_pyo3."""
     if NAME not in sys.modules:
         spec = importlib.util.spec_from_file_location(NAME, os.environ["RICEMATH_NBODY_PYO3"])
         assert spec is not None
