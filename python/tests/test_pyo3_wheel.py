@@ -122,7 +122,8 @@ def test_workflow_publish_is_trusted_and_tag_gated() -> None:
     assert re.search(r"uses: PyO3/maturin-action@[0-9a-f]{40} ", text)
     assert "cibuildwheel" not in text
     assert "secrets" not in text
-    assert "PYPI_API_TOKEN" not in text and "password:" not in text
+    assert "PYPI_API_TOKEN" not in text
+    assert "password:" not in text
     # The upload action appears once, inside the publish job, which runs only on a py-v tag.
     assert len(re.findall(r"pypa/gh-action-pypi-publish@", text)) == 1
     publish = text.split("\n  publish:", 1)[1]
