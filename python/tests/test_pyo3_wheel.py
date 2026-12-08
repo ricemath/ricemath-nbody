@@ -11,6 +11,8 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from types import ModuleType
+from typing import cast
 
 import pyrmnbody as nb
 import pytest
@@ -46,7 +48,9 @@ def probe(*, with_pyo3: bool) -> dict:
     try:
         # A pyo3 module initializes once per process: reuse the module object. A None entry in
         # sys.modules makes the import fail, as in an environment without the pyo3 module.
-        sys.modules[NAME] = (saved.get(NAME) or load_pyo3()) if with_pyo3 else None
+        blocker = (saved.get(NAME) or load_pyo3()) if with_pyo3 else None
+        # The import system accepts None here; the typeshed type of sys.modules does not.
+        sys.modules[NAME] = cast("ModuleType", blocker)
         fresh = importlib.import_module("pyrmnbody")
         backend = fresh.BACKEND
         return {
