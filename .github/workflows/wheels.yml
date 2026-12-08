@@ -1,8 +1,8 @@
-# Platform wheels of the Python package pyrmnbody (C library of capi/ inside, loaded with ctypes).
+# Platform wheels of the Python package pyrmnbody: maturin builds the abi3 pyo3 module of
+# python/pyo3 (pyrmnbody._native_pyo3) and packs it with the Python files of the ctypes layer.
 # This workflow builds and tests the wheels and keeps them as an artifact. It publishes nothing and
 # uses no secret: the owner uploads to PyPI by hand.
-# The commit hashes of pypa/cibuildwheel and actions/upload-artifact were written offline; check
-# each one against its tag before the first run.
+# Action pins: owner-verified 2026-12-07 with git ls-remote.
 name: wheels
 on:
   push:
@@ -12,48 +12,50 @@ permissions:
   contents: read
 jobs:
   wheels:
-    name: wheel ${{ matrix.os }} ${{ matrix.archs }} ${{ matrix.build }}
+    name: wheel ${{ matrix.os }} ${{ matrix.target }} ${{ matrix.kind }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, archs: x86_64, build: "cp312-manylinux_*" }
-          - { os: ubuntu-24.04, archs: x86_64, build: "cp312-musllinux_*" }
-          - { os: ubuntu-24.04-arm, archs: aarch64, build: "cp312-manylinux_*" }
-          - { os: ubuntu-24.04-arm, archs: aarch64, build: "cp312-musllinux_*" }
-          - { os: macos-13, archs: x86_64, build: "cp312-*" }
-          - { os: macos-14, archs: arm64, build: "cp312-*" }
-          - { os: windows-2022, archs: AMD64, build: "cp312-*" }
+          - { os: ubuntu-24.04, target: x86_64, kind: manylinux, manylinux: auto, test: true }
+          - { os: ubuntu-24.04, target: x86_64, kind: musllinux, manylinux: musllinux_1_2, test: false }
+          - { os: ubuntu-24.04-arm, target: aarch64, kind: manylinux, manylinux: auto, test: true }
+          - { os: ubuntu-24.04-arm, target: aarch64, kind: musllinux, manylinux: musllinux_1_2, test: false }
+          - { os: macos-13, target: x86_64, kind: macos, manylinux: "off", test: true }
+          - { os: macos-14, target: aarch64, kind: macos, manylinux: "off", test: true }
+          - { os: windows-2022, target: x64, kind: windows, manylinux: "off", test: true }
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: dtolnay/rust-toolchain@4305c38b25d97ef35a8ad1f985ccf2d2242004f2 # stable
-      # The replay test compares the wheel with the results of the native Rust run.
-      - name: native fixture results for the replay test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out ../wheelhouse
+      # The replay compares the wheel with the results of the native Rust run. The ctypes layer
+      # reads its function shapes through the C library, so the test also builds capi/.
+      - name: replay through the installed wheel
+        if: ${{ matrix.test }}
         shell: bash
         run: |
           mkdir -p target/python
           cargo run --locked --release -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
-      - uses: pypa/cibuildwheel@faf86a6ed7efa889faf6996aa23820831055001a # v2.23.3
+          cargo build --locked --release -p ricemath-nbody-capi
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmnbody
+          lib=$(find "$PWD/target/release" -maxdepth 1 -name '*ricemath_nbody_capi.*' \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) | head -n 1)
+          wheel=$(find "$PWD/wheelhouse" -name 'pyrmnbody-*.whl' | head -n 1)
+          mkdir -p target/wheel-run
+          cd target/wheel-run
+          RICEMATH_NBODY_LIB="$lib" RICEMATH_NBODY_WHEEL="$wheel" RICEMATH_NBODY_INSTALLED=1 \
+            RICEMATH_NBODY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+            python -m pytest -q -p no:cacheprovider \
+            "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          package-dir: python
-          output-dir: wheelhouse
-        env:
-          CIBW_BUILD: ${{ matrix.build }}
-          CIBW_ARCHS: ${{ matrix.archs }}
-          CIBW_BEFORE_ALL_LINUX: >-
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          CIBW_BEFORE_ALL_MACOS: rustup show active-toolchain
-          CIBW_BEFORE_ALL_WINDOWS: rustup show active-toolchain
-          CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH"
-          CIBW_TEST_REQUIRES: pytest
-          CIBW_TEST_COMMAND: >-
-            RICEMATH_NBODY_RESULTS={project}/target/python/fixture_results.tsv
-            python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
-          CIBW_TEST_COMMAND_WINDOWS: >-
-            set "RICEMATH_NBODY_RESULTS={project}\target\python\fixture_results.tsv" &&
-            python -m pytest -q -p no:cacheprovider {project}\python\tests\test_replay.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: wheels-${{ matrix.os }}-${{ matrix.archs }}-${{ strategy.job-index }}
+          name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.kind }}
           path: wheelhouse/*.whl
