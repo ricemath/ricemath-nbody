@@ -2021,9 +2021,7 @@ mod boundary_matrix {
                 for (a, b) in [(bad, good), (good, bad)] {
                     assert!(!lost(&add(a, b)) && !lost(&sub(a, b)), "add/sub {j}");
                     assert!(!lost(&cross(a, b)) && !lost(&[dot(a, b)]), "cross/dot {j}");
-                    for stage in [kick::<T>, |p: &mut [[T; 3]], v: &[[T; 3]], h| {
-                        drift(p, v, h)
-                    }] {
+                    for stage in [kick::<T>, drift::<T>] {
                         let mut state = [a];
                         stage(&mut state, &[b], T::ONE);
                         assert!(!lost(&state[0]), "kick/drift {j}");
