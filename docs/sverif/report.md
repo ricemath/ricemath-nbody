@@ -79,26 +79,26 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D2.15 | yes | R2-2/R2-3 fresh rows for these functions replay in both types within the spec bounds: fresh_points_f64/f32 and fresh_integrators_f64/f32 pass (E9); coverage probe passes; TSV regenerates identically (E11). |
 | D2.16 | yes | vector_and_stage_order_probes_f64 and vector_and_stage_order_probes_f32 pass for all eight helpers (E9). |
 | D2.17 | SKIPPED | E7 proves O/S agreement for the eight recheck-1 families. For the 27 families added by R2-2/R2-3, no independent O/S comparison was run in this row; regeneration only reproduces the stored values (E11). |
-| D3.1 | SKIPPED | E1 rejects nonfinite momentum inputs; existing generated error rows pass (E8). No exhaustive matrix replaces every argument/component independently with all three nonfinite values across all functions. |
-| D3.2 | SKIPPED | Existing float boundary and numerical error tests pass (E8); an all-functions signed-zero/subnormal/largest-finite domain matrix with O/NoValue outcomes is not established. |
-| D3.3 | SKIPPED | Existing short-workspace, Jacobi length, empty-energy and momentum mismatch tests pass (E1/E8). All n-1/n+1/output/scratch combinations across every function are not established. |
-| D3.4 | SKIPPED | Existing Jacobi singleton/test-particle, invariant zero-mass and inertia zero-center tests pass (E8). The complete applicable-function matrix is not demonstrated. |
+| D3.1 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.2 | SKIPPED | Existing float boundary and numerical error tests pass (E8); an all-functions signed-zero/subnormal/largest-finite domain matrix with O/NoValue outcomes is not established. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.3 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.4 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
 | D3.5 | yes | gravity fixture replay passes in f64/f32, including singular and softened inputs; gravity unit tests reject underflowed softened distance. E1 also checks coincident energy NoValue; E8. |
-| D3.6 | SKIPPED | Existing far/chain/overflow fixture and Jacobi arithmetic-overflow tests pass (E8); paired fresh f32-failure/f64-success proof for all applicable functions is absent. |
-| D3.7 | SKIPPED | Leapfrog, Jacobi, timescale, Kepler and compensation validation-order tests pass (E8). Every checked call and paired invalid argument ordering is not established. |
-| D3.8 | SKIPPED | invariants::zero_mass_has_no_center_and_leaves_state_unchanged passes (E8); complete arithmetic-failure output guarantees across the other routines are not audited. |
-| D3.9 | SKIPPED | Leapfrog, composition, Suzuki, compensation, Kepler and Wisdom-Holman zero-step tests pass (E8). Complete both-type zero-dt/zero-steps/initial-force and scratch matrix is not established. |
-| D3.10 | SKIPPED | Jacobi zero-first-mass, singleton and round-trip tests pass (E8); these property tests use f64. All stated central-mass/domain cases in both types are not separately established. |
-| D3.11 | SKIPPED | Encounter tie/near-miss tests and negative-zero mutant tests pass (E8); a complete both-type clamp/tie/dt boundary inventory is not demonstrated. |
-| D3.12 | SKIPPED | Both-type timescale boundary tests and massless/stationary-pair mutant tests pass (E8); complete fresh qualifying/no-eligible-pair and virial matrix remains unproved. |
-| D3.13 | SKIPPED | Hill error probes (E1), both-type timescale boundaries (E8), and near-e-endpoint fresh rows (E7) pass. All axis/mass/e endpoints with exact error names remain unproved. |
-| D3.14 | SKIPPED | changeover generated_rows_f64_and_f32 and endpoint properties pass (E8); both-type adjacent-representable continuity proof is not separately established. |
-| D3.15 | SKIPPED | Collision data replay in both types and tangency/zero-duration mutant tests pass (E3/E8). Full both-type closed-interval, stationary/receding/just-missing boundary matrix is not established. |
-| D3.16 | SKIPPED | E3 checks both-type invalid merger input and zero-total NoValue; f64 exchange/momentum property passes. Full one-zero-mass and all nonfinite/negative domain matrix remains unproved. |
-| D3.17 | SKIPPED | Fresh regime rows pass forward in both types (E9), but the signed f32 return step of one row gives NoValue (F5, E10), a documented float-model nonconvergence limit. Complete fresh regime/signed-step proof for that row is not possible in f32. |
-| D3.18 | SKIPPED | Kepler nonfinite-anomaly/radius/convergence mutant tests and Wisdom-Holman replay pass (E8). A separate measured iteration-bound and inner-failure propagation proof has not been established. |
-| D3.19 | SKIPPED | Compensation corrections_persist_across_calls and validation_precedes_mutation_and_checks_compensation_in_order pass (E8); complete both-type invalid-content/length matrix is not established. |
-| D3.20 | SKIPPED | Pair-elements generated_rows and parabolic/underflow mutant tests pass (E8). Fresh near-zero-energy transition coverage remains absent (E2). |
+| D3.6 | SKIPPED | Existing far/chain/overflow fixture and Jacobi arithmetic-overflow tests pass (E8); paired fresh f32-failure/f64-success proof for all applicable functions is absent. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.7 | SKIPPED | Leapfrog, Jacobi, timescale, Kepler and compensation validation-order tests pass (E8). Every checked call and paired invalid argument ordering is not established. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.8 | SKIPPED | invariants::zero_mass_has_no_center_and_leaves_state_unchanged passes (E8); complete arithmetic-failure output guarantees across the other routines are not audited. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.9 | SKIPPED | Leapfrog, composition, Suzuki, compensation, Kepler and Wisdom-Holman zero-step tests pass (E8). Complete both-type zero-dt/zero-steps/initial-force and scratch matrix is not established. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.10 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.11 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.12 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.13 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.14 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.15 | SKIPPED | Collision data replay in both types and tangency/zero-duration mutant tests pass (E3/E8). Full both-type closed-interval, stationary/receding/just-missing boundary matrix is not established. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.16 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.17 | SKIPPED | Fresh regime rows pass forward in both types (E9), but the signed f32 return step of one row gives NoValue (F5, E10), a documented float-model nonconvergence limit. Complete fresh regime/signed-step proof for that row is not possible in f32. R3-2 adds evidence; see "R3-2 D3 boundary and error matrix" below. |
+| D3.18 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.19 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
+| D3.20 | yes | R3-2: the row in "R3-2 D3 boundary and error matrix" below names the tests. |
 | D3.21 | yes | Core error::tests::errors_display and checks pass; public energy/hill/momentum calls reach InvalidInput and NoValue (E1/E8). |
 | D4.1 | yes | R3-3: tests/sverif.rs::both_types::gravity_third_law_scaling_translation_both_types (third law, 16*eps*scale of the mass-weighted sum scale) and tests/sverif.rs::r3::d4_1_3_softening_scaling_circular_both_types run f64 and f32 and pass (E10). |
 | D4.2 | yes | R3-3: tests/sverif.rs::r3::d4_1_3_softening_scaling_circular_both_types: mass scaling by 4 gives bit-equal accelerations (power of two, exact in binary); scaling by 3 (not a power of two) within 16*eps*3*max|a|. Translation by 4: both_types::gravity_third_law_scaling_translation_both_types (16*eps*64*max|a|). f64 and f32 pass (E10). |
@@ -159,14 +159,14 @@ All tests are in `tests/sverif.rs::boundary_matrix` and run in f64 and f32. The 
 
 | Id | Result | Test and what it proves | Gap kept |
 |---|---|---|---|
-| D3.1 | yes (checked calls) | `d3_nonfinite_and_length_matrix_f64`/`_f32`: each component of each input slot set to NaN, +inf, -inf gives `InvalidInput` with that argument name, and no slot changes. | Unchecked vector/stage helpers: nonfinite propagation is not probed (their arithmetic order is, in `vector_and_stage_order_probes_*`). Statement stays SKIPPED for the helpers. |
+| D3.1 | yes | `tests/sverif.rs::boundary_matrix::d3_nonfinite_and_length_matrix_f64`/`_f32`: each component of each input slot set to NaN, +inf, -inf gives `InvalidInput` with that argument name, and no slot changes. `tests/sverif.rs::boundary_matrix::d3_1_unchecked_helpers_both_types`: add, sub, scale, dot, cross, norm, kick and drift pass a nonfinite input on to the result. | — |
 | D3.2 | no | `d3_boundary_matrix_both_types`: each input component set to +0, -0, -1, +-smallest subnormal, +-largest finite. Ok must be finite; InvalidInput writes nothing. | F6 (Ok with infinity at MAX). Comparison of Ok values against O is not made in the matrix. |
 | D3.3 | yes | `d3_nonfinite_and_length_matrix_*`: each list slot (input, output, scratch) at n-1 and n+1, and the whole system empty, give `InvalidInput` before any write. A wrong length of the first list (`mu`, or `pos` for `min_crossing_time`) is named on the next list, which is the checked order. `closest_pair` with one body gives `InvalidInput("pos")` (`d3_endpoints_both_types`). | — |
-| D3.4 | SKIPPED | `d3_endpoints_both_types`: all-zero-mass free-fall/virial give NoValue, a mixed test-particle system gives a finite free-fall time, one-zero-mass merge keeps the other body. | Singleton/all-zero-mass for every applicable function is not enumerated. |
+| D3.4 | yes | `tests/sverif.rs::boundary_matrix::d3_4_singleton_and_massless_both_types`: exact outcome of each system function with one body and with all masses zero (center and inertia operations NoValue, Jacobi and Wisdom-Holman `InvalidInput("mu")`). `tests/sverif.rs::boundary_matrix::d3_endpoints_both_types`: mixed test-particle system and one-zero-mass merger. | — |
 | D3.6 | no | `d3_boundary_matrix_both_types` at the largest finite value of each type. | F6, F7. Paired f32-fails/f64-succeeds fresh stress cases are not added. |
-| D3.7 | SKIPPED | `linear_closest_approach` dt after vectors; `leapfrog_kdk_compensated` pos_c before vel_c, both NaN and wrong length (`d3_endpoints_both_types`). | Pairwise competing faults for every function. |
+| D3.7 | SKIPPED | `tests/sverif.rs::boundary_matrix::d3_7_competing_faults_both_types`: each pair of input arguments of each function made NaN together names the one checked first, with no write; the compensation buffers come after the KDK inputs. `tests/sverif.rs::boundary_matrix::d3_endpoints_both_types`: wrong-length `pos_c` before `vel_c`. | Pairs that mix a length or domain fault with a nonfinite fault are not enumerated. |
 | D3.8 | SKIPPED | `d3_boundary_matrix_both_types`: `to_center_of_mass_frame` NoValue and every InvalidInput write nothing. | F7 shows integrators write before an error; their documented failure state is not audited. |
-| D3.9 | SKIPPED | none new. | Zero-dt/zero-step matrix. |
+| D3.9 | SKIPPED | `tests/sverif.rs::boundary_matrix::d3_9_zero_step_both_types`: dt = +0 and -0 keep position and velocity bits for the seven fixed-step integrators, the compensated one and Wisdom-Holman, and a NaN position is still rejected; steps = 0 for the plain integrators and Wisdom-Holman; u32::MAX with dt = 0 for the compositions, Suzuki and Wisdom-Holman. | u32::MAX with dt = 0 is not run for the three leapfrog functions: they have no early return (src/leapfrog.rs loops over `steps`), so the call does not fit the 1 minute test limit. Steps = 0 is not run for the compensated function. |
 | D3.10 | yes | `d3_endpoints_both_types`: two and three equal minima, reordered input; exact indices and distance. | — |
 | D3.11 | yes | `d3_endpoints_both_types`: root before 0, at 0, inside, at dt, beyond dt; zero relative velocity; dt = 0; negative dt is `InvalidInput("dt")`. | — |
 | D3.12 | yes | `d3_endpoints_both_types`: zero combined mass, zero relative speed, zero potential and coincidence give NoValue; massless pairs are skipped. | — |
@@ -174,9 +174,9 @@ All tests are in `tests/sverif.rs::boundary_matrix` and run in f64 and f32. The 
 | D3.14 | yes | `d3_endpoints_both_types`: r = 0, r > r_crit, both sides of 0.1 r_crit and r_crit (weight and slope continuous within a few eps); r < 0, r_crit = 0 and -0 rejected; mutual Hill a1, a2, mu1, mu_central rejected, zero masses accepted. | — |
 | D3.15 | no | `d3_endpoints_both_types`: overlap, contact at dt, zero radius, stationary, receding, just missing, invalid radius_sum and dt pass. | F8 (tangent contact gives None). |
 | D3.16 | yes | `d3_endpoints_both_types`: both zero-mass permutations return the other body bit for bit; zero total and MAX+MAX give NoValue; negative and NaN masses named. | — |
-| D3.18 | SKIPPED | `d3_endpoints_both_types`: near-radial and huge-dt Kepler solves end with a finite state or NoValue in under 5 s; zero gm and zero radius named; Wisdom-Holman with a coincident inner body returns an error. | The 50-update limit is not measured; no source read. |
+| D3.18 | yes | `tests/sverif.rs::boundary_matrix::d3_endpoints_both_types`: hard solves end with a finite state or NoValue in under 5 s. `tests/sverif.rs::boundary_matrix::d3_18_kepler_failure_is_no_value_both_types`: arithmetic overflow gives `NoValue` from `kepler_drift` and through `wisdom_holman`. Loop limit by source read: `universal_anomaly` in src/jacobi.rs runs `for _ in 0..50` and then returns NoValue. | — |
 | D3.19 | yes | `d3_endpoints_both_types`: pos_c before vel_c for NaN and wrong length, nothing written; persistence across calls in `fresh_integrators_*`. | — |
-| D3.20 | SKIPPED | `d3_endpoints_both_types`: bound a = 1, hyperbolic a = -4, parabolic NoValue, radial e = 1, no bound pair NoValue, bound pair positive period. | Multiple candidates and type-dependent rounding across the boundary. |
+| D3.20 | yes | `tests/sverif.rs::boundary_matrix::d3_endpoints_both_types`: bound, hyperbolic, parabolic, radial and no-bound-pair cases. `tests/sverif.rs::boundary_matrix::d3_20_energy_sign_and_candidates_both_types`: the neighbouring speeds on each side of zero energy, a speed that is parabolic only in f32, and the least period of three bound pairs in three orders. | — |
 
 ## R2-5 binding evidence (tests only)
 

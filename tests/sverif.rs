@@ -2077,7 +2077,33 @@ mod boundary_matrix {
     }
 
     /// Function, outcome with one body, outcome with all masses zero.
-    const SMALL: [&str; 0] = [];
+    const SMALL: [&str; 25] = [
+        "accelerations Ok Ok",
+        "energy Ok Ok",
+        "momentum Ok Ok",
+        "angular_momentum Ok Ok",
+        "center_of_mass Ok NoValue",
+        "to_center_of_mass_frame Ok NoValue",
+        "moment_of_inertia Ok NoValue",
+        "moment_of_inertia_rate Ok NoValue",
+        "inertia_tensor Ok NoValue",
+        "to_jacobi Ok InvalidInput(mu)",
+        "from_jacobi Ok InvalidInput(mu)",
+        "closest_pair InvalidInput(pos) -",
+        "min_free_fall_time NoValue NoValue",
+        "min_crossing_time NoValue -",
+        "virial_ratio NoValue NoValue",
+        "min_pair_period NoValue NoValue",
+        "leapfrog_kdk Ok Ok",
+        "leapfrog_dkd Ok Ok",
+        "yoshida4 Ok Ok",
+        "triple_jump6 Ok Ok",
+        "triple_jump8 Ok Ok",
+        "suzuki4 Ok Ok",
+        "suzuki6 Ok Ok",
+        "leapfrog_kdk_compensated Ok Ok",
+        "wisdom_holman Ok InvalidInput(mu)",
+    ];
 
     #[test]
     fn d3_4_singleton_and_massless_both_types() {
