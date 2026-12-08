@@ -279,7 +279,7 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
         let derivative = a * chi * (T::ONE - z * s) + b * chi * chi * c + r0;
         let delta = residual / derivative;
         chi = chi - delta;
-        if !chi.is_finite() || !delta.is_finite() {
+        if !chi.is_finite() && !delta.is_finite() {
             break;
         }
         if delta.abs() <= T::from(4) * T::EPSILON * chi.abs() {
@@ -563,5 +563,25 @@ mod mutation_tests {
             universal_anomaly(1.0_f64, 0.0, 1.0, 1.0, f64::MAX),
             Err(Error::NoValue { .. })
         ));
+    }
+
+    #[test]
+    fn zz_search() {
+        let r0s = [1e-30, 1e-10, 1.0, 1e10, 1e30, 1e300];
+        let rads = [0.0, 1.0, -1.0, 1e10, -1e10, 1e200, -1e200, 1e300, -1e300];
+        let gms = [1e-100, 1.0, 1e10, 1e100, 1e150, 1e300];
+        let als = [0.0, 1e-300, -1e-300, 1e-10, -1e-10, 1.0, -1.0, 1e10, -1e10, 1e200, -1e200];
+        let dts = [1e-300, -1e-300, 1.0, -1.0, 1e10, -1e10, 1e100, -1e100, 1e300, -1e300, f64::MAX, -f64::MAX];
+        let mut n = 0;
+        for &r0 in &r0s { for &ra in &rads { for &g in &gms { for &al in &als { for &dt in &dts {
+            if let Ok(c) = universal_anomaly(r0, ra, g, al, dt) {
+                if !c.is_finite() && n < 5 { n += 1; std::println!("F64 {r0:e} {ra:e} {g:e} {al:e} {dt:e} -> {c}"); }
+            }
+            let f = |x: f64| <f32 as Float>::from_f64(x);
+            if let Ok(c) = universal_anomaly(f(r0), f(ra), f(g), f(al), f(dt)) {
+                if !c.is_finite() && n < 10 { n += 1; std::println!("F32 {r0:e} {ra:e} {g:e} {al:e} {dt:e} -> {c}"); }
+            }
+        }}}}}
+        assert_eq!(n, 0);
     }
 }
