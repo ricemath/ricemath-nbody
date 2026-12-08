@@ -169,35 +169,35 @@ Choose the type through inputs such as `1.0_f32` or `1.0_f64`.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmnbody`). Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
 
-The repository of this crate also contains a binding over the C library for C. Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+The repository of this crate also contains a complete port for C (the library in `capi/` calls this crate). Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 
 ### WebAssembly and JavaScript
 
-The repository of this crate also contains a complete port for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a complete port for WebAssembly and JavaScript (`f64` and `f32`). Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
-The repository of this crate also contains a complete port for Go. Status: complete, not yet published. See [docs/go.md](docs/go.md).
+The repository of this crate also contains a complete port for Go (package `nbody`, `float32` and `float64`). Status: complete, not yet published. See [docs/go.md](docs/go.md).
 
 ### Perl
 
-The repository of this crate also contains a binding over the C library for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::Nbody`). Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
 
 ### Excel (Office add-in)
 
-The repository of this crate also contains a complete port for Excel (Office add-in). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+The repository of this crate also contains a complete port for Excel (an Office add-in over the WebAssembly module, `f64` only). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
 
 ### Excel (XLL add-in)
 
-The repository of this crate also contains a binding over the C library for Excel (XLL add-in). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+The repository of this crate also contains a binding over the C library for Excel (an XLL add-in for 64-bit Windows). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
 
 ### MATLAB and Octave
 
-The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
+The repository of this crate also contains a binding over the C library for MATLAB and Octave (package `ricemath.nbody`). Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 
