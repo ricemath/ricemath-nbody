@@ -169,7 +169,7 @@ Choose the type through inputs such as `1.0_f32` or `1.0_f64`.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmnbody`). Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathnbody`). Status: complete, not yet published. See [docs/python.md](docs/python.md).
 The package `pyrmathnbody` in `python/` calls the C library through `ctypes` (standard library only)
 and returns the bits of the Rust core. The PyPI package is `pyrmathnbody` (`pip install pyrmathnbody`, platform wheels with the C library inside).
 
