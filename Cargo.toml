@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-nbody"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Gravitational N-body simulation: Plummer-softened forces, leapfrog and Yoshida symplectic integrators, Jacobi coordinates and encounter checks for f32/f64 in no_std Rust."
@@ -19,9 +19,6 @@ include = [
     "/tools/lint/**", "/tools/oracle/gen_fixtures.py", "/go/cgo/nbodycgo.go", "/go/vector.go",
     "/go/stages.go",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
-
 [lib]
 name = "ricemath_nbody"
 
