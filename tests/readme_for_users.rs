@@ -68,9 +68,13 @@ fn describes_each_other_language() {
     for (part, (name, document)) in parts.iter().zip(expected) {
         assert_eq!(part.lines().next(), Some(name));
         assert!(
-            part.contains("Status: complete, not yet published.") || part.contains("Status: partial."),
+            part.contains("Status: complete, not yet published.")
+                || part.contains("Status: partial."),
             "{name} needs a status"
         );
-        assert!(part.contains(&format!("]({document})")), "{name} needs its link");
+        assert!(
+            part.contains(&format!("]({document})")),
+            "{name} needs its link"
+        );
     }
 }
