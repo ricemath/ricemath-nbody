@@ -114,15 +114,21 @@ def test_wheel_contents() -> None:
     assert "pyrmathnbody/_native_pyo3.pyi" in names
 
 
-def test_workflow_no_publish_no_secret() -> None:
-    """wheels.yml builds with maturin-action on the same platforms, publishes nothing."""
+def test_workflow_publish_is_trusted_and_tag_gated() -> None:
+    """wheels.yml builds with maturin-action; upload runs only in the py-v tag job, no secret."""
     raw = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
     # Comments may say what the workflow does not do; only the YAML lines count.
     text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
     assert re.search(r"uses: PyO3/maturin-action@[0-9a-f]{40} ", text)
     assert "cibuildwheel" not in text
     assert "secrets" not in text
-    assert not re.search(r"publish|upload-pypi|twine|pypa/gh-action-pypi", text, re.IGNORECASE)
+    assert "PYPI_API_TOKEN" not in text
+    assert "password:" not in text
+    # The upload action appears once, inside the publish job, which runs only on a py-v tag.
+    assert len(re.findall(r"pypa/gh-action-pypi-publish@", text)) == 1
+    publish = text.split("\n  publish:", 1)[1]
+    assert "startsWith(github.ref, 'refs/tags/py-v')" in publish
+    assert "pypa/gh-action-pypi-publish@" in publish
     rows = re.findall(r"\{ os: ([\w.-]+), target: (\w+), kind: (\w+)", text)
     assert set(rows) == PLATFORMS
     for line in re.findall(r"uses: (\S+)", text):
