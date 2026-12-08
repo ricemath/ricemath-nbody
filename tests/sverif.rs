@@ -1072,7 +1072,6 @@ mod both_types {
     }
 }
 
-<<<<<<< HEAD
 /// R3-2 (F3; D3.1-D3.4, D3.6-D3.16, D3.18-D3.20): table-driven boundary and error matrix.
 ///
 /// Every spec function is one row of `cases`. Each argument is a slot: a scalar, a 3-vector, a
@@ -2006,7 +2005,9 @@ mod boundary_matrix {
     fn d3_endpoints_both_types() {
         endpoints::<f64>(f64::MAX);
         endpoints::<f32>(f64::from(f32::MAX));
-=======
+    }
+}
+
 /// One binding declaration and the comment block directly above it.
 struct BindingItem {
     name: String,
@@ -2082,7 +2083,6 @@ fn documentation_audit_binding_declarations_are_mapped() {
             "{file}: items={} no_doc={no_doc:?} no_unit_word={no_unit:?} no_error_word={no_error:?}",
             items.len()
         );
->>>>>>> origin/dev-001
     }
 }
 
