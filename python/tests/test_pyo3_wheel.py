@@ -11,12 +11,14 @@ import re
 import sys
 import zipfile
 from pathlib import Path
-from types import ModuleType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pyrmnbody as nb
 import pytest
 from test_pyo3_errors import load_pyo3
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "pyrmnbody._native_pyo3"
