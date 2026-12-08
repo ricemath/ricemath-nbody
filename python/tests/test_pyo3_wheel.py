@@ -5,18 +5,16 @@ cdylib of RICEMATH_NBODY_PYO3 stands in for the module of the wheel.
 """
 
 import importlib
-import importlib.abc
-import importlib.util
 import inspect
 import os
 import re
 import sys
 import zipfile
 from pathlib import Path
-from types import ModuleType
 
 import pyrmnbody as nb
 import pytest
+from test_pyo3_errors import load_pyo3
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "pyrmnbody._native_pyo3"
@@ -40,28 +38,15 @@ PLATFORMS = {
 }
 
 
-class Block(importlib.abc.MetaPathFinder):
-    """Hide the pyo3 module, as in an environment without it."""
-
-    def find_spec(self, name: str, path: object = None, target: object = None) -> None:
-        """Fail the import of the pyo3 module; leave every other import alone."""
-        del path, target
-        if name == NAME:
-            raise ImportError(name)
-
-
 def probe(*, with_pyo3: bool) -> dict:
     """Import pyrmnbody afresh with or without the pyo3 module; return names and signatures."""
     saved = {k: v for k, v in sys.modules.items() if k.split(".")[0] == "pyrmnbody"}
     for key in saved:
         del sys.modules[key]
-    blocker = Block()
     try:
-        if with_pyo3:
-            # A pyo3 module initializes once per process: reuse the module object.
-            sys.modules[NAME] = saved.get(NAME) or load_cdylib()
-        else:
-            sys.meta_path.insert(0, blocker)
+        # A pyo3 module initializes once per process: reuse the module object. A None entry in
+        # sys.modules makes the import fail, as in an environment without the pyo3 module.
+        sys.modules[NAME] = (saved.get(NAME) or load_pyo3()) if with_pyo3 else None
         fresh = importlib.import_module("pyrmnbody")
         backend = fresh.BACKEND
         return {
@@ -73,27 +58,12 @@ def probe(*, with_pyo3: bool) -> dict:
             "library_error": fresh.LibraryNotFoundError.__name__,
         }
     finally:
-        if blocker in sys.meta_path:
-            sys.meta_path.remove(blocker)
         keep = sys.modules.get(NAME)
         for key in [k for k in sys.modules if k.split(".")[0] == "pyrmnbody"]:
             del sys.modules[key]
         sys.modules.update(saved)
         if keep is not None:
             sys.modules.setdefault(NAME, keep)
-
-
-def load_cdylib() -> ModuleType:
-    """Load the cdylib named by RICEMATH_NBODY_PYO3 as the pyo3 module."""
-    value = os.environ.get("RICEMATH_NBODY_PYO3")
-    if not value:
-        pytest.fail("pyrmnbody does not use the pyo3 module and RICEMATH_NBODY_PYO3 is not set")
-    spec = importlib.util.spec_from_file_location(NAME, value)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def wheel_file() -> Path:
@@ -112,7 +82,7 @@ def test_native_module_in_use() -> None:
     if os.environ.get("RICEMATH_NBODY_INSTALLED"):
         # The installed wheel: this interpreter imported the compiled module of site-packages.
         assert nb.BACKEND is sys.modules[NAME]
-        assert "site-packages" in Path(nb.BACKEND.__file__).parts
+        assert "site-packages" in Path(str(nb.BACKEND.__file__)).parts
 
 
 def test_ctypes_fallback() -> None:
@@ -133,7 +103,7 @@ def test_wheel_contents() -> None:
     names = zipfile.ZipFile(path).namelist()
     native = [n for n in names if re.fullmatch(r"pyrmnbody/_native_pyo3\.(abi3\.so|pyd)", n)]
     assert native, names
-    for layer in ["__init__.py", "_functions.py", "_native.py", "_errors.py", "py.typed"]:
+    for layer in ("__init__.py", "_functions.py", "_native.py", "_errors.py", "py.typed"):
         assert f"pyrmnbody/{layer}" in names, layer
     assert "pyrmnbody/_native_pyo3.pyi" in names
 

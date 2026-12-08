@@ -5,12 +5,15 @@ it). Otherwise the ctypes layer over the C library is used. Both give the same p
 signatures and error classes; `BACKEND` is the layer in use.
 """
 
+from importlib import import_module
 from types import ModuleType
 
 from ._errors import LibraryNotFoundError as LibraryNotFoundError
 
+_native_pyo3: ModuleType | None
 try:
-    from . import _native_pyo3
+    # Imported by name: the compiled module exists only in the wheel, not in the source tree.
+    _native_pyo3 = import_module("._native_pyo3", __name__)
 except ImportError:
     _native_pyo3 = None
 
@@ -20,12 +23,12 @@ BACKEND: ModuleType
 if _native_pyo3 is not None:
     from importlib import metadata as _metadata
 
-    from ._native_pyo3 import InvalidInputError as InvalidInputError
-    from ._native_pyo3 import NbodyError as NbodyError
-    from ._native_pyo3 import NoValueError as NoValueError
-    from ._native_pyo3 import NullPointerError as NullPointerError
-    from ._native_pyo3 import PanicError as PanicError
-    from ._native_pyo3 import UnknownError as UnknownError
+    InvalidInputError = _native_pyo3.InvalidInputError
+    NbodyError = _native_pyo3.NbodyError
+    NoValueError = _native_pyo3.NoValueError
+    NullPointerError = _native_pyo3.NullPointerError
+    PanicError = _native_pyo3.PanicError
+    UnknownError = _native_pyo3.UnknownError
 
     BACKEND = _native_pyo3
     FUNCTIONS = {

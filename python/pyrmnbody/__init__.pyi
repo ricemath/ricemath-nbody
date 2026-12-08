@@ -1,4 +1,5 @@
 from collections.abc import MutableSequence, Sequence
+from types import ModuleType
 from typing import TypeAlias
 
 from ._functions import InvalidInputError as InvalidInputError
@@ -13,6 +14,7 @@ Masses: TypeAlias = Sequence[float]
 Vectors: TypeAlias = Sequence[Sequence[float]]
 Work: TypeAlias = MutableSequence[list[float]]
 __version__: str
+BACKEND: ModuleType
 
 def momentum(mu: Masses, vel: Vectors) -> list[float]: ...
 def momentum_f32(mu: Masses, vel: Vectors) -> list[float]: ...
