@@ -2006,6 +2006,214 @@ mod boundary_matrix {
         endpoints::<f64>(f64::MAX);
         endpoints::<f32>(f64::from(f32::MAX));
     }
+
+    /// D3.1, unchecked helpers: a nonfinite input component reaches the result, with no error path.
+    fn helpers_propagate<T: Float>() {
+        use ricemath_nbody::stages::{drift, kick};
+        use ricemath_nbody::vector::{add, cross, dot, norm, scale, sub};
+        let lost = |x: &[T]| x.iter().all(|c| c.to_f64().is_finite());
+        let good = [T::ONE, T::TWO, T::from_f64(3.0)];
+        for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let x = T::from_f64(x);
+            for j in 0..3 {
+                let mut bad = good;
+                bad[j] = x;
+                for (a, b) in [(bad, good), (good, bad)] {
+                    assert!(!lost(&add(a, b)) && !lost(&sub(a, b)), "add/sub {j}");
+                    assert!(!lost(&cross(a, b)) && !lost(&[dot(a, b)]), "cross/dot {j}");
+                    for stage in [kick::<T>, |p: &mut [[T; 3]], v: &[[T; 3]], h| {
+                        drift(p, v, h)
+                    }] {
+                        let mut state = [a];
+                        stage(&mut state, &[b], T::ONE);
+                        assert!(!lost(&state[0]), "kick/drift {j}");
+                    }
+                }
+                assert!(
+                    !lost(&scale(T::ONE, bad)) && !lost(&[norm(bad)]),
+                    "scale/norm {j}"
+                );
+            }
+            assert!(!lost(&scale(x, good)), "scale factor");
+            let (mut v, mut p) = ([good], [good]);
+            kick(&mut v, &[good], x);
+            drift(&mut p, &[good], x);
+            assert!(!lost(&v[0]) && !lost(&p[0]), "stage step");
+        }
+    }
+
+    #[test]
+    fn d3_1_unchecked_helpers_both_types() {
+        helpers_propagate::<f64>();
+        helpers_propagate::<f32>();
+    }
+
+    /// D3.4: one body, and three bodies of zero mass, for each function that takes a system.
+    fn small_systems<T: Float>() -> Vec<String> {
+        let mut seen = Vec::new();
+        for case in cases::<T>() {
+            if !case.slots.iter().any(|sl| matches!(sl.1, K::L | K::T)) {
+                continue;
+            }
+            let mut one = build::<T>(&case.slots);
+            for (k, sl) in case.slots.iter().enumerate() {
+                match sl.1 {
+                    K::L => one.v[k].truncate(1),
+                    K::T | K::O => one.v[k].truncate(3),
+                    K::S | K::V => {}
+                }
+            }
+            let single = label(&(case.call)(&mut one));
+            let massless = if case.slots[0].0 == "mu" {
+                let mut zero = build::<T>(&case.slots);
+                zero.v[0].fill(T::ZERO);
+                label(&(case.call)(&mut zero))
+            } else {
+                "-".into()
+            };
+            seen.push(format!("{} {single} {massless}", case.name));
+        }
+        seen
+    }
+
+    /// Function, outcome with one body, outcome with all masses zero.
+    const SMALL: [&str; 0] = [];
+
+    #[test]
+    fn d3_4_singleton_and_massless_both_types() {
+        assert_eq!(small_systems::<f64>(), SMALL);
+        assert_eq!(small_systems::<f32>(), SMALL);
+    }
+
+    /// D3.7: two NaN arguments together. The one that is checked first is named.
+    fn competing<T: Float>() -> Vec<String> {
+        let mut bad = Vec::new();
+        for case in cases::<T>() {
+            let mut order: Vec<usize> = (0..case.slots.len())
+                .filter(|&k| case.slots[k].1 != K::O)
+                .collect();
+            // The compensation buffers are checked after the ordinary KDK inputs.
+            order.sort_by_key(|&k| matches!(case.slots[k].0, "pos_c" | "vel_c"));
+            for (n, &i) in order.iter().enumerate() {
+                for &j in &order[n + 1..] {
+                    let mut a = build::<T>(&case.slots);
+                    a.v[i][0] = T::from_f64(f64::NAN);
+                    a.v[j][0] = T::from_f64(f64::NAN);
+                    let before = a.bits();
+                    let got = label(&(case.call)(&mut a));
+                    if got != format!("InvalidInput({})", case.slots[i].0) || a.bits() != before {
+                        bad.push(format!(
+                            "{} {}+{}: {got}",
+                            case.name, case.slots[i].0, case.slots[j].0
+                        ));
+                    }
+                }
+            }
+        }
+        bad
+    }
+
+    #[test]
+    fn d3_7_competing_faults_both_types() {
+        assert_eq!(competing::<f64>(), Vec::<String>::new());
+        assert_eq!(competing::<f32>(), Vec::<String>::new());
+    }
+
+    /// D3.9: dt = +-0 keeps the Cartesian state bit for bit and still checks the input.
+    fn zero_step<T: Float>() {
+        for case in cases_integrators::<T>() {
+            let k = case.slots.iter().position(|sl| sl.0 == "dt").unwrap();
+            if case.name == "kepler_drift" {
+                continue;
+            }
+            for dt in [0.0, -0.0] {
+                let mut a = build::<T>(&case.slots);
+                a.v[k][0] = T::from_f64(dt);
+                let before = a.bits();
+                (case.call)(&mut a).unwrap();
+                assert_eq!(a.bits()[1..3], before[1..3], "{} dt {dt}", case.name);
+                a.v[1][0] = T::from_f64(f64::NAN);
+                assert_eq!(label(&(case.call)(&mut a)), "InvalidInput(pos)");
+            }
+        }
+        let early: [Integrator<T>; 5] = [
+            r::yoshida4::<T>,
+            r::triple_jump6::<T>,
+            r::triple_jump8::<T>,
+            r::suzuki4::<T>,
+            r::suzuki6::<T>,
+        ];
+        let all: [Integrator<T>; 2] = [r::leapfrog_kdk::<T>, r::leapfrog_dkd::<T>];
+        let start = tr::<T>(&[PO, PA]);
+        let mu = [T::ONE, T::from_f64(1e-3)];
+        let dt = T::from_f64(0.01);
+        let runs = early
+            .iter()
+            .map(|&f| (f, T::ZERO, u32::MAX))
+            .chain(early.iter().chain(&all).map(|&f| (f, dt, 0)));
+        for (f, h, steps) in runs {
+            let (mut p, mut v, mut acc) = (start.clone(), start.clone(), start.clone());
+            f(&mu, &mut p, &mut v, &mut acc, T::ZERO, h, steps).unwrap();
+            assert_eq!((bits(p[1]), bits(v[1])), (bits(start[1]), bits(start[1])));
+        }
+        let (mut p, mut v) = (start.clone(), start.clone());
+        let mut w = (start.clone(), start.clone(), start.clone());
+        for (h, steps) in [(T::ZERO, u32::MAX), (dt, 0)] {
+            r::wisdom_holman(&mu, &mut p, &mut v, &mut w.0, &mut w.1, &mut w.2, h, steps).unwrap();
+            assert_eq!((bits(p[1]), bits(v[1])), (bits(start[1]), bits(start[1])));
+        }
+    }
+
+    #[test]
+    fn d3_9_zero_step_both_types() {
+        zero_step::<f64>();
+        zero_step::<f32>();
+    }
+
+    /// D3.18: arithmetic that leaves the finite range is `NoValue`, also through Wisdom-Holman.
+    fn kepler_failure<T: Float>(max: f64) {
+        let t = T::from_f64;
+        let x = [T::ONE, T::ZERO, T::ZERO];
+        let fast = r::kepler_drift(T::ONE, x, [T::ZERO, T::TWO, T::ZERO], t(max));
+        assert_eq!(name(fast), "NoValue");
+        let mut p = tr::<T>(&[PO, PA]);
+        let mut v = tr::<T>(&[PO, [0.0, 2.0, 0.0]]);
+        let mut w = (p.clone(), p.clone(), p.clone());
+        let mu = [T::ONE, t(1e-3)];
+        let wh = r::wisdom_holman(&mu, &mut p, &mut v, &mut w.0, &mut w.1, &mut w.2, t(max), 1);
+        assert_eq!(name(wh), "NoValue");
+    }
+
+    #[test]
+    fn d3_18_kepler_failure_is_no_value_both_types() {
+        kepler_failure::<f64>(f64::MAX);
+        kepler_failure::<f32>(f64::from(f32::MAX));
+    }
+
+    /// D3.20: the nearest radii on each side of zero energy, and the least of several bound pairs.
+    fn energy_sign<T: Float>() {
+        let (t, eps) = (T::from_f64, T::EPSILON.to_f64());
+        let x = [T::TWO, T::ZERO, T::ZERO];
+        let sma = |vy: T| r::timescales::pair_semi_major_axis(T::ONE, x, [T::ZERO, vy, T::ZERO]);
+        assert!(sma(T::ONE - T::EPSILON).unwrap() > T::ZERO);
+        assert!(sma(T::ONE + T::EPSILON).unwrap() < T::ZERO);
+        assert_eq!(name(sma(T::ONE)), "NoValue");
+        // 1 + 2^-30 rounds to the parabolic speed in f32 and stays hyperbolic in f64.
+        let near = sma(t(1.0 + 2.0_f64.powi(-30)));
+        assert_eq!(name(near), if eps > 1e-9 { "NoValue" } else { "Ok" });
+        let still = vec![[T::ZERO; 3]; 3];
+        // Pair (r = 1, total mass 2) has a = 1/2 and the least period, 2 pi a sqrt(a / 2) = pi / 2.
+        for order in [[PO, PA, PB], [PB, PA, PO], [PA, PB, PO]] {
+            let got = r::timescales::min_pair_period(&[T::ONE; 3], &tr::<T>(&order), &still);
+            close(got.unwrap().to_f64(), core::f64::consts::FRAC_PI_2, eps);
+        }
+    }
+
+    #[test]
+    fn d3_20_energy_sign_and_candidates_both_types() {
+        energy_sign::<f64>();
+        energy_sign::<f32>();
+    }
 }
 
 /// One binding declaration and the comment block directly above it.
