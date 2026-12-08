@@ -12,15 +12,15 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-import pyrmnbody as nb
+import pyrmathnbody as nb
 import pytest
-from pyrmnbody._functions import PROTOTYPES, SHAPES
+from pyrmathnbody._functions import PROTOTYPES, SHAPES
 from test_part2 import NAMES, _flat, _inputs
 from test_part2 import _numbers as numbers
 
 ENV = "RICEMATH_NBODY_RESULTS"
 PYO3_ENV = "RICEMATH_NBODY_PYO3"
-PYO3_NAME = "pyrmnbody._native_pyo3"
+PYO3_NAME = "pyrmathnbody._native_pyo3"
 SHOW = 10
 
 # Part-two wire layouts use the existing decoder. Other entries give the wire order;
@@ -58,7 +58,7 @@ def pyo3_module() -> ModuleType:
     if PYO3_NAME not in sys.modules:
         value = os.environ.get(PYO3_ENV)
         if not value:
-            pytest.fail(f"pyrmnbody does not use {PYO3_NAME} and {PYO3_ENV} is not set")
+            pytest.fail(f"pyrmathnbody does not use {PYO3_NAME} and {PYO3_ENV} is not set")
         spec = importlib.util.spec_from_file_location(PYO3_NAME, value)
         assert spec is not None
         assert spec.loader is not None

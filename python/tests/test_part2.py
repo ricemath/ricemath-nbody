@@ -4,9 +4,9 @@ import os
 import struct
 from pathlib import Path
 
-import pyrmnbody as nb
+import pyrmathnbody as nb
 import pytest
-from pyrmnbody._functions import SHAPES
+from pyrmathnbody._functions import SHAPES
 
 NAMES = [
     "momentum",

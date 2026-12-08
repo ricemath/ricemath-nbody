@@ -1,4 +1,4 @@
-# Type stubs of the pyo3 module pyrmnbody._native_pyo3 (same signatures as the ctypes layer).
+# Type stubs of the pyo3 module pyrmathnbody._native_pyo3 (same signatures as the ctypes layer).
 
 from collections.abc import MutableSequence, Sequence
 from typing import TypeAlias

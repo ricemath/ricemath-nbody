@@ -1,8 +1,8 @@
-//! The pyo3 module `pyrmnbody._native_pyo3`: the exception classes and the public functions of
+//! The pyo3 module `pyrmathnbody._native_pyo3`: the exception classes and the public functions of
 //! the Python package.
 //!
 //! The classes have the names, bases, fields and C status numbers of the classes that the ctypes
-//! layer (`python/pyrmnbody/_functions.py`) raises. A Rust [`Error`] maps to the class that the
+//! layer (`python/pyrmathnbody/_functions.py`) raises. A Rust [`Error`] maps to the class that the
 //! ctypes layer raises for the C status of the same error (`capi/src/lib.rs`). The low 8 bits of a
 //! status are the kind; the higher bits are the 1-based argument position.
 
@@ -106,13 +106,13 @@ fn make_class<'py>(
     let py = module.py();
     let namespace = PyDict::new(py);
     namespace.set_item("__doc__", doc)?;
-    namespace.set_item("__module__", "pyrmnbody._native_pyo3")?;
+    namespace.set_item("__module__", "pyrmathnbody._native_pyo3")?;
     let class = py.get_type::<PyType>().call1((name, PyTuple::new(py, bases)?, namespace))?;
     module.add(name, &class)?;
     Ok(class)
 }
 
-/// The module `pyrmnbody._native_pyo3`.
+/// The module `pyrmathnbody._native_pyo3`.
 /// Fails when a class or a function cannot be added.
 #[pymodule(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
