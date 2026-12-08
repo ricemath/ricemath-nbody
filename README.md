@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 12:33:58 UTC
+Updated: 2026-12-07 19:03:43 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 101
-Commits to the 500 close: 399
+Commits main..dev-001: 105
+Commits to the 500 close: 395
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 101 | 2 | 0 | 0 |
+| 105 | 3 | 1 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `NBODY-MUTANTS-4-FLOAT-JACOBI-TIMESCALES`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -165,8 +165,9 @@ The package is private and not published; build and run it locally as shown in [
 
 ## Python
 
-The package `ricemath_nbody` in `python/` calls the C library through `ctypes` (standard library only)
-and returns the bits of the Rust core. It is not published; see [docs/python.md](docs/python.md).
+The package `pyrmnbody` in `python/` calls the C library through `ctypes` (standard library only)
+and returns the bits of the Rust core; see [docs/python.md](docs/python.md).
+The PyPI package is `pyrmnbody` (`pip install pyrmnbody`, platform wheels with the C library inside).
 
 ## Check citations and licence
 

@@ -9,7 +9,7 @@ import ctypes as ct
 import inspect
 from collections.abc import Callable, Sequence
 
-from ._native import LIB
+from ._native import LIB, declare
 
 
 class ErrorDetail(ct.Structure):
@@ -245,7 +245,7 @@ def _factory(
     types, names = _prototype(name, fields, count, scalar)
     types.append(ct.POINTER(ErrorDetail))
     cfunc = getattr(LIB, "rm_nbody_" + name)
-    cfunc.argtypes, cfunc.restype = types, ct.c_int32
+    declare(cfunc, argtypes=types, restype=ct.c_int32)
     PROTOTYPES[name] = (types, ct.c_int32)
 
     def call(*args: object, **kwargs: object) -> object:
@@ -270,10 +270,11 @@ def _factory(
             raise errors.get(status & 255, UnknownError)(status, detail, names)
         return _result(base, count, out, first, second)
 
-    call.__name__, call.__doc__, call.__signature__ = (
-        name,
-        f"Call {name}{signature}; mutable body arrays update in place.",
-        signature,
+    declare(
+        call,
+        __name__=name,
+        __doc__=f"Call {name}{signature}; mutable body arrays update in place.",
+        __signature__=signature,
     )
     return call
 

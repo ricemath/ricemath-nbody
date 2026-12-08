@@ -99,6 +99,78 @@ for creator in creators:
             ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import fnmatch
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+ALLOWED = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+           "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
+           "CITATION.cff")
+FOLDERS = ("src/", "tests/", "examples/")
+# The extra paths of the include list in Cargo.toml: files that a test under tests/ reads.
+# A name that ends in "/" is a folder; a name with "*" matches files in one folder only.
+EXTRA = ("PLAN.md", "spec/", "docs/*.md", "docs/guide/", "docs/validation-report.json",
+         "tools/lint/", "tools/oracle/gen_fixtures.py", "go/cgo/nbodycgo.go", "go/vector.go",
+         "go/stages.go")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    sys.exit("gate: ERROR: crates.io package: " + message)
+
+
+def allowed(path):
+    if path in ALLOWED or path.startswith(FOLDERS):
+        return True
+    for extra in EXTRA:
+        if extra.endswith("/"):
+            if path.startswith(extra):
+                return True
+        elif "*" in extra:
+            if fnmatch.fnmatchcase(path, extra) and path.count("/") == extra.count("/"):
+                return True
+        elif path == extra:
+            return True
+    return False
+
+
+try:
+    run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                         capture_output=True, text=True, check=False)
+except OSError as error:
+    fail("cargo package --list: " + str(error))
+if run.returncode != 0:
+    fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip())
+paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        fail("path not allowed in the package: " + path
+             + " (change the include list of Cargo.toml and EXTRA of this step)")
+for path in REQUIRED:
+    if path not in paths:
+        fail("required file is not in the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail("archive is " + str(size) + " bytes, more than " + str(LIMIT) + " bytes")
+print("crates.io package: " + str(len(paths)) + " files, archive " + str(size) + " bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -229,10 +301,53 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
-step "Python: package tests under pytest (ctypes over the C library)"
+step "Python: pyo3 package python/pyo3 (clippy -D warnings, cdylib build, workspace metadata)"
 mkdir -p target/python
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --all-targets -- -D warnings
+cargo build --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3
+test -f target/pyo3/debug/lib_native_pyo3.so || fail "pyo3 cdylib target/pyo3/debug/lib_native_pyo3.so is missing"
+cargo metadata --offline --no-deps --format-version 1 > target/python/cargo-metadata.json
+
+step "Python: wheel build with maturin (abi3 pyo3 module and the ctypes layer)"
+# maturin is required like pytest: the wheel step does not skip.
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (the wheel step does not skip)"
+wheel_dir="$PWD/target/wheels"
+mkdir -p "$wheel_dir"
+find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' -delete
+(cd python && maturin build --quiet --release --offline --locked --compatibility linux \
+  --target-dir "$OLDPWD/target/maturin" --out "$wheel_dir")
+mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmnbody-*.whl' | sort)
+[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmnbody wheel, found ${#wheels[@]}"
+wheel_file="${wheels[0]}"
+case "$(basename "$wheel_file")" in
+  pyrmnbody-0.1.0-cp311-abi3-*.whl) ;;
+  *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
+esac
+
+step "Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)"
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python: wheel install in a fresh virtual environment, pyo3 module in use, replay"
+python3 -m venv --clear --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$wheel_file"
+mkdir -p target/wheel-run
+(
+  cd target/wheel-run
+  used=$(env -u RICEMATH_NBODY_LIB -u PYTHONPATH -u RICEMATH_NBODY_PYO3 "$OLDPWD/target/wheel-venv/bin/python" -c \
+    'import pyrmnbody; print(pyrmnbody.BACKEND.__file__)')
+  case "$used" in
+    "$OLDPWD"/target/wheel-venv/*/pyrmnbody/_native_pyo3.abi3.so) echo "installed package uses the compiled module $used" ;;
+    *) fail "installed package does not use pyrmnbody._native_pyo3 of the wheel: $used" ;;
+  esac
+  # RICEMATH_NBODY_LIB serves the ctypes fallback test and the shape tables of the replay only.
+  env -u PYTHONPATH -u RICEMATH_NBODY_PYO3 PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_INSTALLED=1 \
+    RICEMATH_NBODY_LIB="$OLDPWD/target/release/libricemath_nbody_capi.so" \
+    RICEMATH_NBODY_WHEEL="$wheel_file" \
+    RICEMATH_NBODY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+    "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
+)
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
