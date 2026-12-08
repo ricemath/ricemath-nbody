@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathnbody"
 version = "0.1.0"
-description = "Gravitational N-body functions of the ricemath-nbody Rust core (compiled pyo3 module, ctypes fallback)."
+description = "Gravitational N-body forces, energies and symplectic integrators for Python, at f64 and f32."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
@@ -25,7 +25,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-nbody-rust"
+Homepage = "https://github.com/ricemath/ricemath-nbody"
+Documentation = "https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-nbody"
+Issues = "https://github.com/ricemath/ricemath-nbody/issues"
 
 # maturin builds the abi3 pyo3 module of python/pyo3 as pyrmathnbody/_native_pyo3 and packs it with
 # the Python files of pyrmathnbody/ (the ctypes layer is the fallback when the module is absent).

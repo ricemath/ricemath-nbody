@@ -1,11 +1,5 @@
 # Python package
 
-## Status
-
-The package `pyrmathnbody` in `python/` goes to PyPI as abi3 platform wheels
-(`.github/workflows/wheels.yml` builds them with maturin; the upload is by hand). In the repository,
-use it as shown under Setup.
-
 ## Install
 
 ```sh
@@ -15,6 +9,12 @@ pip install pyrmathnbody
 ```python
 import pyrmathnbody
 ```
+
+The package needs Python 3.11 or later. `.github/workflows/wheels.yml` builds the wheels with maturin for
+Linux (x86_64 and aarch64, manylinux and musllinux), macOS (x86_64 and arm64) and Windows (x64).
+A wheel has no runtime dependency.
+
+To build from source, install maturin and run `cd python && maturin build --release --locked --out ../target/wheels`.
 
 The wheel uses the compiled pyo3 module `pyrmathnbody._native_pyo3` (one abi3 module for
 CPython 3.11 and later); it needs no compiler and no other package. `import pyrmathnbody` uses
