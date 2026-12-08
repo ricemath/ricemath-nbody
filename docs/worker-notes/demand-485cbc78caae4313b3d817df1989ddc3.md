@@ -12,3 +12,4 @@ Why: task packet NBODY-PYTHON-PYO3-PYRMNBODY-3.
 - 2026-12-08T00:03:38Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/wasm.md, docs/worker-notes/demand-485cbc78caae4313b3d817df1989ddc3.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/nbody.d.ts, wasm/js/nbody.js, wasm/js/package.json, wasm/tests/check-types.mjs, wasm/tests/package.mjs.
 - 2026-12-08T00:04:38Z launcher: no commit for 60 s; 574 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/wasm.md, docs/worker-notes/demand-485cbc78caae4313b3d817df1989ddc3.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/nbody.d.ts, wasm/js/nbody.js, wasm/js/package.json, wasm/tests/check-types.mjs, wasm/tests/package.mjs.
 - gate running >10 min (in background); checking progress
+- measured call overhead (N=2, gate running concurrently): ctypes 23-38 us/call, pyo3 3.7-4.6 us/call; waiting for gate end
