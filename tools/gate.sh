@@ -43,6 +43,63 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "release workflow wheels.yml: py-v* tag trigger, publish job with trusted publishing"
+python3 -I - <<'PY_PUBLISH'
+import re
+import sys
+from pathlib import Path
+
+PIN = r'uses:[ \t]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[-A-Za-z0-9_./]+)?@[0-9a-f]{40} # v\S'
+
+
+def check(text):
+    """Raise SystemExit when wheels.yml lacks the publish job or has an unpinned action."""
+
+    def require(condition, message):
+        if not condition:
+            sys.exit("gate: ERROR: wheels.yml: " + message)
+
+    require(re.search(r'^\s+tags: \["py-v\*"\]$', text, re.M) is not None,
+            "trigger must be tags py-v*")
+    require('"v*"' not in text, "no v* tag trigger is allowed")
+    require(re.search(r'^  workflow_dispatch:$', text, re.M) is not None, "workflow_dispatch is required")
+    match = re.search(r'^  publish:\n(.*?)(?=^  \S|\Z)', text, re.M | re.S)
+    require(match is not None, "job publish is required")
+    body = match.group(1)
+    require(re.search(r'^    needs: wheels$', body, re.M) is not None, "publish must need the build job wheels")
+    require("startsWith(github.ref, 'refs/tags/py-v')" in body, "publish runs only on refs/tags/py-v")
+    require(re.search(r'^      name: pypi$', body, re.M) is not None, "publish environment must be pypi")
+    require("url: https://pypi.org/p/pyrmathnbody" in body, "publish environment url must name pyrmathnbody")
+    require("pattern: wheels-*" in body, "publish must download the wheels-* artifacts")
+    require('"py-v"' not in body and "python/pyproject.toml" in body and "GITHUB_REF_NAME#py-v" in body,
+            "publish must check the version of python/pyproject.toml against the tag")
+    require("pyrmathnbody-*" in body, "publish must check that every dist file starts with pyrmathnbody-")
+    require(re.search(r'uses: pypa/gh-action-pypi-publish@[0-9a-f]{40} # v\S', body) is not None,
+            "publish must use pypa/gh-action-pypi-publish")
+    require("packages-dir: dist" in body, "publish must set packages-dir: dist")
+    require(len(re.findall(r'id-token: write', text)) == 1 and "id-token: write" in body,
+            "id-token: write is allowed only in publish")
+    uses = re.findall(r'^\s*(?:-\s*)?uses:.*$', text, re.M)
+    require(uses != [], "no uses line found")
+    for line in uses:
+        require(re.search(PIN, line) is not None, "unpinned action: " + line.strip())
+
+
+path = Path(".github/workflows/wheels.yml")
+check(path.read_text(encoding="utf-8"))
+# Self-test: the check must refuse a file without the publish job and one with an unpinned action.
+good = path.read_text(encoding="utf-8")
+for broken in (good.split("\n  publish:")[0] + "\n",
+               good.replace("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+                            "actions/checkout@v7", 1)):
+    try:
+        check(broken)
+    except SystemExit:
+        continue
+    sys.exit("gate: ERROR: wheels.yml check accepted a broken workflow")
+print("wheels.yml: publish job, trigger and pins checked")
+PY_PUBLISH
+
 step "workflow actions are pinned by full commit hash"
 uses_pattern='(^|[[:space:]-])uses:'
 pinned_pattern='^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[-A-Za-z0-9_./]+)?@[[:xdigit:]]{40} # [^[:space:]].*$'

@@ -29,6 +29,10 @@ Homepage = "https://github.com/ricemath/ricemath-nbody"
 Documentation = "https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-nbody"
 Issues = "https://github.com/ricemath/ricemath-nbody/issues"
+Install = "https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md"
 
 # maturin builds the abi3 pyo3 module of python/pyo3 as pyrmathnbody/_native_pyo3 and packs it with
 # the Python files of pyrmathnbody/ (the ctypes layer is the fallback when the module is absent).

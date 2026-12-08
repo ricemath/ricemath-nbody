@@ -16,6 +16,8 @@ pip install pyrmathnbody
 - The wheel is one abi3 file for each platform: Linux (x86_64 and aarch64, manylinux and musllinux), macOS (x86_64 and arm64) and Windows (x64).
 - The wheel has no runtime dependency.
 
+Read the [install guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-notes.md).
+
 ## Example
 
 This example finds the energy and the closest pair of two bodies.
