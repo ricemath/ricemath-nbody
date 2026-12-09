@@ -181,6 +181,14 @@ The repository of this crate also contains a complete port for C (the library in
 
 The repository of this crate also contains a complete port for WebAssembly and JavaScript (`f64` and `f32`). Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
+Install the JavaScript package from npm:
+
+```sh
+npm install @ricemath/nbody
+```
+
+See [docs/wasm.md](docs/wasm.md) for the functions.
+
 ### Go
 
 The repository of this crate also contains a complete port for Go (package `nbody`, `float32` and `float64`). Status: complete, not yet published. See [docs/go.md](docs/go.md).
