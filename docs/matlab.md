@@ -20,7 +20,7 @@ mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_co
 Use the functions from the tree with `addpath('matlab/src', 'matlab/generated', 'target/matlab')`.
 
 To make an Octave package, run `addpath('matlab/pkg', 'target/matlab')`, then
-`build_pkg('out', 'target/matlab/ricemath_nbody_mex.mex')` and `pkg install -local out/ricemath-nbody-0.1.0.tar.gz`,
+`build_pkg('out', 'target/matlab/ricemath_nbody_mex.mex')` and `pkg install -local out/ricemath-nbody-0.1.1.tar.gz`,
 then `pkg load ricemath-nbody`. `build_pkg` writes only under its first argument, never into the tree.
 
 ## Build with MATLAB
