@@ -3016,7 +3016,7 @@ mod r3 {
         compensated::<f32>();
     }
 
-    /// D4.17: 1000 steps of the hierarchical three-body row that tests/wisdom_holman.rs
+    /// D4.17: 1000 steps of the hierarchical three-body row that `tests/wisdom_holman.rs`
     /// uses; the energy error is below 1e-6 and below that of leapfrog.
     fn hierarchical<T: Float>() {
         let data = include_str!("data/wisdom_holman.tsv");
@@ -3055,7 +3055,7 @@ mod r3 {
         hierarchical::<f32>();
     }
 
-    /// D4.9 on the eccentric pair of tests/suzuki.rs: the energy error falls by 2^p, within
+    /// D4.9 on the eccentric pair of `tests/suzuki.rs`: the energy error falls by 2^p, within
     /// a factor of two, when the step halves. f32 uses coarser steps to stay above rounding.
     fn suzuki_energy<T: Float>(rows: [(Integrator<T>, f64, u32, f64); 2]) {
         let mu = ms::<T>(&[0.6, 0.4]);
