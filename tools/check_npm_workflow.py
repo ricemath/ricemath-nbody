@@ -89,9 +89,11 @@ def check_tags(name: str, lines: list[str], errors: list[str]) -> None:
     tag_lines = [i for i, line in enumerate(lines) if re.match(r"^\s+tags:", line)]
     if not tag_lines:
         errors.append(f"{name}:1: no tags trigger: the tag pattern must be npm-v*")
-    for i in tag_lines:
-        if "'npm-v*'" not in lines[i]:
-            errors.append(f"{name}:{i + 1}: tag pattern is not npm-v*")
+    errors.extend(
+        f"{name}:{i + 1}: tag pattern is not npm-v*"
+        for i in tag_lines
+        if "'npm-v*'" not in lines[i]
+    )
 
 
 def job_at(blocks: list[tuple[str, int, int]], total: int, index: int) -> tuple[str, int, int]:
