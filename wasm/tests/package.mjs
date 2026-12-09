@@ -49,6 +49,16 @@ test("build-npm.sh output is staged in wasm/js", () => {
   assert.equal(pkg.private, undefined, "package.json still has a private key");
 });
 
+// Each check names the field it tests, so a failure says which field is wrong.
+test("package.json repository, homepage and bugs name the root Cargo.toml repository", () => {
+  const cargoRepo = readFileSync(join(root, "Cargo.toml"), "utf8").match(/^repository = "([^"]+)"/m)?.[1];
+  assert.ok(cargoRepo, "root Cargo.toml has no repository field");
+  assert.equal(pkg.repository?.url, "git+" + cargoRepo + ".git", "package.json field repository.url differs from git+ + Cargo.toml repository + .git");
+  assert.equal(pkg.repository?.directory, "wasm/js", "package.json field repository.directory is not wasm/js");
+  assert.ok(String(pkg.homepage).startsWith(cargoRepo), "package.json field homepage does not start with the Cargo.toml repository");
+  assert.ok(String(pkg.bugs?.url).startsWith(cargoRepo), "package.json field bugs.url does not start with the Cargo.toml repository");
+});
+
 /** @type {string} */
 let tarball = "";
 test("npm pack lists the .wasm file and only files of the files list", () => {
@@ -60,6 +70,14 @@ test("npm pack lists the .wasm file and only files of the files list", () => {
   for (const p of paths) assert.ok(allowed.has(p), `tarball holds ${p}, not in "files"`);
   for (const f of pkg.files) assert.ok(paths.includes(f), `tarball lacks ${f}`);
   assert.ok(paths.includes("nbody.wasm"));
+  // No file of the packed tarball may name the old repository.
+  const unpacked = join(work, "unpacked");
+  execFileSync("mkdir", ["-p", unpacked]);
+  execFileSync("tar", ["-xzf", tarball, "-C", unpacked]);
+  for (const p of paths) {
+    const text = readFileSync(join(unpacked, "package", p), "latin1");
+    assert.ok(!text.includes("ricemath-nbody-rust"), `tarball file ${p} contains the old name ricemath-nbody-rust (repository field)`);
+  }
   console.log(`npm pack files: ${paths.join(" ")}`);
 });
 

@@ -2,13 +2,16 @@
   "name": "@ricemath/nbody",
   "version": "0.1.1",
   "description": "Gravitational N-body functions of ricemath-nbody as a WebAssembly module with a small JavaScript wrapper.",
+  "keywords": ["n-body", "symplectic", "leapfrog", "astrodynamics", "no-std", "webassembly", "wasm"],
   "type": "module",
   "main": "./nbody.js",
   "types": "./nbody.d.ts",
   "exports": {".": {"types": "./nbody.d.ts", "import": "./nbody.js"}},
   "files": ["nbody.js", "nbody.d.ts", "nbody.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "publishConfig": {"access": "public"},
-  "repository": {"type": "git", "url": "git+https://github.com/ricemath/ricemath-nbody-rust.git", "directory": "wasm/js"},
+  "repository": {"type": "git", "url": "git+https://github.com/ricemath/ricemath-nbody.git", "directory": "wasm/js"},
+  "homepage": "https://github.com/ricemath/ricemath-nbody/blob/HEAD/docs/wasm.md",
+  "bugs": {"url": "https://github.com/ricemath/ricemath-nbody/issues"},
   "engines": {"node": ">=22"},
   "license": "MIT OR Apache-2.0"
 }
