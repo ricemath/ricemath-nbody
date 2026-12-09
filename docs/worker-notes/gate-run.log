@@ -1576,3 +1576,12 @@ All checks passed!
 🐍 Found CPython 3.14 at /usr/bin/python3
 🔗 Found pyo3 bindings with abi3-py3.11 support
 📡 Using build options bindings from pyproject.toml
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/target/wheels/pyrmathnbody-0.1.1-cp311-abi3-linux_x86_64.whl
+
+== Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................................ [ 69%]
+........................................................................ [ 92%]
+........................
