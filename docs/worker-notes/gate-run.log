@@ -1584,4 +1584,48 @@ fixture_results: 8265 rows, 136 not called (lists the argument list cannot expre
 ........................................................................ [ 46%]
 ........................................................................ [ 69%]
 ........................................................................ [ 92%]
-........................
+.........................                                                [100%]
+313 passed in 21.73s
+
+== Python: wheel install in a fresh virtual environment, pyo3 module in use, replay
+installed package uses the compiled module /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/target/wheel-venv/lib/python3.14/site-packages/pyrmathnbody/_native_pyo3.abi3.so
+........................................................................ [ 58%]
+...................................................                      [100%]
+123 passed in 1.79s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Nbody/Error.pm syntax OK
+perl/lib/Math/RiceMath/Nbody/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Nbody.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+perl/lib/Math/RiceMath/Nbody/Error.pm pod syntax OK.
+perl/lib/Math/RiceMath/Nbody/FFI.pm pod syntax OK.
+perl/lib/Math/RiceMath/Nbody.pm pod syntax OK.
+perl/t/lib/Replay.pm pod syntax OK.
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Nbody/Error.pm source OK
+perl/lib/Math/RiceMath/Nbody/FFI.pm source OK
+perl/lib/Math/RiceMath/Nbody.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
