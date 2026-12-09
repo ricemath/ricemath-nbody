@@ -100,6 +100,13 @@ for broken in (good.split("\n  publish:")[0] + "\n",
 print("wheels.yml: publish job, trigger and pins checked")
 PY_PUBLISH
 
+step "action pins: no known-bad publish pin, every uses: line has a full commit hash (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py .github/workflows
+
+step "npm workflow npm.yml: tag npm-v* publishes from environment npm, a manual run is a dry run"
+python3 -I tools/check_npm_workflow.py --self-test && python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflow actions are pinned by full commit hash"
 uses_pattern='(^|[[:space:]-])uses:'
 pinned_pattern='^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[-A-Za-z0-9_./]+)?@[[:xdigit:]]{40} # [^[:space:]].*$'
