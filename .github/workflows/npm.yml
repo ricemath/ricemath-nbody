@@ -1,14 +1,15 @@
 name: npm
 # Publishes @ricemath/nbody (wasm/js) with npm trusted publishing (OIDC). No token secret.
+# A tag npm-v<version> publishes, through the GitHub environment npm.
+# A manual run (workflow_dispatch) builds, tests and runs npm publish --dry-run only.
 on:
   push:
     tags: ['npm-v*']
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -20,13 +21,54 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      # npm trusted publishing needs npm 11.5.1 or later.
-      - run: npm install -g npm@11
+      # npm trusted publishing needs npm 11.5.1 or later. The version is fixed.
+      - run: npm install -g npm@11.5.1
       - run: bash wasm/build-npm.sh --locked
       - run: |
           mkdir -p target/wasm
           cargo run --locked --quiet -p ricemath-nbody-wasm --example fixture_results > target/wasm/fixture_results.tsv
           node wasm/tests/replay.mjs wasm/js/nbody.wasm target/wasm/fixture_results.tsv
           node --test wasm/tests/package.mjs
-      - run: npm publish --access public
+      - name: Check the tag against the package version
+        if: github.ref_type == 'tag'
+        run: |
+          v=$(node -p "require('./wasm/js/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "npm-v$v" ]; then
+            echo "tag $GITHUB_REF_NAME does not match npm-v$v (version in wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - name: Dry run of the publish (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: wasm/js
+        run: npm publish --dry-run --access public
+
+  publish:
+    # Runs only on a tag npm-v*, after the build job passed. A manual run never reaches it.
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@4305c38b25d97ef35a8ad1f985ccf2d2242004f2 # stable
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.5.1
+      - run: bash wasm/build-npm.sh --locked
+      - name: Check the tag against the package version
+        run: |
+          v=$(node -p "require('./wasm/js/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "npm-v$v" ]; then
+            echo "tag $GITHUB_REF_NAME does not match npm-v$v (version in wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - run: npm publish --provenance --access public
         working-directory: wasm/js
