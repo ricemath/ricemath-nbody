@@ -46,7 +46,7 @@ Recheck 3 evidence:
 - E18: `cargo test --offline --test kepler_drift`: 5 passed. `zero_step_preserves_input_bits` (dt = +0 and -0, f64 and f32) and `validation_order_and_extreme_zero_step` (gm 0 and zero radius rejected) cover the D3.17 parts that the fresh rows do not; the regimes and signed steps are in the fixture and fresh replays.
 - E19: new probes in tests/sverif.rs pass in f64 and f32: `r3::d4_6_compensated_reversal_and_zero_steps_both_types` (20 steps forward and back with one correction state, 50 eps scale per step; zero steps keeps state and corrections bit-equal); `r3::d4_17_hierarchical_energy_both_types` (1000 steps, energy error below 1e-6 and below leapfrog); `r3::d4_17_wisdom_holman_two_body_kepler_both_types` now holds 64 eps scale for the whole run, not per step; `r3::d4_9_suzuki_energy_order_eccentric_both_types` (eccentric pair of tests/suzuki.rs, ratios within a factor two of 16 and 64; `cargo test --offline --test suzuki`: 3 passed).
 - E20: `cargo test --offline --test sverif -- --nocapture documentation_audit`: 2 passed. The binding documentation gaps of the R3-5 section are unchanged.
-- E21: GATELINE
+- E21: `bash tools/gate.sh` exits 0 and its last line is `GATE GREEN`. The run used the default temporary and cache folders: the session did not permit setting TMPDIR and XDG_CACHE_HOME.
 
 Recheck 1 fresh component counts per precision (now superseded by E11): accelerations 57, energy 5, momentum 15, angular_momentum 15, center_of_mass 30, min_free_fall_time 5, min_crossing_time 5, hill_radius 5 (137 per type).
 
@@ -142,7 +142,7 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D5.10 | yes | Gate Python ctypes test suite imports/calls both-type wrappers and verifies exceptions, shapes, loading and thread behavior (E8). |
 | D5.11 | yes | Gate Python ctypes test suite imports/calls both-type wrappers and verifies exceptions, shapes, loading and thread behavior (E8). |
 | D5.12 | SKIPPED | Wasm and ctypes replay all 35 fresh families (R3-4 section). Remaining gap: C replays 3 families (`FRESH_UNCOVERED` lists 32), cgo none. |
-| D5.13 | yes | Checkout binding inventory has ctypes, not pyo3. A pyo3 API is deferred rather than charged as absent implementation; no upstream binding completeness is claimed. |
+| D5.13 | SKIPPED | A pyo3 module is now present (python/pyo3), so it needs the same checks. The gate builds it and replays the fixtures with the installed wheel (123 passed, E21). Remaining gap: no assertion that the fresh replay and the per-function error checks run through the pyo3 backend. |
 | D5.14 | SKIPPED | Wasm supporting items are probed (R3-4 section). Remaining gap: no item-to-probe map for the C, cgo, Go and ctypes supporting items, and not every wasm item named in the statement. |
 | D6.1 | SKIPPED | Core items are asserted by `documentation_audit_core_items_are_inventoried` (units, domain, float types, errors). Remaining gap: C header, Python and wasm declarations lack per-item units and domain; citation status is not stated per item (E20). |
 | D6.2 | SKIPPED | Core units are asserted. Remaining gap: binding output docs are not mapped to the units (E20). |
@@ -150,7 +150,7 @@ Recheck 1 fresh component counts per precision (now superseded by E11): accelera
 | D6.4 | SKIPPED | Core doctests and binding examples run in the gate. Remaining gap: no map from each public item to an example. |
 | D6.5 | SKIPPED | Core items are asserted by `documentation_audit_core_items_are_inventoried` (units, domain, float types, errors). Remaining gap: C header comments do not list errors, order or output mutation (E20). |
 | D6.6 | SKIPPED | The cited texts are not available; no locator was written or read in this row. |
-| D6.7 | yes | D1.14 classifies the old PLAN later-work sentences against newer implemented specs. Kepler/Wisdom-Holman, collision/merger and compensation are present; absent pyo3 is deferred (D5.13). |
+| D6.7 | yes | D1.14 classifies the old PLAN later-work sentences against newer implemented specs. Kepler/Wisdom-Holman, collision/merger and compensation are present; the pyo3 module, present since recheck 3, is judged under D5.13. |
 | D7.1 | yes | Reviewed fresh generator uses independent Decimal formulas. tools/oracle modules use mpmath/NumPy/SciPy; E5-E7 call no crate/binding. Existing fixture MANIFEST check passes in E8. |
 | D7.2 | SKIPPED | tests/sverif.rs constants of the fresh replay are mapped (R3-6 section). Remaining gap: the fixture, property and binding assertions are not audited against their spec bounds. |
 | D7.3 | SKIPPED | E17 evaluates O and S on type-rounded inputs without the crate. Remaining gap: the k choice of each fixture generator is not audited. |
