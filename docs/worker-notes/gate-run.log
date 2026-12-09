@@ -403,3 +403,32 @@ public function rustdoc sections: ok
     Checking ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work)
     Checking ricemath-nbody-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/capi)
     Checking ricemath-nbody-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.46s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, self-test, 1 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work)
+   Compiling ricemath-nbody-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.39s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/capi/examples/example.c.
+1512 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/capi/tests/smoke.c.
+5633 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work)
+   Compiling ricemath-nbody-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/capi)
+   Compiling ricemath-nbody-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/wasm)
