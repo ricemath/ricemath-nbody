@@ -2987,4 +2987,99 @@ mod r3 {
         vectors::<f64>();
         vectors::<f32>();
     }
+
+    /// D4.6 and D3.9: compensated KDK keeps one correction state through a forward and a
+    /// backward run; zero steps leaves state and corrections bit-equal.
+    fn compensated<T: Float>() {
+        let mu = ms::<T>(&MU3);
+        let (mut p, mut v) = (vs::<T>(&P3), vs::<T>(&V3));
+        let mut acc = vec![[T::ZERO; 3]; 3];
+        let (mut pc, mut vc) = (acc.clone(), acc.clone());
+        let (dt, steps) = (T::from_f64(0.01), 20_u32);
+        for (h, n) in [(dt, steps), (-dt, steps), (dt, 0)] {
+            let before = [bits(&p), bits(&v), bits(&pc), bits(&vc)];
+            let corr = (pc.as_mut_slice(), vc.as_mut_slice());
+            r::leapfrog_kdk_compensated(&mu, &mut p, &mut v, &mut acc, corr, T::ZERO, h, n)
+                .unwrap();
+            if n == 0 {
+                assert_eq!(before, [bits(&p), bits(&v), bits(&pc), bits(&vc)]);
+            }
+        }
+        let lim = bound::<T>(2.0, 50.0 * f64::from(steps));
+        assert!(gap(&p, &vs::<T>(&P3)) <= lim, "compensated pos");
+        assert!(gap(&v, &vs::<T>(&V3)) <= lim, "compensated vel");
+    }
+
+    #[test]
+    fn d4_6_compensated_reversal_and_zero_steps_both_types() {
+        compensated::<f64>();
+        compensated::<f32>();
+    }
+
+    /// D4.17: 1000 steps of the hierarchical three-body row that tests/wisdom_holman.rs
+    /// uses; the energy error is below 1e-6 and below that of leapfrog.
+    fn hierarchical<T: Float>() {
+        let data = include_str!("data/wisdom_holman.tsv");
+        let line = data
+            .lines()
+            .find(|s| s.starts_with("wisdom_holman\tgiants_"));
+        let row: Vec<&str> = line.unwrap().split('\t').collect();
+        let list = |s: &str| -> Vec<T> {
+            s.split([',', ';', ' '])
+                .filter(|x| !x.is_empty())
+                .map(|x| T::from_f64(x.parse().unwrap()))
+                .collect()
+        };
+        let triples = |s: &str| -> Vec<[T; 3]> {
+            list(s).chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
+        };
+        let (mu, mut p, mut v) = (list(row[2]), triples(row[3]), triples(row[4]));
+        assert_eq!((mu.len(), p.len(), v.len()), (3, 3, 3));
+        let (mut lp, mut lv) = (p.clone(), v.clone());
+        let mut acc = vec![[T::ZERO; 3]; 3];
+        let dt = T::from_f64(2.0 * core::f64::consts::PI / 100.0);
+        let e = |p: &[[T; 3]], v: &[[T; 3]]| energy(&mu, p, v, T::ZERO).unwrap().to_f64();
+        let e0 = e(&p, &v);
+        let (mut wh, mut lf) = (0.0_f64, 0.0_f64);
+        for _ in 0..1000 {
+            wh_run(&mu, &mut p, &mut v, dt, 1);
+            wh = wh.max((e(&p, &v) - e0).abs());
+            r::leapfrog_kdk(&mu, &mut lp, &mut lv, &mut acc, T::ZERO, dt, 1).unwrap();
+            lf = lf.max((e(&lp, &lv) - e0).abs());
+        }
+        assert!(wh < 1e-6 && wh < lf, "WH {wh:e} leapfrog {lf:e} E0 {e0:e}");
+    }
+
+    #[test]
+    fn d4_17_hierarchical_energy_both_types() {
+        hierarchical::<f64>();
+        hierarchical::<f32>();
+    }
+
+    /// Measurement only, removed before the commit.
+    #[test]
+    fn zz_measure() {
+        fn m<T: Float>() {
+            let mu = ms::<T>(&[0.6, 0.4]);
+            let list = integrators::<T>();
+            for (name, run) in list {
+                if !name.starts_with("suzuki") {
+                    continue;
+                }
+                for (t, n) in [(1.0, 5), (2.0, 5), (2.0, 10), (1.0, 2), (2.0, 4), (3.0, 6)] {
+                    let err = |n: u32| {
+                        let mut p = vs::<T>(&[[-0.4, 0.0, 0.0], [0.6, 0.0, 0.0]]);
+                        let mut v = vs::<T>(&[[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]]);
+                        let e0 = energy(&mu, &p, &v, T::ZERO).unwrap().to_f64();
+                        let mut a = p.clone();
+                        let dt = T::from_f64(t / f64::from(n));
+                        run(&mu, &mut p, &mut v, &mut a, T::ZERO, dt, n).unwrap();
+                        (energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() - e0).abs()
+                    };
+                    println!("{name} t {t} n {n} ratio {:.1} err {:e}", err(n) / err(2 * n), err(2 * n));
+                }
+            }
+        }
+        m::<f32>();
+    }
 }
