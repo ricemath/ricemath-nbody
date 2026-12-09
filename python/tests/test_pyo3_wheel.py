@@ -36,8 +36,8 @@ PLATFORMS = {
     ("ubuntu-24.04", "x86_64", "musllinux"),
     ("ubuntu-24.04-arm", "aarch64", "manylinux"),
     ("ubuntu-24.04-arm", "aarch64", "musllinux"),
-    ("macos-13", "x86_64", "macos"),
-    ("macos-14", "aarch64", "macos"),
+    ("macos-15-intel", "x86_64", "macos"),
+    ("macos-15", "aarch64", "macos"),
     ("windows-2022", "x64", "windows"),
 }
 

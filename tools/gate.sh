@@ -113,6 +113,32 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "workflows name no retired macOS runner (macos-13, macos-14)"
+python3 -I - <<'PY_RUNNERS'
+import re
+import sys
+from pathlib import Path
+
+RETIRED = re.compile(r'macos-1[34](?![0-9-])')
+
+
+def retired_runners(text):
+    """Return the retired macOS runner names that a workflow text names."""
+    return RETIRED.findall(text)
+
+
+# Self-test: the check must refuse a workflow that names a retired runner and accept one that does not.
+if not retired_runners("runs-on: macos-13\n") or not retired_runners("os: macos-14\n"):
+    sys.exit("gate: ERROR: retired runner check misses macos-13 or macos-14")
+if retired_runners("os: macos-15-intel\nos: macos-15\n"):
+    sys.exit("gate: ERROR: retired runner check refuses macos-15-intel or macos-15")
+for workflow in sorted(Path(".github/workflows").glob("*.yml")):
+    found = retired_runners(workflow.read_text(encoding="utf-8"))
+    if found:
+        sys.exit("gate: ERROR: " + str(workflow) + " names retired macOS runner " + found[0])
+print("workflows: no retired macOS runner named")
+PY_RUNNERS
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
