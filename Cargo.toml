@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-nbody"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Gravitational N-body simulation: Plummer-softened forces, leapfrog and Yoshida symplectic integrators, Jacobi coordinates and encounter checks for f32/f64 in no_std Rust."

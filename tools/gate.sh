@@ -182,6 +182,39 @@ for creator in creators:
             ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+import re
+import sys
+from pathlib import Path
+
+
+def version_of(text, table):
+    """Return the version string of one table of a TOML file, or None."""
+    body = re.search(r'^\[' + table + r'\]\n(.*?)(?=^\[|\Z)', text, re.M | re.S)
+    found = body and re.search(r'^version = "([^"]+)"', body.group(1), re.M)
+    return found.group(1) if found else None
+
+
+def same_version(cargo, pyproject):
+    """Return True when both files state one version."""
+    crate = version_of(cargo, "package")
+    return crate is not None and version_of(pyproject, "project") == crate
+
+
+# Self-test: the check must accept equal versions and refuse a different or a missing one.
+CRATE = '[package]\nversion = "1.2.3"\n'
+if not same_version(CRATE, '[project]\nversion = "1.2.3"\n'):
+    sys.exit("gate: ERROR: version check refuses equal versions")
+for broken in ('[project]\nversion = "1.2.4"\n', '[project]\nname = "x"\n\n[tool]\nversion = "1.2.3"\n'):
+    if same_version(CRATE, broken):
+        sys.exit("gate: ERROR: version check accepts a different or missing version")
+if not same_version(Path("Cargo.toml").read_text(encoding="utf-8"),
+                    Path("python/pyproject.toml").read_text(encoding="utf-8")):
+    sys.exit("gate: ERROR: version of python/pyproject.toml differs from version of Cargo.toml")
+print("versions: python/pyproject.toml equals Cargo.toml")
+PY_VERSION
+
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
 import fnmatch
@@ -409,7 +442,7 @@ mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' |
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathnbody-0.1.0-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.1-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 

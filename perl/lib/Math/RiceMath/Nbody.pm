@@ -3,7 +3,7 @@ package Math::RiceMath::Nbody;
 use strict;
 use warnings;
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 
 use Carp ();
 use Exporter 'import';

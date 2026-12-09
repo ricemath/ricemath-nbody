@@ -66,7 +66,7 @@ await test("Given invalid manifests, when checked, then namespace, resources and
       xml.replace('DefaultValue="NBODY"', 'DefaultValue="WRONG"'),
       xml.replace("functions.html", "missing.html"),
       xml.replace("</Hosts>", "</Broken>"),
-      xml.replace("0.1.0.0", "0.2.0.0"),
+      xml.replace("0.1.1.0", "0.2.0.0"),
       xml.replace(/<Id>[^<]+/, "<Id>bad"),
     ]) {
       writeFileSync(file, invalid);
