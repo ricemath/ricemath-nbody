@@ -113,6 +113,10 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "action pins: no bad pypa pin, every uses line has a 40-hex sha (standard-library check)"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
