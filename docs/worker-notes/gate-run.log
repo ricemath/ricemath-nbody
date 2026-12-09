@@ -2147,3 +2147,139 @@ warning: called from
     run_tests at line 13 column 10
 
 test_pkg: 1 of 1 passed
+replayed 8265 lines; 0 differences; end 8265; missing 0
+test_replay: 3 of 3 passed
+test_shapes: 9 of 9 passed
+MATLAB steps: 61 s
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when metadata is checked, then 43 typed functions match
+ok 1 - Given JSDoc, when metadata is checked, then 43 typed functions match
+  ---
+  duration_ms: 62.142106
+  type: 'test'
+  ...
+# Subtest: Given changed or incomplete JSDoc, when checked, then failure names KICK
+ok 2 - Given changed or incomplete JSDoc, when checked, then failure names KICK
+  ---
+  duration_ms: 173.377546
+  type: 'test'
+  ...
+# Subtest: Given invalid manifests, when checked, then namespace, resources and XML fail
+ok 3 - Given invalid manifests, when checked, then namespace, resources and XML fail
+  ---
+  duration_ms: 686.378624
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registration loads, then its map has exactly every id
+ok 4 - Given metadata, when registration loads, then its map has exactly every id
+  ---
+  duration_ms: 33.709419
+  type: 'test'
+  ...
+# Subtest: Given no engine, when requested, then initialization fails
+ok 5 - Given no engine, when requested, then initialization fails
+  ---
+  duration_ms: 1.969579
+  type: 'test'
+  ...
+# Subtest: Given Excel ranges, when dispatched, then all four results match wrapper bits
+ok 6 - Given Excel ranges, when dispatched, then all four results match wrapper bits
+  ---
+  duration_ms: 4.524396
+  type: 'test'
+  ...
+# Subtest: Given invalid input, when called, then NUM names the input
+ok 7 - Given invalid input, when called, then NUM names the input
+  ---
+  duration_ms: 0.961996
+  type: 'test'
+  ...
+# Subtest: Given wrapper errors, when mapped, then kinds and custom factories are preserved
+ok 8 - Given wrapper errors, when mapped, then kinds and custom factories are preserved
+  ---
+  duration_ms: 0.989448
+  type: 'test'
+  ...
+# Subtest: Given the example, when run, then its output equals the block of the document
+ok 9 - Given the example, when run, then its output equals the block of the document
+  ---
+  duration_ms: 209.883883
+  type: 'test'
+  ...
+# Subtest: Given the document, when read, then its ts block equals the example source
+ok 10 - Given the document, when read, then its ts block equals the example source
+  ---
+  duration_ms: 4.491778
+  type: 'test'
+  ...
+# Subtest: Given functions.json, when compared, then the document names every id
+ok 11 - Given functions.json, when compared, then the document names every id
+  ---
+  duration_ms: 3.304623
+  type: 'test'
+  ...
+# Subtest: Given the document, when read, then it has the sections and no TODO
+ok 12 - Given the document, when read, then it has the sections and no TODO
+  ---
+  duration_ms: 0.792764
+  type: 'test'
+  ...
+# Subtest: Given valid ranges, when part 3 runs at dt=0.01, then all 19 match wrapper bits
+ok 13 - Given valid ranges, when part 3 runs at dt=0.01, then all 19 match wrapper bits
+  ---
+  duration_ms: 9.947161
+  type: 'test'
+  ...
+# Subtest: Given valid ranges, when part 3 runs at dt=-0.02, then all 19 match wrapper bits
+ok 14 - Given valid ranges, when part 3 runs at dt=-0.02, then all 19 match wrapper bits
+  ---
+  duration_ms: 1.221844
+  type: 'test'
+  ...
+# Subtest: Given invalid module inputs, when part 3 runs, then Excel errors name the input
+ok 15 - Given invalid module inputs, when part 3 runs, then Excel errors name the input
+  ---
+  duration_ms: 2.361085
+  type: 'test'
+  ...
+# Subtest: Given native results, when bound Excel functions run, then bits and mapped errors match
+ok 16 - Given native results, when bound Excel functions run, then bits and mapped errors match
+  ---
+  duration_ms: 749.049654
+  type: 'test'
+  ...
+# Excel replay: 4130 f64 lines with equal bits or mapped errors; all wrapper members bound
+# Subtest: Given boundary inputs, when dispatched, then shapes, integer checks and copies hold
+ok 17 - Given boundary inputs, when dispatched, then shapes, integer checks and copies hold
+  ---
+  duration_ms: 1.498324
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1173.518879
+
+== Excel: add-in build
+Excel steps: 15 s
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work)
