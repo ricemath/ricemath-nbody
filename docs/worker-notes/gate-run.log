@@ -1629,3 +1629,521 @@ perl/t/lib/Replay.pm source OK
 
 == Perl: tests under prove
     Finished `release` profile [optimized] target(s) in 0.01s
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=150,  3 wallclock secs ( 0.07 usr  0.02 sys +  3.24 cusr  0.37 csys =  3.70 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+=== Code metric by file:
+
+* Code metrics for file matlab/examples/example.m:
+  File lines: 14
+
+  Code metrics for function example:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/pkg/build_pkg.m:
+  File lines: 43
+
+  Code metrics for function build_pkg:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 43
+    Globals              : 0
+    Number of paths      : 8
+    Parameters           : 3
+    Persistents          : 0
+
+* Code metrics for file matlab/src/ricemath_nbody_call.m:
+  File lines: 36
+
+  Code metrics for function ricemath_nbody_call:
+    Control nesting      : 2
+    Cyclomatic complexity: 11
+    Function lines       : 36
+    Globals              : 0
+    Number of paths      : 40
+    Parameters           : 4
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/run_tests.m:
+  File lines: 17
+
+  Code metrics for function run_tests:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 17
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 1
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_docs.m:
+  File lines: 33
+
+  Code metrics for function test_docs:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_errors.m:
+  File lines: 47
+
+  Code metrics for function test_errors:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_part1.m:
+  File lines: 31
+
+  Code metrics for function test_part1:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 6
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_pkg.m:
+  File lines: 29
+
+  Code metrics for function test_pkg:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_replay.m:
+  File lines: 400
+
+  Code metrics for function bits_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 5
+    Function lines       : 16
+    Globals              : 0
+    Number of paths      : 8
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function compare_row:
+    Control nesting      : 1
+    Cyclomatic complexity: 9
+    Function lines       : 34
+    Globals              : 0
+    Number of paths      : 48
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function decode_bits:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 12
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function integer_positions:
+    Control nesting      : 2
+    Cyclomatic complexity: 7
+    Function lines       : 16
+    Globals              : 0
+    Number of paths      : 5
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function layout_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 12
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 1
+
+  Code metrics for function layout_rows:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 52
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function matlab_args:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 28
+    Globals              : 0
+    Number of paths      : 18
+    Parameters           : 4
+    Persistents          : 0
+
+  Code metrics for function missing_names:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 8
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function note_missing:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function outcome_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 15
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 6
+    Persistents          : 0
+
+  Code metrics for function replay_file:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 26
+    Globals              : 0
+    Number of paths      : 18
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function result_path:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 11
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function round_f32_except:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function slot_width:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function take_end:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 9
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function take_row:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 20
+    Globals              : 0
+    Number of paths      : 12
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function take_values:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function take_width:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 11
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function test_replay:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function token_kinds:
+    Control nesting      : 2
+    Cyclomatic complexity: 3
+    Function lines       : 10
+    Globals              : 0
+    Number of paths      : 3
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function translate_status:
+    Control nesting      : 2
+    Cyclomatic complexity: 10
+    Function lines       : 24
+    Globals              : 0
+    Number of paths      : 24
+    Parameters           : 4
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_shapes.m:
+  File lines: 118
+
+  Code metrics for function test_shapes:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+=== Global summary of worst offenders by metric:
+
+* File metric 'File lines':
+  1. 400 (matlab/tests/test_replay.m)
+  2. 118 (matlab/tests/test_shapes.m)
+  3. 47 (matlab/tests/test_errors.m)
+  4. 43 (matlab/pkg/build_pkg.m)
+  5. 36 (matlab/src/ricemath_nbody_call.m)
+  6. 33 (matlab/tests/test_docs.m)
+  7. 31 (matlab/tests/test_part1.m)
+  8. 29 (matlab/tests/test_pkg.m)
+  9. 17 (matlab/tests/run_tests.m)
+  10. 14 (matlab/examples/example.m)
+
+* Function metric 'Control nesting':
+  1. 2 (matlab/tests/test_replay.m, function translate_status)
+  2. 2 (matlab/tests/test_replay.m, function token_kinds)
+  3. 2 (matlab/tests/test_replay.m, function take_row)
+  4. 2 (matlab/tests/test_replay.m, function replay_file)
+  5. 2 (matlab/tests/test_replay.m, function matlab_args)
+  6. 2 (matlab/tests/test_replay.m, function integer_positions)
+  7. 2 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  8. 1 (matlab/tests/test_replay.m, function take_width)
+  9. 1 (matlab/tests/test_replay.m, function take_values)
+  10. 1 (matlab/tests/test_replay.m, function take_end)
+
+* Function metric 'Cyclomatic complexity':
+  1. 11 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  2. 10 (matlab/tests/test_replay.m, function translate_status)
+  3. 9 (matlab/tests/test_replay.m, function compare_row)
+  4. 7 (matlab/tests/test_replay.m, function integer_positions)
+  5. 6 (matlab/tests/test_replay.m, function take_row)
+  6. 6 (matlab/tests/test_replay.m, function replay_file)
+  7. 6 (matlab/tests/test_replay.m, function matlab_args)
+  8. 5 (matlab/tests/test_replay.m, function bits_of)
+  9. 4 (matlab/tests/test_replay.m, function take_width)
+  10. 4 (matlab/tests/test_replay.m, function outcome_of)
+
+* Function metric 'Function lines':
+  1. 52 (matlab/tests/test_replay.m, function layout_rows)
+  2. 43 (matlab/pkg/build_pkg.m, function build_pkg)
+  3. 36 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  4. 34 (matlab/tests/test_replay.m, function compare_row)
+  5. 28 (matlab/tests/test_replay.m, function matlab_args)
+  6. 26 (matlab/tests/test_replay.m, function replay_file)
+  7. 24 (matlab/tests/test_replay.m, function translate_status)
+  8. 20 (matlab/tests/test_replay.m, function take_row)
+  9. 17 (matlab/tests/run_tests.m, function run_tests)
+  10. 16 (matlab/tests/test_replay.m, function integer_positions)
+
+* Function metric 'Number of paths':
+  1. 48 (matlab/tests/test_replay.m, function compare_row)
+  2. 40 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  3. 24 (matlab/tests/test_replay.m, function translate_status)
+  4. 18 (matlab/tests/test_replay.m, function replay_file)
+  5. 18 (matlab/tests/test_replay.m, function matlab_args)
+  6. 12 (matlab/tests/test_replay.m, function take_row)
+  7. 8 (matlab/tests/test_replay.m, function bits_of)
+  8. 8 (matlab/pkg/build_pkg.m, function build_pkg)
+  9. 5 (matlab/tests/test_replay.m, function integer_positions)
+  10. 4 (matlab/tests/test_replay.m, function take_width)
+
+* Function metric 'Parameters':
+  1. 6 (matlab/tests/test_replay.m, function outcome_of)
+  2. 5 (matlab/tests/test_replay.m, function take_values)
+  3. 5 (matlab/tests/test_replay.m, function take_row)
+  4. 5 (matlab/tests/test_replay.m, function note_missing)
+  5. 4 (matlab/tests/test_replay.m, function translate_status)
+  6. 4 (matlab/tests/test_replay.m, function matlab_args)
+  7. 4 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  8. 3 (matlab/tests/test_replay.m, function take_width)
+  9. 3 (matlab/tests/test_replay.m, function take_end)
+  10. 3 (matlab/tests/test_replay.m, function round_f32_except)
+
+* Function metric 'Persistents':
+  1. 1 (matlab/tests/test_replay.m, function layout_of)
+
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+2020 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.01s
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+test_docs: 2 of 2 passed
+test_errors: 3 of 3 passed
+test_part1: 6 of 6 passed
+warning: rmpath: /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/matlab/src: not found
+warning: called from
+    __test__ at line 17 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: rmpath: /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/matlab/generated: not found
+warning: called from
+    __test__ at line 18 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: rmpath: /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/target/matlab: not found
+warning: called from
+    __test__ at line 19 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load_path: matlab/src: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load-path: update failed for 'matlab/src', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load_path: matlab/generated: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load-path: update failed for 'matlab/generated', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load_path: target/matlab: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load-path: update failed for 'target/matlab', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load_path: matlab/tests: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: load-path: update failed for 'matlab/tests', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+warning: doc_cache_create: unusable help text found in file 'ricemath_nbody_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    __test__ at line 20 column 2
+    test at line 685 column 11
+    run_tests at line 13 column 10
+
+test_pkg: 1 of 1 passed
