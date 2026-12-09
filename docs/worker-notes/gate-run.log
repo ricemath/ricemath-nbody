@@ -1530,3 +1530,35 @@ ok  	github.com/ricemath/ricemath-nbody-rust/go/cgo	0.042s
 ?   	github.com/ricemath/ricemath-nbody-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 3 value exports and 44 members agree
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+wasm fresh replay: 2504 values in bound over 35 families; 0 kepler_drift library errors
+wasm replay: 8265 fixture rows with equal bits (43 of 43 functions)
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+20 files already formatted
+
+== Python: pyo3 package python/pyo3 (clippy -D warnings, cdylib build, workspace metadata)
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+    Checking once_cell v1.21.4
+    Checking ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work)
+   Compiling pyo3-macros v0.30.1
+    Checking ricemath-nbody-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.56s
