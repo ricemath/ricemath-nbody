@@ -19,6 +19,9 @@ include = [
     "/tools/lint/**", "/tools/oracle/gen_fixtures.py", "/go/cgo/nbodycgo.go", "/go/vector.go",
     "/go/stages.go",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [lib]
 name = "ricemath_nbody"
 

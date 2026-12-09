@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/nbody",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Gravitational N-body functions of ricemath-nbody as a WebAssembly module with a small JavaScript wrapper.",
   "type": "module",
   "main": "./nbody.js",

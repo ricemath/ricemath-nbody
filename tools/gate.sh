@@ -100,6 +100,13 @@ for broken in (good.split("\n  publish:")[0] + "\n",
 print("wheels.yml: publish job, trigger and pins checked")
 PY_PUBLISH
 
+step "action pins: no known-bad publish pin, every uses: line has a full commit hash (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py .github/workflows
+
+step "npm workflow npm.yml: tag npm-v* publishes from environment npm, a manual run is a dry run"
+python3 -I tools/check_npm_workflow.py --self-test && python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflow actions are pinned by full commit hash"
 uses_pattern='(^|[[:space:]-])uses:'
 pinned_pattern='^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[-A-Za-z0-9_./]+)?@[[:xdigit:]]{40} # [^[:space:]].*$'
@@ -112,6 +119,32 @@ for workflow in .github/workflows/*.yml; do
     fi
   done < "$workflow"
 done
+
+step "workflows name no retired macOS runner (macos-13, macos-14)"
+python3 -I - <<'PY_RUNNERS'
+import re
+import sys
+from pathlib import Path
+
+RETIRED = re.compile(r'macos-1[34](?![0-9-])')
+
+
+def retired_runners(text):
+    """Return the retired macOS runner names that a workflow text names."""
+    return RETIRED.findall(text)
+
+
+# Self-test: the check must refuse a workflow that names a retired runner and accept one that does not.
+if not retired_runners("runs-on: macos-13\n") or not retired_runners("os: macos-14\n"):
+    sys.exit("gate: ERROR: retired runner check misses macos-13 or macos-14")
+if retired_runners("os: macos-15-intel\nos: macos-15\n"):
+    sys.exit("gate: ERROR: retired runner check refuses macos-15-intel or macos-15")
+for workflow in sorted(Path(".github/workflows").glob("*.yml")):
+    found = retired_runners(workflow.read_text(encoding="utf-8"))
+    if found:
+        sys.exit("gate: ERROR: " + str(workflow) + " names retired macOS runner " + found[0])
+print("workflows: no retired macOS runner named")
+PY_RUNNERS
 
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
@@ -155,6 +188,39 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "",
             ".zenodo.json creator orcid must be empty")
 PY_RELEASE
+
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+import re
+import sys
+from pathlib import Path
+
+
+def version_of(text, table):
+    """Return the version string of one table of a TOML file, or None."""
+    body = re.search(r'^\[' + table + r'\]\n(.*?)(?=^\[|\Z)', text, re.M | re.S)
+    found = body and re.search(r'^version = "([^"]+)"', body.group(1), re.M)
+    return found.group(1) if found else None
+
+
+def same_version(cargo, pyproject):
+    """Return True when both files state one version."""
+    crate = version_of(cargo, "package")
+    return crate is not None and version_of(pyproject, "project") == crate
+
+
+# Self-test: the check must accept equal versions and refuse a different or a missing one.
+CRATE = '[package]\nversion = "1.2.3"\n'
+if not same_version(CRATE, '[project]\nversion = "1.2.3"\n'):
+    sys.exit("gate: ERROR: version check refuses equal versions")
+for broken in ('[project]\nversion = "1.2.4"\n', '[project]\nname = "x"\n\n[tool]\nversion = "1.2.3"\n'):
+    if same_version(CRATE, broken):
+        sys.exit("gate: ERROR: version check accepts a different or missing version")
+if not same_version(Path("Cargo.toml").read_text(encoding="utf-8"),
+                    Path("python/pyproject.toml").read_text(encoding="utf-8")):
+    sys.exit("gate: ERROR: version of python/pyproject.toml differs from version of Cargo.toml")
+print("versions: python/pyproject.toml equals Cargo.toml")
+PY_VERSION
 
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
@@ -383,7 +449,7 @@ mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' |
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathnbody-0.1.0-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.1-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 

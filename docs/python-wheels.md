@@ -12,8 +12,8 @@ Its Python tag is `cp311` and its ABI tag is `abi3`.
 | Linux | x86_64 | `ubuntu-24.04` | `musllinux_1_2` |
 | Linux | aarch64 | `ubuntu-24.04-arm` | `manylinux` |
 | Linux | aarch64 | `ubuntu-24.04-arm` | `musllinux_1_2` |
-| macOS | x86_64 | `macos-13` | `macosx` |
-| macOS | arm64 | `macos-14` | `macosx` |
+| macOS | x86_64 | `macos-15-intel` | `macosx` |
+| macOS | arm64 | `macos-15` | `macosx` |
 | Windows | amd64 | `windows-2022` | `win_amd64` |
 
 The workflow sets `manylinux: auto` for the manylinux wheels and `manylinux: musllinux_1_2` for the musllinux wheels.
@@ -24,7 +24,7 @@ A wheel file name has this form: `pyrmathnbody-<version>-cp311-abi3-<platform ta
 
 ## What is inside a wheel
 
-The gate builds a wheel for version 0.1.0 and checks its name.
+The gate builds a wheel for version 0.1.1 and checks its name.
 That wheel holds these parts:
 
 - The compiled pyo3 module `pyrmathnbody._native_pyo3`.
@@ -59,7 +59,7 @@ The workflow keeps each wheel as a workflow artifact named `wheels-<os>-<target>
 
 ## How a version is released
 
-The workflow `wheels.yml` starts on a push of a tag that matches `py-v*`, for example `py-v0.1.0`.
+The workflow `wheels.yml` starts on a push of a tag that matches `py-v*`, for example `py-v0.1.1`.
 A Rust tag `v*` does not start it.
 When you start the workflow by hand (`workflow_dispatch`), it builds and tests the wheels only.
 On a `py-v*` tag, the job `publish` runs after the job `wheels`.
