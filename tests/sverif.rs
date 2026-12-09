@@ -2882,7 +2882,7 @@ mod r3 {
     }
 
     /// D4.17 two-body part: Wisdom-Holman of a pair equals one Kepler drift of the
-    /// relative coordinate. The 64 eps of the spec is per step here (rounding of n steps).
+    /// relative coordinate, within the 64 eps of the spec for the whole run.
     fn wh_two_body<T: Float>() {
         let mu = ms::<T>(&MU2);
         let mut p = vs::<T>(&P2);
@@ -2893,7 +2893,7 @@ mod r3 {
         wh_run(&mu, &mut p, &mut v, T::from_f64(0.1), steps);
         let total = T::from_f64(0.1) * T::from_f64(10.0);
         let [kp, kv] = r::kepler_drift(T::ONE, r0, u0, total).unwrap();
-        let lim = bound::<T>(2.0, 64.0 * f64::from(steps));
+        let lim = bound::<T>(2.0, 64.0);
         let (dp, dv) = (gap(&[rel(&p)], &[kp]), gap(&[rel(&v)], &[kv]));
         assert!(dp <= lim && dv <= lim, "WH pos {dp:e} vel {dv:e}");
     }
@@ -3030,9 +3030,8 @@ mod r3 {
                 .map(|x| T::from_f64(x.parse().unwrap()))
                 .collect()
         };
-        let triples = |s: &str| -> Vec<[T; 3]> {
-            list(s).chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
-        };
+        let triples =
+            |s: &str| -> Vec<[T; 3]> { list(s).chunks(3).map(|c| [c[0], c[1], c[2]]).collect() };
         let (mu, mut p, mut v) = (list(row[2]), triples(row[3]), triples(row[4]));
         assert_eq!((mu.len(), p.len(), v.len()), (3, 3, 3));
         let (mut lp, mut lv) = (p.clone(), v.clone());
@@ -3056,30 +3055,28 @@ mod r3 {
         hierarchical::<f32>();
     }
 
-    /// Measurement only, removed before the commit.
-    #[test]
-    fn zz_measure() {
-        fn m<T: Float>() {
-            let mu = ms::<T>(&[0.6, 0.4]);
-            let list = integrators::<T>();
-            for (name, run) in list {
-                if !name.starts_with("suzuki") {
-                    continue;
-                }
-                for (t, n) in [(1.0, 5), (2.0, 5), (2.0, 10), (1.0, 2), (2.0, 4), (3.0, 6)] {
-                    let err = |n: u32| {
-                        let mut p = vs::<T>(&[[-0.4, 0.0, 0.0], [0.6, 0.0, 0.0]]);
-                        let mut v = vs::<T>(&[[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]]);
-                        let e0 = energy(&mu, &p, &v, T::ZERO).unwrap().to_f64();
-                        let mut a = p.clone();
-                        let dt = T::from_f64(t / f64::from(n));
-                        run(&mu, &mut p, &mut v, &mut a, T::ZERO, dt, n).unwrap();
-                        (energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() - e0).abs()
-                    };
-                    println!("{name} t {t} n {n} ratio {:.1} err {:e}", err(n) / err(2 * n), err(2 * n));
-                }
-            }
+    /// D4.9 on the eccentric pair of tests/suzuki.rs: the energy error falls by 2^p, within
+    /// a factor of two, when the step halves. f32 uses coarser steps to stay above rounding.
+    fn suzuki_energy<T: Float>(rows: [(Integrator<T>, f64, u32, f64); 2]) {
+        let mu = ms::<T>(&[0.6, 0.4]);
+        for (run, t, n, order) in rows {
+            let error = |n: u32| {
+                let mut p = vs::<T>(&[[-0.4, 0.0, 0.0], [0.6, 0.0, 0.0]]);
+                let mut v = vs::<T>(&[[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]]);
+                let e0 = energy(&mu, &p, &v, T::ZERO).unwrap().to_f64();
+                let mut acc = p.clone();
+                let dt = T::from_f64(t / f64::from(n));
+                run(&mu, &mut p, &mut v, &mut acc, T::ZERO, dt, n).unwrap();
+                (energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() - e0).abs()
+            };
+            let q = error(n) / error(2 * n);
+            assert!((order / 2.0..=order * 2.0).contains(&q), "ratio {q}");
         }
-        m::<f32>();
+    }
+
+    #[test]
+    fn d4_9_suzuki_energy_order_eccentric_both_types() {
+        suzuki_energy::<f64>([(r::suzuki4, 1.0, 5, 16.0), (r::suzuki6, 1.0, 5, 64.0)]);
+        suzuki_energy::<f32>([(r::suzuki4, 2.0, 4, 16.0), (r::suzuki6, 2.0, 1, 64.0)]);
     }
 }
