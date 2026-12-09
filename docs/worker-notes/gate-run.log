@@ -2293,3 +2293,39 @@ XLL imports: no external GCC runtime DLLs
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/excel-xll/src/xll.c.
 78144 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/excel-xll/tests/harness.c.
+159443 warnings generated.
+
+== XLL: UDF harness under wine
+TAP version 13
+# Subtest: Given a long checkout, when Wine exits 0, then paths are usable and its status survives
+ok 1 - Given a long checkout, when Wine exits 0, then paths are usable and its status survives
+  ---
+  duration_ms: 95.685863
+  type: 'test'
+  ...
+# Subtest: Given a long checkout, when Wine exits 7, then paths are usable and its status survives
+ok 2 - Given a long checkout, when Wine exits 7, then paths are usable and its status survives
+  ---
+  duration_ms: 80.912854
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 275.678236
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-118572-5bbf4efc1a3f48c99ea64da5f92b0b83/demand-969478bd39d14affb9cb48fd335822e5-20261209-050931/work/target/xll/wine'
+XLL replay: 4130 f64 lines, 0 unregistered lines, 0 differences (8265 total rows)
+NBODY.NORM({1,2,3}) = 3.74165738677
+NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605
+NBODY.HILL_RADIUS(1,0.1,0.001,1) = 0.0624025146916
+NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!
+XLL harness: 0 failures, 43 UDFs checked
+XLL steps: 55 s
+
+GATE GREEN
