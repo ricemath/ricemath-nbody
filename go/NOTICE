@@ -1,0 +1,28 @@
+ricemath-nbody
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the mathematical relations.
+
+1. The formulas are the Newtonian point-mass relations (the pair force with Plummer
+   softening, its potential, momentum, angular momentum, the center of mass, Jacobi
+   coordinates) and the splitting and triple-jump composition of symplectic integrators, as
+   the literature gives them. No text source was read for the seed. The specs cite the paper
+   of Yoshida (1990) and the paper of Rein and Spiegel (2015) named by the plan as not read.
+   No code of an N-body package was read or copied; REBOUND (GPL-3.0) is on the denylist.
+
+2. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (routes O and S). No code of it is
+   in this repository; the generator imports it.
+
+3. numpy (Python package), version 2.5.5, BSD-3-Clause
+   Used only by the generator, for route X values and the float model of the stated
+   operations. No code of it is in this repository.
+
+4. scipy (Python package), version 1.18.1, BSD-3-Clause
+   Used only for route X values (scipy.integrate.solve_ivp). No code of it is in this
+   repository; its source was not read.
+
+5. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
