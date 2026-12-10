@@ -13,15 +13,15 @@ import (
 	"ricemath.com/nbody/internal/fixture"
 )
 
-func TestVersionAndModule(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestVersionEqualsRust(t *testing.T) {
+	data := repoFile(t, "Cargo.toml")
 	if !strings.Contains(string(data), "version = \""+Version+"\"") {
 		t.Fatal("version differs from Rust")
 	}
-	data, err = os.ReadFile("go.mod")
+}
+
+func TestModule(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}

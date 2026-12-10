@@ -3,6 +3,7 @@
 package nbodycgo
 
 import (
+	"bytes"
 	"errors"
 	"math"
 	"strings"
@@ -77,7 +78,7 @@ func agree[T nbody.Float](t *testing.T, what string, a, b []T, ea, eb error) {
 
 func table(t *testing.T, name string) *fixture.Table {
 	t.Helper()
-	tab, err := fixture.Read("../../tests/data/" + name)
+	tab, err := fixture.Parse(bytes.NewReader(repoFile(t, "tests/data/"+name)))
 	if err != nil {
 		t.Fatal(err)
 	}

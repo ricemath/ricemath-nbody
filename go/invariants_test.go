@@ -66,7 +66,7 @@ func TestMomentumAngularMomentumCenterOfMassToCenterOfMassFrameInertia(t *testin
 func testInertiaOracle[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "inertia_f32.tsv", "inertia.tsv")
-	all, err := fixture.Read("../tests/data/" + name)
+	all, err := repoTable(t, "tests/data/"+name, "")
 	require(t, err == nil, err)
 	require(t, slices.Equal(all.Columns, []string{"function", "case", "mu", "pos", "vel", "error", "o", "scale", "k", "x"}), all.Columns)
 	r := report{}

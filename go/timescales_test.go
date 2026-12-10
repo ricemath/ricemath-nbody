@@ -20,7 +20,7 @@ func supplementalCases[T Float](t *testing.T, pair bool) []replayCase[T] {
 	circular := slices.Clone(sys["kepler"])
 	circular[1][0], circular[1][4], circular[1][5], circular[1][6] = 0, 0, 1, 0
 	sys["circular"] = circular
-	rows := table(t, "../data/"+name, columns).Rows
+	rows := repoTable(t, "tests/data/"+name, columns).Rows
 	all := make([]replayCase[T], 0, len(rows))
 	for _, r := range rows {
 		c := replayCase[T]{function: r[0], label: r[1], args: numbers(t, r[2]), want: r[5], oracle: number(t, r[6]), scale: number(t, r[7]), k: number(t, r[8]), x: number(t, r[9]), hasX: r[9] != "-"}
@@ -54,7 +54,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	seen := make(map[string]bool)
 	for _, module := range []string{"composition", "encounter", "gravity", "invariants", "jacobi", "leapfrog", "timescales", "vector", "stages"} {
-		data, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
+		data, err := fs.ReadFile(repoDir(t, "src"), module+".rs")
 		require(t, err == nil, err)
 		source := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {

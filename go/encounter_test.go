@@ -42,7 +42,7 @@ func testEncounterData[T Float](t *testing.T) {
 	t.Helper()
 	suffix := choose(is32[T](), "_f32.tsv", ".tsv")
 	for _, name := range []string{"changeover", "collision"} {
-		tab, err := fixture.Read("../tests/data/" + name + suffix)
+		tab, err := repoTable(t, "tests/data/"+name+suffix, "")
 		require(t, err == nil, err)
 		all := make([]replayCase[T], 0, len(tab.Rows))
 		for _, row := range tab.Rows {

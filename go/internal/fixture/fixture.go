@@ -4,6 +4,7 @@ package fixture
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,8 +29,13 @@ func Read(path string) (result *Table, err error) {
 			result, err = nil, fmt.Errorf("close fixture: %w", closeErr)
 		}
 	}()
+	return Parse(file)
+}
+
+// Parse reads a table from r, skipping comments and rejecting inconsistent row widths.
+func Parse(r io.Reader) (*Table, error) {
 	table := &Table{}
-	scanner := bufio.NewScanner(file)
+	scanner := bufio.NewScanner(r)
 	for line := 1; scanner.Scan(); line++ {
 		text := scanner.Text()
 		if strings.HasPrefix(text, "#") {

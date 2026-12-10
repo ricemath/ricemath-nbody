@@ -19,9 +19,7 @@ func compositionMethods[T Float]() map[string]compositionStep[T] {
 
 func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 	t.Helper()
-	path := "../tests/data/" + choose(is32[T](), "suzuki_f32.tsv", "suzuki.tsv")
-	data, err := os.ReadFile(filepath.Clean(path))
-	require(t, err == nil, err)
+	data := repoFile(t, "tests/data/"+choose(is32[T](), "suzuki_f32.tsv", "suzuki.tsv"))
 	sys := make(map[string][][7]float64)
 	for _, line := range strings.Split(string(data), "\n") {
 		if !strings.HasPrefix(line, "# system\t") {
