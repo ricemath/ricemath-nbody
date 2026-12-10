@@ -191,7 +191,7 @@ See [docs/wasm.md](docs/wasm.md) for the functions.
 
 ### Go
 
-The repository of this crate also contains a complete port for Go (package `nbody`, `float32` and `float64`). Install it with `go get ricemath.com/nbody@latest`. The package documentation is at https://pkg.go.dev/ricemath.com/nbody. See [docs/go.md](docs/go.md).
+The repository of this crate also contains a complete port for Go (package `nbody`, `float32` and `float64`). Status: complete, not yet published. After the first tag `go/v0.1.1`, install it with `go get ricemath.com/nbody@latest`. The package documentation is at https://pkg.go.dev/ricemath.com/nbody. See [docs/go.md](docs/go.md).
 
 ### Perl
 
