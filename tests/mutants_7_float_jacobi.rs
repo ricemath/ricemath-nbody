@@ -3,7 +3,7 @@
 //! Expected bits follow from the binary32 layout: the smallest normal is 2^-126 (0x0080_0000),
 //! and 2^128 is above the largest finite value.
 
-use ricemath_nbody::{min_crossing_time, Float};
+use ricemath_nbody::{Float, min_crossing_time};
 
 fn narrow(v: f64) -> u32 {
     <f32 as Float>::from_f64(v).to_bits()
