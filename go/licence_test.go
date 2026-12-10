@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// licenceNames are the licence files that the module folder must hold.
+// licenceNames are the license files that the module folder must hold.
 var licenceNames = []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"}
 
 // TestLicenceFilesPresent checks part (a): each file is in the module folder and not empty.
