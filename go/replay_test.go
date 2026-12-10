@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 type report struct {
@@ -42,7 +42,7 @@ func numbers(t *testing.T, s string) []float64 {
 
 func table(t *testing.T, name, columns string) *fixture.Table {
 	t.Helper()
-	v, err := fixture.Read("../tests/fixtures/" + name)
+	v, err := fixture.Read("testdata/fixtures/" + name)
 	require(t, err == nil, err)
 	require(t, strings.Join(v.Columns, " ") == columns, v.Columns)
 	return v

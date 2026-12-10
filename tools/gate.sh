@@ -6,7 +6,8 @@ set -euo pipefail
 # Tool folders this gate uses, once, before any build.
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -384,7 +385,10 @@ diff -u target/capi/example.expected target/capi/example-shared.actual
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod || exit 1
-(cd go && go build ./... && go vet ./...)
+(cd go && go build ./... && go vet -tags ricemath_capi ./...)
+for f in go/testdata/fixtures/*; do
+  cmp -s "$f" "tests/fixtures/${f##*/}" || fail "go fixture copy differs: $f and tests/fixtures/${f##*/}"
+done
 
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
@@ -393,11 +397,11 @@ for tool in gofumpt goimports; do
 done
 
 step "Go: staticcheck and golangci-lint"
-(cd go && staticcheck ./...)
-(cd go && golangci-lint run ./...)
+(cd go && staticcheck -tags ricemath_capi ./...)
+(cd go && golangci-lint run --build-tags ricemath_capi ./...)
 
 step "Go: tests with the race detector, benchmarks once"
-(cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+(cd go && CGO_ENABLED=1 go test -tags ricemath_capi -race -count=1 ./... && CGO_ENABLED=1 go test -tags ricemath_capi -run '^$' -bench . -benchtime 1x ./...)
 
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
@@ -407,6 +411,14 @@ for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
     (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
   fi
 done
+
+step "Go: the module alone (a copy of go/ outside the repository)"
+go_tmp=$(mktemp -d)
+git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
+(cd "$go_tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 \
+  && test "$(go list -m)" = ricemath.com/nbody \
+  && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
+rm -rf "$go_tmp"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm

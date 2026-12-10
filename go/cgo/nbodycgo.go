@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package nbodycgo
 
@@ -28,7 +28,7 @@ import (
 	"fmt"
 	"strings"
 
-	nbody "github.com/ricemath/ricemath-nbody-rust/go"
+	nbody "ricemath.com/nbody"
 )
 
 type detail = C.rm_nbody_error_detail

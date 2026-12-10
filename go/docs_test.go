@@ -1,8 +1,6 @@
 package nbody
 
 import (
-	"io/fs"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,9 +8,7 @@ import (
 
 func readText(t *testing.T, path string) string {
 	t.Helper()
-	data, err := fs.ReadFile(os.DirFS(".."), path)
-	require(t, err == nil, err)
-	return string(data)
+	return string(repoFile(t, path))
 }
 
 // Given the document and the example file, when compared, then the marked code and the output match.

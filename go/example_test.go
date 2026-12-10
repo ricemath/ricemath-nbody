@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	nbody "github.com/ricemath/ricemath-nbody-rust/go"
+	nbody "ricemath.com/nbody"
 )
 
 // kepler is the system "kepler" of tests/fixtures/systems.tsv.
