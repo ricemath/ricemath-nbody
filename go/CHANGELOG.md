@@ -6,5 +6,5 @@ Each release is the git tag `go/v<version>`.
 
 ## [0.1.1]
 
-- First Go release.
+- First Go release. It is the git tag `go/v0.1.1`.
 - It holds the functions of `docs/go.md`: vectors, stages, gravity, invariants, composition, encounters, Jacobi coordinates, leapfrog integrators and time scales, for `float32` and `float64`.
