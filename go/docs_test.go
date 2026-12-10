@@ -1,7 +1,12 @@
 package nbody
 
 import (
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -39,6 +44,119 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		require(t, i < len(have) && have[i] == w, "output line "+w+" differs from the document")
 	}
 	require(t, len(have) == len(want), "output line count differs")
+}
+
+func readLocal(t *testing.T, name string) string {
+	t.Helper()
+	root, err := os.OpenRoot(".")
+	require(t, err == nil, "cannot open the folder")
+	defer func() { _ = root.Close() }()
+	f, err := root.Open(name)
+	require(t, err == nil, "cannot read "+name)
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(f)
+	require(t, err == nil, "cannot read "+name)
+	return string(data)
+}
+
+// firstExample returns the first marked part of example_test.go and the lines of its output.
+func firstExample(t *testing.T) (code string, out []string) {
+	t.Helper()
+	src := readLocal(t, "example_test.go")
+	m := regexp.MustCompile(`(?s)// docs:start\n(.*?)\t// docs:end`).FindStringSubmatch(src)
+	require(t, m != nil, "no marked part in example_test.go")
+	raw := strings.Split(strings.TrimRight(m[1], "\n"), "\n")
+	lines := make([]string, 0, len(raw))
+	for _, l := range raw {
+		lines = append(lines, strings.TrimPrefix(l, "\t"))
+	}
+	_, after, _ := strings.Cut(src, m[0])
+	_, rest, ok := strings.Cut(after, "// Output:\n")
+	require(t, ok, "no output comment in example_test.go")
+	rest, _, _ = strings.Cut(rest, "\n}\n")
+	for _, l := range strings.Split(rest, "\n") {
+		out = append(out, strings.TrimPrefix(strings.TrimSpace(l), "// "))
+	}
+	return strings.Join(lines, "\n"), out
+}
+
+func fenced(t *testing.T, doc, lang string) string {
+	t.Helper()
+	_, rest, ok := strings.Cut(doc, "```"+lang+"\n")
+	require(t, ok, "README.md has no "+lang+" block")
+	block, _, _ := strings.Cut(rest, "\n```")
+	return block
+}
+
+// Given go/README.md, when read, then it has the sections in order.
+func TestReadmeSectionsInOrder(t *testing.T) {
+	doc := readLocal(t, "README.md")
+	pos := 0
+	for _, h := range []string{
+		"# nbody\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/nbody.svg)](https://pkg.go.dev/ricemath.com/nbody)",
+		"## Install\n", "## Example\n", "## Functions\n", "## Errors\n", "## Accuracy\n", "## Versions\n", "## Documentation\n", "## Licence\n",
+	} {
+		i := strings.Index(doc[pos:], h)
+		require(t, i >= 0, "README.md lacks or misorders "+strings.TrimSpace(h))
+		pos += i + len(h)
+	}
+}
+
+// Given go/README.md and example_test.go, when compared, then the code and output are the same.
+func TestReadmeHoldsTheExample(t *testing.T) {
+	doc := readLocal(t, "README.md")
+	code, out := firstExample(t)
+	prog := fenced(t, doc, "go")
+	codeLines := strings.Split(code, "\n")
+	indented := make([]string, 0, len(codeLines))
+	for _, l := range codeLines {
+		indented = append(indented, "\t"+l)
+	}
+	require(t, strings.Contains(prog, "func main() {\n"+strings.Join(indented, "\n")+"\n}"), "README.md lacks the example code:\n"+code)
+	have := strings.Split(fenced(t, doc, "text"), "\n")
+	for i, w := range out {
+		require(t, i < len(have) && have[i] == w, "README.md output line "+strconv.Itoa(i+1)+" differs from "+w)
+	}
+	require(t, len(have) == len(out), "README.md output line count differs")
+}
+
+// Given the documents of go/, when the links are read, then each is https or a relative existing file.
+func TestDocLinksResolve(t *testing.T) {
+	link := regexp.MustCompile(`\]\(([^)]*)\)`)
+	for _, f := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
+		for _, m := range link.FindAllStringSubmatch(readLocal(t, f), -1) {
+			target, _, _ := strings.Cut(m[1], "#")
+			if strings.HasPrefix(target, "https://") {
+				continue
+			}
+			_, err := os.Stat(target)
+			require(t, !strings.Contains(target, ":") && err == nil, f+": bad link "+m[1])
+		}
+	}
+}
+
+// Given go/CHANGELOG.md, when read, then its top version equals Version and it names the tag form.
+func TestChangelogTopVersion(t *testing.T) {
+	doc := readLocal(t, "CHANGELOG.md")
+	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(doc)
+	require(t, m != nil, "no version heading")
+	require(t, m[1] == Version, "top version "+m[1]+" differs from "+Version)
+	require(t, strings.Contains(doc, "go/v"+Version), "tag form missing")
+}
+
+// Given the files of go/, when read, then none names a replace line for the module or the old path.
+func TestNoReplaceLine(t *testing.T) {
+	banned := []string{"replace " + "ricemath.com/nbody", "github.com/ricemath/ricemath-nbody-rust" + "/go"}
+	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		for _, b := range banned {
+			require(t, !strings.Contains(readLocal(t, p), b), p+" names "+b)
+		}
+		return nil
+	})
+	require(t, err == nil, err)
 }
 
 // Given the document, when read, then it names every Go function.
