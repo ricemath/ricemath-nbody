@@ -2,7 +2,6 @@ package nbody
 
 import (
 	"io/fs"
-	"os"
 	"regexp"
 	"slices"
 	"strings"

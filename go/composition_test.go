@@ -1,9 +1,8 @@
 package nbody
 
 import (
+	"bytes"
 	"math"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ func suzukiCases[T Float](t *testing.T) []replayCase[T] {
 		}
 		sys[parts[1]] = bodies
 	}
-	tab, err := fixture.Read(path)
+	tab, err := fixture.Parse(bytes.NewReader(data))
 	require(t, err == nil, err)
 	all := make([]replayCase[T], 0, len(tab.Rows))
 	for _, r := range tab.Rows {

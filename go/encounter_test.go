@@ -4,8 +4,6 @@ import (
 	"errors"
 	"math"
 	"testing"
-
-	"ricemath.com/nbody/internal/fixture"
 )
 
 func encounterCase[T Float](c replayCase[T]) ([]T, error) {
@@ -42,8 +40,7 @@ func testEncounterData[T Float](t *testing.T) {
 	t.Helper()
 	suffix := choose(is32[T](), "_f32.tsv", ".tsv")
 	for _, name := range []string{"changeover", "collision"} {
-		tab, err := repoTable(t, "tests/data/"+name+suffix, "")
-		require(t, err == nil, err)
+		tab := repoTable(t, "tests/data/"+name+suffix, "")
 		all := make([]replayCase[T], 0, len(tab.Rows))
 		for _, row := range tab.Rows {
 			c := replayCase[T]{function: name, label: row[0] + ":" + row[1], want: row[3], args: numbers(t, row[2])}
