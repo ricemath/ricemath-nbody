@@ -10,9 +10,20 @@
 | 4 | Gate integration, types check and fixture replay | done |
 | 5 | Wrapper documentation and example | done |
 
-## Build
+## Install from npm
 
-The module is not published. The owner installs the target once:
+Run this command:
+
+```sh
+npm install @ricemath/nbody
+```
+
+Use Node 22 or later. The package is an ES module. The npm page is https://www.npmjs.com/package/@ricemath/nbody.
+The source repository is https://github.com/ricemath/ricemath-nbody.
+
+## Build from source
+
+The module is not published as a separate file. The owner installs the target once:
 
 ```sh
 rustup target add wasm32-unknown-unknown
