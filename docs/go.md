@@ -1,7 +1,6 @@
 # Go library
 
 The Go package `nbody` in `go/` is a pure Go port of every function of the Rust crate.
-It is not published.
 
 ## Status
 
@@ -14,12 +13,13 @@ It is not published.
 ## Use
 
 Module path `ricemath.com/nbody`, package `nbody`. It needs Go 1.24 or newer
-and the standard library only. It is not published: use it from a clone with a `replace` line in your `go.mod`:
+and the standard library only. Install it from the module proxy:
 
-```text
-require ricemath.com/nbody v0.0.0
-replace ricemath.com/nbody => ../ricemath-nbody-rust/go
+```sh
+go get ricemath.com/nbody@latest
 ```
+
+See [go/README.md](../go/README.md) and [go/INSTALL.md](../go/INSTALL.md).
 
 ## API
 

@@ -1,7 +1,11 @@
 package nbody
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
