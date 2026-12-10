@@ -1,2 +1,3 @@
 Plan: change ctypes name assertion in python/tests/test_replay.py to identity check; grep python/ for other __name__ comparisons; run gate.
 Edited line 227 to identity check and added import ctypes; running gate next.
+- 2026-12-10T03:13:17Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-e3bb7d2cf4c44f72850ca4427d3efb68.md, python/tests/test_replay.py.
