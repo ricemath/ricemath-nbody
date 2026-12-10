@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package nbodycgo
 
@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	nbody "github.com/ricemath/ricemath-nbody-rust/go"
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	nbody "ricemath.com/nbody"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 // later holds the 16 later functions, once from pure Go and once from the Rust binding.

@@ -13,12 +13,12 @@ It is not published.
 
 ## Use
 
-Module path `github.com/ricemath/ricemath-nbody-rust/go`, package `nbody`. It needs Go 1.24 or newer
+Module path `ricemath.com/nbody`, package `nbody`. It needs Go 1.24 or newer
 and the standard library only. It is not published: use it from a clone with a `replace` line in your `go.mod`:
 
 ```text
-require github.com/ricemath/ricemath-nbody-rust/go v0.0.0
-replace github.com/ricemath/ricemath-nbody-rust/go => ../ricemath-nbody-rust/go
+require ricemath.com/nbody v0.0.0
+replace ricemath.com/nbody => ../ricemath-nbody-rust/go
 ```
 
 ## API
@@ -130,7 +130,7 @@ name "mu": invalid input mu: must hold at least one body
 
 ## cgo package
 
-The optional package `github.com/ricemath/ricemath-nbody-rust/go/cgo` (package `nbodycgo`)
+The optional package `ricemath.com/nbody/cgo` (package `nbodycgo`)
 returns the Rust results through the C library. Build the static library from the repository root first:
 
 ```sh

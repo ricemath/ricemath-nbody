@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 type compositionStep[T Float] func([]T, [][3]T, [][3]T, [][3]T, T, T, uint32) error

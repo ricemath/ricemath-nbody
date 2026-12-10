@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 func encounterCase[T Float](c replayCase[T]) ([]T, error) {

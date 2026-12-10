@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 func invariantValues[T Float](name string, mu []T, pos, vel [][3]T) ([]T, error) {
