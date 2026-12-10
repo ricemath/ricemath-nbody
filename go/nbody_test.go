@@ -10,22 +10,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	"ricemath.com/nbody/internal/fixture"
 )
 
-func TestVersionAndModule(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestVersionEqualsRust(t *testing.T) {
+	data := repoFile(t, "Cargo.toml")
 	if !strings.Contains(string(data), "version = \""+Version+"\"") {
 		t.Fatal("version differs from Rust")
 	}
-	data, err = os.ReadFile("go.mod")
+}
+
+func TestModule(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(data) != "module github.com/ricemath/ricemath-nbody-rust/go\n\ngo 1.24\n" {
+	if string(data) != "module ricemath.com/nbody\n\ngo 1.24\n" {
 		t.Fatal("unexpected module declaration")
 	}
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
@@ -71,7 +71,7 @@ func TestFixtureTables(t *testing.T) {
 		{"cases_f32.tsv", 1638, "function case args system index error o scale k x"},
 		{"systems.tsv", 17, "system n values"},
 	} {
-		table, err := fixture.Read(filepath.Join("..", "tests", "fixtures", tc.file))
+		table, err := fixture.Read(filepath.Join("testdata", "fixtures", tc.file))
 		if err != nil {
 			t.Fatal(err)
 		}

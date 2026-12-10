@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package nbodycgo
 
@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	nbody "github.com/ricemath/ricemath-nbody-rust/go"
-	"github.com/ricemath/ricemath-nbody-rust/go/internal/fixture"
+	nbody "ricemath.com/nbody"
+	"ricemath.com/nbody/internal/fixture"
 )
 
 type sample[T nbody.Float] struct {
@@ -22,7 +22,7 @@ type sample[T nbody.Float] struct {
 
 func readTable(tb testing.TB, name string) [][]string {
 	tb.Helper()
-	table, err := fixture.Read("../../tests/fixtures/" + name)
+	table, err := fixture.Read("../testdata/fixtures/" + name)
 	if err != nil {
 		tb.Fatal(err)
 	}

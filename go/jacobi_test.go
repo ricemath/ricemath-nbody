@@ -30,7 +30,7 @@ func testKeplerReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "kepler_drift_f32.tsv", "kepler_drift.tsv")
 	all := make([]replayCase[T], 0, choose(is32[T](), 246, 241))
-	for _, row := range table(t, "../data/"+name, "function case args system index error o scale k x").Rows {
+	for _, row := range repoTable(t, "tests/data/"+name, "function case args system index error o scale k x").Rows {
 		index, err := strconv.Atoi(row[4])
 		require(t, err == nil, err)
 		all = append(all, replayCase[T]{function: row[0], label: row[1], args: numbers(t, row[2]), index: index, want: row[5], oracle: number(t, row[6]), scale: number(t, row[7]), k: number(t, row[8]), x: number(t, row[9]), hasX: row[9] != "-"})
@@ -91,7 +91,7 @@ func wisdomError[T Float](label string) error {
 func testWisdomReplay[T Float](t *testing.T) {
 	t.Helper()
 	name := choose(is32[T](), "wisdom_holman_f32.tsv", "wisdom_holman.tsv")
-	data := table(t, "../data/"+name, "function case mu pos vel dt steps error o scale k x")
+	data := repoTable(t, "tests/data/"+name, "function case mu pos vel dt steps error o scale k x")
 	var all []replayCase[T]
 	for _, row := range data.Rows {
 		mu, p, v := numbers(t, row[2]), numbers(t, row[3]), numbers(t, row[4])
