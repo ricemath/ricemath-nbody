@@ -1,6 +1,7 @@
 package nbody
 
 import (
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -47,7 +48,13 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 
 func readLocal(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	root, err := os.OpenRoot(".")
+	require(t, err == nil, "cannot open the folder")
+	defer root.Close()
+	f, err := root.Open(name)
+	require(t, err == nil, "cannot read "+name)
+	defer f.Close()
+	data, err := io.ReadAll(f)
 	require(t, err == nil, "cannot read "+name)
 	return string(data)
 }
@@ -58,11 +65,13 @@ func firstExample(t *testing.T) (code string, out []string) {
 	src := readLocal(t, "example_test.go")
 	m := regexp.MustCompile(`(?s)// docs:start\n(.*?)\t// docs:end`).FindStringSubmatch(src)
 	require(t, m != nil, "no marked part in example_test.go")
-	var lines []string
-	for _, l := range strings.Split(strings.TrimRight(m[1], "\n"), "\n") {
+	raw := strings.Split(strings.TrimRight(m[1], "\n"), "\n")
+	lines := make([]string, 0, len(raw))
+	for _, l := range raw {
 		lines = append(lines, strings.TrimPrefix(l, "\t"))
 	}
-	_, rest, ok := strings.Cut(src[strings.Index(src, m[0]):], "// Output:\n")
+	_, after, _ := strings.Cut(src, m[0])
+	_, rest, ok := strings.Cut(after, "// Output:\n")
 	require(t, ok, "no output comment in example_test.go")
 	rest, _, _ = strings.Cut(rest, "\n}\n")
 	for _, l := range strings.Split(rest, "\n") {
@@ -98,8 +107,9 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	doc := readLocal(t, "README.md")
 	code, out := firstExample(t)
 	prog := fenced(t, doc, "go")
-	var indented []string
-	for _, l := range strings.Split(code, "\n") {
+	codeLines := strings.Split(code, "\n")
+	indented := make([]string, 0, len(codeLines))
+	for _, l := range codeLines {
 		indented = append(indented, "\t"+l)
 	}
 	require(t, strings.Contains(prog, "func main() {\n"+strings.Join(indented, "\n")+"\n}"), "README.md lacks the example code:\n"+code)
@@ -141,12 +151,8 @@ func TestNoReplaceLine(t *testing.T) {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		data, rerr := os.ReadFile(p)
-		if rerr != nil {
-			return rerr
-		}
 		for _, b := range banned {
-			require(t, !strings.Contains(string(data), b), p+" names "+b)
+			require(t, !strings.Contains(readLocal(t, p), b), p+" names "+b)
 		}
 		return nil
 	})
