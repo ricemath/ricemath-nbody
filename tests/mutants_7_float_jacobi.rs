@@ -1,6 +1,6 @@
 //! Boundary checks for the f64 to f32 narrowing and the pair loop of `min_crossing_time`.
 //!
-//! Expected bits follow from the binary32 layout: the smallest normal is 2^-126 (0x0080_0000),
+//! Expected bits follow from the binary32 layout: the smallest normal is 2^-126 (`0x0080_0000`),
 //! and 2^128 is above the largest finite value.
 
 use ricemath_nbody::{Float, min_crossing_time};
