@@ -5,6 +5,7 @@ result bits, status, detail. Numbers use f64 hex bits; the last line is END <cou
 The decoding and comparison helpers are reusable by the thread test.
 """
 
+import ctypes
 import importlib.util
 import os
 import struct
@@ -224,7 +225,7 @@ def test_binding_stubs_and_prototypes(name: str, suffix: str) -> None:
     assert public in vars(nb)["__all__"]
     types, result = PROTOTYPES[public]
     assert types[-1]._type_.__name__ == "ErrorDetail"
-    assert result.__name__ == "c_int"
+    assert result is ctypes.c_int
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
