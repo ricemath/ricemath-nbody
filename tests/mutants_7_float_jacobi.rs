@@ -40,7 +40,7 @@ fn kepler_drift_zero_step_and_invalid_inputs() {
     assert_eq!(kepler_drift(1.0, p, v, 0.0).unwrap(), [p, v]);
     assert!(matches!(
         kepler_drift(1.0, p, v, f64::INFINITY),
-        Err(Error::InvalidInput { .. }) | Err(Error::NoValue { .. })
+        Err(Error::InvalidInput { .. } | Error::NoValue { .. })
     ));
     // A step of a full circular period of mu = 1, r = 1 returns to the start.
     let r = kepler_drift(1.0, p, v, 2.0 * core::f64::consts::PI).unwrap();
