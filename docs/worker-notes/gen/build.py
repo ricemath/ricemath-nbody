@@ -55,7 +55,10 @@ def example(lang, fn):
 def go_section(fn):
     d, name = S[fn], pages.pascal(fn)
     full, types, res = GOSIG[fn]
-    names = [(pages.camel(n), types.get(pages.camel(n), "?"), n) for n, _ in d["inputs"]]
+    names = []
+    for n, _ in d["inputs"]:
+        for g in (["pos_c", "vel_c"] if n == "corr" else [n]):
+            names.append((pages.camel(g), types.get(pages.camel(g), "?"), n))
     for disp, typ, src in names:
         if typ == "?":
             WARN.append(f"{fn}: no Go param {disp}")
@@ -118,9 +121,6 @@ def perl_section(fn):
     rows = []
     bullets = {n: t for n, t in d["inputs"]}
     for a in pa:
-        if a == "corr":
-            text = bullets["pos_c"] + " and " + bullets["vel_c"]
-            bullets["corr"] = text
         rows += input_rows(fn, [(a, perl_type(fn, a), a)]) if a in bullets else [(f"`{a}`", f"`{perl_type(fn, a)}`", "none", "A value for the call.", "none")]
         if a not in bullets:
             WARN.append(f"{fn}: perl arg {a} has no bullet")
