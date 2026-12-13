@@ -10,11 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 B = "https://github.com/ricemath/ricemath-nbody/blob/main/"
 _SPEC = (
-    "Rust=README.md|Go=go/README.md|Python=python/README.md|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R (under construction)=#r"
-    "|Perl=docs/perl.md|Java (under construction)=#java"
-    "|Ada (under construction)=#ada|Kotlin (under construction)=#kotlin|Fortran (under construction)=#fortran|MATLAB and Octave=docs/matlab.md|C# and .NET (under construction)=#csharp"
-    "|Excel=docs/excel.md|PHP (under construction)=#php|Swift (under construction)=#swift|Visual Basic (under construction)=#vb"
-)
+    "Rust=README.md|Go=go/README.md|Python=python/README.md"
+    "|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R~=#r|Perl=docs/perl.md"
+    "|Java~=#java|Ada~=#ada|Kotlin~=#kotlin|Fortran~=#fortran|MATLAB and Octave=docs/matlab.md"
+    "|C# and .NET~=#csharp|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
+).replace("~", " (under construction)")
 _LANGS = [x.split("=") for x in _SPEC.split("|")]
 UC = "docs/pages/under-construction.md"
 LANGUAGES_LINE = "**Languages:** " + " | ".join(
@@ -29,26 +29,13 @@ FOOTER = (
     f"[Apache Licence 2.0]({B}LICENSE-APACHE), at your option."
 )
 MARKER = "<!-- user-page -->"
-BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-]
-PAGES = [
-    "README.md",
-    "python/README.md",
-    "wasm/js/README.md",
-    "go/README.md",
-    "docs/*.md",
-    "docs/pages/*.md",
-]
+BANNED = (
+    "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X"
+    "|not yet published|names no overlap"
+).split("|")
+PAGES = "README.md|python/README.md|wasm/js/README.md|go/README.md|docs/*.md|docs/pages/*.md".split(
+    "|"
+)
 OWN = ("docs/pages/functions.md", "docs/pages/under-construction.md")
 TECH = "## Technical notes"
 
@@ -158,51 +145,32 @@ def run(root: Path) -> list:
 def self_test() -> None:
     """Check the checker."""
     funcs = ["rafter_length", "slope"]
-    good_f = "### rafter_length\n\n**In plain words:** Tells length.\n\n**Inputs:** x\n\n"
-    good_f += "### slope\n\n**In plain words:** Tells slope.\n"
-    pw = plain_words(good_f)
-    assert check_functions_page(good_f, funcs) == []
-    assert check_functions_page(good_f.replace("### slope", "### other"), funcs)
-    assert check_functions_page(good_f.replace("**In plain words:** Tells slope.", ""), funcs)
+    gf = "### rafter_length\n\n**In plain words:** Tells length.\n\n**Inputs:** x\n\n"
+    gf += "### slope\n\n**In plain words:** Tells slope.\n"
+    pw = plain_words(gf)
+    assert check_functions_page(gf, funcs) == []
+    assert check_functions_page(gf.replace("### slope", "### other"), funcs)
+    assert check_functions_page(gf.replace("**In plain words:** Tells slope.", ""), funcs)
     tail = f"\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
-    good = (
-        "# P\n\n### RafterLength\n\n"
-        + pw["rafterlength"][1]
-        + "\n\n### Slope\n\n"
-        + pw["slope"][1]
-        + "\n"
-        + tail
-    )
-    assert check_page(good, funcs, pw) == []
-    assert any(
-        "missing function" in x
-        for x in check_page(
-            good.replace("### Slope", "### Nothing").replace(pw["slope"][1], "x"), funcs, pw
-        )
-    )
-    assert any(
-        "changed plain words" in x
-        for x in check_page(good.replace("Tells slope.", "Other."), funcs, pw)
-    )
+    p1, p2 = pw["rafterlength"][1], pw["slope"][1]
+    good = f"# P\n\n### RafterLength\n\n{p1}\n\n### Slope\n\n{p2}\n{tail}"
+
+    def faults(text: str, *, own: bool = False) -> str:
+        return " ".join(check_page(text, funcs, pw, own=own))
+
+    assert faults(good) == ""
+    assert "missing function" in faults(good.replace("### Slope", "### No").replace(p2, "x"))
+    assert "changed plain words" in faults(good.replace("Tells slope.", "Other."))
     assert (
-        check_page(
-            good.replace("### Slope", "").replace(pw["slope"][1], "")
-            + "\nNot in this language: slope\n",
-            funcs,
-            pw,
-        )
-        == []
+        faults(good.replace("### Slope", "").replace(p2, "") + "\nNot in this language: slope")
+        == ""
     )
-    assert any("footer" in x for x in check_page(good.replace(FOOTER, ""), funcs, pw))
-    assert any("Languages" in x for x in check_page(good.replace(LANGUAGES_LINE, ""), funcs, pw))
-    assert any(
-        "Release notes" in x
-        for x in check_page(good.replace("## Release notes", "## Other"), funcs, pw)
-    )
-    assert any("banned" in x for x in check_page(good + "\nSee PLAN.md\n", funcs, pw))
-    tech = good + "\n## Technical notes\n\nSee PLAN.md\n"
-    assert check_page(tech, funcs, pw) == []
-    assert check_page(good.replace("## Release notes", "## Other"), funcs, pw, own=True) == []
+    assert "footer" in faults(good.replace(FOOTER, ""))
+    assert "Languages" in faults(good.replace(LANGUAGES_LINE, ""))
+    assert "Release notes" in faults(good.replace("## Release notes", "## Other"))
+    assert "banned" in faults(good + "\nSee PLAN.md\n")
+    assert faults(good + "\n## Technical notes\n\nSee PLAN.md\n") == ""
+    assert faults(good.replace("## Release notes", "## Other"), own=True) == ""
     print("check_pages self-test: ok")
 
 
