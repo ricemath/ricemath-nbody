@@ -158,7 +158,7 @@ def accelerations_f32(mu: Masses, pos: Vectors, softening: float, acc: Work) -> 
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or a force is not finite. Use positive softening or separate the bodies.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -207,7 +207,7 @@ def energy_f32(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -> floa
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or the energy is not finite. Use positive softening or separate the bodies.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -252,8 +252,9 @@ def momentum_f32(mu: Masses, vel: Vectors) -> list[float]: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -298,8 +299,9 @@ def angular_momentum_f32(mu: Masses, pos: Vectors, vel: Vectors) -> list[float]:
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -335,7 +337,7 @@ def center_of_mass_f32(mu: Masses, pos: Vectors, vel: Vectors) -> list[list[floa
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0. |
+| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0; total > 0. |
 | `pos` | `Vectors` | L | Position of each body. | One three-number row per body. All numbers finite. |
 | `vel` | `Vectors` | L/t | Velocity of each body. | One three-number row per body. All numbers finite. |
 
@@ -346,8 +348,10 @@ Entry 0 is `[x, y, z]` position. Entry 1 is `[vx, vy, vz]` velocity.
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The total mass is zero. Give at least one body positive mass.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -383,7 +387,7 @@ def to_center_of_mass_frame_f32(mu: Masses, pos: Work, vel: Work) -> None: ...
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0. |
+| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0; total > 0. |
 | `pos` | `Work` | L | Position of each body. | One three-number row per body. All numbers finite. |
 | `vel` | `Work` | L/t | Velocity of each body. | One three-number row per body. All numbers finite. |
 
@@ -392,12 +396,14 @@ def to_center_of_mass_frame_f32(mu: Masses, pos: Work, vel: Work) -> None: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero or the result is not finite. Give a positive total mass and rescale the units.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero. Give at least one body positive mass.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
-An error can leave a part-way result in the writable arrays. Save a copy before a step if you need to recover.
+On an input error, the arrays stay unchanged.
 
 **Example:**
 
@@ -432,7 +438,7 @@ def moment_of_inertia_f32(mu: Masses, pos: Vectors) -> float: ...
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0. |
+| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0; total > 0. |
 | `pos` | `Vectors` | L | Position of each body. | One three-number row per body. All numbers finite. |
 
 **Result:** `float`. Unit: L⁵/t². One number, in length⁵ per time².
@@ -440,8 +446,10 @@ def moment_of_inertia_f32(mu: Masses, pos: Vectors) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero or the result is not finite. Give a positive total mass and rescale the units.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero. Give at least one body positive mass.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -477,7 +485,7 @@ def moment_of_inertia_rate_f32(mu: Masses, pos: Vectors, vel: Vectors) -> float:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0. |
+| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0; total > 0. |
 | `pos` | `Vectors` | L | Position of each body. | One three-number row per body. All numbers finite. |
 | `vel` | `Vectors` | L/t | Velocity of each body. | One three-number row per body. All numbers finite. |
 
@@ -486,8 +494,10 @@ def moment_of_inertia_rate_f32(mu: Masses, pos: Vectors, vel: Vectors) -> float:
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero or the result is not finite. Give a positive total mass and rescale the units.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero. Give at least one body positive mass.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -523,7 +533,7 @@ def inertia_tensor_f32(mu: Masses, pos: Vectors) -> list[list[float]]: ...
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0. |
+| `mu` | `Masses` | L³/t² | Mass times `G` for each body. | At least one value; finite and ≥ 0; total > 0. |
 | `pos` | `Vectors` | L | Position of each body. | One three-number row per body. All numbers finite. |
 
 **Result:** `list[list[float]]`. Unit: L⁵/t². A 3 by 3 table, in length⁵ per time².
@@ -533,8 +543,10 @@ Rows and columns use the x, y and z order. Entries have the same unit.
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero or the result is not finite. Give a positive total mass and rescale the units.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): The total mass is zero. Give at least one body positive mass.
+
+Overflow can return infinity or NaN without an exception. Rescale large inputs.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -583,8 +595,8 @@ def leapfrog_kdk_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: flo
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -637,8 +649,8 @@ def leapfrog_dkd_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: flo
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -692,8 +704,8 @@ def leapfrog_kdk_compensated_f32(mu: Masses, pos: Work, vel: Work, acc: Work, co
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1; corr does not contain two arrays. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -747,8 +759,8 @@ def yoshida4_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, 
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -801,8 +813,8 @@ def triple_jump6_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: flo
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -855,8 +867,8 @@ def triple_jump8_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: flo
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -909,8 +921,8 @@ def suzuki4_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, d
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -963,8 +975,8 @@ def suzuki6_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, d
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides without softening, or an intermediate calculation fails. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1015,7 +1027,7 @@ def to_jacobi_f32(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_vel
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1066,7 +1078,7 @@ def from_jacobi_f32(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_v
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1122,7 +1134,7 @@ Entry 0 is `[x, y, z]` position. Entry 1 is `[vx, vy, vz]` velocity.
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The solver fails to converge in 50 iterations, or a value exceeds the number range. Reduce the time step or rescale the units.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1173,8 +1185,8 @@ def wisdom_holman_f32(mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, j
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers; the step count is outside 0..2**32-1. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): a pair coincides, the Kepler solver does not converge, or an intermediate result is not finite. Separate coincident bodies. Reduce the step or rescale the units for an unrepresentable result.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1225,7 +1237,7 @@ The tuple fields are `i`, `j` (zero-based body indices), and `distance`.
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): No finite distance can be found. Rescale the positions.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1275,7 +1287,7 @@ Entry 0 is time. Entry 1 is distance.
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1321,7 +1333,7 @@ def linear_collision_time_f32(r1: Sequence[float], v1: Sequence[float], r2: Sequ
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1355,10 +1367,10 @@ def merge_pair_f32(mu1: float, r1: Sequence[float], v1: Sequence[float], mu2: fl
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu1` | `float` | L³/t² | First mass times `G`. | Finite and ≥ 0. |
+| `mu1` | `float` | L³/t² | First mass times `G`. | Finite and ≥ 0; mu1 + mu2 > 0. |
 | `r1` | `Sequence[float]` | L | Position of the first body. | Exactly three finite numbers. |
 | `v1` | `Sequence[float]` | L/t | Velocity of the first body. | Exactly three finite numbers. |
-| `mu2` | `float` | L³/t² | Second mass times `G`. | Finite and ≥ 0. |
+| `mu2` | `float` | L³/t² | Second mass times `G`. | Finite and ≥ 0; mu1 + mu2 > 0. |
 | `r2` | `Sequence[float]` | L | Position of the second body. | Exactly three finite numbers. |
 | `v2` | `Sequence[float]` | L/t | Velocity of the second body. | Exactly three finite numbers. |
 
@@ -1369,7 +1381,7 @@ The tuple fields are `mu`, `pos` and `vel`. The last two fields are three-number
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The summed mass is zero or not finite. Give a positive total mass within the number range.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1414,6 +1426,8 @@ def changeover_weight_f32(r: float, r_crit: float) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
+
+- `NoValueError` (`NbodyError`, `Exception`): the polynomial result is not finite. Rescale both distances to avoid overflow or underflow.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1539,7 +1553,7 @@ def min_free_fall_time_f32(mu: Masses, pos: Vectors) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): No pair has positive total mass, or a pair time is not finite. Supply a massive pair and rescale the units.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1584,7 +1598,7 @@ def min_crossing_time_f32(pos: Vectors, vel: Vectors) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): No pair has a nonzero relative speed, or a time is not finite. Supply a moving pair and rescale the units.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1674,7 +1688,7 @@ def virial_ratio_f32(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The pull energy is zero, bodies coincide without softening, or the result is not finite. Supply a massive separated pair or positive softening.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1720,8 +1734,8 @@ def pair_semi_major_axis_f32(mu_pair: float, dr: Sequence[float], dv: Sequence[f
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
+- `NoValueError` (`NbodyError`, `Exception`): The orbit is parabolic (eccentricity 1), or a radius or result is not finite. A parabolic orbit has no finite semi-major axis. Use a non-parabolic pair or rescale the units.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1763,7 +1777,7 @@ def pair_eccentricity_f32(mu_pair: float, dr: Sequence[float], dv: Sequence[floa
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
@@ -1806,7 +1820,7 @@ def min_pair_period_f32(mu: Masses, pos: Vectors, vel: Vectors) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `ValueError` (`Exception`): a vector has the wrong size, a step count is outside its range, or a correction pair has the wrong size. Use the shapes and counts in the table.
+- `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
 - `NoValueError` (`NbodyError`, `Exception`): No bound pair has positive total mass, or a pair result is not finite. Supply a bound pair and rescale the units.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
