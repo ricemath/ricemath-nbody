@@ -8,7 +8,7 @@ fn readme_examples_print_the_published_results() -> Result<(), Box<dyn core::err
 }
 
 fn readme_program() -> Result<(String, Vec<&'static str>), Box<dyn core::error::Error>> {
-    use std::fmt::Write as _;
+    use core::fmt::Write as _;
     let readme = include_str!("../README.md");
     let mut source = String::new();
     let mut expected = Vec::new();
