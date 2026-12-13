@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+SEP = "|"
 ROOT = Path(__file__).resolve().parent.parent
 B = "https://github.com/ricemath/ricemath-nbody/blob/main/"
 _SPEC = (
@@ -15,7 +16,7 @@ _SPEC = (
     "|Java~=#java|Ada~=#ada|Kotlin~=#kotlin|Fortran~=#fortran|MATLAB and Octave=docs/matlab.md"
     "|C# and .NET~=#csharp|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
 ).replace("~", " (under construction)")
-_LANGS = [x.split("=") for x in _SPEC.split("|")]
+_LANGS = [x.split("=") for x in _SPEC.split(SEP)]
 UC = "docs/pages/under-construction.md"
 LANGUAGES_LINE = "**Languages:** " + " | ".join(
     f"[{n}]({B}{UC + p if p[0] == '#' else p})" for n, p in _LANGS
@@ -32,9 +33,9 @@ MARKER = "<!-- user-page -->"
 BANNED = (
     "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X"
     "|not yet published|names no overlap"
-).split("|")
+).split(SEP)
 PAGES = "README.md|python/README.md|wasm/js/README.md|go/README.md|docs/*.md|docs/pages/*.md".split(
-    "|"
+    SEP
 )
 OWN = ("docs/pages/functions.md", "docs/pages/under-construction.md")
 TECH = "## Technical notes"
