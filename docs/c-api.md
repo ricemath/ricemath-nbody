@@ -245,7 +245,7 @@ int32_t rm_nbody_energy(const double *mu, size_t mu_len, const double *pos, size
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_energy_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -445,7 +445,7 @@ int32_t rm_nbody_min_free_fall_time(const double *mu, size_t mu_len, const doubl
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One time. It is 0 when two bodies sit at the same place. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One time. It is 0 when two bodies sit at the same place. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: Wrong list length, or a value that is not finite or is below its limit. No pair has a positive total mass, or a pair time is not finite. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_min_free_fall_time_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -483,7 +483,7 @@ int32_t rm_nbody_min_crossing_time(const double *pos, size_t pos_len, const doub
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One time. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One time. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A list is empty, has the wrong length, or holds a value that is not finite. No pair has a speed difference. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_min_crossing_time_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -521,7 +521,7 @@ int32_t rm_nbody_hill_radius(double a, double e, double mu_body, double mu_centr
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One length. It is 0 for a body with no mass. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One length. It is 0 for a body with no mass. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, or one is outside its range. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_hill_radius_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -562,7 +562,7 @@ int32_t rm_nbody_virial_ratio(const double *mu, size_t mu_len, const double *pos
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number without unit. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number without unit. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: Wrong list length, or a value that is not finite or is below its limit. Two bodies sit at the same place and `softening` is 0, or the pull energy is not above 0. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_virial_ratio_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1179,7 +1179,7 @@ int32_t rm_nbody_dot(const double *a, const double *b, double *out, rm_nbody_err
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A list does not have three parts. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_dot_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1250,7 +1250,7 @@ int32_t rm_nbody_norm(const double *a, double *out, rm_nbody_error_detail *detai
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number, at least 0. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number, at least 0. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A list does not have three parts. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_norm_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1367,7 +1367,7 @@ int32_t rm_nbody_changeover_weight(double r, double r_crit, double *out, rm_nbod
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, `r` is below 0, or `r_crit` is not above 0. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_changeover_weight_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1403,7 +1403,7 @@ int32_t rm_nbody_changeover_weight_derivative(double r, double r_crit, double *o
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number: the slope, per length unit. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number: the slope, per length unit. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, `r` is below 0, `r_crit` is not above 0, or the result is not finite. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_changeover_weight_derivative_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1442,7 +1442,7 @@ int32_t rm_nbody_mutual_hill_radius(double a1, double a2, double mu1, double mu2
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One length. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One length. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, an orbit size is not above 0, a mass is below 0, `mu_central` is not above 0, or the result is not finite. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_mutual_hill_radius_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1572,7 +1572,7 @@ int32_t rm_nbody_moment_of_inertia(const double *mu, size_t mu_len, const double
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number, in length⁵ per time². The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number, in length⁵ per time². The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_moment_of_inertia_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1612,7 +1612,7 @@ int32_t rm_nbody_moment_of_inertia_rate(const double *mu, size_t mu_len, const d
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number, in length⁵ per time³. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number, in length⁵ per time³. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_moment_of_inertia_rate_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1824,7 +1824,7 @@ int32_t rm_nbody_pair_semi_major_axis(double mu_pair, const double *dr, const do
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One length. It is positive for a bound pair and negative for a free pair. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One length. It is positive for a bound pair and negative for a free pair. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, `mu_pair` is not above 0, or `dr` is zero. The result is not finite. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_pair_semi_major_axis_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1861,7 +1861,7 @@ int32_t rm_nbody_pair_eccentricity(double mu_pair, const double *dr, const doubl
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One number without unit. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One number without unit. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: A value is not finite, `mu_pair` is not above 0, or `dr` is zero. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_pair_eccentricity_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -1901,7 +1901,7 @@ int32_t rm_nbody_min_pair_period(const double *mu, size_t mu_len, const double *
 | `out` | `double *` | see Result | output storage | Not null. The caller owns it. Written on success. |
 | `detail` | `rm_nbody_error_detail *` | none | where the error detail goes | May be null. The caller owns it. |
 
-- **Result:** an `int32_t` status code (0 is success). One time. The values go to: `out` (1 values).
+- **Result:** an `int32_t` status code (0 is success). One time. The values go to: `out` (1 value).
 - **Errors:** returns a status code that is not 0. Cause: Wrong list length, or a value that is not finite or is below its limit. No bound pair has a positive total mass. Fix: use `rm_nbody_error_kind(code)` for the kind, `code / 256 - 1` for the position of the argument, and read `detail->field` and `detail->reason`.
 - **Single precision:** `rm_nbody_min_pair_period_f32` takes the same arguments with `float` in place of `double`.
 - **Example:** it uses the values of the block under the heading Functions.
@@ -2004,8 +2004,7 @@ The tests compare the results with high-precision reference values (60 digits) a
 
 ## Example program
 
-Source: [capi/examples/example.c](https://github.com/ricemath/ricemath-nbody/blob/main/capi/examples/example.c). It uses the `binary`
-system in `tests/fixtures/systems.tsv`, integrates 100 steps with `dt = 0.01`, and
+Source: [capi/examples/example.c](https://github.com/ricemath/ricemath-nbody/blob/main/capi/examples/example.c). It uses a system of two bodies, integrates 100 steps with `dt = 0.01`, and
 prints a separate f32 energy calculation of the initial state. The relative energy
 change is `(energy_after - energy_before) / energy_before`. The gate builds it
 with both static and shared linking and compares each output with this block.

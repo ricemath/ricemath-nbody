@@ -15,8 +15,8 @@ const readme = readFileSync(join(root, "wasm/js/README.md"), "utf8");
 const lines = readme.split("\n");
 
 const sections = [
-  "# @ricemath/nbody", "## Install", "## Example (Node)", "## Example (browser)", "## Functions",
-  "## Errors", "## Numbers and accuracy", "## Documentation", "## Licence",
+  "# @ricemath/nbody, for JavaScript and TypeScript", "## Install", "## Quick start", "## Functions",
+  "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes",
 ];
 
 test("sections are in the order of the row", () => {
@@ -27,7 +27,7 @@ test("sections are in the order of the row", () => {
 test("every link starts with https://", () => {
   const bad = [];
   lines.forEach((l, i) => {
-    for (const m of l.matchAll(/\]\(([^)]*)\)/g)) if (!m[1].startsWith("https://")) bad.push(`line ${i + 1}: ${m[1]}`);
+    for (const m of l.matchAll(/\]\(([^)]*)\)/g)) if (!m[1].startsWith("https://") && !m[1].startsWith("#")) bad.push(`line ${i + 1}: ${m[1]}`);
     for (const m of l.matchAll(/\b(?:https?|ftp):\/\/[^\s)`]*/g)) if (!m[0].startsWith("https://")) bad.push(`line ${i + 1}: ${m[0]}`);
   });
   assert.deepEqual(bad, [], "links that do not start with https://");
@@ -39,30 +39,43 @@ test("no line names ricemath-nbody-rust", () => {
   assert.deepEqual(bad, [], "lines that name ricemath-nbody-rust");
 });
 
-test("the first Node example prints the output of its comments", () => {
-  const start = readme.indexOf("## Example (Node)");
-  const block = readme.slice(start).match(/```js\n([\s\S]*?)```/);
-  assert.ok(block, "no js block in the Node example section");
-  const code = block[1];
-  const expected = code.split("\n")
-    .filter((l) => l.includes("console.log") && l.includes("// "))
-    .map((l) => l.slice(l.lastIndexOf("// ") + 3));
-  assert.ok(expected.length >= 2, "the example needs expected output in comments");
-
+// Each js block that a text block follows runs, and its output must equal the text block.
+// Blocks under "## Functions" run after the shared values block (the first js block of that section).
+test("every example block prints the text block after it", () => {
+  const blocks = [...readme.matchAll(/```(js|text)\n([\s\S]*?)```/g)].map((m) => ({ kind: m[1], body: m[2], at: m.index }));
+  const functionsAt = readme.indexOf("\n## Functions");
+  const errorsAt = readme.indexOf("\n## Errors");
+  const shared = blocks.find((b) => b.kind === "js" && b.at > functionsAt);
+  assert.ok(shared, "no shared values block under Functions");
   const candidates = [process.env.NBODY_WASM, join(root, "target/wasm/ricemath_nbody_wasm.wasm"), join(root, "wasm/js/nbody.wasm")];
   const wasm = candidates.find((p) => p && existsSync(p));
   assert.ok(wasm, "no built .wasm file: build the module first");
-
-  // Same layout as the package: nbody.js and nbody.wasm side by side, bare name resolved to ./nbody.js.
   const work = mkdtempSync(join(tmpdir(), "nbody-readme-"));
+  let ran = 0;
   try {
     copyFileSync(join(root, "wasm/js/nbody.js"), join(work, "nbody.js"));
     copyFileSync(wasm, join(work, "nbody.wasm"));
     writeFileSync(join(work, "package.json"), JSON.stringify({ type: "module" }));
-    writeFileSync(join(work, "example.mjs"), code.replace('"@ricemath/nbody"', '"./nbody.js"'));
-    const out = execFileSync("node", ["example.mjs"], { cwd: work, encoding: "utf8" });
-    assert.deepEqual(out.trimEnd().split("\n"), expected);
+    blocks.forEach((b, i) => {
+      const next = blocks[i + 1];
+      if (b.kind !== "js" || !next || next.kind !== "text" || b === shared) return;
+      const inFunctions = b.at > functionsAt && b.at < errorsAt;
+      const code = (inFunctions ? shared.body + "\n" : "") + b.body;
+      writeFileSync(join(work, "example.mjs"), code.replaceAll('"@ricemath/nbody"', '"./nbody.js"'));
+      const out = execFileSync("node", ["example.mjs"], { cwd: work, encoding: "utf8" });
+      assert.equal(out.trimEnd(), next.body.trimEnd(), `example at offset ${b.at}`);
+      ran += 1;
+    });
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+  assert.ok(ran >= 2 + 43, `only ${ran} examples ran`);
+});
+
+test("each function of the type file has its own section", () => {
+  const dts = readFileSync(join(root, "wasm/js/nbody.d.ts"), "utf8");
+  const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call");
+  const missing = names.filter((n) => !readme.includes(`\n### \`${n}\`\n`));
+  assert.deepEqual(missing, []);
+  assert.equal(names.length, 43);
 });
