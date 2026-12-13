@@ -15,3 +15,4 @@ The gate passed page checks, lints, and the default Rust/C tests so far; it cont
 Waiting for the existing no_std test build in the full gate; no additional edits are needed after the focused checks.
 Full gate passed no_std tests, documentation, embedded builds and C smoke checks; it has reached Go validation.
 Gate stopped at staticcheck because its default cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME and lint caches inside target/.
+The cache-adjusted rerun hit a transient repository-copy race: a codegraph shared-memory file disappeared during the lint self-test. Retrying the unchanged gate; no protected files changed.
