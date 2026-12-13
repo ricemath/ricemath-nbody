@@ -17,7 +17,7 @@ fn f64_to_f32_boundaries_keep_exact_bits() {
     // 2^-126 is exactly the smallest normal f32; 2^-127 is subnormal.
     assert_eq!(to32(0x3810_0000_0000_0000), 0x0080_0000);
     assert_eq!(to32(0x380f_ffff_ffff_ffff), 0x0080_0000);
-    assert_eq!(to32(0x380_0000_0000_0000 + 0x3000_0000_0000_0000), 0x0040_0000);
+    assert_eq!(to32(0x3800_0000_0000_0000), 0x0040_0000);
     // Smallest f32 subnormal 2^-149 and half of it (ties to even gives zero).
     assert_eq!(to32(0x36a0_0000_0000_0000), 1);
     assert_eq!(to32(0x3690_0000_0000_0000), 0);
@@ -46,5 +46,8 @@ fn min_crossing_time_three_bodies_and_identical_pair() {
     let vel = [[0.0_f64; 3], [2.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
     assert_eq!(min_crossing_time(&pos, &vel).unwrap(), 1.0);
     let one = [[1.0_f64, 2.0, 3.0]];
-    assert!(matches!(min_crossing_time(&one, &one), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        min_crossing_time(&one, &one),
+        Err(Error::NoValue { .. })
+    ));
 }
