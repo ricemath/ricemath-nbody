@@ -99,7 +99,7 @@ fn every_public_function_has_a_user_section() {
                 );
             }
             assert!(section.contains("| Name | Type | Unit | Meaning | Limits |"));
-            let signature_start = format!("pub fn {rest}");
+            let signature_start = format!("pub fn {}", rest.trim_end_matches(" {"));
             assert!(
                 section.contains(&signature_start),
                 "{name}: changed signature"
