@@ -13,3 +13,5 @@ Finished the error reference with per-function causes and corrective actions; pa
 The gate passed page checks, lints, and the default Rust/C tests so far; it continues through the remaining build modes and language bindings. All requested edits are written.
 - 2026-12-13T23:50:05Z launcher: no commit for 60 s; 621 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
 Waiting for the existing no_std test build in the full gate; no additional edits are needed after the focused checks.
+Full gate passed no_std tests, documentation, embedded builds and C smoke checks; it has reached Go validation.
+Gate stopped at staticcheck because its default cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME and lint caches inside target/.
