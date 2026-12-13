@@ -538,7 +538,7 @@ def inertia_tensor_f32(mu: Masses, pos: Vectors) -> list[list[float]]: ...
 
 **Result:** `list[list[float]]`. Unit: L⁵/t². A 3 by 3 table, in length⁵ per time².
 
-Rows and columns use the x, y and z order. Entries have the same unit.
+Rows and columns use the x, y and z order. The diagonal entries measure spread about each axis. The other entries measure how the coordinates vary together. Entries include a factor of `G`.
 
 **Errors:**
 
@@ -1484,7 +1484,7 @@ print(f"{nb.changeover_weight_derivative(0.5, 1.0):.8g}")
 2.0322105
 ```
 
-**Method:** Takes the exact slope of the same polynomial.
+**Method:** Differentiates the fifth-degree polynomial used by `changeover_weight`.
 
 ### mutual_hill_radius
 
@@ -1573,7 +1573,7 @@ print(nb.min_free_fall_time(mu, pos))
 1.0
 ```
 
-**Method:** Takes the smallest pair time over all pairs with mass.
+**Method:** Takes the minimum of `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
 
 ### min_crossing_time
 
@@ -1751,7 +1751,7 @@ print(f"{nb.pair_semi_major_axis(1.0, [1.0, 0.0, 0.0], [0.0, 0.8, 0.0]):.8g}")
 0.73529412
 ```
 
-**Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
+**Method:** Uses the pair-energy formula `a = 1 / (2 / |dr| - |dv|² / mu_pair)`.
 
 ### pair_eccentricity
 
@@ -1866,7 +1866,7 @@ def kick_f32(vel: Work, acc: Vectors, h: float) -> None: ...
 **Errors:**
 
 - `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
-- `InvalidInputError` (`ValueError`, `NbodyError`): the array lengths differ. Use one row per body in both arrays.
+- `ValueError` (`Exception`): the array lengths differ. Use one row per body in both arrays.
 
 Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
 See [Errors](#errors) for invalid Python types and unexpected failures.
@@ -1911,7 +1911,7 @@ def drift_f32(pos: Work, vel: Vectors, h: float) -> None: ...
 **Errors:**
 
 - `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
-- `InvalidInputError` (`ValueError`, `NbodyError`): the array lengths differ. Use one row per body in both arrays.
+- `ValueError` (`Exception`): the array lengths differ. Use one row per body in both arrays.
 
 Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
 See [Errors](#errors) for invalid Python types and unexpected failures.
@@ -2241,6 +2241,7 @@ Names with `_f32` calculate with 32-bit floating-point numbers (`f32`).
 Both return Python floats. The `_f32` form rounds the inputs and the calculations to 32 bits.
 It has about 7 significant decimal digits. The default has about 16.
 Use the default form unless you need 32-bit results.
+A body with `mu = 0.0` is a test particle. Other bodies pull on it, but it does not pull on them.
 Energy, momentum and angular momentum are multiplied by `G`.
 The library does not convert units.
 
