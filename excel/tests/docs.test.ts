@@ -3,6 +3,9 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import { setEngine } from "../src/engine.ts";
+import * as functions from "../src/functions.ts";
+import { load } from "../../wasm/js/nbody.js";
 
 const run = promisify(execFile);
 const doc = await readFile(new URL("../../docs/excel.md", import.meta.url), "utf8");
@@ -55,16 +58,54 @@ await test("Given functions.json, when compared, then the document names every i
 
 await test("Given the document, when read, then it has the sections and no TODO", (): void => {
   for (const title of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
     "Example",
   ]) {
     assert.ok(doc.includes(`\n## ${title}\n`), `missing section ${title}`);
   }
   assert.ok(!doc.includes("TODO"));
   assert.match(doc, /owner steps/i);
+});
+
+function show(value: number): string {
+  return String(Number(value.toPrecision(12)));
+}
+
+function operand(text: string): number | number[][] {
+  const t = text.trim();
+  return t.startsWith("{") ? [t.slice(1, -1).split(",").map(Number)] : Number(t);
+}
+
+await test("Given each formula example, when replayed through the binding code, then it prints the value of the page", async (): Promise<void> => {
+  const path = process.env.RICEMATH_NBODY_WASM;
+  assert.ok(path, "RICEMATH_NBODY_WASM must name the built wasm module");
+  setEngine(await load(await readFile(path)));
+  const found = [...doc.matchAll(/<!-- excel-example: (\w+) -->\n```text\n(.*?)\n```/g)];
+  assert.ok(found.length >= 39, "an example for each function and the quick start");
+  const table = functions as unknown as Record<string, (...a: unknown[]) => unknown>;
+  for (const match of found) {
+    const line = match[2] ?? "";
+    const [formula = "", shown = ""] = line.split(" -> ");
+    const call = /^=NBODY\.(\w+)\((.*)\)$/.exec(formula);
+    assert.ok(call, `formula of ${match[1] ?? ""}`);
+    const args = (call[2] ?? "").split(/,(?![^{]*\})/).map(operand);
+    let text: string;
+    try {
+      const value = table[(call[1] ?? "").toLowerCase()]?.(...args);
+      const cells = typeof value === "number" ? [value] : (value as number[][]).flat();
+      text = cells.map(show).join(" ");
+    } catch (error: unknown) {
+      const code = (error as { code?: unknown }).code;
+      text = `${String(code)} (${error instanceof Error ? error.message : String(error)})`;
+    }
+    assert.equal(text, shown, `example ${match[1] ?? ""} differs`);
+  }
 });
