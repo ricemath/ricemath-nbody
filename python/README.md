@@ -2242,7 +2242,7 @@ Both return Python floats. The `_f32` form rounds the inputs and the calculation
 It has about 7 significant decimal digits. The default has about 16.
 Use the default form unless you need 32-bit results.
 A body with `mu = 0.0` is a test particle. Other bodies pull on it, but it does not pull on them.
-Energy, momentum and angular momentum are multiplied by `G`.
+Energy, momentum, angular momentum and the inertia measures are multiplied by `G`.
 The library does not convert units.
 
 ## Accuracy
