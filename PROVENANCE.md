@@ -34,8 +34,8 @@ Numerical Recipes or of an N-body package while writing this repository. Nothing
 | Source | Locator | Read | Use |
 |---|---|---|---|
 | Newtonian point-mass relations and conserved quantities (no specific textbook) | missing | none | Force, potential and conserved quantities written from mathematics. |
-| H. Yoshida, Construction of higher order symplectic integrators (1990) | missing | none | Triple-jump construction. |
-| H. Rein and D. S. Spiegel, IAS15 (2015) | missing | none | Named in the plan; IAS15 is not implemented. |
+| H. Yoshida, Construction of higher order symplectic integrators (1990) | missing | none | Triple-jump construction; text not read. |
+| H. Rein and D. S. Spiegel, IAS15 (2015) | missing | none | Text not read; named in the plan; IAS15 is not implemented. |
 | mpmath 1.4.1 | oracle routes O and S | none | Called for 60-digit reference values; source text was not read. |
 | numpy 2.5.5 | oracle route X and float model | none | Called for reference values; source text was not read. |
 | scipy 1.18.1 | scipy.integrate.solve_ivp, route X | none | Called for orbit comparisons; source text was not read. |
