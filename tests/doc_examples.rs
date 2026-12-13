@@ -1,40 +1,114 @@
 //! Executable README and guide examples, with checks that published bodies stay in sync.
 
-// Given the README quick start, when run through the public API, then it computes a bound system.
+// Given each README example, when compiled and run, then stdout matches its next block.
 #[test]
-fn readme_quick_start_block_1() -> Result<(), ricemath_nbody::Error> {
-    use ricemath_nbody::{accelerations, energy};
-    let mu = [1.0_f64, 1e-3];
-    let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
-    let mut acc = [[0.0; 3]; 2];
-    accelerations(&mu, &pos, 0.0, &mut acc)?;
-    let scaled_energy = energy(&mu, &pos, &vel, 0.0)?;
-    assert_eq!(acc[1][0].to_bits(), (-1.0_f64).to_bits());
-    assert!(scaled_energy < 0.0);
-    Ok::<(), ricemath_nbody::Error>(())
+fn readme_examples_print_the_published_results() -> Result<(), Box<dyn core::error::Error>> {
+    let readme = include_str!("../README.md");
+    let mut source = String::new();
+    let mut expected = Vec::new();
+    for (index, section) in readme.split("```rust\n").skip(1).enumerate() {
+        let (body, rest) = section.split_once("```").ok_or("unclosed Rust block")?;
+        let output = rest
+            .trim_start()
+            .strip_prefix("```text\n")
+            .and_then(|text| text.split_once("```"))
+            .ok_or("each example needs a following output block")?
+            .0;
+        expected.push(output);
+        source.push_str(&format!(
+            "fn example_{index}() -> Result<(), ricemath_nbody::Error> {{\n{body}\n"
+        ));
+        if body.contains("fn main() -> Result") {
+            source.push_str("main()?;\n");
+        } else if body.contains("fn main()") {
+            source.push_str("main();\n");
+        }
+        source.push_str("Ok(())\n}\n");
+    }
+    assert_eq!(expected.len(), 45, "two programs and 43 function examples");
+    source.push_str("fn main() { match std::env::args().nth(1).unwrap().as_str() {\n");
+    for index in 0..expected.len() {
+        source.push_str(&format!("\"{index}\" => example_{index}().unwrap(),\n"));
+    }
+    source.push_str("_ => panic!(\"unknown example\") } }\n");
+    let dir = std::env::temp_dir().join(format!("ricemath-readme-{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let input = dir.join("examples.rs");
+    let binary = dir.join(format!("examples{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&input, source)?;
+    let executable = std::env::current_exe()?;
+    let profile = executable
+        .ancestors()
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name == "debug" || name == "release")
+        })
+        .ok_or("cannot find Cargo build directory")?;
+    let mut libraries = Vec::new();
+    collect_libraries(profile, &mut libraries)?;
+    let library = libraries
+        .iter()
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("libricemath_nbody-"))
+        })
+        .ok_or("crate library is missing")?;
+    let mut command = std::process::Command::new("rustc");
+    command
+        .arg("--edition=2024")
+        .arg(&input)
+        .arg("--extern")
+        .arg(format!("ricemath_nbody={}", library.display()))
+        .arg("-o")
+        .arg(&binary);
+    for library in &libraries {
+        if let Some(parent) = library.parent() {
+            command
+                .arg("-L")
+                .arg(format!("dependency={}", parent.display()));
+        }
+    }
+    let compiled = command.output()?;
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    for (index, output) in expected.iter().enumerate() {
+        let actual = std::process::Command::new(&binary)
+            .arg(index.to_string())
+            .output()?;
+        assert!(
+            actual.status.success(),
+            "example {index}: {}",
+            String::from_utf8_lossy(&actual.stderr)
+        );
+        assert_eq!(
+            String::from_utf8(actual.stdout)?.trim_end(),
+            output.trim_end(),
+            "example {index}"
+        );
+    }
+    std::fs::remove_dir_all(dir)?;
+    Ok(())
 }
 
-// Given published Rust blocks, when compared with this file, then each has a tested body.
-#[test]
-fn readme_rust_blocks_match_test_bodies() {
-    let source = include_str!("doc_examples.rs")
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n");
-    let readme = include_str!("../README.md");
-    let mut blocks = 0;
-    for section in readme.split("```rust\n").skip(1) {
-        let body = section.split("```").next().unwrap_or_default().trim();
-        assert_ne!(body, "");
-        assert!(
-            source.contains(body),
-            "README Rust block needs a matching test"
-        );
-        blocks += 1;
+fn collect_libraries(
+    dir: &std::path::Path,
+    libraries: &mut Vec<std::path::PathBuf>,
+) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            if entry.file_name() != "incremental" {
+                collect_libraries(&path, libraries)?;
+            }
+        } else if path.extension().is_some_and(|ext| ext == "rlib") {
+            libraries.push(path);
+        }
     }
-    assert!(blocks > 0);
+    Ok(())
 }
 
 // Given the guide pages, when their Rust blocks are checked, then each has a tested body.
@@ -104,8 +178,10 @@ fn readme_task_groups_have_indexed_guides() -> Result<(), Box<dyn core::error::E
         .unwrap_or_default();
     let mut count = 0;
     for target in markdown_links(groups)
-        .filter(|link| link.starts_with("docs/guide/") && *link != "docs/guide/index.md")
+        .filter(|link| link.contains("/docs/guide/") && !link.ends_with("/docs/guide/index.md"))
     {
+        let target =
+            target.trim_start_matches("https://github.com/ricemath/ricemath-nbody/blob/main/");
         let page = target.trim_start_matches("docs/guide/");
         assert!(root.join(target).is_file(), "missing task guide: {target}");
         assert!(
@@ -128,6 +204,11 @@ fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
         let text = std::fs::read_to_string(&page)?;
         let parent = page.parent().ok_or("page has no parent")?;
         for target in markdown_links(&text) {
+            let target =
+                target.trim_start_matches("https://github.com/ricemath/ricemath-nbody/blob/main/");
+            if target.starts_with("https://") {
+                continue;
+            }
             let path = target.split('#').next().unwrap_or_default();
             assert!(!path.contains(':'), "expected repository link: {target}");
             let resolved = if path.is_empty() {
