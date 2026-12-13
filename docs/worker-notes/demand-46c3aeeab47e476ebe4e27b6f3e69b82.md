@@ -4,3 +4,4 @@ Add executable documentation checks and verify the page examples against real ou
 Run the focused checks and the declared project gate before handing in the change.
 Read the shared wording, all Python signatures, existing page checks, and gate; added reference and example checks before changing the page.
 - 2026-12-13T23:43:17Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/tests/test_readme.py.
+- 2026-12-13T23:44:18Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/tests/test_readme.py.
