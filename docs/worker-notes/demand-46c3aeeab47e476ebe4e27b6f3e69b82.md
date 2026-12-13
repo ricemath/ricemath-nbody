@@ -6,3 +6,4 @@ Read the shared wording, all Python signatures, existing page checks, and gate; 
 - 2026-12-13T23:43:17Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/tests/test_readme.py.
 - 2026-12-13T23:44:18Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/tests/test_readme.py.
 Built the C library offline; generated page outputs by executing each program. Initial focused checks exposed eight helpers absent from the shared page; added their Python sections without changing shared files.
+All 43 function families now have sections and executable examples; page checker passes. Tightening the signature/plain-word test and reviewing exception claims against implementation while the full gate runs.

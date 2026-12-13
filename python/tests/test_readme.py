@@ -116,7 +116,10 @@ def test_each_function_has_a_complete_reference() -> None:
         if node.name != name:
             continue
         if f"### {name}\n" in shared:
-            plain = shared.split(f"### {name}\n", 1)[1].split("\n\n", 2)[1]
+            plain = re.search(
+                r"\*\*In plain words:\*\*[^\n]+",
+                shared.split(f"### {name}\n", 1)[1],
+            )[0]
             assert plain in section
         for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
             assert f"**{label}:**" in section, (name, label)
