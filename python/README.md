@@ -105,6 +105,14 @@ Each function has an `_f32` form in the same section.
 - [`pair_semi_major_axis`](#pair_semi_major_axis)
 - [`pair_eccentricity`](#pair_eccentricity)
 - [`min_pair_period`](#min_pair_period)
+- [`kick`](#kick)
+- [`drift`](#drift)
+- [`add`](#add)
+- [`sub`](#sub)
+- [`scale`](#scale)
+- [`dot`](#dot)
+- [`cross`](#cross)
+- [`norm`](#norm)
 
 The type names in the calls mean:
 
@@ -1819,6 +1827,341 @@ print(nb.min_pair_period(mu, pos, vel))
 ```
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
+
+### kick
+
+**In plain words:** Changes each velocity with a fixed acceleration over a time interval.
+
+**Call:**
+
+```python-signature
+def kick(vel: Work, acc: Vectors, h: float) -> None: ...
+def kick_f32(vel: Work, acc: Vectors, h: float) -> None: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `vel` | `Work` | L/t | Velocities to update. | One three-number row per body; matching lengths. |
+| `acc` | `Vectors` | L/t² | Fixed accelerations. | One three-number row per body; matching lengths. |
+| `h` | `float` | t | Signed time interval. | No numeric range check. |
+
+**Result:** `None`; updates `vel` in L/t.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+- `InvalidInputError` (`ValueError`, `NbodyError`): the array lengths differ. Use one row per body in both arrays.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+vel = [[0.0, 1.0, 0.0]]
+nb.kick(vel, [[0.5, 0.0, 0.0]], 0.1)
+print(vel)
+```
+
+```text
+[[0.05, 1.0, 0.0]]
+```
+
+**Method:** Uses `vel + h * acc` for each component.
+
+### drift
+
+**In plain words:** Changes each position with a fixed velocity over a time interval.
+
+**Call:**
+
+```python-signature
+def drift(pos: Work, vel: Vectors, h: float) -> None: ...
+def drift_f32(pos: Work, vel: Vectors, h: float) -> None: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | `Work` | L | Positions to update. | One three-number row per body; matching lengths. |
+| `vel` | `Vectors` | L/t | Fixed velocities. | One three-number row per body; matching lengths. |
+| `h` | `float` | t | Signed time interval. | No numeric range check. |
+
+**Result:** `None`; updates `pos` in L.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+- `InvalidInputError` (`ValueError`, `NbodyError`): the array lengths differ. Use one row per body in both arrays.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+pos = [[1.0, 0.0, 0.0]]
+nb.drift(pos, [[0.0, 1.0, 0.0]], 0.1)
+print(pos)
+```
+
+```text
+[[1.0, 0.1, 0.0]]
+```
+
+**Method:** Uses `pos + h * vel` for each component.
+
+### add
+
+**In plain words:** Adds two three-number vectors, one component at a time.
+
+**Call:**
+
+```python-signature
+def add(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+def add_f32(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Sequence[float]` | chosen unit | First vector. | Exactly three numbers. |
+| `b` | `Sequence[float]` | same as a | Second vector. | Exactly three numbers. |
+
+**Result:** `list[float]`; three components with the input unit.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.add([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]))
+```
+
+```text
+[5.0, 7.0, 9.0]
+```
+
+**Method:** Adds corresponding components.
+
+### sub
+
+**In plain words:** Subtracts the second three-number vector from the first.
+
+**Call:**
+
+```python-signature
+def sub(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+def sub_f32(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Sequence[float]` | chosen unit | First vector. | Exactly three numbers. |
+| `b` | `Sequence[float]` | same as a | Vector to subtract. | Exactly three numbers. |
+
+**Result:** `list[float]`; three components with the input unit.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.sub([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]))
+```
+
+```text
+[-3.0, -3.0, -3.0]
+```
+
+**Method:** Subtracts corresponding components.
+
+### scale
+
+**In plain words:** Multiplies each component of a three-number vector by one number.
+
+**Call:**
+
+```python-signature
+def scale(s: float, a: Sequence[float]) -> list[float]: ...
+def scale_f32(s: float, a: Sequence[float]) -> list[float]: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | `float` | chosen scale unit | Scale factor. | No numeric range check. |
+| `a` | `Sequence[float]` | chosen vector unit | Vector to scale. | Exactly three numbers. |
+
+**Result:** `list[float]`; three components with the product of the scale and vector units.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.scale(2.0, [1.0, 2.0, 3.0]))
+```
+
+```text
+[2.0, 4.0, 6.0]
+```
+
+**Method:** Multiplies each component by `s`.
+
+### dot
+
+**In plain words:** Multiplies corresponding vector components and adds the three products to give one number.
+
+**Call:**
+
+```python-signature
+def dot(a: Sequence[float], b: Sequence[float]) -> float: ...
+def dot_f32(a: Sequence[float], b: Sequence[float]) -> float: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Sequence[float]` | chosen unit | First vector. | Exactly three numbers. |
+| `b` | `Sequence[float]` | chosen unit | Second vector. | Exactly three numbers. |
+
+**Result:** `float`; the dot product, with the product of the input units.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.dot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]))
+```
+
+```text
+32.0
+```
+
+**Method:** Uses `(a[0]*b[0] + a[1]*b[1]) + a[2]*b[2]`.
+
+### cross
+
+**In plain words:** Gives a vector at right angles to two input vectors. Their order sets its direction.
+
+**Call:**
+
+```python-signature
+def cross(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+def cross_f32(a: Sequence[float], b: Sequence[float]) -> list[float]: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Sequence[float]` | chosen unit | First vector. | Exactly three numbers. |
+| `b` | `Sequence[float]` | chosen unit | Second vector. | Exactly three numbers. |
+
+**Result:** `list[float]`; three components with the product of the input units.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.cross([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]))
+```
+
+```text
+[0.0, 0.0, 1.0]
+```
+
+**Method:** Uses the right-handed cross product.
+
+### norm
+
+**In plain words:** Tells you the length of a three-number vector.
+
+**Call:**
+
+```python-signature
+def norm(a: Sequence[float]) -> float: ...
+def norm_f32(a: Sequence[float]) -> float: ...
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Sequence[float]` | chosen unit | Vector to measure. | Exactly three numbers. |
+
+**Result:** `float`; the vector length, with the input unit.
+
+**Errors:**
+
+- `ValueError` (`Exception`): a vector has the wrong size. Supply exactly three numbers per vector.
+
+Numeric ranges are unchecked. NaN, infinity and overflow can give nonfinite results without an exception.
+See [Errors](#errors) for invalid Python types and unexpected failures.
+
+**Example:**
+
+```python
+import pyrmathnbody as nb
+
+print(nb.norm([3.0, 4.0, 0.0]))
+```
+
+```text
+5.0
+```
+
+**Method:** Takes the square root of the sum of the squared components.
 
 ## Errors
 
