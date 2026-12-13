@@ -1,1 +1,2 @@
 Plan: rewrite wasm/js/README.md and docs/c-api.md per task; examples checked by tests.
+- 2026-12-13T23:41:32Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-ef21fdef9ded4c2ba0d990f9d6caad48.md.
