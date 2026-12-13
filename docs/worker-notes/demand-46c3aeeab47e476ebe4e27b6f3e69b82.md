@@ -17,3 +17,4 @@ Full gate passed no_std tests, documentation, embedded builds and C smoke checks
 Gate stopped at staticcheck because its default cache is read-only. Rerun the unchanged gate with XDG_CACHE_HOME and lint caches inside target/.
 The cache-adjusted rerun hit a transient repository-copy race: a codegraph shared-memory file disappeared during the lint self-test. Retrying the unchanged gate; no protected files changed.
 The retry passed the lint self-test and default tests; the transient codegraph-copy issue did not recur. Gate continues with writable tool caches.
+Writable cache paths resolved staticcheck; Go staticcheck and golangci-lint report zero issues. Gate is running Go race tests and benchmarks next.
