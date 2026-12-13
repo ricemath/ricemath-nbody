@@ -22,3 +22,4 @@ Go race tests and benchmarks passed; platform cross-builds are in progress. The 
 The rerun passed Go cross-builds but stopped at the standalone Go-module tar copy with an invalid-archive error. Inspecting that gate command to identify an environment-only fix.
 The git shim truncated the archive to 12 KiB. Checking the system git archive directly; the gate can use the real read-only archive command without any repository edits.
 System git produced the complete 552,960-byte archive successfully. Restarted the unchanged gate with system git selected for its read-only git calls and caches under target/.
+The system-git gate run passed the page/lint checks again and is progressing through cached tests; no product failures have appeared.
