@@ -86,6 +86,10 @@ def num(v):
     return repr(v)
 
 
+def gonum(v):
+    return repr(float(v))
+
+
 def go_lit(name, v):
     if v == "zeros":
         return "make([][3]float64, 3)"
@@ -93,11 +97,11 @@ def go_lit(name, v):
         return "uint32(10)"
     if isinstance(v, list):
         if isinstance(v[0], list):
-            return "[][3]float64{" + ", ".join("{" + ", ".join(map(num, r)) + "}" for r in v) + "}"
+            return "[][3]float64{" + ", ".join("{" + ", ".join(map(gonum, r)) + "}" for r in v) + "}"
         if name == "mu":
-            return "[]float64{" + ", ".join(map(num, v)) + "}"
-        return "[3]float64{" + ", ".join(map(num, v)) + "}"
-    return num(v)
+            return "[]float64{" + ", ".join(map(gonum, v)) + "}"
+        return "[3]float64{" + ", ".join(map(gonum, v)) + "}"
+    return gonum(v)
 
 
 def perl_lit(name, v):
