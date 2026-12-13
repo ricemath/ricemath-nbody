@@ -71,7 +71,10 @@ fn every_public_function_has_a_user_section() {
         "stages",
     ] {
         let source = std::fs::read_to_string(root.join(format!("src/{module}.rs"))).unwrap();
-        for rest in source.split("pub fn ").skip(1) {
+        for rest in source
+            .lines()
+            .filter_map(|line| line.strip_prefix("pub fn "))
+        {
             let name = rest.split('<').next().unwrap();
             let heading = format!("### {name}\n");
             let section = README
@@ -96,6 +99,15 @@ fn every_public_function_has_a_user_section() {
                 );
             }
             assert!(section.contains("| Name | Type | Unit | Meaning | Limits |"));
+            let signature_start = format!("pub fn {rest}");
+            assert!(
+                section.contains(&signature_start),
+                "{name}: changed signature"
+            );
+            assert!(
+                !section.contains("//!"),
+                "{name}: source comments leaked into page"
+            );
             assert!(README.contains(&format!("](#{name})")));
         }
     }

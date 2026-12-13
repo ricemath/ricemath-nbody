@@ -96,6 +96,7 @@ Use the [guide index and “Which function do I need?” map](https://github.com
 - [Compute time scales, Hill radius and virial ratio](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/time-scales-hill-radius-and-virial-ratio.md): pair time scales and system diagnostics.
 
 Use one length unit `L` and one time unit `t`. `1` in a unit column means no unit.
+For vector helpers, `U` means any consistent vector unit. `U²` means its square.
 `mu = G m` is mass times the gravity constant, in `L³/t²`.
 A vector is an `[x, y, z]` triple. Velocity is speed with direction.
 The crate does not convert units. Divide scaled energy or momentum by your `G` to get the physical value.
@@ -217,7 +218,7 @@ println!("{acc:?}");
 [[0.001, 0.0, 0.0], [-1.0, 0.0, 0.0]]
 ```
 
-**Method:** Adds up the pull of every other body on each body, pair by pair.
+**Method:** Uses the Newtonian pair force with Plummer softening and adds the pull from each pair.
 
 ### energy
 
@@ -263,7 +264,7 @@ println!("{:?}", energy(&mu, &pos, &vel, 0.0)?);
 -0.0005
 ```
 
-**Method:** Adds the motion energy of each body to the pull energy of each pair.
+**Method:** Adds Newtonian kinetic energy to the Plummer-softened pair potential energy.
 
 ### momentum
 
@@ -369,7 +370,7 @@ pub fn center_of_mass<T: Float>(
 | `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. | One entry per body; same length as the system. |
 | `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. | One entry per body; same length as the system. |
 
-**Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: the balance point, then its velocity.
+**Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: entry 0 is the balance-point position in L; entry 1 is its velocity in L/t.
 
 **Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. `Error::NoValue` if the total mass is zero (all bodies are test particles).
 
@@ -535,7 +536,7 @@ pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3],
 | `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. | Nonempty; finite and nonnegative. Zero is a test particle. |
 | `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. | One entry per body; same length as the system. |
 
-**Result:** `Result<[[T; 3]; 3], Error>`. Units: L⁵/t². A 3 by 3 table, in length⁵ per time².
+**Result:** `Result<[[T; 3]; 3], Error>`. Units: L⁵/t². A 3 by 3 table, in length⁵ per time². Rows and columns follow x, y, z. The diagonal entries measure inertia about each axis. Off-diagonal entries are the negative sums of mu times the paired position offsets.
 
 **Errors:** `Error::InvalidInput` for invalid `mu`, then invalid `pos`. `Error::NoValue` if the total mass is zero.
 
@@ -1118,7 +1119,7 @@ pub fn kepler_drift<T: Float>(
 | `vel` | `[T; 3]` | L/t | Initial relative velocity. | Finite. |
 | `dt` | `T` | t | the time to move on, in time units. It is finite. It may be negative. | Finite; signed. |
 
-**Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: the new relative position and the new relative velocity.
+**Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: entry 0 is the new relative position in L; entry 1 is the new relative velocity in L/t.
 
 **Errors:** `Error::InvalidInput` if `gm` is nonfinite or nonpositive, `pos` is nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that order. `Error::NoValue` if 50 Newton updates do not converge, or if intermediate arithmetic or the resulting state has no finite value.
 
@@ -1351,7 +1352,7 @@ pub fn merge_pair<T: Float>(
 | `r2` | `[T; 3]` | L | the positions. Each is finite. | Finite; obey the limits in the meaning column. |
 | `v2` | `[T; 3]` | L/t | the velocities. Each is finite. | Finite; obey the limits in the meaning column. |
 
-**Result:** `Result<(T, [T; 3], [T; 3]), Error>`. Units: entry 0: L³/t²; entry 1: L; entry 2: L/t. Three values: the joined mass times `G`, the new position and the new velocity.
+**Result:** `Result<(T, [T; 3], [T; 3]), Error>`. Units: entry 0: L³/t²; entry 1: L; entry 2: L/t. Three values: entry 0 is the joined mass times `G`; entry 1 is its position; entry 2 is its velocity.
 
 **Errors:** Returns `Error::InvalidInput` for a nonfinite vector or a negative/nonfinite mass parameter, and `Error::NoValue` when the total mass parameter is zero or nonfinite.
 
