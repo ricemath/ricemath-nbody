@@ -11,3 +11,4 @@ Focused page and existing PyPI documentation checks pass (66 tests); all 46 exam
 Confirmed both Python implementations reject mismatched stage lengths with plain ValueError; corrected those sections and clarified formulas and inertia fields. Focused checks remain green (66 tests).
 Finished the error reference with per-function causes and corrective actions; page tests and the shared checker pass. The full gate is still building/running the existing Rust test suite.
 The gate passed page checks, lints, and the default Rust/C tests so far; it continues through the remaining build modes and language bindings. All requested edits are written.
+- 2026-12-13T23:50:05Z launcher: no commit for 60 s; 621 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
