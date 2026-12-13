@@ -159,7 +159,7 @@ def accelerations_f32(mu: Masses, pos: Vectors, softening: float, acc: Work) -> 
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or a force is not finite. Use positive softening or separate the bodies.
+- `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or a force is not finite. Use positive softening or separate the bodies. Rescale the units if a calculation exceeds the number range.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -208,7 +208,7 @@ def energy_f32(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -> floa
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or the energy is not finite. Use positive softening or separate the bodies.
+- `NoValueError` (`NbodyError`, `Exception`): Bodies coincide with zero softening, or the energy is not finite. Use positive softening or separate the bodies. Rescale the units if a calculation exceeds the number range.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1028,7 +1028,7 @@ def to_jacobi_f32(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_vel
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): A running mass sum or output coordinate is not finite. Rescale the masses, positions and velocities.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1079,7 +1079,7 @@ def from_jacobi_f32(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_v
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): A running mass sum or output coordinate is not finite. Rescale the masses and coordinates.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1288,7 +1288,7 @@ Entry 0 is time. Entry 1 is distance.
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The closest time or distance is not finite. Rescale the positions, velocities and time window.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1334,7 +1334,7 @@ def linear_collision_time_f32(r1: Sequence[float], v1: Sequence[float], r2: Sequ
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The relative path or contact time is not finite. Rescale the positions, velocities, radii and time window. No contact within the window returns None without an exception.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1468,7 +1468,7 @@ def changeover_weight_derivative_f32(r: float, r_crit: float) -> float: ...
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The slope is not finite. Rescale both distances to keep the calculation within the number range.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1512,7 +1512,7 @@ def mutual_hill_radius_f32(a1: float, a2: float, mu1: float, mu2: float, mu_cent
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The radius is not finite. Rescale the orbit sizes and mass values.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1645,7 +1645,7 @@ def hill_radius_f32(a: float, e: float, mu_body: float, mu_central: float) -> fl
 **Errors:**
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The radius is not finite. Rescale the orbit size and mass values.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 
@@ -1778,7 +1778,7 @@ def pair_eccentricity_f32(mu_pair: float, dr: Sequence[float], dv: Sequence[floa
 
 - `InvalidInputError` (`ValueError`, `NbodyError`): an input breaks the limits in the table. Correct the named input.
 - `ValueError` (`Exception`): a vector does not have three numbers. Use the shapes and counts in the table.
-- `NoValueError` (`NbodyError`, `Exception`): The result is not finite or cannot be computed for this system. Rescale the units or change the system.
+- `NoValueError` (`NbodyError`, `Exception`): The computed radius or eccentricity is not finite. Rescale the relative position, velocity and mass value.
 
 Other failures and invalid Python object types are described in [Errors](#errors).
 

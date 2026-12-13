@@ -9,3 +9,4 @@ Built the C library offline; generated page outputs by executing each program. I
 All 43 function families now have sections and executable examples; page checker passes. Tightening the signature/plain-word test and reviewing exception claims against implementation while the full gate runs.
 Focused page and existing PyPI documentation checks pass (66 tests); all 46 example programs have captured output. Corrected overflow and zero-total-mass descriptions during the API review; checking stage length behavior next.
 Confirmed both Python implementations reject mismatched stage lengths with plain ValueError; corrected those sections and clarified formulas and inertia fields. Focused checks remain green (66 tests).
+Finished the error reference with per-function causes and corrective actions; page tests and the shared checker pass. The full gate is still building/running the existing Rust test suite.
