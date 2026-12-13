@@ -19,3 +19,5 @@ The cache-adjusted rerun hit a transient repository-copy race: a codegraph share
 The retry passed the lint self-test and default tests; the transient codegraph-copy issue did not recur. Gate continues with writable tool caches.
 Writable cache paths resolved staticcheck; Go staticcheck and golangci-lint report zero issues. Gate is running Go race tests and benchmarks next.
 Go race tests and benchmarks passed; platform cross-builds are in progress. The completed documentation remains unchanged during validation.
+The rerun passed Go cross-builds but stopped at the standalone Go-module tar copy with an invalid-archive error. Inspecting that gate command to identify an environment-only fix.
+The git shim truncated the archive to 12 KiB. Checking the system git archive directly; the gate can use the real read-only archive command without any repository edits.
