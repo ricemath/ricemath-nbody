@@ -31,3 +31,22 @@ end
 %! for k = 1:numel(names)
 %!   assert(~isempty(strfind(text, ['ricemath.nbody.' names{k} '('])), names{k});
 %! end
+
+%!test
+%! % Given every example block of docs/matlab.md, when it runs, then its output equals the text block after it.
+%! text = fileread('docs/matlab.md');
+%! blocks = regexp(text, '<!-- example: (\w+) -->\n```matlab\n(.*?)\n```\n\n```text\n(.*?)\n```', 'tokens');
+%! assert(numel(blocks) >= 40);
+%! for k = 1:numel(blocks)
+%!   got = strtrim(evalc(blocks{k}{2}));
+%!   assert(got, strtrim(blocks{k}{3}), sprintf('example %s differs', blocks{k}{1}));
+%! end
+
+%!test
+%! % Given the public functions, when the page is read, then each has its own section and an example block.
+%! text = fileread('docs/matlab.md');
+%! names = ricemath_nbody_mex('functions');
+%! for k = 1:numel(names)
+%!   assert(~isempty(strfind(text, ['### `' names{k} '`'])), names{k});
+%!   assert(~isempty(strfind(text, ['<!-- example: ' names{k} ' -->'])), names{k});
+%! end
