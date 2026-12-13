@@ -74,7 +74,8 @@ test("every example block prints the text block after it", () => {
 
 test("each function of the type file has its own section", () => {
   const dts = readFileSync(join(root, "wasm/js/nbody.d.ts"), "utf8");
-  const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call");
+  const fns = dts.split("export interface Functions")[1].split("export interface ModuleExports")[0];
+  const names = [...fns.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call");
   const missing = names.filter((n) => !readme.includes(`\n### \`${n}\`\n`));
   assert.deepEqual(missing, []);
   assert.equal(names.length, 43);
