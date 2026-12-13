@@ -1524,7 +1524,7 @@ println!("{:?}", min_free_fall_time(&mu, &pos)?);
 0.9995003746877733
 ```
 
-**Method:** Takes the smallest pair time over all pairs with mass.
+**Method:** Takes the smallest free-fall time `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
 
 ### min_crossing_time
 
@@ -1600,7 +1600,7 @@ println!("{:?}", hill_radius(1.0_f64, 0.0167, 3e-6, 1.0)?);
 0.009833
 ```
 
-**Method:** Uses the closest distance `a * (1 - e)` times the cube root of the mass ratio over three.
+**Method:** Uses the periapsis Hill formula `a * (1 - e) * cbrt(mu_body / (3 * mu_central))`.
 
 ### virial_ratio
 
