@@ -574,8 +574,12 @@ print(nb.inertia_tensor(mu, pos))
 **Call:**
 
 ```python-signature
-def leapfrog_kdk(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def leapfrog_kdk_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def leapfrog_kdk(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def leapfrog_kdk_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -628,8 +632,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def leapfrog_dkd(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def leapfrog_dkd_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def leapfrog_dkd(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def leapfrog_dkd_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -682,8 +690,26 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def leapfrog_kdk_compensated(mu: Masses, pos: Work, vel: Work, acc: Work, corr: tuple[Work, Work], softening: float, dt: float, steps: int) -> None: ...
-def leapfrog_kdk_compensated_f32(mu: Masses, pos: Work, vel: Work, acc: Work, corr: tuple[Work, Work], softening: float, dt: float, steps: int) -> None: ...
+def leapfrog_kdk_compensated(
+    mu: Masses,
+    pos: Work,
+    vel: Work,
+    acc: Work,
+    corr: tuple[Work, Work],
+    softening: float,
+    dt: float,
+    steps: int,
+) -> None: ...
+def leapfrog_kdk_compensated_f32(
+    mu: Masses,
+    pos: Work,
+    vel: Work,
+    acc: Work,
+    corr: tuple[Work, Work],
+    softening: float,
+    dt: float,
+    steps: int,
+) -> None: ...
 ```
 
 **Inputs:**
@@ -738,8 +764,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def yoshida4(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def yoshida4_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def yoshida4(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def yoshida4_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -792,8 +822,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def triple_jump6(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def triple_jump6_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def triple_jump6(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def triple_jump6_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -846,8 +880,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def triple_jump8(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def triple_jump8_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def triple_jump8(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def triple_jump8_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -900,8 +938,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def suzuki4(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def suzuki4_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def suzuki4(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def suzuki4_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -954,8 +996,12 @@ print([[round(x, 8) for x in row] for row in pos])
 **Call:**
 
 ```python-signature
-def suzuki6(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
-def suzuki6_f32(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None: ...
+def suzuki6(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
+def suzuki6_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -1060,7 +1106,9 @@ print([[round(x, 8) for x in row] for row in out_pos])
 
 ```python-signature
 def from_jacobi(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_vel: Work) -> None: ...
-def from_jacobi_f32(mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_vel: Work) -> None: ...
+def from_jacobi_f32(
+    mu: Masses, pos: Vectors, vel: Vectors, out_pos: Work, out_vel: Work
+) -> None: ...
 ```
 
 **Inputs:**
@@ -1114,8 +1162,12 @@ print([[round(x, 8) for x in row] for row in out_pos])
 **Call:**
 
 ```python-signature
-def kepler_drift(gm: float, pos: Sequence[float], vel: Sequence[float], dt: float) -> list[list[float]]: ...
-def kepler_drift_f32(gm: float, pos: Sequence[float], vel: Sequence[float], dt: float) -> list[list[float]]: ...
+def kepler_drift(
+    gm: float, pos: Sequence[float], vel: Sequence[float], dt: float
+) -> list[list[float]]: ...
+def kepler_drift_f32(
+    gm: float, pos: Sequence[float], vel: Sequence[float], dt: float
+) -> list[list[float]]: ...
 ```
 
 **Inputs:**
@@ -1163,8 +1215,12 @@ print([round(x, 8) for x in velocity])
 **Call:**
 
 ```python-signature
-def wisdom_holman(mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int) -> None: ...
-def wisdom_holman_f32(mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int) -> None: ...
+def wisdom_holman(
+    mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int
+) -> None: ...
+def wisdom_holman_f32(
+    mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int
+) -> None: ...
 ```
 
 **Inputs:**
@@ -1266,8 +1322,12 @@ print(nb.closest_pair(pos))
 **Call:**
 
 ```python-signature
-def linear_closest_approach(r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float) -> list[float]: ...
-def linear_closest_approach_f32(r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float) -> list[float]: ...
+def linear_closest_approach(
+    r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float
+) -> list[float]: ...
+def linear_closest_approach_f32(
+    r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float
+) -> list[float]: ...
 ```
 
 **Inputs:**
@@ -1297,7 +1357,11 @@ Other failures and invalid Python object types are described in [Errors](#errors
 ```python
 import pyrmathnbody as nb
 
-print(nb.linear_closest_approach([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.0], [0.0, 0.0, 0.0], 4.0))
+print(
+    nb.linear_closest_approach(
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.0], [0.0, 0.0, 0.0], 4.0
+    )
+)
 ```
 
 ```text
@@ -1313,8 +1377,22 @@ print(nb.linear_closest_approach([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.
 **Call:**
 
 ```python-signature
-def linear_collision_time(r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], radius_sum: float, dt: float) -> float | None: ...
-def linear_collision_time_f32(r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], radius_sum: float, dt: float) -> float | None: ...
+def linear_collision_time(
+    r1: Sequence[float],
+    v1: Sequence[float],
+    r2: Sequence[float],
+    v2: Sequence[float],
+    radius_sum: float,
+    dt: float,
+) -> float | None: ...
+def linear_collision_time_f32(
+    r1: Sequence[float],
+    v1: Sequence[float],
+    r2: Sequence[float],
+    v2: Sequence[float],
+    radius_sum: float,
+    dt: float,
+) -> float | None: ...
 ```
 
 **Inputs:**
@@ -1343,7 +1421,9 @@ Other failures and invalid Python object types are described in [Errors](#errors
 ```python
 import pyrmathnbody as nb
 
-print(f"{nb.linear_collision_time([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.5, 4.0):.8g}")
+print(
+    f"{nb.linear_collision_time([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.5, 4.0):.8g}"
+)
 ```
 
 ```text
@@ -1359,8 +1439,22 @@ print(f"{nb.linear_collision_time([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0
 **Call:**
 
 ```python-signature
-def merge_pair(mu1: float, r1: Sequence[float], v1: Sequence[float], mu2: float, r2: Sequence[float], v2: Sequence[float]) -> tuple[float, list[float], list[float]]: ...
-def merge_pair_f32(mu1: float, r1: Sequence[float], v1: Sequence[float], mu2: float, r2: Sequence[float], v2: Sequence[float]) -> tuple[float, list[float], list[float]]: ...
+def merge_pair(
+    mu1: float,
+    r1: Sequence[float],
+    v1: Sequence[float],
+    mu2: float,
+    r2: Sequence[float],
+    v2: Sequence[float],
+) -> tuple[float, list[float], list[float]]: ...
+def merge_pair_f32(
+    mu1: float,
+    r1: Sequence[float],
+    v1: Sequence[float],
+    mu2: float,
+    r2: Sequence[float],
+    v2: Sequence[float],
+) -> tuple[float, list[float], list[float]]: ...
 ```
 
 **Inputs:**
@@ -1493,8 +1587,12 @@ print(f"{nb.changeover_weight_derivative(0.5, 1.0):.8g}")
 **Call:**
 
 ```python-signature
-def mutual_hill_radius(a1: float, a2: float, mu1: float, mu2: float, mu_central: float) -> float: ...
-def mutual_hill_radius_f32(a1: float, a2: float, mu1: float, mu2: float, mu_central: float) -> float: ...
+def mutual_hill_radius(
+    a1: float, a2: float, mu1: float, mu2: float, mu_central: float
+) -> float: ...
+def mutual_hill_radius_f32(
+    a1: float, a2: float, mu1: float, mu2: float, mu_central: float
+) -> float: ...
 ```
 
 **Inputs:**
