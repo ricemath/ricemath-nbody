@@ -13,19 +13,18 @@ fn starts_with_the_crate_name_and_a_description() {
     assert_eq!(lines.next(), Some("# ricemath-nbody"));
     assert_eq!(lines.next(), Some(""));
     let description = lines.next().unwrap_or_default();
-    assert!(description.starts_with("This crate calculates "));
+    assert!(description.starts_with("**Languages:** "));
+    assert!(README.contains("`ricemath-nbody` is a library that works out"));
 }
 
 // Given README.md, when read, then install, example and licence follow in this order.
 #[test]
 fn has_the_user_sections_in_order() {
-    let found = ["## Install", "## Example", "## Citations and licence"].map(line_of);
+    let found = ["## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Sources", "## Release notes", "## Help"].map(line_of);
     assert!(found.iter().all(Option::is_some), "missing heading");
     assert!(found.is_sorted(), "wrong heading order");
     assert!(README.contains("cargo add ricemath-nbody"));
-    if let Some(other) = line_of("## Other languages") {
-        assert!(Some(other) > line_of("## Example"));
-    }
+
 }
 
 // Given README.md, when searched, then it has no text about the work on the repository.
@@ -46,35 +45,31 @@ fn has_no_repository_work_text() {
     }
 }
 
-// Given the language folders, when README.md is read, then each has a header, status and link.
+// Given the public API, when the page is checked, then each function has a complete section.
 #[test]
-fn describes_each_other_language() {
-    let section = README
-        .split_once("\n## Other languages\n")
-        .and_then(|(_, rest)| rest.split_once("\n## "))
-        .map_or("", |(section, _)| section);
-    let expected = [
-        ("Python", "docs/python.md"),
-        ("C", "docs/c-api.md"),
-        ("WebAssembly and JavaScript", "docs/wasm.md"),
-        ("Go", "docs/go.md"),
-        ("Perl", "docs/perl.md"),
-        ("Excel (Office add-in)", "docs/excel.md"),
-        ("Excel (XLL add-in)", "docs/excel-xll.md"),
-        ("MATLAB and Octave", "docs/matlab.md"),
-    ];
-    let parts: Vec<&str> = section.split("\n### ").skip(1).collect();
-    assert_eq!(parts.len(), expected.len());
-    for (part, (name, document)) in parts.iter().zip(expected) {
-        assert_eq!(part.lines().next(), Some(name));
-        assert!(
-            part.contains("Status: complete, not yet published.")
-                || part.contains("Status: partial."),
-            "{name} needs a status"
-        );
-        assert!(
-            part.contains(&format!("]({document})")),
-            "{name} needs its link"
-        );
+fn every_public_function_has_a_user_section() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for module in ["gravity", "invariants", "leapfrog", "composition", "jacobi", "encounter", "timescales", "vector", "stages"] {
+        let source = std::fs::read_to_string(root.join(format!("src/{module}.rs"))).unwrap();
+        for rest in source.split("pub fn ").skip(1) {
+            let name = rest.split('<').next().unwrap();
+            let heading = format!("### {name}\n");
+            let section = README.split_once(&heading).unwrap_or_else(|| panic!("missing {name}"))
+                .1.split("\n### ").next().unwrap();
+            for label in ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"] {
+                assert!(section.contains(&format!("**{label}:**")), "{name}: missing {label}");
+            }
+            assert!(section.contains("| Name | Type | Unit | Meaning | Limits |"));
+            assert!(README.contains(&format!("](#{name})")));
+        }
     }
+}
+
+// Given the page, when its end is read, then dated releases, help and the licence are present.
+#[test]
+fn has_releases_help_and_footer() {
+    for text in ["0.1.1", "0.1.0", "2026-12-08", "https://github.com/ricemath/ricemath-nbody/issues", "https://justanyone.com", "Copyright (c) 2026 Kevin J. Rice", "MIT licence", "Apache Licence 2.0"] {
+        assert!(README.contains(text), "missing {text}");
+    }
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
 }
