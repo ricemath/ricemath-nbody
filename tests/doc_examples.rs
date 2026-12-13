@@ -3,6 +3,12 @@
 // Given each README example, when compiled and run, then stdout matches its next block.
 #[test]
 fn readme_examples_print_the_published_results() -> Result<(), Box<dyn core::error::Error>> {
+    let (source, expected) = readme_program()?;
+    run_readme_program(&source, &expected)
+}
+
+fn readme_program() -> Result<(String, Vec<&'static str>), Box<dyn core::error::Error>> {
+    use std::fmt::Write as _;
     let readme = include_str!("../README.md");
     let mut source = String::new();
     let mut expected = Vec::new();
@@ -15,9 +21,10 @@ fn readme_examples_print_the_published_results() -> Result<(), Box<dyn core::err
             .ok_or("each example needs a following output block")?
             .0;
         expected.push(output);
-        source.push_str(&format!(
-            "fn example_{index}() -> Result<(), ricemath_nbody::Error> {{\n{body}\n"
-        ));
+        writeln!(
+            source,
+            "fn example_{index}() -> Result<(), ricemath_nbody::Error> {{\n{body}"
+        )?;
         if body.contains("fn main() -> Result") {
             source.push_str("main()?;\n");
         } else if body.contains("fn main()") {
@@ -28,9 +35,13 @@ fn readme_examples_print_the_published_results() -> Result<(), Box<dyn core::err
     assert_eq!(expected.len(), 45, "two programs and 43 function examples");
     source.push_str("fn main() { match std::env::args().nth(1).unwrap().as_str() {\n");
     for index in 0..expected.len() {
-        source.push_str(&format!("\"{index}\" => example_{index}().unwrap(),\n"));
+        writeln!(source, "\"{index}\" => example_{index}().unwrap(),")?;
     }
     source.push_str("_ => panic!(\"unknown example\") } }\n");
+    Ok((source, expected))
+}
+
+fn run_readme_program(source: &str, expected: &[&str]) -> Result<(), Box<dyn core::error::Error>> {
     let dir = std::env::temp_dir().join(format!("ricemath-readme-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let input = dir.join("examples.rs");
