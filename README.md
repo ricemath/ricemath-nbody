@@ -37,7 +37,7 @@ ricemath-nbody = { version = "0.1", default-features = false }
 
 Rust 1.85 or later is required. The crate supports `f32` and `f64`.
 Use it on Rust targets supported by `libm`, including WebAssembly and embedded `no_std` targets.
-The gate builds `wasm32-unknown-unknown` and `thumbv7em-none-eabihf`.
+Build checks cover `wasm32-unknown-unknown` and `thumbv7em-none-eabihf`.
 The declared minimum Rust version has no separate toolchain build.
 Import a function with `use ricemath_nbody::accelerations;`.
 
@@ -102,7 +102,7 @@ The crate does not convert units. Divide scaled energy or momentum by your `G` t
 
 - **Body**: one object in the system, such as a star or a planet.
 - **`mu`**: the mass of a body times the gravity constant `G`. The library uses `mu` and not the plain mass.
-- **Softening**: a small length added to each distance. It stops the pull from growing without limit when two bodies come very close.
+- **Softening**: a small length used to replace distance `r` with `sqrt(r² + softening²)`. It limits the pull at close distances.
 - **Step**: one small jump forward in time. A run is many steps.
 - **Order**: how fast the error falls when you use smaller steps. A higher order is more exact.
 - **Leapfrog**: a simple method to move bodies in time. It kicks the speed, then drifts the position.
@@ -117,7 +117,7 @@ The crate does not convert units. Divide scaled energy or momentum by your `G` t
 - **Eccentricity**: how stretched an orbit is. 0 is a circle. Near 1 is a long thin shape.
 - **Hill radius**: the size of the zone around a body in which its pull wins over the central body.
 - **Virial ratio**: a number that tells if a system is in balance.
-- **Symplectic**: a kind of method that keeps the energy error small over very long runs.
+- **Symplectic**: a method that preserves the mathematical structure of motion. It can limit energy drift when the step resolves the motion.
 
 
 | Function | Purpose |
@@ -198,7 +198,7 @@ Its variants are `InvalidInput { name: &'static str, reason: &'static str }` and
 
 **Result:** `Result<(), Error>`. Units: acc: L/t². The pull on each body, written into `acc`, in length per time².
 
-**Errors:**  `Error::InvalidInput`, in this order: `"mu"` (empty, or a value that is not finite or is below 0); `"pos"` (a length other than `mu.len()`, or a part that is not finite); `"acc"` (a length other than `mu.len()`); `"softening"` (not finite or below 0). `Error::NoValue`: two bodies at the same position with softening 0 (also when the squared distance underflows to 0), or an acceleration above the largest value of the type. On an error after the input checks, `acc` holds an unspecified value. 
+**Errors:** `Error::InvalidInput`, in this order: `"mu"` (empty, or a value that is not finite or is below 0); `"pos"` (a length other than `mu.len()`, or a part that is not finite); `"acc"` (a length other than `mu.len()`); `"softening"` (not finite or below 0). `Error::NoValue`: two bodies at the same position with softening 0 (also when the squared distance underflows to 0), or an acceleration above the largest value of the type. On an error after the input checks, `acc` holds an unspecified value.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -245,7 +245,7 @@ pub fn energy<T: Float>(
 
 **Result:** `Result<T, Error>`. Units: L⁵/t⁴. One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, `pos` or `vel` with a wrong length or nonfinite component, or negative or nonfinite `softening`, checked in argument order. `Error::NoValue` for coincident unsoftened bodies (including squared-distance underflow to zero), or a nonfinite energy. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, `pos` or `vel` with a wrong length or nonfinite component, or negative or nonfinite `softening`, checked in argument order. `Error::NoValue` for coincident unsoftened bodies (including squared-distance underflow to zero), or a nonfinite energy.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -284,7 +284,7 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error>
 
 **Result:** `Result<[T; 3], Error>`. Units: L⁴/t³. Three numbers `[x, y, z]`: the total momentum times `G`, in length⁴ per time³.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `vel` with a wrong length or nonfinite component. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `vel` with a wrong length or nonfinite component.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -327,7 +327,7 @@ pub fn angular_momentum<T: Float>(
 
 **Result:** `Result<[T; 3], Error>`. Units: L⁵/t³. Three numbers `[x, y, z]`: the spin times `G`, in length⁵ per time³.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -371,7 +371,7 @@ pub fn center_of_mass<T: Float>(
 
 **Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: the balance point, then its velocity.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. `Error::NoValue` if the total mass is zero (all bodies are test particles). 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. `Error::NoValue` if the total mass is zero (all bodies are test particles).
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -413,9 +413,9 @@ pub fn to_center_of_mass_frame<T: Float>(
 | `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it. | One entry per body; same length as the system. |
 | `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it. | One entry per body; same length as the system. |
 
-**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the shifted values.
+**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t. Nothing is returned. `pos` and `vel` hold the shifted values.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. `Error::NoValue` if the total mass is zero. On any error both slices are unchanged. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, then for `pos` or `vel` with a wrong length or nonfinite component, in that order. `Error::NoValue` if the total mass is zero. On any error both slices are unchanged.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -588,7 +588,7 @@ pub fn leapfrog_kdk<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the state after the steps.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -642,7 +642,7 @@ pub fn leapfrog_dkd<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the state after the steps.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -698,7 +698,7 @@ pub fn leapfrog_kdk_compensated<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos`, `vel` and `corr` hold the new state.
 
-**Errors:** Returns `Error::InvalidInput` for invalid inputs, including compensation arrays with wrong lengths or nonfinite components. Force evaluation errors propagate as `Error::NoValue`, as in `leapfrog_kdk`. 
+**Errors:** Returns `Error::InvalidInput` for invalid inputs, including compensation arrays with wrong lengths or nonfinite components. Force evaluation errors propagate as `Error::NoValue`, as in `leapfrog_kdk`.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -754,7 +754,7 @@ pub fn yoshida4<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the state after the steps.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -808,7 +808,7 @@ pub fn triple_jump6<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the state after the steps.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -862,7 +862,7 @@ pub fn triple_jump8<T: Float>(
 
 **Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `pos` and `vel` hold the state after the steps.
 
-**Errors:**  `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error. 
+**Errors:** `Error::InvalidInput` for empty, nonfinite or negative `mu`, mismatched slice lengths, nonfinite positions or velocities, negative or nonfinite softening, or nonfinite `dt`, checked in argument order (`acc`: length only). `Error::NoValue` from a force evaluation for coincident unsoftened bodies, squared-distance underflow to zero, or nonfinite accelerations. State and scratch space may be partially advanced on an integration error.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1012,15 +1012,15 @@ pub fn to_jacobi<T: Float>(
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative. Zero is a test particle. |
+| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative; mu[0] > 0. Later zeros are test particles. |
 | `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. | One entry per body; same length as the system. |
 | `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. | One entry per body; same length as the system. |
-| `out_pos` | `&mut [[T; 3]]` | L | a work list for the result, one triple for each body. `out_vel`: the same for velocity. | Same body count; initial values do not matter. |
-| `out_vel` | `&mut [[T; 3]]` | L/t | a work list for the result, one triple for each body. `out_vel`: the same for velocity. | Same body count; initial values do not matter. |
+| `out_pos` | `&mut [[T; 3]]` | L | Output positions, one triple per body. | Same body count; initial values do not matter. |
+| `out_vel` | `&mut [[T; 3]]` | L/t | Output velocities, one triple per body. | Same body count; initial values do not matter. |
 
-**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `out_pos` and `out_vel` hold the new coordinates. Entry 0 is the balance point of the whole system.
+**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t. Nothing is returned. `out_pos` and `out_vel` hold the new coordinates. Entry 0 is the balance point of the whole system.
 
-**Errors:**  `Error::InvalidInput`, checked in order: `mu` must be nonempty, finite, nonnegative, with its first value positive; `pos` and `vel` must be finite with one entry per body; `out_pos` and `out_vel` must have one entry per body. `Error::NoValue` if arithmetic produces a nonfinite coordinate or total mass. After an arithmetic error the output slices hold unspecified values. 
+**Errors:** `Error::InvalidInput`, checked in order: `mu` must be nonempty, finite, nonnegative, with its first value positive; `pos` and `vel` must be finite with one entry per body; `out_pos` and `out_vel` must have one entry per body. `Error::NoValue` if arithmetic produces a nonfinite coordinate or total mass. After an arithmetic error the output slices hold unspecified values.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1063,15 +1063,15 @@ pub fn from_jacobi<T: Float>(
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative. Zero is a test particle. |
-| `pos` | `&[[T; 3]]` | L | the Jacobi positions from `to_jacobi`. `vel`: the Jacobi velocities. | One entry per body; same length as the system. |
-| `vel` | `&[[T; 3]]` | L/t | the Jacobi positions from `to_jacobi`. `vel`: the Jacobi velocities. | One entry per body; same length as the system. |
-| `out_pos` | `&mut [[T; 3]]` | L | a work list for the result, one triple for each body. `out_vel`: the same for velocity. | Same body count; initial values do not matter. |
-| `out_vel` | `&mut [[T; 3]]` | L/t | a work list for the result, one triple for each body. `out_vel`: the same for velocity. | Same body count; initial values do not matter. |
+| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative; mu[0] > 0. Later zeros are test particles. |
+| `pos` | `&[[T; 3]]` | L | Jacobi positions from `to_jacobi`. | One entry per body; same length as the system. |
+| `vel` | `&[[T; 3]]` | L/t | Jacobi velocities from `to_jacobi`. | One entry per body; same length as the system. |
+| `out_pos` | `&mut [[T; 3]]` | L | Output positions, one triple per body. | Same body count; initial values do not matter. |
+| `out_vel` | `&mut [[T; 3]]` | L/t | Output velocities, one triple per body. | Same body count; initial values do not matter. |
 
-**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t; work acc: L/t². Nothing is returned. `out_pos` and `out_vel` hold the body coordinates.
+**Result:** `Result<(), Error>`. Units: written positions: L; written velocities: L/t. Nothing is returned. `out_pos` and `out_vel` hold the body coordinates.
 
-**Errors:**  `Error::InvalidInput`, checked in order: `mu` must be nonempty, finite, nonnegative, with its first value positive; Jacobi inputs `pos` and `vel` must be finite with one entry per body; `out_pos` and `out_vel` must have one entry per body. `Error::NoValue` if arithmetic produces a nonfinite coordinate or total mass. After an arithmetic error the outputs are unspecified. 
+**Errors:** `Error::InvalidInput`, checked in order: `mu` must be nonempty, finite, nonnegative, with its first value positive; Jacobi inputs `pos` and `vel` must be finite with one entry per body; `out_pos` and `out_vel` must have one entry per body. `Error::NoValue` if arithmetic produces a nonfinite coordinate or total mass. After an arithmetic error the outputs are unspecified.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1114,13 +1114,13 @@ pub fn kepler_drift<T: Float>(
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
 | `gm` | `T` | L³/t² | the gravity constant times the sum of the two masses. It is finite and above 0. | Finite; obey the limits in the meaning column. |
-| `pos` | `[T; 3]` | L | the start position of one body relative to the other. It is finite and not all zero. | Finite; obey the limits in the meaning column. |
-| `vel` | `[T; 3]` | L/t | the start relative velocity. It is finite. | Finite; obey the limits in the meaning column. |
+| `pos` | `[T; 3]` | L | Initial relative position. | Finite and not all zero. |
+| `vel` | `[T; 3]` | L/t | Initial relative velocity. | Finite. |
 | `dt` | `T` | t | the time to move on, in time units. It is finite. It may be negative. | Finite; signed. |
 
 **Result:** `Result<[[T; 3]; 2], Error>`. Units: entry 0: L; entry 1: L/t. Two triples: the new relative position and the new relative velocity.
 
-**Errors:**  `Error::InvalidInput` if `gm` is nonfinite or nonpositive, `pos` is nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that order. `Error::NoValue` if 50 Newton updates do not converge, or if intermediate arithmetic or the resulting state has no finite value. 
+**Errors:** `Error::InvalidInput` if `gm` is nonfinite or nonpositive, `pos` is nonfinite or zero, `vel` is nonfinite, or `dt` is nonfinite, checked in that order. `Error::NoValue` if 50 Newton updates do not converge, or if intermediate arithmetic or the resulting state has no finite value.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1160,7 +1160,7 @@ pub fn wisdom_holman<T: Float>(
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative. Zero is a test particle. |
+| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0. | Nonempty; finite and nonnegative; mu[0] > 0. Later zeros are test particles. |
 | `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it. | One entry per body; same length as the system. |
 | `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it. | One entry per body; same length as the system. |
 | `acc` | `&mut [[T; 3]]` | L/t² | a work list of one `[x, y, z]` triple for each body. The function writes into it. Its start values do not matter. | Same body count; initial values do not matter. |
@@ -1209,11 +1209,11 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list holds at least two bodies. | One entry per body; same length as the system. |
+| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list holds at least two bodies. | At least two finite positions. |
 
 **Result:** `Result<(usize, usize, T), Error>`. Units: i, j: indices; distance: L. The two body numbers `(i, j)` with `i` below `j`, and their distance. The first pair wins a tie.
 
-**Errors:**  `Error::InvalidInput` for `"pos"` when a component is not finite or fewer than two bodies are supplied. `Error::NoValue` when the minimum distance is not finite. 
+**Errors:** `Error::InvalidInput` for `"pos"` when a component is not finite or fewer than two bodies are supplied. `Error::NoValue` when the minimum distance is not finite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1259,7 +1259,7 @@ pub fn linear_closest_approach<T: Float>(
 
 **Result:** `Result<[T; 2], Error>`. Units: entry 0: t; entry 1: L. Two numbers: the time of the closest pass, and the distance then.
 
-**Errors:**  `Error::InvalidInput` for a nonfinite component, checked in order `"r1"`, `"v1"`, `"r2"`, `"v2"`, then for `"dt"` when it is not finite or is negative. `Error::NoValue` when the resulting time or distance is not finite. 
+**Errors:** `Error::InvalidInput` for a nonfinite component, checked in order `"r1"`, `"v1"`, `"r2"`, `"v2"`, then for `"dt"` when it is not finite or is negative. `Error::NoValue` when the resulting time or distance is not finite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1306,7 +1306,7 @@ pub fn linear_collision_time<T: Float>(
 
 **Result:** `Result<Option<T>, Error>`. Units: t. The time of the first touch, or no value (`None`) when they do not touch within `dt`.
 
-**Errors:**  Returns `Error::InvalidInput` for invalid vectors, `radius_sum`, or `dt`, in argument order, and `Error::NoValue` if an intermediate result is not finite. 
+**Errors:** Returns `Error::InvalidInput` for invalid vectors, `radius_sum`, or `dt`, in argument order, and `Error::NoValue` if an intermediate result is not finite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1353,7 +1353,7 @@ pub fn merge_pair<T: Float>(
 
 **Result:** `Result<(T, [T; 3], [T; 3]), Error>`. Units: entry 0: L³/t²; entry 1: L; entry 2: L/t. Three values: the joined mass times `G`, the new position and the new velocity.
 
-**Errors:**  Returns `Error::InvalidInput` for a nonfinite vector or a negative/nonfinite mass parameter, and `Error::NoValue` when the total mass parameter is zero or nonfinite. 
+**Errors:** Returns `Error::InvalidInput` for a nonfinite vector or a negative/nonfinite mass parameter, and `Error::NoValue` when the total mass parameter is zero or nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1389,7 +1389,7 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error>
 
 **Result:** `Result<T, Error>`. Units: 1. One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`.
 
-**Errors:**  Returns `Error::InvalidInput` when `r` is nonfinite or negative, or `r_crit` is nonfinite or nonpositive. Returns `Error::NoValue` if the result is nonfinite. 
+**Errors:** Returns `Error::InvalidInput` when `r` is nonfinite or negative, or `r_crit` is nonfinite or nonpositive. Returns `Error::NoValue` if the result is nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1425,7 +1425,7 @@ pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Erro
 
 **Result:** `Result<T, Error>`. Units: 1/L. One number: the slope, per length unit.
 
-**Errors:**  Returns `Error::InvalidInput` for invalid radii, and `Error::NoValue` if the derivative is nonfinite. 
+**Errors:** Returns `Error::InvalidInput` for invalid radii, and `Error::NoValue` if the derivative is nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1470,7 +1470,7 @@ pub fn mutual_hill_radius<T: Float>(
 
 **Result:** `Result<T, Error>`. Units: L. One length.
 
-**Errors:**  Returns `Error::InvalidInput` for a nonpositive/nonfinite semimajor axis or central parameter, or negative/nonfinite body parameters. Returns `Error::NoValue` if the computed radius is nonfinite. 
+**Errors:** Returns `Error::InvalidInput` for a nonpositive/nonfinite semimajor axis or central parameter, or negative/nonfinite body parameters. Returns `Error::NoValue` if the computed radius is nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1494,92 +1494,6 @@ println!("{:?}", mutual_hill_radius(1.0_f64, 1.5, 3e-6, 3.2e-7, 1.0)?);
 **Call:**
 
 ```text
-pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
-//! pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error>
-//! pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T, Error>
-//! pub fn virial_ratio<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]], softening: T) -> Result<T, Error>
-//! ```
-//!
-//! Inputs, checked first in this order (helpers of `src/error.rs`):
-//! `min_free_fall_time`: `check_mu(mu)`, `check_vectors("pos", pos, n)`.
-//! `min_crossing_time`: `pos` not empty and each part finite (`invalid("pos", ..)`), then
-//! `check_vectors("vel", vel, pos.len())`.
-//! `hill_radius`: `a` finite and > 0 (`"a"`); `e` finite, `0 <= e < 1` (`"e"`); `mu_body`
-//! finite and >= 0 (`"mu_body"`); `mu_central` finite and > 0 (`"mu_central"`).
-//! `virial_ratio`: `check_mu`, `check_vectors("pos", ..)`, `check_vectors("vel", ..)`,
-//! `check_softening`.
-//!
-//! Method (design point N12 of `PLAN.md`; the fixtures were measured with this operation
-//! order; pairs `(i, j > i)` in order, `dot` and `sub` of `crate::vector`):
-//!
-//! 1. `min_free_fall_time`: for each pair with `m = mu[i] + mu[j] > 0`: `d = sub(pos[j],
-//!    pos[i])`, `r = sqrt(dot(d, d))`, `t = r * sqrt(r / m)` (that is `sqrt(r^3 / m)` without
-//!    the overflow of `r^3`); the smallest `t`. No such pair (fewer than 2 bodies, or only test
-//!    particles): `Error::NoValue`.
-//! 2. `min_crossing_time`: for each pair: `dv = sub(vel[j], vel[i])`, `w = dot(dv, dv)`; when
-//!    `w > 0`: `dr = sub(pos[j], pos[i])`, `t = sqrt(dot(dr, dr) / w)`; the smallest `t`. No
-//!    pair with `w > 0`: `Error::NoValue`.
-//! 3. `hill_radius`: `q = mu_body / (T::from(3) * mu_central)`, `(a * (1 - e)) * cbrt(q)` (the
-//!    Hill radius at the periapsis distance).
-//! 4. `virial_ratio`: `2 K / |W|` = `k2 / pot` with `k2 = k2 + mu[i] * dot(v, v)` in body order
-//!    and `pot = pot + (mu[i] * mu[j]) / sqrt(d2)` as in `crate::gravity::energy` (same `d2`
-//!    with the softening; `d2` not above 0 gives `Error::NoValue`). `pot == 0` (test with
-//!    `!(pot > 0)`) gives `Error::NoValue`.
-//!
-//! Fixture rows: `tests/fixtures/cases.tsv` and `cases_f32.tsv`, the functions of the same
-//! names; result vector `[value]`. `hill_radius`: no system, `args` = `a,e,mu_body,mu_central`.
-//! `virial_ratio`: `args` = `softening`.
-
-use crate::error::{Error, check_mu, check_softening, check_vectors, invalid, no_value};
-use crate::float::Float;
-use crate::vector::{dot, norm, scale, sub};
-
-/// The smallest pair time `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
-///
-/// # Usage
-///
-/// Use this gravitational time scale to help choose a step; use [`min_crossing_time`]
-/// for a scale based on relative velocities instead. The result is in time units `t`.
-/// Supply `mu = G m` in `L^3 / t^2`, not masses alone, and `pos` in the same length unit `L`.
-/// `mu` must be nonempty, finite and nonnegative; `pos` must have the same length
-/// with finite components. Zero `mu` denotes a test particle.
-/// Coincident bodies give zero, which is not a usable positive step size.
-///
-/// # Errors
-///
-/// [`Error::InvalidInput`] for empty `mu`, nonfinite or negative `mu` values, a
-/// `pos` length mismatch, or nonfinite position components, checked in that order.
-/// [`Error::NoValue`] when fewer than two bodies or only test particles leave no
-/// pair with positive total mass, a pair time is NaN, or the minimum is nonfinite.
-///
-/// # Examples
-///
-/// ```
-/// use ricemath_nbody::min_free_fall_time;
-/// let t = min_free_fall_time(&[1.0_f64; 2], &[[0.0; 3], [2.0, 0.0, 0.0]])?;
-/// assert!((t - 2.0).abs() <= 4.0 * f64::EPSILON);
-/// # Ok::<(), ricemath_nbody::Error>(())
-/// ```
-///
-/// # See also
-///
-/// [`min_crossing_time`] uses relative velocities; [`hill_radius`] gives a periapsis length scale.
-///
-/// # Units
-///
-/// `mu = G m` in `L^3/t^2`; `pos` in `L`; the result in `t`.
-///
-/// # Domain
-///
-/// `mu` is nonempty, finite and nonnegative; every vector has one finite entry per body. At least
-/// one pair has positive total `mu`.
-///
-/// # Float types
-///
-/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
-/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
-/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
-/// nonfinite results that are reported as `Error::NoValue`.
 pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 ```
 
@@ -1678,7 +1592,7 @@ use crate::vector::{dot, norm, scale, sub};
 /// nonfinite results that are reported as `Error::NoValue`.
 pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>`. Units: t. One time. It is 0 when two bodies sit at the same place.
 
-**Errors:** 
+**Errors:** `Error::InvalidInput` for empty `mu`, nonfinite or negative `mu` values, a `pos` length mismatch, or nonfinite position components, checked in that order. `Error::NoValue` when fewer than two bodies or only test particles leave no pair with positive total mass, a pair time is NaN, or the minimum is nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1716,7 +1630,7 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 
 **Result:** `Result<T, Error>`. Units: t. One time.
 
-**Errors:**  `Error::InvalidInput` for empty `pos` or nonfinite position components, then for a `vel` length mismatch or nonfinite velocity components. `Error::NoValue` when no pair has positive squared relative speed (including fewer than two bodies or underflow to zero), a pair time is NaN, or the minimum is nonfinite. 
+**Errors:** `Error::InvalidInput` for empty `pos` or nonfinite position components, then for a `vel` length mismatch or nonfinite velocity components. `Error::NoValue` when no pair has positive squared relative speed (including fewer than two bodies or underflow to zero), a pair time is NaN, or the minimum is nonfinite.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1756,7 +1670,7 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
 
 **Result:** `Result<T, Error>`. Units: L. One length. It is 0 for a body with no mass.
 
-**Errors:**  `Error::InvalidInput` for nonfinite or nonpositive `a`, nonfinite `e` or `e` outside `[0, 1)`, nonfinite or negative `mu_body`, or nonfinite or nonpositive `mu_central`, checked in that order. `Error::NoValue` when arithmetic produces a nonfinite radius. 
+**Errors:** `Error::InvalidInput` for nonfinite or nonpositive `a`, nonfinite `e` or `e` outside `[0, 1)`, nonfinite or negative `mu_body`, or nonfinite or nonpositive `mu_central`, checked in that order. `Error::NoValue` when arithmetic produces a nonfinite radius.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1799,7 +1713,7 @@ pub fn virial_ratio<T: Float>(
 
 **Result:** `Result<T, Error>`. Units: 1. One number without unit.
 
-**Errors:**  `Error::InvalidInput` for empty `mu` or nonfinite or negative `mu` values, mismatched `pos` or `vel` lengths or nonfinite components, then nonfinite or negative `softening`, checked in argument order. `Error::NoValue` for a squared softened distance not above zero (including coincidence with zero softening or underflow), a potential sum not above zero (including a single body or only test particles), or a nonfinite ratio. 
+**Errors:** `Error::InvalidInput` for empty `mu` or nonfinite or negative `mu` values, mismatched `pos` or `vel` lengths or nonfinite components, then nonfinite or negative `softening`, checked in argument order. `Error::NoValue` for a squared softened distance not above zero (including coincidence with zero softening or underflow), a potential sum not above zero (including a single body or only test particles), or a nonfinite ratio.
 
 Correct invalid argument values or slice lengths for `InvalidInput`. For `NoValue`, choose a system in the stated domain and units that keep intermediate values representable.
 
@@ -1854,7 +1768,7 @@ println!("{:?}", pair_semi_major_axis(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
 1.0
 ```
 
-**Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
+**Method:** Uses the two-body energy formula `a = 1 / (2/r - |dv|²/mu_pair)`.
 
 ### pair_eccentricity
 
@@ -1947,10 +1861,10 @@ pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
-| `b` | `[T; 3]` | same as input | Second vector. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `b` | `[T; 3]` | U | Second vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `[T; 3]`. Units: written positions: L; written velocities: L/t; work acc: L/t². Each component is a + b.
+**Result:** `[T; 3]`. Units: U, where U is the vector unit. Each component is a + b.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -1981,10 +1895,10 @@ pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
-| `b` | `[T; 3]` | same as input | Second vector. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `b` | `[T; 3]` | U | Second vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `[T; 3]`. Units: written positions: L; written velocities: L/t; work acc: L/t². Each component is a - b.
+**Result:** `[T; 3]`. Units: U, where U is the vector unit. Each component is a - b.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -2015,10 +1929,10 @@ pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `s` | `T` | same as input | Scale factor. | Unchecked. Use finite values; avoid overflow. |
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `s` | `T` | 1 | Scale factor. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `[T; 3]`. Units: written positions: L; written velocities: L/t; work acc: L/t². Each component is s * a.
+**Result:** `[T; 3]`. Units: U, where U is the vector unit. Each component is s * a.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -2049,10 +1963,10 @@ pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
-| `b` | `[T; 3]` | same as input | Second vector. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `b` | `[T; 3]` | U | Second vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `T`. Units: written positions: L; written velocities: L/t; work acc: L/t². The sum of the three products.
+**Result:** `T`. Units: U², where U is the vector unit. The sum of the three products.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -2083,10 +1997,10 @@ pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
-| `b` | `[T; 3]` | same as input | Second vector. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `b` | `[T; 3]` | U | Second vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `[T; 3]`. Units: written positions: L; written velocities: L/t; work acc: L/t². The right-hand cross product.
+**Result:** `[T; 3]`. Units: U², where U is the vector unit. The right-hand cross product.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -2117,9 +2031,9 @@ pub fn norm<T: Float>(a: [T; 3]) -> T
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `a` | `[T; 3]` | L | First vector. | Unchecked. Use finite values; avoid overflow. |
+| `a` | `[T; 3]` | U | First vector. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `T`. Units: written positions: L; written velocities: L/t; work acc: L/t². The vector length.
+**Result:** `T`. Units: U, where U is the vector unit. The vector length.
 
 **Errors:** No `Result` and no input checks. Non-finite inputs or overflow can give non-finite output. Use finite inputs with representable intermediate values.
 
@@ -2150,11 +2064,11 @@ pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T)
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `vel` | `&mut [[T; 3]]` | L/t | vel. | Unchecked. Use finite values; avoid overflow. |
-| `acc` | `&[[T; 3]]` | L/t² | acc. | Unchecked. Use finite values; avoid overflow. |
+| `vel` | `&mut [[T; 3]]` | L/t | Velocities of the bodies. | Unchecked. Use finite values; avoid overflow. |
+| `acc` | `&[[T; 3]]` | L/t² | Fixed accelerations of the bodies. | Unchecked. Use finite values; avoid overflow. |
 | `h` | `T` | t | Signed time interval. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `()`. Units: written positions: L; written velocities: L/t; work acc: L/t². Writes updated velocities in L/t.
+**Result:** `()`. Units: updated velocities: L/t. Writes updated velocities in L/t.
 
 **Errors:** No `Result` and no input checks. Only entries up to the shorter slice length change. Non-finite arithmetic is not reported. Supply matching lengths and finite values for a complete stage.
 
@@ -2187,11 +2101,11 @@ pub fn drift<T: Float>(pos: &mut [[T; 3]], vel: &[[T; 3]], h: T)
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `pos` | `&mut [[T; 3]]` | L | pos. | Unchecked. Use finite values; avoid overflow. |
-| `vel` | `&[[T; 3]]` | L/t | vel. | Unchecked. Use finite values; avoid overflow. |
+| `pos` | `&mut [[T; 3]]` | L | Positions of the bodies. | Unchecked. Use finite values; avoid overflow. |
+| `vel` | `&[[T; 3]]` | L/t | Velocities of the bodies. | Unchecked. Use finite values; avoid overflow. |
 | `h` | `T` | t | Signed time interval. | Unchecked. Use finite values; avoid overflow. |
 
-**Result:** `()`. Units: written positions: L; written velocities: L/t; work acc: L/t². Writes updated positions in L.
+**Result:** `()`. Units: updated positions: L. Writes updated positions in L.
 
 **Errors:** No `Result` and no input checks. Only entries up to the shorter slice length change. Non-finite arithmetic is not reported. Supply matching lengths and finite values for a complete stage.
 
