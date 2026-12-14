@@ -59,8 +59,8 @@ def test_every_link_is_absolute_or_in_page() -> None:
     """Check that every link target is an https link or a link to a heading of the page."""
     targets = re.findall(r"\]\(([^)]*)\)", README)
     assert targets
-    assert all(t.startswith("https://github.com/ricemath/ricemath-nbody/") or t.startswith("#")
-               or t == "https://justanyone.com" for t in targets)
+    prefixes = ("https://github.com/ricemath/ricemath-nbody/", "#")
+    assert all(t.startswith(prefixes) or t == "https://justanyone.com" for t in targets)
     headings = set(re.findall(r"^#+ `?([\w ]+?)`?$", README, re.MULTILINE))
     for t in targets:
         if t.startswith("#"):
