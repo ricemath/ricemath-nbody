@@ -1,4 +1,4 @@
-"""Check python/README.md, the PyPI page of the package: sections, examples, links and banned text."""
+"""Check python/README.md, the PyPI page: sections, examples, links and banned text."""
 
 import ast
 import contextlib
@@ -96,8 +96,17 @@ def test_each_public_function_has_a_full_section() -> None:
         start = README.index(f"\n### `{name}`\n")
         end = README.find("\n### `", start + 1)
         body = README[start : end if end > 0 else len(README)]
-        for part in ("**In plain words:**", "**Call:**", "**Inputs:**", "| Name | Type | Unit |",
-                     "**Result:**", "**Errors:**", f"`{name}_f32`", "**Example:**", "**Method:**"):
+        for part in (
+            "**In plain words:**",
+            "**Call:**",
+            "**Inputs:**",
+            "| Name | Type | Unit |",
+            "**Result:**",
+            "**Errors:**",
+            f"`{name}_f32`",
+            "**Example:**",
+            "**Method:**",
+        ):
             assert part in body, (name, part)
         assert f"- **Call:** `{name}(" in body
         assert f"](#{name})" in README

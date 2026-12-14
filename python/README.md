@@ -1133,7 +1133,9 @@ None
 ```python
 import pyrmathnbody as nb
 
-m, r, v = nb.merge_pair(0.6, [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 0.4, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+m, r, v = nb.merge_pair(
+    0.6, [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 0.4, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]
+)
 print(m)
 print([round(x, 6) for x in r])
 print([round(x, 6) for x in v])
