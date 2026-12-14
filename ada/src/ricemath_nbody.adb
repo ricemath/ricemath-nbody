@@ -24,13 +24,13 @@ is
    function Text (E : Error) return String is
    begin
       case E.Kind is
-         when Ok =>
+         when Ok            =>
             return "";
 
          when Invalid_Input =>
             return "invalid input " & E.Name & ": " & E.Reason;
 
-         when No_Value =>
+         when No_Value      =>
             return "no value: " & E.No_Value_Reason;
       end case;
    end Text;

@@ -1,5 +1,6 @@
 --  Ada port of the ricemath-nbody crate (see src/ in the repository).
 --  An error is a value, not an exception.
+
 package Ricemath_Nbody
   with SPARK_Mode => On, Pure
 is
@@ -20,9 +21,11 @@ is
       case Kind is
          when Ok =>
             null;
+
          when Invalid_Input =>
             Name   : String (1 .. Name_Length);
             Reason : String (1 .. Reason_Length);
+
          when No_Value =>
             No_Value_Reason : String (1 .. Reason_Length);
       end case;
