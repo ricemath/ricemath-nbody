@@ -1,12 +1,16 @@
 //! Batch functions: each lane has the bits or the error of the scalar function.
 
-use ricemath_nbody::Error;
 use ricemath_nbody::batch::{
     BatchError, batch_kernel, changeover_weight_batch, changeover_weight_derivative_batch,
     pair_semi_major_axis_batch,
 };
 use ricemath_nbody::encounter::{changeover_weight, changeover_weight_derivative};
 use ricemath_nbody::timescales::pair_semi_major_axis;
+use ricemath_nbody::{Error, Float};
+
+fn idx(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
 
 const COUNTS: [usize; 6] = [0, 1, 63, 64, 65, 200];
 
@@ -25,8 +29,8 @@ fn same32(a: Result<f32, Error>, b: Result<f32, Error>) {
 }
 
 fn inputs(n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut r: Vec<f64> = (0..n).map(|i| 0.01 * (i as f64) + 0.03).collect();
-    let mut c: Vec<f64> = (0..n).map(|i| 1.0 + 0.125 * ((i % 7) as f64)).collect();
+    let mut r: Vec<f64> = (0..n).map(|i| 0.01 * idx(i) + 0.03).collect();
+    let mut c: Vec<f64> = (0..n).map(|i| 1.0 + 0.125 * idx(i % 7)).collect();
     if n > 3 {
         r[1] = f64::NAN;
         r[2] = f64::INFINITY;
@@ -52,8 +56,8 @@ fn changeover_lanes_match_scalar() {
             same64(out[i], changeover_weight(r[i], c[i]));
             same64(outd[i], changeover_weight_derivative(r[i], c[i]));
         }
-        let r32: Vec<f32> = r.iter().map(|&v| v as f32).collect();
-        let c32: Vec<f32> = c.iter().map(|&v| v as f32).collect();
+        let r32: Vec<f32> = r.iter().map(|&v| <f32 as Float>::from_f64(v)).collect();
+        let c32: Vec<f32> = c.iter().map(|&v| <f32 as Float>::from_f64(v)).collect();
         let mut o32 = vec![Ok(0.0_f32); n];
         changeover_weight_batch(&r32, &c32, &mut o32).unwrap();
         for i in 0..n {
@@ -65,9 +69,9 @@ fn changeover_lanes_match_scalar() {
 #[test]
 fn semi_major_axis_lanes_match_scalar() {
     for n in COUNTS {
-        let mu: Vec<f64> = (0..n).map(|i| 1.0 + (i % 5) as f64).collect();
-        let mut dr: Vec<[f64; 3]> = (0..n).map(|i| [1.0 + i as f64 * 0.01, 0.5, 0.0]).collect();
-        let mut dv: Vec<[f64; 3]> = (0..n).map(|i| [0.0, 0.3 + i as f64 * 0.001, 0.1]).collect();
+        let mu: Vec<f64> = (0..n).map(|i| 1.0 + idx(i % 5)).collect();
+        let mut dr: Vec<[f64; 3]> = (0..n).map(|i| [1.0 + idx(i) * 0.01, 0.5, 0.0]).collect();
+        let mut dv: Vec<[f64; 3]> = (0..n).map(|i| [0.0, 0.3 + idx(i) * 0.001, 0.1]).collect();
         if n > 3 {
             dr[1][0] = f64::NAN;
             dv[2][1] = f64::INFINITY;
@@ -78,13 +82,13 @@ fn semi_major_axis_lanes_match_scalar() {
         for i in 0..n {
             same64(out[i], pair_semi_major_axis(mu[i], dr[i], dv[i]));
         }
-        let mu32: Vec<f32> = mu.iter().map(|&v| v as f32).collect();
-        let dr32: Vec<[f32; 3]> = dr.iter().map(|v| v.map(|x| x as f32)).collect();
-        let dv32: Vec<[f32; 3]> = dv.iter().map(|v| v.map(|x| x as f32)).collect();
+        let mus32: Vec<f32> = mu.iter().map(|&v| <f32 as Float>::from_f64(v)).collect();
+        let dra: Vec<[f32; 3]> = dr.iter().map(|v| v.map(<f32 as Float>::from_f64)).collect();
+        let dvb: Vec<[f32; 3]> = dv.iter().map(|v| v.map(<f32 as Float>::from_f64)).collect();
         let mut o32 = vec![Ok(0.0_f32); n];
-        pair_semi_major_axis_batch(&mu32, &dr32, &dv32, &mut o32).unwrap();
+        pair_semi_major_axis_batch(&mus32, &dra, &dvb, &mut o32).unwrap();
         for i in 0..n {
-            same32(o32[i], pair_semi_major_axis(mu32[i], dr32[i], dv32[i]));
+            same32(o32[i], pair_semi_major_axis(mus32[i], dra[i], dvb[i]));
         }
     }
 }
