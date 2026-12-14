@@ -80,6 +80,18 @@ fn run<T: Float, I: Iterator<Item = Result<T, Error>>>(out: &mut [Result<T, Erro
 /// # See also
 ///
 /// [`changeover_weight`] is the scalar function.
+///
+/// # Units
+///
+/// `r` and `r_crit` use one length unit `L`; each weight has no unit.
+///
+/// # Domain
+///
+/// Each lane follows the scalar function: `r` finite and nonnegative, `r_crit` finite and positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Each lane has the bits of the scalar function.
 pub fn changeover_weight_batch<T: Float>(
     r: &[T],
     r_crit: &[T],
@@ -117,6 +129,18 @@ pub fn changeover_weight_batch<T: Float>(
 /// # See also
 ///
 /// [`changeover_weight_derivative`] is the scalar function.
+///
+/// # Units
+///
+/// `r` and `r_crit` use one length unit `L`; each slope is in `1/L`.
+///
+/// # Domain
+///
+/// Each lane follows the scalar function: `r` finite and nonnegative, `r_crit` finite and positive.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Each lane has the bits of the scalar function.
 pub fn changeover_weight_derivative_batch<T: Float>(
     r: &[T],
     r_crit: &[T],
@@ -156,6 +180,18 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 /// # See also
 ///
 /// [`pair_semi_major_axis`] is the scalar function.
+///
+/// # Units
+///
+/// `mu_pair` in `L^3/t^2`; `dr` in `L`; `dv` in `L/t`; each result is in `L`.
+///
+/// # Domain
+///
+/// Each lane follows the scalar function: `mu_pair` finite and positive, `dr` finite and nonzero, `dv` finite.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Each lane has the bits of the scalar function.
 pub fn pair_semi_major_axis_batch<T: Float>(
     mu_pair: &[T],
     dr: &[[T; 3]],
