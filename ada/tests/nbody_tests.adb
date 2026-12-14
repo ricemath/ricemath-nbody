@@ -172,7 +172,6 @@ package body Nbody_Tests is
    package Real_Tests is
       procedure Check (Path : String);
    end Real_Tests;
-
    package body Real_Tests is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package V is new R.Vector;
@@ -183,7 +182,6 @@ package body Nbody_Tests is
       Systems, Cases : Table;
       Res            : Read_Result;
       Eps            : constant Long_Float := Long_Float (Real'Model_Epsilon);
-
       type Body_Data is record
          Mu       : Real := 0.0;
          Pos, Vel : R.Vector_3 := [others => 0.0];
@@ -198,14 +196,12 @@ package body Nbody_Tests is
       procedure Nonfinite;
       procedure Rounding;
       function Same_Real (A, B : Real) return Boolean;
-
       function Same_Real (A, B : Real) return Boolean is
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
          function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
       begin
          return Bits (A) = Bits (B) or else (A /= A and then B /= B);
       end Same_Real;
-
       function Values (Row : String) return System_Data is
          N      : constant Natural := Natural'Value (Field (Row, 2));
          Text   : constant String := Field (Row, 3);
@@ -240,7 +236,6 @@ package body Nbody_Tests is
          end loop;
          return Result;
       end Values;
-
       procedure Units is
          A     : constant R.Vector_3 := [1.0, 2.0, 3.0];
          B     : constant R.Vector_3 := [-2.0, 0.5, 4.0];
@@ -268,25 +263,20 @@ package body Nbody_Tests is
          S.Kick (Last, [A], 0.0);
          Assert (Last (Natural'Last) = A, "last array bound");
       end Units;
-
       procedure Stage_Replay is
          Count : Natural := 0;
          H     : constant Real := -0.25;
       begin
          for Row of Systems.Rows loop
             declare
-               Old           : constant System_Data := Values (Row);
-               N             : constant Natural := Old'Length;
-               Pos, Vel, Acc : R.Vector_Array (1 .. N);
+               Old : constant System_Data := Values (Row);
+               Acc : constant R.Vector_Array := [for B of Old => B.Pos];
+               Pos : R.Vector_Array := Acc;
+               Vel : R.Vector_Array := [for B of Old => B.Vel];
             begin
-               for I in 1 .. N loop
-                  Pos (I) := Old (I).Pos;
-                  Acc (I) := Pos (I);
-                  Vel (I) := Old (I).Vel;
-               end loop;
                S.Drift (Pos, Vel, H);
                S.Kick (Vel, Acc, H);
-               for I in 1 .. N loop
+               for I in Old'Range loop
                   for J in 1 .. 3 loop
                      declare
                         P : constant Real := Old (I).Pos (J);
@@ -306,7 +296,6 @@ package body Nbody_Tests is
          end loop;
          Assert (Count = 17, "all stage systems");
       end Stage_Replay;
-
       function Momentum
         (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error
       is
@@ -338,7 +327,6 @@ package body Nbody_Tests is
          end loop;
          return (Kind => Ok, Name_Length => 0, Reason_Length => 0);
       end Momentum;
-
       procedure Vector_Replay is
          Rows, Errors, X_Rows : Natural := 0;
       begin
@@ -421,7 +409,6 @@ package body Nbody_Tests is
          S.Drift (State, [[X, X, X]], Y);
          Assert (State (0) = [0.0, 0.0, 0.0], "drift rounds product");
       end Rounding;
-
       --  Unchecked helpers must return IEEE values rather than errors.
       procedure Nonfinite is
          Inf   : constant Real := Real (Number ("inf"));
@@ -475,7 +462,6 @@ package body Nbody_Tests is
          Vector_Replay;
       end Check;
    end Real_Tests;
-
    procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
