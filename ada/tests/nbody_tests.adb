@@ -1,6 +1,5 @@
 with Ada.Text_IO;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
 with Ricemath_Nbody;
 with Ricemath_Nbody.Float_Instance;
 with Ricemath_Nbody.Long_Float_Instance;
@@ -9,6 +8,12 @@ package body Nbody_Tests is
 
    use AUnit.Assertions;
    use Ricemath_Nbody;
+
+   --  Compare at run time, so that the compiler cannot fold the test.
+   function Same (A, B : String) return Boolean is (A = B);
+   pragma No_Inline (Same);
+   function Same_Int (A, B : Integer) return Boolean is (A = B);
+   pragma No_Inline (Same_Int);
 
    --  Returns the value of the first line "version = ""x""" of a file.
    function Version_Of (Path : String) return String is
@@ -76,14 +81,14 @@ package body Nbody_Tests is
    procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Ricemath_Nbody.Float_Instance.Version = Version,
+      Assert (Same (Ricemath_Nbody.Float_Instance.Version, Version),
               "Float instance version");
-      Assert (Ricemath_Nbody.Long_Float_Instance.Version = Version,
+      Assert (Same (Ricemath_Nbody.Long_Float_Instance.Version, Version),
               "Long_Float instance version");
-      Assert (Ricemath_Nbody.Float_Instance.Real_Digits = Float'Digits,
+      Assert (Same_Int (Ricemath_Nbody.Float_Instance.Real_Digits, Float'Digits),
               "Float digits");
       Assert
-        (Ricemath_Nbody.Long_Float_Instance.Real_Digits = Long_Float'Digits,
+        (Same_Int (Ricemath_Nbody.Long_Float_Instance.Real_Digits, Long_Float'Digits),
          "Long_Float digits");
    end Test_Instances;
 

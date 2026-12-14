@@ -5,6 +5,11 @@ package Nbody_Tests is
 
    type Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
+   procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    procedure Register_Tests (T : in out Test_Case);
 
