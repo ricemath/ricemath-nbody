@@ -9,3 +9,4 @@ The gate stopped at staticcheck because its default cache is read-only in this s
 The cache-adjusted gate again passed Rust workspace/no_std tests, C checks, and Go build/vet/format checks; staticcheck and golangci-lint are now running without the prior cache error.
 Go staticcheck/golangci-lint, race tests, benchmarks and cross-builds all passed. The gate then stopped because git archive output is not a tar archive in this launcher environment; checking that read-only command before continuing validation.
 The launcher Git command produced a truncated archive; system Git produces a valid archive using the same read-only command. Retry the unchanged gate with system tools first on PATH and writable caches, without any Git writes.
+System Git archive validation passed (54 entries). The full gate rerun is in progress with only process environment adjustments; repository sources, fixtures and gate checks remain unchanged.
