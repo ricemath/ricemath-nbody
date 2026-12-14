@@ -43,7 +43,8 @@ test("no line names ricemath-nbody-rust", () => {
 });
 
 test("every function of nbody.d.ts has its own section with all parts", () => {
-  const names = [...types.matchAll(/^ {2}(\w+)\(.*\): .*;$/gm)].map((m) => m[1]).filter((n) => n !== "call");
+  const fnTypes = types.slice(types.indexOf("export interface Functions"), types.indexOf("export interface ModuleExports"));
+  const names = [...fnTypes.matchAll(/^ {2}(\w+)\(.*\): .*;$/gm)].map((m) => m[1]).filter((n) => n !== "call");
   assert.ok(names.length >= 40);
   const body = readme.split("\n## Technical notes")[0];
   for (const n of names) {
@@ -60,7 +61,7 @@ test("every function of nbody.d.ts has its own section with all parts", () => {
 
 function pairs() {
   const out = [];
-  const re = /```js\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```/g;
+  const re = /```js\n((?:(?!```)[\s\S])*)```\n\n```text\n([\s\S]*?)```/g;
   for (const m of readme.matchAll(re)) out.push([m[1], m[2]]);
   return out;
 }
