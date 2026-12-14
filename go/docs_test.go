@@ -130,7 +130,8 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 func TestDocLinksResolve(t *testing.T) {
 	link := regexp.MustCompile(`\]\(([^)]*)\)`)
 	for _, f := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range link.FindAllStringSubmatch(readLocal(t, f), -1) {
+		text := regexp.MustCompile("`[^`\n]*`").ReplaceAllString(readLocal(t, f), "")
+		for _, m := range link.FindAllStringSubmatch(text, -1) {
 			target, _, _ := strings.Cut(m[1], "#")
 			if target == "" || strings.HasPrefix(target, "https://") {
 				continue
