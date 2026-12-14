@@ -5,3 +5,4 @@ Leave the resolved tree for the launcher to commit; do not write git metadata.
 The checkout already contains the conflict resolution and has no conflict markers; focused Go tests and the unchanged full gate are running to verify it and investigate the reported timeout.
 Focused Go tests passed in 1.910 seconds; comparison with the base confirms the license section and close-error handling were retained alongside the page rewrite. The gate passed page, fixture, spec and Rust lint checks so far.
 The resolved files need no further changes: Go README examples execute successfully and whitespace validation is clean. The full gate is progressing through Rust/C validation with no failures; waiting for the binding and XLL checks.
+The gate stopped at staticcheck because its default cache is read-only in this sandbox. Retry the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in a writable temporary directory; no code or lint policy change is needed.
