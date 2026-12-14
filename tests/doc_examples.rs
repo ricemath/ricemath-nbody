@@ -40,7 +40,11 @@ fn readme_printed(heading: &str) -> String {
 
 fn check_printed(heading: &str) {
     let actual = PRINTED.take();
-    assert_eq!(actual, readme_printed(heading), "README output of {heading}");
+    assert_eq!(
+        actual,
+        readme_printed(heading),
+        "README output of {heading}"
+    );
 }
 
 mod quick_start_result {

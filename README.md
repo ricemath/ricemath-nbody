@@ -71,7 +71,8 @@ fn main() -> Result<(), Error> {
 ```
 
 ```text
-PENDING
+acceleration of the planet: [-1.0, 0.0, 0.0]
+scaled energy: -0.0005
 ```
 
 ### A program that shows an error
@@ -93,7 +94,7 @@ fn main() {
 ```
 
 ```text
-PENDING
+invalid input pos: must have one entry for each body
 ```
 
 ## Functions
@@ -211,7 +212,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402468204860553, 0.8414139735411467, 0.0]
+[-0.8416423352009212, 0.5400353502851297, 0.0]
 ```
 
 - **Method:** Fourth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -268,7 +270,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402468204406543, 0.8414139735465196, 0.0]
+[-0.8416423352597523, 0.5400353502304382, 0.0]
 ```
 
 - **Method:** Sixth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -325,7 +328,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402468204416014, 0.8414139735467561, 0.0]
+[-0.8416423352580833, 0.5400353502317158, 0.0]
 ```
 
 - **Method:** Sixth-order triple-jump composition built on `yoshida4`.
@@ -382,7 +386,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402468204406494, 0.8414139735465181, 0.0]
+[-0.8416423352597555, 0.5400353502304347, 0.0]
 ```
 
 - **Method:** Eighth-order triple-jump composition built on `triple_jump6`.
@@ -439,7 +444,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402468230327615, 0.8414139738703335, 0.0]
+[-0.8416423311135177, 0.5400353535958266, 0.0]
 ```
 
 - **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
@@ -479,7 +485,7 @@ println!("{:?}", weight);
 ```
 
 ```text
-PENDING
+0.39668749682467114
 ```
 
 - **Method:** Uses a smooth polynomial of the fifth degree between the two distances.
@@ -520,7 +526,7 @@ println!("{:?}", slope);
 ```
 
 ```text
-PENDING
+2.0322105370116343
 ```
 
 - **Method:** Takes the exact slope of the same polynomial.
@@ -561,7 +567,7 @@ println!("{:?}", closest_pair(&pos)?);
 ```
 
 ```text
-PENDING
+(1, 2, 0.5)
 ```
 
 - **Method:** Compares the squared distance of every pair.
@@ -610,7 +616,7 @@ println!("{:?}", pass);
 ```
 
 ```text
-PENDING
+[5.0, 1.0]
 ```
 
 - **Method:** Finds the minimum of the distance on a straight path, within the time window.
@@ -661,7 +667,7 @@ println!("{:?}", touch);
 ```
 
 ```text
-PENDING
+Some(4.5)
 ```
 
 - **Method:** Solves the quadratic equation for the distance between the centres on a straight path.
@@ -712,7 +718,7 @@ println!("{:?}", merged);
 ```
 
 ```text
-PENDING
+(1.001, [0.0009990009990009992, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0])
 ```
 
 - **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -759,7 +765,7 @@ println!("{:?}", radius);
 ```
 
 ```text
-PENDING
+0.10919755809203735
 ```
 
 - **Method:** Takes the mean orbit size times the cube root of the summed masses over three times the central mass.
@@ -810,7 +816,7 @@ println!("{:?}", acc);
 ```
 
 ```text
-PENDING
+[[0.001, 0.0, 0.0], [-1.0, 0.0, 0.0]]
 ```
 
 - **Method:** Adds up the pull of every other body on each body, pair by pair.
@@ -857,7 +863,7 @@ println!("{:?}", energy(&mu, &pos, &vel, 0.0)?);
 ```
 
 ```text
-PENDING
+-0.0005
 ```
 
 - **Method:** Adds the motion energy of each body to the pull energy of each pair.
@@ -901,7 +907,7 @@ println!("{:?}", angular_momentum(&mu, &pos, &vel)?);
 ```
 
 ```text
-PENDING
+[0.0, 0.0, 0.001]
 ```
 
 - **Method:** Adds the mass times the cross product of position and velocity of every body.
@@ -946,7 +952,7 @@ println!("{:?}", center_of_mass(&mu, &pos, &vel)?);
 ```
 
 ```text
-PENDING
+[[0.0009990009990009992, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0]]
 ```
 
 - **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -989,7 +995,7 @@ println!("{:?}", inertia_tensor(&mu, &pos)?);
 ```
 
 ```text
-PENDING
+[[0.0, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0], [0.0, 0.0, 0.0009990009990009992]]
 ```
 
 - **Method:** Builds the table from the offsets of the bodies from the balance point.
@@ -1032,7 +1038,7 @@ println!("{:?}", moment_of_inertia(&mu, &pos)?);
 ```
 
 ```text
-PENDING
+0.0009990009990009992
 ```
 
 - **Method:** Adds the mass times the squared distance from the balance point.
@@ -1077,7 +1083,7 @@ println!("{:?}", moment_of_inertia_rate(&mu, &pos, &vel)?);
 ```
 
 ```text
-PENDING
+0.0
 ```
 
 - **Method:** Adds twice the mass times the dot product of position and velocity, both about the balance point.
@@ -1119,7 +1125,7 @@ println!("{:?}", momentum(&mu, &vel)?);
 ```
 
 ```text
-PENDING
+[0.0, 0.001, 0.0]
 ```
 
 - **Method:** Adds the mass times the velocity of every body.
@@ -1167,7 +1173,8 @@ println!("{:?}", vel);
 ```
 
 ```text
-PENDING
+[[-0.0009990009990009992, 0.0, 0.0], [0.999000999000999, 0.0, 0.0]]
+[[0.0, -0.0009990009990009992, 0.0], [0.0, 0.999000999000999, 0.0]]
 ```
 
 - **Method:** Subtracts the balance point from each position and its velocity from each velocity.
@@ -1224,7 +1231,8 @@ println!("{:?}", back_vel);
 ```
 
 ```text
-PENDING
+[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+[[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
 ```
 
 - **Method:** Rebuilds the bodies one by one with the balance point of the earlier bodies.
@@ -1269,7 +1277,7 @@ println!("{:?}", state);
 ```
 
 ```text
-PENDING
+[[0.8775825618903728, 0.479425538604203, 0.0], [-0.479425538604203, 0.8775825618903728, 0.0]]
 ```
 
 - **Method:** Solves the universal Kepler equation with Newton steps and applies the f and g functions.
@@ -1323,7 +1331,8 @@ println!("{:?}", jvel);
 ```
 
 ```text
-PENDING
+[[0.0009990009990009992, 0.0, 0.0], [1.0, 0.0, 0.0]]
+[[0.0, 0.0009990009990009992, 0.0], [0.0, 1.0, 0.0]]
 ```
 
 - **Method:** Builds each coordinate from the balance point of the earlier bodies.
@@ -1384,7 +1393,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[-0.8240642508793902, -0.5500422246145865, 0.0]
+[0.5616166917693554, -0.8273975414068174, 0.0]
 ```
 
 - **Method:** Kick-drift-kick splitting: orbit steps by `kepler_drift`, small pulls between the bodies as kicks.
@@ -1441,7 +1451,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402602870172326, 0.8414121721156351, 0.0]
+[-0.8416251422631098, 0.5400514952927185, 0.0]
 ```
 
 - **Method:** Drift-kick-drift leapfrog: second order, one force calculation for each step.
@@ -1498,7 +1509,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402456823426115, 0.8414283747825476, 0.0]
+[-0.8416259931483806, 0.5400394803934881, 0.0]
 ```
 
 - **Method:** Kick-drift-kick leapfrog: second order, one force calculation for each step.
@@ -1560,7 +1572,8 @@ println!("{:?}", vel[1]);
 ```
 
 ```text
-PENDING
+[0.5402456823426107, 0.8414283747825471, 0.0]
+[-0.8416259931483812, 0.5400394803934869, 0.0]
 ```
 
 - **Method:** Kick-drift-kick leapfrog that keeps a running correction for each sum.
@@ -1604,7 +1617,7 @@ println!("{:?}", radius);
 ```
 
 ```text
-PENDING
+0.06240251469155712
 ```
 
 - **Method:** Uses the closest distance `a * (1 - e)` times the cube root of the mass ratio over three.
@@ -1647,7 +1660,7 @@ println!("{:?}", min_crossing_time(&pos, &vel)?);
 ```
 
 ```text
-PENDING
+1.0
 ```
 
 - **Method:** Divides the distance of each pair by its relative speed and keeps the smallest.
@@ -1690,7 +1703,7 @@ println!("{:?}", min_free_fall_time(&mu, &pos)?);
 ```
 
 ```text
-PENDING
+0.9995003746877733
 ```
 
 - **Method:** Takes the smallest pair time over all pairs with mass.
@@ -1735,7 +1748,7 @@ println!("{:?}", min_pair_period(&mu, &pos, &vel)?);
 ```
 
 ```text
-PENDING
+6.270647148204407
 ```
 
 - **Method:** Computes the Kepler period of each bound pair and keeps the smallest. Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
@@ -1777,7 +1790,7 @@ println!("{:?}", shape);
 ```
 
 ```text
-PENDING
+0.000999000999000889
 ```
 
 - **Method:** Takes the length of the eccentricity vector of the pair.
@@ -1820,7 +1833,7 @@ println!("{:?}", axis);
 ```
 
 ```text
-PENDING
+0.9990019960079842
 ```
 
 - **Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
@@ -1867,7 +1880,7 @@ println!("{:?}", virial_ratio(&mu, &pos, &vel, 0.0)?);
 ```
 
 ```text
-PENDING
+1.0
 ```
 
 - **Method:** Divides twice the motion energy by the size of the pull energy.

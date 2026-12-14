@@ -1,0 +1,199 @@
+   Compiling ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-124044-6937c78cec0b44d3a04dd494dc1e2c2f/demand-fdb470edc425456b9d75ded6774c415b-20261213-195839/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running tests/doc_examples.rs (target/debug/build/ricemath-nbody/68f4d4b357648c4a/out/doc_examples-68f4d4b357648c4a)
+
+running 46 tests
+test body_and_jacobi_coordinates_block_1 ... Jacobi positions = [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]] m; velocities = [[0.0, 1.0, 0.0], [0.0, 0.0, 0.0]] m/s
+body = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]] m, [[0.0, 1.0, 0.0], [0.0, 1.0, 0.0]] m/s
+ok
+test close_encounter_detection_block_1 ... nearest pair = (0, 1), separation = 2.23606797749979 m
+closest approach = 2 s, distance = 1 m
+ok
+test gravitational_accelerations_and_energy_block_1 ... acc = [[0.001, 0.0, 0.0], [-1.0, 0.0, 0.0]] m/s²; G E = -0.0005 m⁵/s⁴
+ok
+test guide_rust_blocks_match_test_bodies ... ok
+test leapfrog_and_yoshida_orbits_block_1 ... G E: -0.0005, -0.0005000000112044013, -0.000500000011207857 m⁵/s⁴
+positions = [[0.0014161067634507758, 0.0010917741688139548, 0.0], [-0.41610676345077596, 0.9082258311860443, 0.0]] m; velocities = [[0.000908377660454539, 0.0014180934584853602, 0.0], [-0.9083776604545412, -0.4180934584853611, 0.0]] m/s
+ok
+test momentum_and_center_of_mass_frame_block_1 ... G P = [0.0, 2.0, 0.0] m⁴/s³; G L = [0.0, 0.0, 2.0] m⁵/s³
+center = [1.0, 0.0, 0.0] m, [0.0, 1.0, 0.0] m/s; pos = [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]] m
+ok
+test readme_and_guide_links_resolve ... ok
+test readme_example_accelerations ... @@BEGIN ### `accelerations`
+[[0.001, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+@@END
+ok
+test readme_example_angular_momentum ... @@BEGIN ### `angular_momentum`
+[0.0, 0.0, 0.001]
+@@END
+ok
+test readme_example_center_of_mass ... @@BEGIN ### `center_of_mass`
+[[0.0009990009990009992, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0]]
+@@END
+ok
+test readme_example_changeover_weight ... @@BEGIN ### `changeover_weight`
+0.39668749682467114
+@@END
+ok
+test readme_example_changeover_weight_derivative ... @@BEGIN ### `changeover_weight_derivative`
+2.0322105370116343
+@@END
+ok
+test readme_example_closest_pair ... @@BEGIN ### `closest_pair`
+(1, 2, 0.5)
+@@END
+ok
+test readme_example_energy ... @@BEGIN ### `energy`
+-0.0005
+@@END
+ok
+test readme_example_from_jacobi ... @@BEGIN ### `from_jacobi`
+[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+[[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+@@END
+ok
+test readme_example_hill_radius ... @@BEGIN ### `hill_radius`
+0.06240251469155712
+@@END
+ok
+test readme_example_inertia_tensor ... @@BEGIN ### `inertia_tensor`
+[[0.0, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0], [0.0, 0.0, 0.0009990009990009992]]
+@@END
+ok
+test readme_example_kepler_drift ... @@BEGIN ### `kepler_drift`
+[[0.8775825618903728, 0.479425538604203, 0.0], [-0.479425538604203, 0.8775825618903728, 0.0]]
+@@END
+ok
+test readme_example_leapfrog_dkd ... @@BEGIN ### `leapfrog_dkd`
+[0.5402602870172326, 0.8414121721156351, 0.0]
+[-0.8416251422631098, 0.5400514952927185, 0.0]
+@@END
+ok
+test readme_example_leapfrog_kdk ... @@BEGIN ### `leapfrog_kdk`
+[0.5402456823426115, 0.8414283747825476, 0.0]
+[-0.8416259931483806, 0.5400394803934881, 0.0]
+@@END
+ok
+test readme_example_leapfrog_kdk_compensated ... @@BEGIN ### `leapfrog_kdk_compensated`
+[0.5402456823426107, 0.8414283747825471, 0.0]
+[-0.8416259931483812, 0.5400394803934869, 0.0]
+@@END
+ok
+test readme_example_linear_closest_approach ... @@BEGIN ### `linear_closest_approach`
+[5.0, 1.0]
+@@END
+ok
+test readme_example_linear_collision_time ... @@BEGIN ### `linear_collision_time`
+Some(4.5)
+@@END
+ok
+test readme_example_merge_pair ... @@BEGIN ### `merge_pair`
+(1.001, [0.0009990009990009992, 0.0, 0.0], [0.0, 0.0009990009990009992, 0.0])
+@@END
+ok
+test readme_example_min_crossing_time ... @@BEGIN ### `min_crossing_time`
+1.0
+@@END
+ok
+test readme_example_min_free_fall_time ... @@BEGIN ### `min_free_fall_time`
+0.9995003746877733
+@@END
+ok
+test readme_example_min_pair_period ... @@BEGIN ### `min_pair_period`
+6.270647148204407
+@@END
+ok
+test readme_example_moment_of_inertia ... @@BEGIN ### `moment_of_inertia`
+0.0009990009990009992
+@@END
+ok
+test readme_example_moment_of_inertia_rate ... @@BEGIN ### `moment_of_inertia_rate`
+0.0
+@@END
+ok
+test readme_example_momentum ... @@BEGIN ### `momentum`
+[0.0, 0.001, 0.0]
+@@END
+ok
+test readme_example_mutual_hill_radius ... @@BEGIN ### `mutual_hill_radius`
+0.10919755809203735
+@@END
+ok
+test readme_example_pair_eccentricity ... @@BEGIN ### `pair_eccentricity`
+0.000999000999000889
+@@END
+ok
+test readme_example_pair_semi_major_axis ... @@BEGIN ### `pair_semi_major_axis`
+0.9990019960079842
+@@END
+ok
+test readme_example_suzuki4 ... @@BEGIN ### `suzuki4`
+[0.5402468204860553, 0.8414139735411467, 0.0]
+[-0.8416423352009212, 0.5400353502851297, 0.0]
+@@END
+ok
+test readme_example_suzuki6 ... @@BEGIN ### `suzuki6`
+[0.5402468204406543, 0.8414139735465196, 0.0]
+[-0.8416423352597523, 0.5400353502304382, 0.0]
+@@END
+ok
+test readme_example_to_center_of_mass_frame ... @@BEGIN ### `to_center_of_mass_frame`
+[[-0.0009990009990009992, 0.0, 0.0], [0.999000999000999, 0.0, 0.0]]
+[[0.0, -0.0009990009990009992, 0.0], [0.0, 0.999000999000999, 0.0]]
+@@END
+ok
+test readme_example_to_jacobi ... @@BEGIN ### `to_jacobi`
+[[0.0009990009990009992, 0.0, 0.0], [1.0, 0.0, 0.0]]
+[[0.0, 0.0009990009990009992, 0.0], [0.0, 1.0, 0.0]]
+@@END
+ok
+test readme_example_triple_jump6 ... @@BEGIN ### `triple_jump6`
+[0.5402468204416014, 0.8414139735467561, 0.0]
+[-0.8416423352580833, 0.5400353502317158, 0.0]
+@@END
+ok
+test readme_example_triple_jump8 ... @@BEGIN ### `triple_jump8`
+[0.5402468204406494, 0.8414139735465181, 0.0]
+[-0.8416423352597555, 0.5400353502304347, 0.0]
+@@END
+ok
+test readme_example_virial_ratio ... @@BEGIN ### `virial_ratio`
+1.0
+@@END
+ok
+test readme_example_wisdom_holman ... @@BEGIN ### `wisdom_holman`
+[-0.8240642508793902, -0.5500422246145865, 0.0]
+[0.5616166917693554, -0.8273975414068174, 0.0]
+@@END
+ok
+test readme_example_yoshida4 ... @@BEGIN ### `yoshida4`
+[0.5402468230327615, 0.8414139738703335, 0.0]
+[-0.8416423311135177, 0.5400353535958266, 0.0]
+@@END
+ok
+test readme_quick_start_programs ... @@BEGIN ### A program that gets a result
+acceleration of the planet: [-1.0, 0.0, 0.0]
+scaled energy: -0.0005
+@@END
+@@BEGIN ### A program that shows an error
+invalid input pos: must have one entry for each body
+@@END
+ok
+test readme_rust_blocks_match_test_bodies ... 
+thread 'readme_rust_blocks_match_test_bodies' (2147464) panicked at tests/doc_examples.rs:566:9:
+README Rust block needs a matching test
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test readme_task_groups_have_indexed_guides ... ok
+test time_scales_hill_radius_and_virial_ratio_block_1 ... free-fall scale = 2 s; crossing scale = 2 s
+Hill radius at periapsis = 0.1 m; virial ratio = 1
+ok
+
+failures:
+
+failures:
+    readme_rust_blocks_match_test_bodies
+
+test result: FAILED. 45 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `--test doc_examples`
