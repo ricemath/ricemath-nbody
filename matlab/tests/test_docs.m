@@ -22,7 +22,7 @@ end
 %! for k = 1:numel(want)
 %!   assert(got{k}, want{k}, sprintf('docs/matlab.md output line %d differs', k));
 %! end
-%! shown = docs_block(text, '## Example', 'matlab');
+%! shown = docs_block(text, '## Quick start', 'matlab');
 %! assert(strjoin(shown, "\n"), strtrim(script));
 
 %!test
@@ -35,7 +35,7 @@ end
 %!test
 %! % Given the page examples, when evaluated, then every printed result matches.
 %! text = fileread('docs/matlab.md');
-%! blocks = regexp(text, '```matlab\n(.*?)\n```\s*```text\n(.*?)\n```', 'tokens');
+%! blocks = regexp(text, '```matlab\n([^`]*?)\n```\s*```text\n(.*?)\n```', 'tokens');
 %! assert(numel(blocks) >= 45, 'quick starts and every function need examples');
 %! for k = 1:numel(blocks)
 %!   got = strtrim(evalc(blocks{k}{1}));

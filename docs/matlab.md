@@ -89,7 +89,7 @@ end
 ```
 
 ```text
-PENDING
+ricemath:nbody:invalid_input
 ```
 
 ## Functions
@@ -170,7 +170,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.001 0 0 -1 0 0
 ```
 
 **Method:** Adds up the pull of every other body on each body, pair by pair.
@@ -201,7 +201,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4 4 0
 ```
 
 **Method:** Uses component sums.
@@ -233,7 +233,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0 0.001
 ```
 
 **Method:** Adds the mass times the cross product of position and velocity of every body.
@@ -265,7 +265,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.000999000999001 0 0 0 0.000999000999001 0
 ```
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -296,7 +296,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.396687496825
 ```
 
 **Method:** Uses a smooth polynomial of the fifth degree between the two distances.
@@ -327,7 +327,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+2.03221053701
 ```
 
 **Method:** Takes the exact slope of the same polynomial.
@@ -357,7 +357,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 1 1
 ```
 
 **Method:** Compares the squared distance of every pair.
@@ -388,7 +388,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0 -4
 ```
 
 **Method:** Uses the right-handed vector cross product.
@@ -419,7 +419,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+3
 ```
 
 **Method:** Uses the sum of three component products.
@@ -451,7 +451,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0 0 1 0.1 0
 ```
 
 **Method:** Uses position plus interval times velocity.
@@ -484,7 +484,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+-0.0005
 ```
 
 **Method:** Adds the motion energy of each body to the pull energy of each pair.
@@ -516,7 +516,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+-0.000999000999001 0 0 0.999000999001 0 0 0 -0.000999000999001 0 0 0.999000999001 0
 ```
 
 **Method:** Rebuilds the bodies one by one with the balance point of the earlier bodies.
@@ -549,7 +549,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.0624025146916
 ```
 
 **Method:** Uses the closest distance `a * (1 - e)` times the cube root of the mass ratio over three.
@@ -580,7 +580,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0 0 0 0.000999000999001 0 0 0 0.000999000999001
 ```
 
 **Method:** Builds the table from the offsets of the bodies from the balance point.
@@ -613,7 +613,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.999950000417 0.00999983333417 0 -0.00999983333417 0.999950000417 0
 ```
 
 **Method:** Solves the universal Kepler equation with Newton steps and applies the f and g functions.
@@ -645,7 +645,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0 0 0 1 0
 ```
 
 **Method:** Uses velocity plus interval times acceleration.
@@ -681,7 +681,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.99981250586e-08 2.49990625293e-10 0 0.999950001875 0.00999975000937 0 9.99962501172e-06 4.99981250586e-08 0 -0.00999962501172 0.999950001875 0 0.000999962501172 4.99981250586e-06 0 -0.999962501172 -0.00499981250586 0
 ```
 
 **Method:** Drift-kick-drift leapfrog: second order, one force calculation for each step.
@@ -717,7 +717,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+5e-08 0 0 0.99995 0.01 0 9.99975048118e-06 5.00000073121e-08 0 -0.00999975048118 0.999949999993 0 0.000999950096235 1.00000014624e-05 0 -0.999950096235 -0.0100000014624 0
 ```
 
 **Method:** Kick-drift-kick leapfrog: second order, one force calculation for each step.
@@ -755,7 +755,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+5e-08 0 0 0.99995 0.01 0 9.99975048118e-06 5.00000073121e-08 0 -0.00999975048118 0.999949999993 0 0.000999950096235 1.00000014624e-05 0 -0.999950096235 -0.0100000014624 0 0 0 0 5.50910228894e-18 0 0 -8.47032947254e-22 0 0 8.67361737988e-19 -1.9671493167e-17 0
 ```
 
 **Method:** Kick-drift-kick leapfrog that keeps a running correction for each sum.
@@ -789,7 +789,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+1 0
 ```
 
 **Method:** Finds the minimum of the distance on a straight path, within the time window.
@@ -824,7 +824,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+1 0.9
 ```
 
 **Method:** Solves the quadratic equation for the distance between the centres on a straight path.
@@ -859,7 +859,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.003 0.666666666667 0 0 -0.666666666667 0 0
 ```
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -890,7 +890,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Divides the distance of each pair by its relative speed and keeps the smallest.
@@ -921,7 +921,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.999500374688
 ```
 
 **Method:** Takes the smallest pair time over all pairs with mass.
@@ -953,7 +953,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+6.2706471482
 ```
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
@@ -984,7 +984,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.000999000999001
 ```
 
 **Method:** Adds the mass times the squared distance from the balance point.
@@ -1016,7 +1016,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0
 ```
 
 **Method:** Adds twice the mass times the dot product of position and velocity, both about the balance point.
@@ -1047,7 +1047,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0 0.001 0
 ```
 
 **Method:** Adds the mass times the velocity of every body.
@@ -1081,7 +1081,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.11
 ```
 
 **Method:** Takes the mean orbit size times the cube root of the summed masses over three times the central mass.
@@ -1111,7 +1111,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+5
 ```
 
 **Method:** Uses the square root of the sum of squared components.
@@ -1143,7 +1143,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0
 ```
 
 **Method:** Takes the length of the eccentricity vector of the pair.
@@ -1175,7 +1175,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
@@ -1206,7 +1206,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+6 8 0
 ```
 
 **Method:** Uses scalar multiplication.
@@ -1237,7 +1237,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+2 4 0
 ```
 
 **Method:** Uses component differences.
@@ -1273,7 +1273,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.99995841631e-08 1.66666113114e-10 0 0.999950000416 0.00999983333389 0 9.99983366677e-06 4.99995866631e-08 0 -0.00999983366677 0.999950000413 0 0.000999964340782 7.92743265663e-06 0 -0.999964340782 -0.00792743265663 0
 ```
 
 **Method:** Fourth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -1309,7 +1309,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.9999584168e-08 1.66665840002e-10 0 0.999950000416 0.00999983333416 0 9.99983366748e-06 4.9999586668e-08 0 -0.00999983366748 0.999950000413 0 0.000999956919805 9.22670304627e-06 0 -0.999956919805 -0.00922670304627 0
 ```
 
 **Method:** Sixth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -1341,7 +1341,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+-0.000999000999001 0 0 0.999000999001 0 0 0 -0.000999000999001 0 0 0.999000999001 0
 ```
 
 **Method:** Subtracts the balance point from each position and its velocity from each velocity.
@@ -1373,7 +1373,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+0.000999000999001 0 0 1 0 0 0 0.000999000999001 0 0 1 0
 ```
 
 **Method:** Builds each coordinate from the balance point of the earlier bodies.
@@ -1409,7 +1409,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.99995841679e-08 1.666658418e-10 0 0.999950000416 0.00999983333416 0 9.99983366746e-06 4.99995866679e-08 0 -0.00999983366746 0.999950000413 0 0.000999934833173 2.0639105597e-06 0 -0.999934833173 -0.0020639105597 0
 ```
 
 **Method:** Sixth-order triple-jump composition built on `yoshida4`.
@@ -1445,7 +1445,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.9999584168e-08 1.66665840002e-10 0 0.999950000416 0.00999983333416 0 9.99983366748e-06 4.9999586668e-08 0 -0.00999983366748 0.999950000413 0 0.000999920809773 1.14197504304e-06 0 -0.999920809773 -0.00114197504304 0
 ```
 
 **Method:** Eighth-order triple-jump composition built on `triple_jump6`.
@@ -1475,7 +1475,7 @@ fprintf('%s\n', out);
 ```
 
 ```text
-PENDING
+0.1.1
 ```
 
 **Method:** Reads the version string from the library.
@@ -1508,7 +1508,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Divides twice the motion energy by the size of the pull energy.
@@ -1545,7 +1545,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.99995841681e-08 1.6666584e-10 0 0.999950000416 0.00999983333416 0 9.99983366748e-06 4.9999586668e-08 0 -0.00999983366748 0.999950000413 0 0.000999950100408 9.99983466746e-06 0 -0.999950100408 -0.00999983466746 0 0.000999000999001 9.99000999001e-06 0 0.999949950416 0.00999983316749 0 0 0.000999000999001 0 -0.0100098335011 0.999949950414 0
 ```
 
 **Method:** Kick-drift-kick splitting: orbit steps by `kepler_drift`, small pulls between the bodies as kicks.
@@ -1581,7 +1581,7 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 ```text
-PENDING
+4.9999583901e-08 1.66674363967e-10 0 0.999950000416 0.00999983332564 0 9.9998336226e-06 4.99995864009e-08 0 -0.0099998336226 0.999950000414 0 0.000999949061201 3.24391306466e-06 0 -0.999949061201 -0.00324391306466 0
 ```
 
 **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
