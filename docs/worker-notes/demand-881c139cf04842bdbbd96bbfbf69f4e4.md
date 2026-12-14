@@ -11,3 +11,4 @@ Go staticcheck/golangci-lint, race tests, benchmarks and cross-builds all passed
 The launcher Git command produced a truncated archive; system Git produces a valid archive using the same read-only command. Retry the unchanged gate with system tools first on PATH and writable caches, without any Git writes.
 System Git archive validation passed (54 entries). The full gate rerun is in progress with only process environment adjustments; repository sources, fixtures and gate checks remain unchanged.
 The third unchanged gate run passed all checks through Go lint and is continuing through binding validation. Both reported local blockers were environmental (cache permissions and launcher archive truncation), with no source changes warranted.
+The standalone Go module and WebAssembly checks passed with system Git. The gate has reached Python tests and the remaining Perl/MATLAB/Excel/XLL checks; waiting for their actual results rather than changing unrelated code.
