@@ -4,7 +4,8 @@ with Ada.Command_Line;
 with Nbody_Suite;
 
 procedure Run_Tests is
-   function Runner is new AUnit.Run.Test_Runner_With_Status (Nbody_Suite.Suite);
+   function Runner is new
+     AUnit.Run.Test_Runner_With_Status (Nbody_Suite.Suite);
 
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    use type AUnit.Status;
