@@ -34,3 +34,4 @@ All 51 README checks passed against the fresh installed wheel as well as the sou
 The gate is still running MATLAB/Octave numerical replay after its package tests passed. No new edits are pending.
 MATLAB/Octave replay completed and Excel tests passed; gate is building the Excel add-in and will finish the remaining native Excel checks.
 Excel add-in build and XLL cross-build passed. The gate is running the final XLL lint and harness checks.
+Final XLL harness was blocked by Wine trying to create runtime sockets in read-only /run/user/1000. All earlier checks passed. Rerunning with XDG_RUNTIME_DIR in target/ as well as writable caches and system git.
