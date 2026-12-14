@@ -14,15 +14,36 @@ import (
 // exampleBlock is one code block of a page and the output block after it.
 type exampleBlock struct{ code, out string }
 
-var exampleRe = regexp.MustCompile("(?s)```(go|perl)\n(.*?)\n```\n\n(?:<!--[^\n]*-->\n)?```text\n(.*?)\n```")
-
-// pageExamples returns the code and output pairs of one language in a page.
+// pageExamples returns the code and output pairs of one language in a page. A pair is a code block
+// that is followed by a text block, with only blank lines or a comment line between them.
 func pageExamples(t *testing.T, page, lang string) []exampleBlock {
 	t.Helper()
+	type fence struct {
+		lang, body string
+		start, end int
+	}
+	var blocks []fence
+	lines := strings.Split(page, "\n")
+	for i := 0; i < len(lines); i++ {
+		if !strings.HasPrefix(lines[i], "```") {
+			continue
+		}
+		j := i + 1
+		for j < len(lines) && lines[j] != "```" {
+			j++
+		}
+		blocks = append(blocks, fence{strings.TrimPrefix(lines[i], "```"), strings.Join(lines[i+1:j], "\n"), i, j})
+		i = j
+	}
 	var out []exampleBlock
-	for _, m := range exampleRe.FindAllStringSubmatch(page, -1) {
-		if m[1] == lang {
-			out = append(out, exampleBlock{code: m[2], out: m[3]})
+	for k := 0; k+1 < len(blocks); k++ {
+		code, next := blocks[k], blocks[k+1]
+		if code.lang != lang || next.lang != "text" {
+			continue
+		}
+		between := strings.TrimSpace(strings.Join(lines[code.end+1:next.start], "\n"))
+		if between == "" || (strings.HasPrefix(between, "<!--") && strings.HasSuffix(between, "-->")) {
+			out = append(out, exampleBlock{code: code.body, out: next.body})
 		}
 	}
 	return out

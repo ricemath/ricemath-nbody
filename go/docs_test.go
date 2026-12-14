@@ -106,7 +106,13 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 func TestReadmeHoldsTheExample(t *testing.T) {
 	doc := readLocal(t, "README.md")
 	code, out := firstExample(t)
-	prog := fenced(t, doc, "go")
+	prog := ""
+	for _, ex := range pageExamples(t, doc, "go") {
+		if strings.HasPrefix(ex.code, "package main") {
+			prog = ex.code
+			break
+		}
+	}
 	codeLines := strings.Split(code, "\n")
 	indented := make([]string, 0, len(codeLines))
 	for _, l := range codeLines {
@@ -126,7 +132,7 @@ func TestDocLinksResolve(t *testing.T) {
 	for _, f := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(readLocal(t, f), -1) {
 			target, _, _ := strings.Cut(m[1], "#")
-			if strings.HasPrefix(target, "https://") {
+			if target == "" || strings.HasPrefix(target, "https://") {
 				continue
 			}
 			_, err := os.Stat(target)
