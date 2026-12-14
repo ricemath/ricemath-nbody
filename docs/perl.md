@@ -288,7 +288,7 @@ use Math::RiceMath::Nbody qw(sub);
 
 my $a = [ 1, 2, 3 ];
 my $b = [ 4, 5, 6 ];
-my $r = sub($a, $b);
+my $r = Math::RiceMath::Nbody::sub($a, $b);
 printf "%.6g %.6g %.6g\n", @{$r};
 ```
 

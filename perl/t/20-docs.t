@@ -61,6 +61,7 @@ my $text_block = qr/ ```text \n (.*?) ^ ``` $ /msx;
 while ( $doc =~ /$perl_block $note_line $text_block/gmsx ) {
     push @examples, [ $1, $2 ];
 }
+is( scalar @examples, 45, 'the page has two programs and 43 function examples' );
 my @sections = $doc =~ / ^ \#\#\# [ ] ` (\w+) ` $ /gmsx;
 is( scalar @sections, 43, 'the page has 43 function sections' );
 my $library_ready = eval { require FFI::Platypus; 1 }
@@ -82,7 +83,7 @@ SKIP: {
         my $got = do { local $/ = undef; <$pipe> };
         close $pipe or croak "example $number failed";
         unlink $file;
-        is( $got, $want . "\n", "page example $number prints the block after it" );
+        is( $got, $want, "page example $number prints the block after it" );
     }
 }
 
