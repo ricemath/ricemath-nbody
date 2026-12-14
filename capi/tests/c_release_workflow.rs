@@ -23,7 +23,7 @@ fn valid_workflow(text: &str) -> bool {
     let guard = release.lines().find(|line| line.starts_with("    if:"));
     let pins: Vec<_> = text
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("- uses: "))
+        .filter_map(|line| line.trim().trim_start_matches("- ").strip_prefix("uses: "))
         .collect();
     text.contains("    tags: ['v*', 'c-v*']")
         && text.contains("\n  workflow_dispatch:\n")
@@ -40,7 +40,7 @@ fn valid_workflow(text: &str) -> bool {
         && guard == Some(RELEASE_GUARD)
         && release.contains("    needs: build\n")
         && release.contains("      contents: write\n")
-        && release.contains("sha256sum")
+        && release.contains("sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt")
         && release.contains("sha256sum -c SHA256SUMS.txt")
         && release.contains("gh release view")
         && release.contains("gh release create")
@@ -78,6 +78,9 @@ fn given_unsafe_workflow_when_checked_then_manual_release_and_unpinned_actions_f
         good.replace("@3d3c42e5aac5ba805825da76410c181273ba90b1", "@v7"),
         good.replace("@cf430e030ddbb5b0abf93d22962f4752f3646cd9", "@v7"),
         good.replace("@9000827ccba6bdab643e8b6fd33ac0654aef8333", "@v8"),
+        good.replace("sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt", "true"),
+        good.replace("    tags: ['v*', 'c-v*']", "    tags: ['v*']"),
+        good.replace("aarch64-unknown-linux-gnu", "unsupported-target"),
     ] {
         assert!(!valid_workflow(&broken));
     }

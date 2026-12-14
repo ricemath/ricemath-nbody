@@ -72,8 +72,11 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           set -euo pipefail
-          flags=()
-          if [[ "$RUNNER_OS" == Linux ]]; then flags=(-ldl -lpthread -lm); fi
+          native=$(cargo rustc --offline --locked --release --target "$TARGET" -p ricemath-nbody-capi --lib -- --print native-static-libs 2>&1)
+          printf '%s\n' "$native"
+          libs=$(printf '%s\n' "$native" | sed -n 's/^note: native-static-libs: //p')
+          test -n "$libs"
+          read -r -a flags <<< "$libs"
           cc -std=c99 -Wall -Wextra -Werror -I "$ARCHIVE_ROOT/include" capi/examples/example.c "$ARCHIVE_ROOT/lib/$STATIC" "${flags[@]}" -o smoke-static
           ./smoke-static > static.txt
           cc -std=c99 -Wall -Wextra -Werror -I "$ARCHIVE_ROOT/include" capi/examples/example.c "$ARCHIVE_ROOT/lib/$SHARED" "${flags[@]}" -o smoke-shared
