@@ -55,7 +55,7 @@ for my $name (@Math::RiceMath::Nbody::EXPORT_OK) {
 # The run needs FFI::Platypus and the shared C library. Without them the test is skipped, and
 # go/pages_test.go compares each output block with the replay of the same call in Go.
 my @examples;
-my $perl_block = qr/ ^ ```perl \n (.*?) ^ ``` \n \n /msx;
+my $perl_block = qr/ ^ ```perl \n ( (?: (?! ``` ) [^\n]* \n )* ) ^ ``` \n \n /msx;
 my $note_line  = qr/ (?: <!-- [^\n]* --> \n )? /msx;
 my $text_block = qr/ ```text \n (.*?) ^ ``` $ /msx;
 while ( $doc =~ /$perl_block $note_line $text_block/gmsx ) {
