@@ -1,114 +1,21 @@
-   Compiling libm v0.2.16
    Compiling ricemath-nbody v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-123531-0db1d47e65fd404cabe334f494969f18/demand-ac0c75b9c77043feb7e683679d50461d-20261213-185158/work)
-error[E0603]: function `main` is private
-   --> tests/doc_examples.rs:531:25
-    |
-531 |     quick_start_result::main()?;
-    |                         ^^^^ private function
-    |
-note: the function `main` is defined here
-   --> tests/doc_examples.rs:47:5
-    |
- 47 |     fn main() -> Result<(), Error> {
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-error[E0603]: function `main` is private
-   --> tests/doc_examples.rs:533:24
-    |
-533 |     quick_start_error::main();
-    |                        ^^^^ private function
-    |
-note: the function `main` is defined here
-   --> tests/doc_examples.rs:62:5
-    |
- 62 |     fn main() {
-    |     ^^^^^^^^^
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-  --> tests/doc_examples.rs:54:69
+error: unnecessary qualification
+  --> tests/doc_examples.rs:60:32
    |
-16 |         $crate::PRINTED.with(|text| {
-   |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-54 |         println!("scaled energy: {:?}", energy(&mu, &pos, &vel, 0.0)?);
-   |                                                                     ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:175:40
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-175 |     println!("{:?}", closest_pair(&pos)?);
-    |                                        ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:247:50
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-247 |     println!("{:?}", energy(&mu, &pos, &vel, 0.0)?);
-    |                                                  ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:259:55
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-259 |     println!("{:?}", angular_momentum(&mu, &pos, &vel)?);
-    |                                                       ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:271:53
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-271 |     println!("{:?}", center_of_mass(&mu, &pos, &vel)?);
-    |                                                     ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:283:47
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-283 |     println!("{:?}", inertia_tensor(&mu, &pos)?);
-    |                                               ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:295:50
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-295 |     println!("{:?}", moment_of_inertia(&mu, &pos)?);
-    |                                                  ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:307:61
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-307 |     println!("{:?}", moment_of_inertia_rate(&mu, &pos, &vel)?);
-    |                                                             ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:319:41
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-319 |     println!("{:?}", momentum(&mu, &vel)?);
-    |                                         ^ cannot use the `?` operator in a closure that returns `()`
+60 |     pub fn run() -> Result<(), ricemath_nbody::Error> {
+   |                                ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: requested on the command line with `-D unused-qualifications`
+help: remove the unnecessary path segments
+   |
+60 -     pub fn run() -> Result<(), ricemath_nbody::Error> {
+60 +     pub fn run() -> Result<(), Error> {
+   |
 
 error[E0308]: mismatched types
-   --> tests/doc_examples.rs:443:65
+   --> tests/doc_examples.rs:453:65
     |
-443 |     leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
+453 |     leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
     |     ------------------------                                    ^^^^ expected `(&mut [[f64; 3]], &mut [[f64; 3]])`, found `(&mut [[{float}; 3]; 2], _)`
     |     |
     |     arguments to this function are incorrect
@@ -121,51 +28,56 @@ note: function defined here
 265 | pub fn leapfrog_kdk_compensated<T: Float>(
     |        ^^^^^^^^^^^^^^^^^^^^^^^^
 
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:467:51
+warning: unused variable: `mu`
+   --> tests/doc_examples.rs:182:9
     |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-467 |     println!("{:?}", min_crossing_time(&pos, &vel)?);
-    |                                                   ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:479:51
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-479 |     println!("{:?}", min_free_fall_time(&mu, &pos)?);
-    |                                                   ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:491:54
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-491 |     println!("{:?}", min_pair_period(&mu, &pos, &vel)?);
-    |                                                      ^ cannot use the `?` operator in a closure that returns `()`
-
-error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
-   --> tests/doc_examples.rs:523:56
-    |
- 16 |         $crate::PRINTED.with(|text| {
-    |                              ------ this function should return `Result` or `Option` to accept `?`
-...
-523 |     println!("{:?}", virial_ratio(&mu, &pos, &vel, 0.0)?);
-    |                                                        ^ cannot use the `?` operator in a closure that returns `()`
-
-warning: unused variable: `vel`
-   --> tests/doc_examples.rs:232:9
-    |
-232 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
-    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+182 |     let mu = [1.0_f64, 1e-3, 1e-3];
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_mu`
     |
     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
-Some errors have detailed explanations: E0277, E0308, E0603.
-For more information about an error, try `rustc --explain E0277`.
-warning: `ricemath-nbody` (test "doc_examples") generated 1 warning
-error: could not compile `ricemath-nbody` (test "doc_examples") due to 16 previous errors; 1 warning emitted
+warning: unused variable: `vel`
+   --> tests/doc_examples.rs:184:9
+    |
+184 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+
+warning: unused variable: `vel`
+   --> tests/doc_examples.rs:242:9
+    |
+242 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+
+warning: unused variable: `vel`
+   --> tests/doc_examples.rs:292:9
+    |
+292 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+
+warning: unused variable: `vel`
+   --> tests/doc_examples.rs:304:9
+    |
+304 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+
+warning: unused variable: `pos`
+   --> tests/doc_examples.rs:327:9
+    |
+327 |     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_pos`
+
+warning: unused variable: `mu`
+   --> tests/doc_examples.rs:474:9
+    |
+474 |     let mu = [1.0_f64, 1e-3, 1e-3];
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_mu`
+
+warning: unused variable: `vel`
+   --> tests/doc_examples.rs:488:9
+    |
+488 |     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_vel`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `ricemath-nbody` (test "doc_examples") generated 8 warnings
+error: could not compile `ricemath-nbody` (test "doc_examples") due to 2 previous errors; 8 warnings emitted

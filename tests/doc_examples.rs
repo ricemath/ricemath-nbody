@@ -12,9 +12,11 @@ thread_local! {
 // can compare it with the text that the README shows.
 macro_rules! println {
     ($($arg:tt)*) => {{
-        use core::fmt::Write as _;
+        let line = format!($($arg)*);
         $crate::PRINTED.with(|text| {
-            drop(writeln!(text.borrow_mut(), $($arg)*));
+            let mut text = text.borrow_mut();
+            text.push_str(&line);
+            text.push('\n');
         });
     }};
 }
@@ -54,6 +56,10 @@ mod quick_start_result {
         println!("scaled energy: {:?}", energy(&mu, &pos, &vel, 0.0)?);
         Ok(())
     }
+
+    pub fn run() -> Result<(), ricemath_nbody::Error> {
+        main()
+    }
 }
 
 mod quick_start_error {
@@ -67,6 +73,10 @@ mod quick_start_error {
             Ok(()) => println!("done"),
             Err(error) => println!("{error}"),
         }
+    }
+
+    pub fn run() {
+        main();
     }
 }
 
@@ -528,9 +538,9 @@ fn readme_example_virial_ratio() -> Result<(), ricemath_nbody::Error> {
 // Given the README quick start, when its programs run, then each prints the text that the README shows.
 #[test]
 fn readme_quick_start_programs() -> Result<(), ricemath_nbody::Error> {
-    quick_start_result::main()?;
+    quick_start_result::run()?;
     check_printed("### A program that gets a result");
-    quick_start_error::main();
+    quick_start_error::run();
     check_printed("### A program that shows an error");
     Ok(())
 }

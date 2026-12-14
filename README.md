@@ -165,7 +165,7 @@ To choose a calculation, use the [guide index and â€œWhich function do I need?â€
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn suzuki4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -222,7 +222,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn suzuki6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -279,7 +279,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn triple_jump6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -336,7 +336,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn triple_jump8<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -393,7 +393,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn yoshida4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -450,7 +450,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn changeover_weight<T: Float>(
     r: T,
     r_crit: T,
@@ -490,7 +490,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn changeover_weight_derivative<T: Float>(
     r: T,
     r_crit: T,
@@ -531,7 +531,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn closest_pair<T: Float>(
     pos: &[[T; 3]],
 ) -> Result<(usize, usize, T), Error>
@@ -572,7 +572,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn linear_closest_approach<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -621,7 +621,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn linear_collision_time<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -672,7 +672,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn merge_pair<T: Float>(
     mu1: T,
     r1: [T; 3],
@@ -723,7 +723,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn mutual_hill_radius<T: Float>(
     a1: T,
     a2: T,
@@ -770,7 +770,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn accelerations<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -821,7 +821,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn energy<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -868,7 +868,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn angular_momentum<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -912,7 +912,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn center_of_mass<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -957,7 +957,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn inertia_tensor<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1000,7 +1000,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn moment_of_inertia<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1043,7 +1043,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn moment_of_inertia_rate<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1088,7 +1088,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn momentum<T: Float>(
     mu: &[T],
     vel: &[[T; 3]],
@@ -1130,7 +1130,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn to_center_of_mass_frame<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -1178,7 +1178,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn from_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1235,7 +1235,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn kepler_drift<T: Float>(
     gm: T,
     pos: [T; 3],
@@ -1280,7 +1280,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn to_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1334,7 +1334,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn wisdom_holman<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -1395,7 +1395,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn leapfrog_dkd<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -1452,7 +1452,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn leapfrog_kdk<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -1509,7 +1509,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn leapfrog_kdk_compensated<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -1571,7 +1571,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn hill_radius<T: Float>(
     a: T,
     e: T,
@@ -1615,7 +1615,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn min_crossing_time<T: Float>(
     pos: &[[T; 3]],
     vel: &[[T; 3]],
@@ -1658,7 +1658,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn min_free_fall_time<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1701,7 +1701,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn min_pair_period<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -1746,7 +1746,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn pair_eccentricity<T: Float>(
     mu_pair: T,
     dr: [T; 3],
@@ -1788,7 +1788,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn pair_semi_major_axis<T: Float>(
     mu_pair: T,
     dr: [T; 3],
@@ -1831,7 +1831,7 @@ PENDING
 
 - **Call:** `T` is `f32` or `f64`.
 
-```rust
+```rust,ignore
 pub fn virial_ratio<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
