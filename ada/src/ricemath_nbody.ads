@@ -13,9 +13,9 @@ is
    --  An error value. Invalid_Input holds the argument name and the
    --  reason. No_Value holds the reason.
    type Error
-     (Kind          : Status_Kind := Ok;
-      Name_Length   : Natural := 0;
-      Reason_Length : Natural := 0)
+     (Kind          : Status_Kind;
+      Name_Length   : Natural;
+      Reason_Length : Natural)
    is record
       case Kind is
          when Ok =>

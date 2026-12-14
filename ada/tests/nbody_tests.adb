@@ -68,7 +68,9 @@ package body Nbody_Tests is
    begin
       Assert (Invalid ("a", "b").Kind = Invalid_Input, "kind of Invalid");
       Assert (No_Value_Error ("b").Kind = No_Value, "kind of No_Value");
-      Assert (Text ((Kind => Ok, others => 0)) = "", "Ok has no text");
+      Assert
+        (Text ((Kind => Ok, Name_Length => 0, Reason_Length => 0)) = "",
+         "Ok has no text");
    end Test_Kinds;
 
    procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class) is
