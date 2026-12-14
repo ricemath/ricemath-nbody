@@ -39,3 +39,4 @@ Final XLL harness was blocked by Wine trying to create runtime sockets in read-o
 A focused Wine harness retry still used /run/user/1000 despite XDG_RUNTIME_DIR. Inspecting its launcher to find why the environment setting did not take effect while the gate continues.
 The existing launcher already sets a short /tmp runtime directory, but installed Wine still attempts /run/user/1000. This is the only remaining gate blocker; checking installed executable selection without changing project files.
 Installed Wine reports version 10.0; its required /run/user/1000 server directory is outside writable paths. Leaving protected paths and the gate unchanged while the final rerun confirms the boundary.
+Final rerun again passed Python lint/format, wheel build, and all 359 package tests. Only the environment-blocked Wine harness remains to be confirmed at the end of the gate.
