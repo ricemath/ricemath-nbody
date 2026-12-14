@@ -11,12 +11,14 @@ is
    --  The variants of the Rust Error enum, and Ok for no error.
    type Status_Kind is (Ok, Invalid_Input, No_Value);
 
+   subtype Text_Length is Natural range 0 .. 999;
+
    --  An error value. Invalid_Input holds the argument name and the
    --  reason. No_Value holds the reason.
    type Error
      (Kind          : Status_Kind;
-      Name_Length   : Natural;
-      Reason_Length : Natural)
+      Name_Length   : Text_Length;
+      Reason_Length : Text_Length)
    is record
       case Kind is
          when Ok =>
