@@ -29,3 +29,4 @@ Python lint and formatting are clean after formatting the page; all 66 focused t
 Gate passed WebAssembly replay and Python-wide lint/format checks. It is building the Python extension and wheel before running package tests.
 Python extension clippy and debug builds passed. Maturin is building the release wheel offline; no code changes were needed.
 The release wheel built successfully and all 359 Python package tests passed, including the new README tests. Fresh-wheel validation is next.
+Gate passed fresh-wheel and Perl checks and reached MATLAB/Octave checks. Also ran the README test file directly against the installed wheel to verify its displayed outputs on that backend.
