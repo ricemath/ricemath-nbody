@@ -34,6 +34,7 @@ is
 
    --  Formula: sqrt (Dot (a, a)). Units: input unit.
    --  Errors: none. Inputs are unchecked. Squares can overflow or underflow.
+   --  Nonfinite values propagate without an error report.
    function Norm (A : Vector_3) return Real;
 
 private

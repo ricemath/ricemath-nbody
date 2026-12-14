@@ -182,6 +182,7 @@ package body Nbody_Tests is
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
+      procedure Boundary_Values;
       function Same_Real (A, B : Real) return Boolean;
       function Same_Real (A, B : Real) return Boolean is
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
@@ -392,6 +393,37 @@ package body Nbody_Tests is
          S.Drift (State, [[X, X, X]], Y);
          Assert (State (0) = [0.0, 0.0, 0.0], "drift rounds product");
       end Rounding;
+      --  Given signed zeros and tiny inputs, when unchecked helpers run,
+      --  then they keep IEEE signs and the unscaled Rust norm arithmetic.
+      procedure Boundary_Values is
+         Zero     : Real := 0.0;
+         Tiny     : Real := Real'Model_Small;
+         pragma Volatile (Zero);
+         pragma Volatile (Tiny);
+         Negative : constant Real := -Zero;
+         A        : constant R.Vector_3 := [Negative, Negative, Negative];
+         B        : R.Vector_3;
+         State    : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
+         Source   : constant R.Vector_Array (0 .. 0) := [A];
+      begin
+         Assert (not Same_Real (Zero, Negative), "zero sign test control");
+         B := V.Add (A, A);
+         Assert (Same_Real (B (1), Negative), "add negative zero");
+         B := V.Sub (A, [Zero, Zero, Zero]);
+         Assert (Same_Real (B (1), Negative), "sub negative zero");
+         B := V.Scale (-1.0, [Zero, Zero, Zero]);
+         Assert (Same_Real (B (1), Negative), "scale negative zero");
+         Assert (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Negative),
+                 "dot negative zero");
+         Assert (Same_Real (V.Norm (A), Zero), "norm positive zero");
+         Assert (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
+                 "norm squares underflow before sqrt");
+         S.Kick (State, Source, 1.0);
+         Assert (Same_Real (State (5) (1), Negative), "kick negative zero");
+         S.Drift (State, Source, 1.0);
+         Assert (Same_Real (State (5) (1), Negative), "drift negative zero");
+         Assert (State (6) = [1.0, 2.0, 3.0], "drift keeps unpaired tail");
+      end Boundary_Values;
       --  Unchecked helpers must return IEEE values rather than errors.
       procedure Nonfinite is
          Inf   : constant Real := Real (Number ("inf"));
@@ -432,6 +464,7 @@ package body Nbody_Tests is
       begin
          Units;
          Rounding;
+         Boundary_Values;
          Nonfinite;
          Read ("tests/fixtures/systems.tsv", Systems, Res);
          Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
