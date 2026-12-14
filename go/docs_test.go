@@ -50,10 +50,18 @@ func readLocal(t *testing.T, name string) string {
 	t.Helper()
 	root, err := os.OpenRoot(".")
 	require(t, err == nil, "cannot open the folder")
-	defer func() { _ = root.Close() }()
+	defer func() {
+		if cerr := root.Close(); cerr != nil {
+			t.Errorf("cannot close the folder: %v", cerr)
+		}
+	}()
 	f, err := root.Open(name)
 	require(t, err == nil, "cannot read "+name)
-	defer func() { _ = f.Close() }()
+	defer func() {
+		if cerr := f.Close(); cerr != nil {
+			t.Errorf("cannot close %s: %v", name, cerr)
+		}
+	}()
 	data, err := io.ReadAll(f)
 	require(t, err == nil, "cannot read "+name)
 	return string(data)
@@ -93,8 +101,13 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 	doc := readLocal(t, "README.md")
 	pos := 0
 	for _, h := range []string{
+<<<<<<< HEAD
 		"# nbody, for Go\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/nbody.svg)](https://pkg.go.dev/ricemath.com/nbody)",
 		"## Install\n", "## Quick start\n", "## Functions\n", "## Errors\n", "## Number types\n", "## Accuracy\n", "## Release notes\n", "## Help\n", "## Technical notes\n",
+=======
+		"# nbody\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/nbody.svg)](https://pkg.go.dev/ricemath.com/nbody)",
+		"## Install\n", "## Example\n", "## Functions\n", "## Errors\n", "## Accuracy\n", "## Versions\n", "## Documentation\n", "## License\n",
+>>>>>>> origin/dev-001
 	} {
 		i := strings.Index(doc[pos:], h)
 		require(t, i >= 0, "README.md lacks or misorders "+strings.TrimSpace(h))

@@ -1731,7 +1731,11 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 ## Help
 
+<<<<<<< HEAD
 Report a fault or ask a question on the issues page: https://github.com/ricemath/ricemath-nbody/issues
+=======
+## License
+>>>>>>> origin/dev-001
 
 ## Technical notes
 
