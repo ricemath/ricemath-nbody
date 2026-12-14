@@ -111,7 +111,7 @@ jobs:
           epoch = int(os.environ['SOURCE_DATE_EPOCH'])
           files = sorted(path for path in root.rglob('*') if path.is_file())
           expected = {path.relative_to(root.parent).as_posix(): path.read_bytes() for path in files}
-          Path('dist').mkdir()
+          Path('dist').mkdir(exist_ok=True)
           if os.environ['TARGET'].endswith('windows-msvc'):
               archive = Path('dist') / (name + '.zip')
               with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as output:
