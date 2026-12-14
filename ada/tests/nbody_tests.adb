@@ -396,10 +396,8 @@ package body Nbody_Tests is
       --  Given signed zeros and tiny inputs, when unchecked helpers run,
       --  then they keep IEEE signs and the unscaled Rust norm arithmetic.
       procedure Boundary_Values is
-         Zero     : Real := 0.0;
-         Tiny     : Real := Real'Model_Small;
-         pragma Volatile (Zero);
-         pragma Volatile (Tiny);
+         Zero     : constant Real := Real (Number ("0"));
+         Tiny     : constant Real := Real'Model_Small;
          Negative : constant Real := -Zero;
          A        : constant R.Vector_3 := [Negative, Negative, Negative];
          B        : R.Vector_3;
