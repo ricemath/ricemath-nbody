@@ -39,9 +39,13 @@ is
 private
    --  The compiler intrinsic gives the correctly rounded square root, as
    --  required by the Rust sqrt operation, in the precision of Real.
-   function Square_Root (X : Real) return Real
+   function Sqrt_32 (X : Float) return Float
+   with Import, Convention => Intrinsic, External_Name => "sqrtf";
+   function Sqrt_64 (X : Long_Float) return Long_Float
    with Import, Convention => Intrinsic, External_Name => "sqrt";
 
    function Norm (A : Vector_3) return Real
-   is (Square_Root (Dot (A, A)));
+   is (if Real'Digits = Float'Digits
+       then Real (Sqrt_32 (Float (Dot (A, A))))
+       else Real (Sqrt_64 (Long_Float (Dot (A, A)))));
 end Ricemath_Nbody.Generic_Real.Vector;
