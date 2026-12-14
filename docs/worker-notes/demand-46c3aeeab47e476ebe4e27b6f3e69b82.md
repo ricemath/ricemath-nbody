@@ -27,3 +27,4 @@ Standalone Go-module checks passed with system git. The full gate is now buildin
 Gate found README fenced-code formatting differences in the Python formatting step. Applied Ruff to the allowed README, then reran Python lint/format, page checks and the 66 focused tests.
 Python lint and formatting are clean after formatting the page; all 66 focused tests and the shared page checker passed. The final gate rerun is progressing through existing tests.
 Gate passed WebAssembly replay and Python-wide lint/format checks. It is building the Python extension and wheel before running package tests.
+Python extension clippy and debug builds passed. Maturin is building the release wheel offline; no code changes were needed.
