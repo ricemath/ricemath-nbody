@@ -238,6 +238,7 @@ package body Nbody_Tests is
          Vel   : R.Vector_Array (3 .. 4) := [A, [others => 0.0]];
          Pos   : R.Vector_Array (7 .. 7) := [[0.0, 1.0, 2.0]];
          Empty : R.Vector_Array (1 .. 0);
+         Last : R.Vector_Array (Natural'Last .. Natural'Last) := [A];
       begin
          Assert (V.Add (A, B) = [-1.0, 2.5, 7.0], "add");
          Assert (V.Sub (A, B) = [3.0, 1.5, -1.0], "sub");
@@ -255,6 +256,8 @@ package body Nbody_Tests is
          Assert (Vel = [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]], "short kick");
          S.Drift (Pos, [[1.0, 2.0, 1.0], [9.0, 9.0, 9.0]], -1.0);
          Assert (Pos = [[0.0, 0.0, 0.0]], "short drift, negative step");
+         S.Kick (Last, [A], 0.0);
+         Assert (Last (Natural'Last) = A, "last array bound");
       end Units;
 
       procedure Stage_Replay is

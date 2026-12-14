@@ -6,8 +6,9 @@ is
    begin
       for I in 1 .. Count loop
          for J in 1 .. 3 loop
-            Vel (Vel'First + I - 1) (J) :=
-              Vel (Vel'First + I - 1) (J) + H * Acc (Acc'First + I - 1) (J);
+            Vel (Vel'First + (I - 1)) (J) :=
+              Vel (Vel'First + (I - 1)) (J)
+              + H * Acc (Acc'First + (I - 1)) (J);
          end loop;
       end loop;
    end Kick;
