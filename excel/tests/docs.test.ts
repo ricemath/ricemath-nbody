@@ -84,7 +84,15 @@ await test("Given every function guide, when replayed, then each formula has the
   const sections = doc.split(/^### /m).slice(1);
   assert.equal(sections.length, 43);
   for (const section of sections) {
-    for (const label of ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]) {
+    for (const label of [
+      "In plain words",
+      "Call",
+      "Inputs",
+      "Result",
+      "Errors",
+      "Example",
+      "Method",
+    ]) {
       assert.ok(section.includes(`**${label}:**`), `${section.split("\n")[0]} lacks ${label}`);
     }
     assert.ok(section.includes("```excel\n"));

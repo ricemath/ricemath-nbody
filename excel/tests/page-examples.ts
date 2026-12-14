@@ -4,12 +4,17 @@ import * as functions from "../src/functions.ts";
 export function replayFormula(formula: string): string {
   const match = /^=NBODY\.([A-Z_0-9]+)\((.*)\)$/.exec(formula);
   if (!match) throw new Error(`Unsupported example: ${formula}`);
-  const args = (match[2] ?? "").match(/\{[^}]*\}|[^,]+/g)?.map((arg) => {
-    if (arg.startsWith("{")) {
-      return arg.slice(1, -1).split(";").map((row) => row.split(",").map(Number));
-    }
-    return Number(arg);
-  }) ?? [];
+  const args =
+    (match[2] ?? "").split(/,(?![^{]*})/).map((text) => {
+      const arg = text.trim();
+      if (arg.startsWith("{")) {
+        return arg
+          .slice(1, -1)
+          .split(";")
+          .map((row) => row.split(",").map(Number));
+      }
+      return Number(arg);
+    });
   const handlers = functions as unknown as Record<string, (...values: unknown[]) => unknown>;
   const handler = handlers[(match[1] ?? "").toLowerCase()];
   if (!handler) throw new Error(`Missing handler: ${formula}`);

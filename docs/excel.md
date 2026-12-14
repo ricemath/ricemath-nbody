@@ -48,7 +48,7 @@ Type this formula in an empty cell. The array constant holds one vector. These e
 ```
 
 ```text
-PENDING
+13
 ```
 
 This formula uses an invalid orbit shape. The cell shows an error. Change eccentricity to a value from 0 up to, but below, 1.
@@ -58,7 +58,7 @@ This formula uses an invalid orbit shape. The cell shows an error. Change eccent
 ```
 
 ```text
-PENDING
+#NUM!
 ```
 
 ## Functions
@@ -141,7 +141,7 @@ Office.js vector results spill down a column. Records spill across one row. The 
 ```
 
 ```text
-PENDING
+0 0 0 0 1 0
 ```
 
 **Method:** Uses velocity plus interval times acceleration.
@@ -171,7 +171,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 0 0 1 0.1 0
 ```
 
 **Method:** Uses position plus interval times velocity.
@@ -200,7 +200,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4 4 0
 ```
 
 **Method:** Uses component sums.
@@ -229,7 +229,7 @@ PENDING
 ```
 
 ```text
-PENDING
+2 4 0
 ```
 
 **Method:** Uses component differences.
@@ -258,7 +258,7 @@ PENDING
 ```
 
 ```text
-PENDING
+6 8 0
 ```
 
 **Method:** Uses scalar multiplication.
@@ -287,7 +287,7 @@ PENDING
 ```
 
 ```text
-PENDING
+3
 ```
 
 **Method:** Uses the sum of three component products.
@@ -316,7 +316,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 0 -4
 ```
 
 **Method:** Uses the right-handed vector cross product.
@@ -344,7 +344,7 @@ PENDING
 ```
 
 ```text
-PENDING
+5
 ```
 
 **Method:** Uses the square root of the sum of squared components.
@@ -372,7 +372,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 1 1
 ```
 
 **Method:** Compares the squared distance of every pair.
@@ -404,7 +404,7 @@ PENDING
 ```
 
 ```text
-PENDING
+1 0
 ```
 
 **Method:** Finds the minimum of the distance on a straight path, within the time window.
@@ -437,7 +437,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.9
 ```
 
 **Method:** Solves the quadratic equation for the distance between the centres on a straight path.
@@ -470,7 +470,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.003 0.666666666667 0 0 -0.666666666667 0 0
 ```
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -499,7 +499,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.396687496825
 ```
 
 **Method:** Uses a smooth polynomial of the fifth degree between the two distances.
@@ -528,7 +528,7 @@ PENDING
 ```
 
 ```text
-PENDING
+2.03221053701
 ```
 
 **Method:** Takes the exact slope of the same polynomial.
@@ -560,7 +560,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.11
 ```
 
 **Method:** Takes the mean orbit size times the cube root of the summed masses over three times the central mass.
@@ -591,7 +591,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.001 0 0 -1 0 0
 ```
 
 **Method:** Adds up the pull of every other body on each body, pair by pair.
@@ -622,7 +622,7 @@ PENDING
 ```
 
 ```text
-PENDING
+-0.0005
 ```
 
 **Method:** Adds the motion energy of each body to the pull energy of each pair.
@@ -656,7 +656,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.9999583901e-8 1.66674363967e-10 0 0.999950000416 0.00999983332564 0 0.0000099998336226 4.99995864009e-8 0 -0.0099998336226 0.999950000414 0 0.000999949061201 0.00000324391306466 0 -0.999949061201 -0.00324391306466 0
 ```
 
 **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
@@ -690,7 +690,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.99995841679e-8 1.666658418e-10 0 0.999950000416 0.00999983333416 0 0.00000999983366746 4.99995866679e-8 0 -0.00999983366746 0.999950000413 0 0.000999934833173 0.0000020639105597 0 -0.999934833173 -0.0020639105597 0
 ```
 
 **Method:** Sixth-order triple-jump composition built on `yoshida4`.
@@ -724,7 +724,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.9999584168e-8 1.66665840002e-10 0 0.999950000416 0.00999983333416 0 0.00000999983366748 4.9999586668e-8 0 -0.00999983366748 0.999950000413 0 0.000999920809773 0.00000114197504304 0 -0.999920809773 -0.00114197504304 0
 ```
 
 **Method:** Eighth-order triple-jump composition built on `triple_jump6`.
@@ -758,7 +758,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.99995841631e-8 1.66666113114e-10 0 0.999950000416 0.00999983333389 0 0.00000999983366677 4.99995866631e-8 0 -0.00999983366677 0.999950000413 0 0.000999964340782 0.00000792743265663 0 -0.999964340782 -0.00792743265663 0
 ```
 
 **Method:** Fourth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -792,7 +792,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.9999584168e-8 1.66665840002e-10 0 0.999950000416 0.00999983333416 0 0.00000999983366748 4.9999586668e-8 0 -0.00999983366748 0.999950000413 0 0.000999956919805 0.00000922670304627 0 -0.999956919805 -0.00922670304627 0
 ```
 
 **Method:** Sixth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
@@ -821,7 +821,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 0.001 0
 ```
 
 **Method:** Adds the mass times the velocity of every body.
@@ -851,7 +851,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 0 0.001
 ```
 
 **Method:** Adds the mass times the cross product of position and velocity of every body.
@@ -881,7 +881,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.000999000999001 0 0 0 0.000999000999001 0
 ```
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
@@ -911,7 +911,7 @@ PENDING
 ```
 
 ```text
-PENDING
+-0.000999000999001 0 0 0.999000999001 0 0 0 -0.000999000999001 0 0 0.999000999001 0
 ```
 
 **Method:** Subtracts the balance point from each position and its velocity from each velocity.
@@ -940,7 +940,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.000999000999001
 ```
 
 **Method:** Adds the mass times the squared distance from the balance point.
@@ -970,7 +970,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0
 ```
 
 **Method:** Adds twice the mass times the dot product of position and velocity, both about the balance point.
@@ -999,7 +999,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0 0 0 0 0.000999000999001 0 0 0 0.000999000999001
 ```
 
 **Method:** Builds the table from the offsets of the bodies from the balance point.
@@ -1031,7 +1031,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.000999000999001 0 0 1 0 0 0 0.000999000999001 0 0 1 0
 ```
 
 **Method:** Builds each coordinate from the balance point of the earlier bodies.
@@ -1063,7 +1063,7 @@ PENDING
 ```
 
 ```text
-PENDING
+-0.000999000999001 0 0 0.999000999001 0 0 0 -0.000999000999001 0 0 0.999000999001 0
 ```
 
 **Method:** Rebuilds the bodies one by one with the balance point of the earlier bodies.
@@ -1094,7 +1094,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.999950000417 0.00999983333417 0 -0.00999983333417 0.999950000417 0
 ```
 
 **Method:** Solves the universal Kepler equation with Newton steps and applies the f and g functions.
@@ -1128,7 +1128,7 @@ PENDING
 ```
 
 ```text
-PENDING
+5e-8 0 0 0.99995 0.01 0 0.00000999975048118 5.00000073121e-8 0 -0.00999975048118 0.999949999993 0 0.000999950096235 0.0000100000014624 0 -0.999950096235 -0.0100000014624 0
 ```
 
 **Method:** Kick-drift-kick leapfrog: second order, one force calculation for each step.
@@ -1162,7 +1162,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.99981250586e-8 2.49990625293e-10 0 0.999950001875 0.00999975000937 0 0.00000999962501172 4.99981250586e-8 0 -0.00999962501172 0.999950001875 0 0.000999962501172 0.00000499981250586 0 -0.999962501172 -0.00499981250586 0
 ```
 
 **Method:** Drift-kick-drift leapfrog: second order, one force calculation for each step.
@@ -1197,7 +1197,7 @@ PENDING
 ```
 
 ```text
-PENDING
+4.99995841681e-8 1.6666584e-10 0 0.999950000416 0.00999983333416 0 0.00000999983366748 4.9999586668e-8 0 -0.00999983366748 0.999950000413 0 0.000999950100408 0.00000999983466746 0 -0.999950100408 -0.00999983466746 0 0.000999000999001 0.00000999000999001 0 0.999949950416 0.00999983316749 0 0 0.000999000999001 0 -0.0100098335011 0.999949950414 0
 ```
 
 **Method:** Kick-drift-kick splitting: orbit steps by `kepler_drift`, small pulls between the bodies as kicks.
@@ -1232,7 +1232,7 @@ PENDING
 ```
 
 ```text
-PENDING
+5e-8 0 0 0.99995 0.01 0 0.00000999975048118 5.00000073121e-8 0 -0.00999975048118 0.999949999993 0 0.000999950096235 0.0000100000014624 0 -0.999950096235 -0.0100000014624 0 0 0 0 5.50910228894e-18 0 0 -8.47032947254e-22 0 0 8.67361737988e-19 -1.9671493167e-17 0
 ```
 
 **Method:** Kick-drift-kick leapfrog that keeps a running correction for each sum.
@@ -1261,7 +1261,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.999500374688
 ```
 
 **Method:** Takes the smallest pair time over all pairs with mass.
@@ -1290,7 +1290,7 @@ PENDING
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Divides the distance of each pair by its relative speed and keeps the smallest.
@@ -1321,7 +1321,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0.0624025146916
 ```
 
 **Method:** Uses the closest distance `a * (1 - e)` times the cube root of the mass ratio over three.
@@ -1352,7 +1352,7 @@ PENDING
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Divides twice the motion energy by the size of the pull energy.
@@ -1382,7 +1382,7 @@ PENDING
 ```
 
 ```text
-PENDING
+1
 ```
 
 **Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
@@ -1412,7 +1412,7 @@ PENDING
 ```
 
 ```text
-PENDING
+0
 ```
 
 **Method:** Takes the length of the eccentricity vector of the pair.
@@ -1442,7 +1442,7 @@ PENDING
 ```
 
 ```text
-PENDING
+6.2706471482
 ```
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
