@@ -12,3 +12,4 @@ The gate stopped at staticcheck: its default cache is read-only, and it reports 
 Staticcheck passes with STATICCHECK_CACHE in /tmp; the previous diagnostics were cache-related. Go race tests with ricemath_capi passed for the pure Go and cgo packages. Rerunning the full gate with writable temporary lint caches.
 The complete gate rerun is progressing through cached builds and test suites with writable lint caches; standalone staticcheck and cgo race tests remain green. Waiting for the final gate result.
 The full gate passed Go build/vet, formatting, staticcheck, golangci-lint (0 issues), race tests, and benchmark smoke runs. Cross-platform Go builds and the remaining language bindings are next.
+All Go cross-platform builds passed. The gate then stopped because git archive produced no valid tar archive for its standalone-module check; git metadata and gate files remain untouched. Checking the standalone module from a temporary copy instead.
