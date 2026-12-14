@@ -9,6 +9,9 @@ package Nbody_Tests is
    procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Row_Counts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bad_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Test_Case);

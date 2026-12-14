@@ -1,5 +1,6 @@
 with Ada.Text_IO;
 with AUnit.Assertions;
+with Fixture_Reader;
 with Ricemath_Nbody;
 with Ricemath_Nbody.Float_Instance;
 with Ricemath_Nbody.Long_Float_Instance;
@@ -99,10 +100,75 @@ package body Nbody_Tests is
          "Long_Float digits");
    end Test_Instances;
 
+   --  Row counts of the Go reader: non-comment lines, minus the header.
+   procedure Test_Row_Counts
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Tab : Fixture_Reader.Table;
+      Res : Fixture_Reader.Read_Result;
+   begin
+      Fixture_Reader.Read ("tests/fixtures/cases.tsv", Tab, Res);
+      Assert (Res.Ok, "cases.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 1638), "cases rows");
+      Assert (Fixture_Reader.Column (Tab, "scale") = 8, "column scale");
+      Fixture_Reader.Read ("tests/fixtures/cases_f32.tsv", Tab, Res);
+      Assert (Res.Ok, "cases_f32.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 1638), "cases_f32 rows");
+      Fixture_Reader.Read ("tests/fixtures/systems.tsv", Tab, Res);
+      Assert (Res.Ok, "systems.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 17), "systems rows");
+   end Test_Row_Counts;
+
+   --  A row of the wrong width gives an error that names the line.
+   procedure Test_Bad_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Path : constant String := "target/ada/bad_fixture.tsv";
+      File : Ada.Text_IO.File_Type;
+      Tab  : Fixture_Reader.Table;
+      Res  : Fixture_Reader.Read_Result;
+      HT   : constant Character := Character'Val (9);
+   begin
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path);
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & HT & "b");
+      Ada.Text_IO.Put_Line (File, "1" & HT & "2");
+      Ada.Text_IO.Put_Line (File, "3");
+      Ada.Text_IO.Close (File);
+      Fixture_Reader.Read (Path, Tab, Res);
+      Assert (not Res.Ok, "bad row must fail");
+      Assert (Same_Int (Res.Line, 4), "line of the bad row");
+      Assert
+        (Same (Fixture_Reader.Text (Res),
+               "fixture line 4: got 1 fields, want 2"),
+         "text of the bad row: " & Fixture_Reader.Text (Res));
+      Fixture_Reader.Read ("tests/fixtures/none.tsv", Tab, Res);
+      Assert (not Res.Ok, "missing file must fail");
+   end Test_Bad_Row;
+
+   procedure Test_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Fixture_Reader;
+      Eps : constant Long_Float := 2.0 ** (-52);
+   begin
+      Assert (Is_Nan (Number ("-")), "dash is NaN");
+      Assert (Is_Nan (Number ("nan")), "nan");
+      Assert (Number ("inf") > Long_Float'Last, "inf");
+      Assert (Number ("-inf") < -Long_Float'Last, "-inf");
+      Assert (Number ("0.001") = 0.001, "decimal");
+      Assert (Within (1.0 + Eps, 1.0, 1.0, 1.0, Eps), "within the bound");
+      Assert (not Within (1.0 + 4.0 * Eps, 1.0, 1.0, 1.0, Eps), "outside");
+      Assert (not Within (Number ("nan"), 1.0, 1.0, 1.0, Eps), "NaN fails");
+      Assert (Within (0.0, 0.0, 0.0, 16.0, Eps), "scale 0 is exact");
+   end Test_Numbers;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
+      Register_Routine (T, Test_Bad_Row'Access, "Bad row names the line");
+      Register_Routine (T, Test_Numbers'Access, "Fixture numbers, replay");
       Register_Routine (T, Test_Version'Access, "Version equals Cargo.toml");
       Register_Routine (T, Test_Texts'Access, "Error texts equal Rust");
       Register_Routine (T, Test_Kinds'Access, "Error kinds");
