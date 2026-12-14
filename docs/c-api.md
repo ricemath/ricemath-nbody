@@ -32,6 +32,41 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_nbody_capi -lm
 LD_LIBRARY_PATH=target/release ./a.out
 ```
 
+## Prebuilt archives
+
+Download the C archives from [GitHub Releases](https://github.com/ricemath/ricemath-nbody/releases).
+Each archive has the name `ricemath-nbody-capi-<version>-<target>.tar.gz`.
+Windows archives use `ricemath-nbody-capi-<version>-<target>.zip`.
+The archives support these targets:
+
+| Target | System | Libraries |
+|---|---|---|
+| `x86_64-unknown-linux-gnu` | Linux, x86-64, glibc | Shared `.so` and static `.a` |
+| `aarch64-unknown-linux-gnu` | Linux, ARM64, glibc | Shared `.so` and static `.a` |
+| `x86_64-apple-darwin` | macOS, Intel | Shared `.dylib` and static `.a` |
+| `aarch64-apple-darwin` | macOS, Apple silicon | Shared `.dylib` and static `.a` |
+| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC | Shared `.dll` and import `.dll.lib`; static `.lib` if produced |
+
+Each archive contains one folder with the archive name, without its extension.
+The folder contains `include/ricemath_nbody.h`, `lib/`, `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
+The `.dll.lib` file links a program to the Windows DLL.
+It is not a static library.
+Keep the DLL on the program's library search path.
+
+Download `SHA256SUMS.txt` and all five archives from the same release into one folder.
+Run this command in that folder with a SHA256 tool:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+Check that each file has an `OK` result before you extract an archive.
+Use the extracted `include/` and `lib/` folders in your compiler and linker options.
+A pushed `v<version>` or `c-v<version>` tag attaches the archives to its release.
+The tag version must match the root and C package versions.
+A manual workflow run builds and checks artifacts only.
+It does not create or update a release.
+
 ## Quick start
 
 A program that gets a result. It works out the total energy of two bodies and prints the status code and the energy.

@@ -11,7 +11,9 @@ const TARGETS: [&str; 5] = [
 ];
 
 fn workflow() -> Result<String, std::io::Error> {
-    fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/c-release.yml"))
+    fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/c-release.yml"),
+    )
 }
 
 fn valid_workflow(text: &str) -> bool {
@@ -19,7 +21,10 @@ fn valid_workflow(text: &str) -> bool {
         return false;
     };
     let guard = release.lines().find(|line| line.starts_with("    if:"));
-    let pins: Vec<_> = text.lines().filter_map(|line| line.trim().strip_prefix("- uses: ")).collect();
+    let pins: Vec<_> = text
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- uses: "))
+        .collect();
     text.contains("    tags: ['v*', 'c-v*']")
         && text.contains("\n  workflow_dispatch:\n")
         && text.contains("\npermissions:\n  contents: read\n")
@@ -45,20 +50,31 @@ fn valid_workflow(text: &str) -> bool {
 }
 
 #[test]
-fn given_workflow_when_checked_then_only_tag_pushes_release() -> Result<(), Box<dyn core::error::Error>> {
+fn given_workflow_when_checked_then_only_tag_pushes_release()
+-> Result<(), Box<dyn core::error::Error>> {
     assert!(valid_workflow(&workflow()?));
     Ok(())
 }
 
 #[test]
-fn given_unsafe_workflow_when_checked_then_manual_release_and_unpinned_actions_fail() -> Result<(), Box<dyn core::error::Error>> {
+fn given_unsafe_workflow_when_checked_then_manual_release_and_unpinned_actions_fail()
+-> Result<(), Box<dyn core::error::Error>> {
     let good = workflow()?;
     assert!(valid_workflow(&good));
     for broken in [
         good.replace(RELEASE_GUARD, "    if: always()"),
-        good.replace(RELEASE_GUARD, "    if: startsWith(github.ref, 'refs/tags/v')"),
-        good.replace(RELEASE_GUARD, "    if: github.event_name == 'workflow_dispatch'"),
-        good.replace(RELEASE_GUARD, &format!("{RELEASE_GUARD} || github.event_name == 'workflow_dispatch'")),
+        good.replace(
+            RELEASE_GUARD,
+            "    if: startsWith(github.ref, 'refs/tags/v')",
+        ),
+        good.replace(
+            RELEASE_GUARD,
+            "    if: github.event_name == 'workflow_dispatch'",
+        ),
+        good.replace(
+            RELEASE_GUARD,
+            &format!("{RELEASE_GUARD} || github.event_name == 'workflow_dispatch'"),
+        ),
         good.replace("@3d3c42e5aac5ba805825da76410c181273ba90b1", "@v7"),
         good.replace("@cf430e030ddbb5b0abf93d22962f4752f3646cd9", "@v7"),
         good.replace("@9000827ccba6bdab643e8b6fd33ac0654aef8333", "@v8"),
@@ -69,8 +85,10 @@ fn given_unsafe_workflow_when_checked_then_manual_release_and_unpinned_actions_f
 }
 
 #[test]
-fn given_c_docs_when_read_then_archives_and_checksum_steps_exist() -> Result<(), Box<dyn core::error::Error>> {
-    let docs = fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
+fn given_c_docs_when_read_then_archives_and_checksum_steps_exist()
+-> Result<(), Box<dyn core::error::Error>> {
+    let docs =
+        fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
     for required in [
         "## Prebuilt archives",
         "https://github.com/ricemath/ricemath-nbody/releases",
@@ -78,7 +96,10 @@ fn given_c_docs_when_read_then_archives_and_checksum_steps_exist() -> Result<(),
         "sha256sum -c SHA256SUMS.txt",
         ".tar.gz",
         ".zip",
-    ].into_iter().chain(TARGETS) {
+    ]
+    .into_iter()
+    .chain(TARGETS)
+    {
         assert!(docs.contains(required), "missing documentation: {required}");
     }
     Ok(())
