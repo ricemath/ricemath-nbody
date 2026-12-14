@@ -44,7 +44,7 @@ ricemath-nbody = { version = "0.1", default-features = false }
 Import the functions that you use:
 
 ```rust
-use ricemath_nbody::{accelerations, energy, Error};
+use ricemath_nbody::{Error, accelerations, energy};
 ```
 
 ## Quick start
@@ -56,7 +56,7 @@ Each program below is complete. The tests of this crate run both programs and co
 This program calculates the acceleration and the energy of a star and a small orbiting body.
 
 ```rust
-use ricemath_nbody::{accelerations, energy, Error};
+use ricemath_nbody::{Error, accelerations, energy};
 
 fn main() -> Result<(), Error> {
     let mu = [1.0_f64, 1e-3];
@@ -560,9 +560,7 @@ pub fn closest_pair<T: Float>(
 
 ```rust
 use ricemath_nbody::closest_pair;
-let mu = [1.0_f64, 1e-3, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
-let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
 println!("{:?}", closest_pair(&pos)?);
 ```
 
@@ -809,7 +807,6 @@ pub fn accelerations<T: Float>(
 use ricemath_nbody::accelerations;
 let mu = [1.0_f64, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 let mut acc = [[0.0; 3]; 2];
 accelerations(&mu, &pos, 0.0, &mut acc)?;
 println!("{:?}", acc);
@@ -990,7 +987,6 @@ pub fn inertia_tensor<T: Float>(
 use ricemath_nbody::inertia_tensor;
 let mu = [1.0_f64, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 println!("{:?}", inertia_tensor(&mu, &pos)?);
 ```
 
@@ -1033,7 +1029,6 @@ pub fn moment_of_inertia<T: Float>(
 use ricemath_nbody::moment_of_inertia;
 let mu = [1.0_f64, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 println!("{:?}", moment_of_inertia(&mu, &pos)?);
 ```
 
@@ -1119,7 +1114,6 @@ pub fn momentum<T: Float>(
 ```rust
 use ricemath_nbody::momentum;
 let mu = [1.0_f64, 1e-3];
-let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
 let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 println!("{:?}", momentum(&mu, &vel)?);
 ```
@@ -1387,7 +1381,9 @@ let mut vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 let mut acc = [[0.0; 3]; 2];
 let mut jpos = [[0.0; 3]; 2];
 let mut jvel = [[0.0; 3]; 2];
-wisdom_holman(&mu, &mut pos, &mut vel, &mut acc, &mut jpos, &mut jvel, 0.1, 100)?;
+wisdom_holman(
+    &mu, &mut pos, &mut vel, &mut acc, &mut jpos, &mut jvel, 0.1, 100,
+)?;
 println!("{:?}", pos[1]);
 println!("{:?}", vel[1]);
 ```
@@ -1653,7 +1649,6 @@ pub fn min_crossing_time<T: Float>(
 
 ```rust
 use ricemath_nbody::min_crossing_time;
-let mu = [1.0_f64, 1e-3, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
 let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
 println!("{:?}", min_crossing_time(&pos, &vel)?);
@@ -1698,7 +1693,6 @@ pub fn min_free_fall_time<T: Float>(
 use ricemath_nbody::min_free_fall_time;
 let mu = [1.0_f64, 1e-3, 1e-3];
 let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
-let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
 println!("{:?}", min_free_fall_time(&mu, &pos)?);
 ```
 
