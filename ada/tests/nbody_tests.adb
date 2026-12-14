@@ -15,6 +15,8 @@ package body Nbody_Tests is
    function Same_Int (A, B : Integer) return Boolean is (A = B);
    pragma No_Inline (Same_Int);
 
+   function Version_Of (Path : String) return String;
+
    --  Returns the value of the first line "version = ""x""" of a file.
    function Version_Of (Path : String) return String is
       File : Ada.Text_IO.File_Type;
@@ -83,12 +85,17 @@ package body Nbody_Tests is
    begin
       Assert (Same (Ricemath_Nbody.Float_Instance.Version, Version),
               "Float instance version");
-      Assert (Same (Ricemath_Nbody.Long_Float_Instance.Version, Version),
+      Assert
+        (Same (Ricemath_Nbody.Long_Float_Instance.Version, Version),
               "Long_Float instance version");
-      Assert (Same_Int (Ricemath_Nbody.Float_Instance.Real_Digits, Float'Digits),
+      Assert
+        (Same_Int
+           (Ricemath_Nbody.Float_Instance.Real_Digits, Float'Digits),
               "Float digits");
       Assert
-        (Same_Int (Ricemath_Nbody.Long_Float_Instance.Real_Digits, Long_Float'Digits),
+        (Same_Int
+           (Ricemath_Nbody.Long_Float_Instance.Real_Digits,
+            Long_Float'Digits),
          "Long_Float digits");
    end Test_Instances;
 
