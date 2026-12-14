@@ -21,7 +21,7 @@ sub read_text {
 my $root   = File::Spec->catdir( $FindBin::Bin, File::Spec->updir, File::Spec->updir );
 my $doc    = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 my $script = File::Spec->catfile( $root, 'perl', 'examples', 'example.pl' );
-my ($code) = $doc =~ / ^ ```perl \n (.*?) ^ ``` $ /gmsx;
+my ($code) = $doc =~ / ^ ```perl \n ( package [ ] main; .*? ) ^ ``` $ /gmsx;
 is( $code, read_text($script), 'document Perl block equals example.pl' );
 my $marker = '<!-- expected output of perl/examples/example.pl -->';
 my ( undef, $after ) = split /\Q$marker\E\n/x, $doc, 2;
@@ -49,6 +49,35 @@ while ( $doc =~ /^ [|][ ] ` (\w+) ` [ ] [|][ ] ` (\w+) ` [ ] [|]/gmsx ) {
 }
 for my $name (@Math::RiceMath::Nbody::EXPORT_OK) {
     ok( $documented{$name}, "$name is in the API table" );
+}
+
+# Given each function section, when its example runs, then the output is the block after it.
+# The run needs FFI::Platypus and the shared C library. Without them the test is skipped, and
+# go/pages_test.go compares each output block with the replay of the same call in Go.
+my @examples;
+while ( $doc =~ / ^ ```perl \n (.*?) ^ ``` \n \n (?: <!-- [^\n]* --> \n )? ```text \n (.*?) ^ ``` $ /gmsx ) {
+    push @examples, [ $1, $2 ];
+}
+my @sections = $doc =~ / ^ ### [ ] ` (\w+) ` $ /gmsx;
+is( scalar @sections, 43, 'the page has 43 function sections' );
+my $library_ready = eval { require FFI::Platypus; 1 } && ( $ENV{RICEMATH_NBODY_LIB} || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.so' ) || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.dylib' ) );
+SKIP: {
+    skip 'FFI::Platypus or the shared C library is missing', scalar @examples if !$library_ready;
+    my $number = 0;
+    for my $example (@examples) {
+        $number++;
+        my ( $source, $want ) = @{$example};
+        my $file = File::Spec->catfile( File::Spec->tmpdir, "ricemath_doc_example_$$.pl" );
+        open my $out, '>', $file or croak "$file: $!";
+        print {$out} $source or croak "write $file: $!";
+        close $out or croak "close $file: $!";
+        open my $pipe, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $file
+            or croak "run example: $!";
+        my $got = do { local $/ = undef; <$pipe> };
+        close $pipe or croak "example $number failed";
+        unlink $file;
+        is( $got, $want . "\n", "page example $number prints the block after it" );
+    }
 }
 
 done_testing;
