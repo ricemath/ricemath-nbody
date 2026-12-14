@@ -63,8 +63,7 @@ while ( $doc =~ /$perl_block $note_line $text_block/gmsx ) {
 }
 my @sections = $doc =~ / ^ \#\#\# [ ] ` (\w+) ` $ /gmsx;
 is( scalar @sections, 43, 'the page has 43 function sections' );
-my $library_ready
-    = eval { require FFI::Platypus; 1 }
+my $library_ready = eval { require FFI::Platypus; 1 }
     && ( $ENV{RICEMATH_NBODY_LIB}
     || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.so' )
     || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.dylib' ) );
