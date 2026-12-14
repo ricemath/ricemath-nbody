@@ -1,6 +1,6 @@
 //! Executable README and guide examples, with checks that published bodies stay in sync.
 
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 const BLOB: &str = "https://github.com/ricemath/ricemath-nbody/blob/main/";
 
@@ -40,7 +40,7 @@ fn readme_printed(heading: &str) -> String {
 
 fn check_printed(heading: &str) {
     let actual = PRINTED.take();
-    eprintln!("@@BEGIN {heading}\n{actual}@@END");
+    assert_eq!(actual, readme_printed(heading), "README output of {heading}");
 }
 
 mod quick_start_result {
@@ -179,9 +179,7 @@ fn readme_example_changeover_weight_derivative() -> Result<(), ricemath_nbody::E
 #[test]
 fn readme_example_closest_pair() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::closest_pair;
-    let mu = [1.0_f64, 1e-3, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
     println!("{:?}", closest_pair(&pos)?);
     check_printed("### `closest_pair`");
     Ok(())
@@ -239,7 +237,6 @@ fn readme_example_accelerations() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::accelerations;
     let mu = [1.0_f64, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
     let mut acc = [[0.0; 3]; 2];
     accelerations(&mu, &pos, 0.0, &mut acc)?;
     println!("{:?}", acc);
@@ -289,7 +286,6 @@ fn readme_example_inertia_tensor() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::inertia_tensor;
     let mu = [1.0_f64, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
     println!("{:?}", inertia_tensor(&mu, &pos)?);
     check_printed("### `inertia_tensor`");
     Ok(())
@@ -301,7 +297,6 @@ fn readme_example_moment_of_inertia() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::moment_of_inertia;
     let mu = [1.0_f64, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
     println!("{:?}", moment_of_inertia(&mu, &pos)?);
     check_printed("### `moment_of_inertia`");
     Ok(())
@@ -324,7 +319,6 @@ fn readme_example_moment_of_inertia_rate() -> Result<(), ricemath_nbody::Error> 
 fn readme_example_momentum() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::momentum;
     let mu = [1.0_f64, 1e-3];
-    let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
     println!("{:?}", momentum(&mu, &vel)?);
     check_printed("### `momentum`");
@@ -471,7 +465,6 @@ fn readme_example_hill_radius() -> Result<(), ricemath_nbody::Error> {
 #[test]
 fn readme_example_min_crossing_time() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::min_crossing_time;
-    let mu = [1.0_f64, 1e-3, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
     let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
     println!("{:?}", min_crossing_time(&pos, &vel)?);
@@ -485,7 +478,6 @@ fn readme_example_min_free_fall_time() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::min_free_fall_time;
     let mu = [1.0_f64, 1e-3, 1e-3];
     let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
-    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.8, 0.0]];
     println!("{:?}", min_free_fall_time(&mu, &pos)?);
     check_printed("### `min_free_fall_time`");
     Ok(())
