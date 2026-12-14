@@ -33,3 +33,4 @@ Gate passed fresh-wheel and Perl checks and reached MATLAB/Octave checks. Also r
 All 51 README checks passed against the fresh installed wheel as well as the source package. MATLAB package-install checks passed; waiting for the remaining gate steps.
 The gate is still running MATLAB/Octave numerical replay after its package tests passed. No new edits are pending.
 MATLAB/Octave replay completed and Excel tests passed; gate is building the Excel add-in and will finish the remaining native Excel checks.
+Excel add-in build and XLL cross-build passed. The gate is running the final XLL lint and harness checks.
