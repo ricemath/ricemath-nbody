@@ -447,7 +447,7 @@ else echo "SKIPPED: gnatcheck is missing"; fi
 step "Ada: gnatprove level 2 on the SPARK units"
 if ada_have gnatprove; then
   gnatprove -P ada/ricemath_nbody.gpr --level=2 --mode=all --warnings=error \
-    --output-dir="$RICEMATH_ADA_OBJ/prove" -j2 -u ricemath_nbody.adb
+    -j2 -u ricemath_nbody.adb
 else echo "SKIPPED: gnatprove is missing"; fi
 
 step "Ada: AUnit tests (Float and Long_Float)"
