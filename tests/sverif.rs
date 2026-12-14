@@ -843,7 +843,7 @@ fn documentation_audit_core_items_are_inventoried() {
     );
     eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.has("f32")));
     // R3-5 (F3, D6.1-D6.5): every core item states units, domain, the f32 rule and its errors.
-    assert_eq!(items.len(), 43, "core public function count changed");
+    assert_eq!(items.len(), 46, "core public function count changed");
     for field in [
         "# Units",
         "# Domain",
