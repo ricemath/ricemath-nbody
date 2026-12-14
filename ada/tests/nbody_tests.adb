@@ -184,7 +184,12 @@ package body Nbody_Tests is
       Res            : Read_Result;
       Eps            : constant Long_Float := Long_Float (Real'Model_Epsilon);
 
-      function Values (Row : String) return R.Vector_Array;
+      type Body_Data is record
+         Mu : Real := 0.0;
+         Pos, Vel : R.Vector_3 := [others => 0.0];
+      end record;
+      type System_Data is array (Positive range <>) of Body_Data;
+      function Values (Row : String) return System_Data;
       procedure Units;
       procedure Stage_Replay;
       function Momentum
@@ -201,10 +206,10 @@ package body Nbody_Tests is
          return Bits (A) = Bits (B) or else (A /= A and then B /= B);
       end Same_Real;
 
-      function Values (Row : String) return R.Vector_Array is
+      function Values (Row : String) return System_Data is
          N      : constant Natural := Natural'Value (Field (Row, 2));
          Text   : constant String := Field (Row, 3);
-         Result : R.Vector_Array (1 .. 2 * N) := [others => [others => 0.0]];
+         Result : System_Data (1 .. N);
          Start  : Positive := Text'First;
          Part   : Natural := 0;
       begin
@@ -215,14 +220,15 @@ package body Nbody_Tests is
                     (if Text (I) = ',' then I - 1 else I);
                   Item       : constant Long_Float :=
                     Number (Text (Start .. Last));
-                  Body_Index : constant Natural := Part / 7;
+                  Body_Index : constant Positive := Part / 7 + 1;
                   Component  : constant Natural := Part mod 7;
                begin
-                  if Component in 1 .. 3 then
-                     Result (2 * Body_Index + 1) (Component) := Real (Item);
-                  elsif Component in 4 .. 6 then
-                     Result (2 * Body_Index + 2) (Component - 3) :=
-                       Real (Item);
+                  if Component = 0 then
+                     Result (Body_Index).Mu := Real (Item);
+                  elsif Component in 1 .. 3 then
+                     Result (Body_Index).Pos (Component) := Real (Item);
+                  else
+                     Result (Body_Index).Vel (Component - 3) := Real (Item);
                   end if;
                   Part := Part + 1;
                   Start := I + 1;
@@ -266,22 +272,22 @@ package body Nbody_Tests is
       begin
          for Row of Systems.Rows loop
             declare
-               Old : constant R.Vector_Array := Values (Row);
-               N   : constant Natural := Old'Length / 2;
+               Old : constant System_Data := Values (Row);
+               N   : constant Natural := Old'Length;
                Pos, Vel, Acc : R.Vector_Array (1 .. N);
             begin
                for I in 1 .. N loop
-                  Pos (I) := Old (2 * I - 1);
+                  Pos (I) := Old (I).Pos;
                   Acc (I) := Pos (I);
-                  Vel (I) := Old (2 * I);
+                  Vel (I) := Old (I).Vel;
                end loop;
                S.Drift (Pos, Vel, H);
                S.Kick (Vel, Acc, H);
                for I in 1 .. N loop
                   for J in 1 .. 3 loop
                      declare
-                        P : constant Real := Old (2 * I - 1) (J);
-                        W : constant Real := Old (2 * I) (J);
+                        P : constant Real := Old (I).Pos (J);
+                        W : constant Real := Old (I).Vel (J);
                      begin
                         Assert (Same_Real (Vel (I) (J), W + Real (H * P)),
                                 "system kick");
@@ -299,48 +305,34 @@ package body Nbody_Tests is
       function Momentum
         (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error
       is
-         Data  : constant R.Vector_Array := Values (Row);
-         Text  : constant String := Field (Row, 3);
-         N     : constant Natural := Data'Length / 2;
-         Mu    : array (1 .. N) of Real := [others => 0.0];
-         Start : Positive := Text'First;
-         Part  : Natural := 0;
+         Data : constant System_Data := Values (Row);
       begin
          Sum := [others => 0.0];
-         if N = 0 then
+         if Data'Length = 0 then
             return Invalid ("mu", "must hold at least one body");
          end if;
-         for I in Text'Range loop
-            if Text (I) = ',' or else I = Text'Last then
-               if Part mod 7 = 0 then
-                  Mu (Part / 7 + 1) :=
-                    Real
-                      (Number
-                         (Text
-                            (Start .. (if Text (I) = ',' then I - 1 else I))));
+         for Body_Item of Data loop
+            declare
+               M : constant Real := Body_Item.Mu;
+            begin
+               if M < 0.0 or else M /= M or else abs M > Real'Last then
+                  return
+                    Invalid ("mu", "each value must be finite and at least 0");
                end if;
-               Part := Part + 1;
-               Start := I + 1;
-            end if;
-         end loop;
-         for M of Mu loop
-            if M < 0.0 or else M /= M or else abs M > Real'Last then
-               return
-                 Invalid ("mu", "each value must be finite and at least 0");
-            end if;
+            end;
          end loop;
          if Short then
             return Invalid ("vel", "must have one entry for each body");
          end if;
-         for I in 1 .. N loop
-            for X of Data (2 * I) loop
+         for Body_Item of Data loop
+            for X of Body_Item.Vel loop
                if X /= X or else abs X > Real'Last then
                   return Invalid ("vel", "each part must be finite");
                end if;
             end loop;
          end loop;
-         for I in 1 .. N loop
-            Sum := V.Add (Sum, V.Scale (Mu (I), Data (2 * I)));
+         for Body_Item of Data loop
+            Sum := V.Add (Sum, V.Scale (Body_Item.Mu, Body_Item.Vel));
          end loop;
          return (Kind => Ok, Name_Length => 0, Reason_Length => 0);
       end Momentum;
