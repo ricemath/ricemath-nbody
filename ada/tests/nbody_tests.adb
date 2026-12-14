@@ -9,12 +9,9 @@ with Ricemath_Nbody.Generic_Real.Vector;
 with Ricemath_Nbody.Generic_Real.Stages;
 with Ricemath_Nbody.Float_Instance;
 with Ricemath_Nbody.Long_Float_Instance;
-
 package body Nbody_Tests is
-
    use AUnit.Assertions;
    use Ricemath_Nbody;
-
    --  Compare at run time, so that the compiler cannot fold the test.
    function Same (A, B : String) return Boolean
    is (A = B);
@@ -22,9 +19,7 @@ package body Nbody_Tests is
    function Same_Int (A, B : Integer) return Boolean
    is (A = B);
    pragma No_Inline (Same_Int);
-
    function Version_Of (Path : String) return String;
-
    --  Returns the value of the first line "version = ""x""" of a file.
    function Version_Of (Path : String) return String is
       File : Ada.Text_IO.File_Type;
@@ -47,7 +42,6 @@ package body Nbody_Tests is
       Ada.Text_IO.Close (File);
       return "";
    end Version_Of;
-
    procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -58,7 +52,6 @@ package body Nbody_Tests is
         (Version = Version_Of ("ada/alire.toml"),
          "Version differs from alire.toml");
    end Test_Version;
-
    procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -76,7 +69,6 @@ package body Nbody_Tests is
          "NoValue text");
       Assert (Text (No_Value_Error ("")) = "no value: ", "empty reason");
    end Test_Texts;
-
    procedure Test_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -86,7 +78,6 @@ package body Nbody_Tests is
         (Text ((Kind => Ok, Name_Length => 0, Reason_Length => 0)) = "",
          "Ok has no text");
    end Test_Kinds;
-
    procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -104,7 +95,6 @@ package body Nbody_Tests is
            (Ricemath_Nbody.Long_Float_Instance.Real_Digits, Long_Float'Digits),
          "Long_Float digits");
    end Test_Instances;
-
    --  Row counts of the Go reader: non-comment lines, minus the header.
    procedure Test_Row_Counts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -122,7 +112,6 @@ package body Nbody_Tests is
       Assert (Res.Ok, "systems.tsv: " & Fixture_Reader.Text (Res));
       Assert (Same_Int (Integer (Tab.Rows.Length), 17), "systems rows");
    end Test_Row_Counts;
-
    --  A row of the wrong width gives an error that names the line.
    procedure Test_Bad_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -148,7 +137,6 @@ package body Nbody_Tests is
       Fixture_Reader.Read ("tests/fixtures/none.tsv", Tab, Res);
       Assert (not Res.Ok, "missing file must fail");
    end Test_Bad_Row;
-
    procedure Test_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Fixture_Reader;
@@ -164,7 +152,6 @@ package body Nbody_Tests is
       Assert (not Within (Number ("nan"), 1.0, 1.0, 1.0, Eps), "NaN fails");
       Assert (Within (0.0, 0.0, 0.0, 16.0, Eps), "scale 0 is exact");
    end Test_Numbers;
-
    --  Given Rust unit cases and generated systems, when both real types run,
    --  then the vector and stage results keep the Rust operation order.
    generic
@@ -270,7 +257,8 @@ package body Nbody_Tests is
                Acc : constant R.Vector_Array (Old'Range) :=
                  [for I in Old'Range => Old (I).Pos];
                Pos : R.Vector_Array := Acc;
-               Vel : R.Vector_Array (Old'Range) := [for I in Old'Range => Old (I).Vel];
+               Vel : R.Vector_Array (Old'Range) :=
+                 [for I in Old'Range => Old (I).Vel];
             begin
                S.Drift (Pos, Vel, H);
                S.Kick (Vel, Acc, H);
@@ -462,7 +450,6 @@ package body Nbody_Tests is
       Check_32.Check ("tests/fixtures/cases_f32.tsv");
       Check_64.Check ("tests/fixtures/cases.tsv");
    end Test_Stages_Vector;
-
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -478,7 +465,6 @@ package body Nbody_Tests is
       Register_Routine
         (T, Test_Instances'Access, "Float and Long_Float instances");
    end Register_Tests;
-
    overriding
    function Name (T : Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
