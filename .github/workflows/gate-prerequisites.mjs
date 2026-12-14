@@ -142,6 +142,11 @@ test('only repository-file and optional XLL skip paths remain', () => {
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.deepEqual(skips, [
     'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
+    'else echo "SKIPPED: gprbuild is missing"; fi',
+    'else echo "SKIPPED: gnatformat is missing"; fi',
+    'else echo "SKIPPED: gnatcheck is missing"; fi',
+    'else echo "SKIPPED: gnatprove is missing"; fi',
+    'else echo "SKIPPED: gprbuild with AUnit is missing"; fi',
     '  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL requires $XLL_CC"; return 1; fi',
     '  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL requires Rust target $XLL_TARGET"; return 1; fi',
     '  else echo "SKIPPED: XLL clang-tidy is missing"; fi',
