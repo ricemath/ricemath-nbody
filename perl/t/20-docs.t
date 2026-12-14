@@ -58,7 +58,7 @@ my @examples;
 while ( $doc =~ / ^ ```perl \n (.*?) ^ ``` \n \n (?: <!-- [^\n]* --> \n )? ```text \n (.*?) ^ ``` $ /gmsx ) {
     push @examples, [ $1, $2 ];
 }
-my @sections = $doc =~ / ^ ### [ ] ` (\w+) ` $ /gmsx;
+my @sections = $doc =~ / ^ \#\#\# [ ] ` (\w+) ` $ /gmsx;
 is( scalar @sections, 43, 'the page has 43 function sections' );
 my $library_ready = eval { require FFI::Platypus; 1 } && ( $ENV{RICEMATH_NBODY_LIB} || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.so' ) || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.dylib' ) );
 SKIP: {
