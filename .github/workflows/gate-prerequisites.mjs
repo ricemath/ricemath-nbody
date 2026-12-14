@@ -328,3 +328,134 @@ test('MEX lint keeps compiler system headers out of cppcheck inputs', () => {
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+// Run setup without downloads. Inspect installer arguments, not comments or tool names in prose.
+function setupCalls(source) {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-setup-'));
+  try {
+    const bin = join(temp, 'bin');
+    const workflows = join(temp, '.github/workflows');
+    mkdirSync(bin);
+    mkdirSync(workflows, { recursive: true });
+    writeFileSync(join(workflows, 'gate-setup.sh'), source);
+    symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+    const recorder = `#!${process.execPath}
+const { basename } = require('node:path');
+const { spawnSync } = require('node:child_process');
+const name = basename(process.argv[1]);
+const args = process.argv.slice(2);
+if (name === 'sudo') {
+  const child = spawnSync(args[0], args.slice(1), { encoding: 'utf8' });
+  process.stdout.write(child.stdout ?? '');
+  process.stderr.write(child.stderr ?? '');
+  process.exit(child.status ?? 1);
+}
+console.log(JSON.stringify([name, ...args]));
+`;
+    for (const name of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo']) {
+      writeFileSync(join(bin, name), recorder, { mode: 0o755 });
+    }
+    const result = spawnSync('/bin/bash', [join(workflows, 'gate-setup.sh')], {
+      env: { HOME: temp, PATH: bin }, encoding: 'utf8', timeout: 5000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+const setupSource = readFileSync(join(root, '.github/workflows/gate-setup.sh'), 'utf8');
+const gateSource = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+const setupCommands = setupCalls(setupSource);
+
+function installed(commands, manager, packageName) {
+  const separator = manager === 'python3' ? '==' : manager === 'apt-get' ? '=' : '@';
+  return commands.some(([name, ...args]) => name === manager && args.includes('install') &&
+    args.some((arg) => arg === packageName || arg.startsWith(packageName + separator)));
+}
+
+const setupPackages = [
+  ['python3', 'miss_hit', ['mh_style', 'mh_lint', 'mh_metric']],
+  ['python3', 'maturin', ['maturin']],
+  ['python3', 'ruff', ['ruff']],
+  ['python3', 'pytest', ['pytest']],
+  ['apt-get', 'octave', ['octave']],
+  ['apt-get', 'liboctave-dev', ['mkoctfile']],
+  ['apt-get', 'python3-venv', ['venv', 'ensurepip']],
+  ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
+  ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
+  ['apt-get', 'libperl-critic-perl', ['perlcritic']],
+  ['apt-get', 'perltidy', ['perltidy']],
+  ['apt-get', 'build-essential', ['c++', 'cc', 'g++', 'gcc']],
+  ['apt-get', 'clang-tidy', ['clang-tidy']],
+  ['apt-get', 'cppcheck', ['cppcheck']],
+  ['npm', 'typescript', ['tsc']],
+  ['npm', 'eslint', ['eslint']],
+  ['npm', 'prettier', ['prettier']],
+  ['npm', 'typescript-eslint', ['typescript-eslint']],
+  ['npm', '@types/node', ['@types/node']],
+  ['go', 'mvdan.cc/gofumpt', ['gofumpt']],
+  ['go', 'golang.org/x/tools/cmd/goimports', ['goimports']],
+  ['go', 'honnef.co/go/tools/cmd/staticcheck', ['staticcheck']],
+  ['go', 'github.com/golangci/golangci-lint/v2/cmd/golangci-lint', ['golangci-lint']],
+];
+
+function checkSetup(commands) {
+  for (const [manager, packageName, provided] of setupPackages) {
+    assert.ok(installed(commands, manager, packageName),
+      `setup must install ${provided.join(', ')} (${packageName})`);
+    if (manager !== 'apt-get') {
+      const separator = manager === 'python3' ? '==' : '@';
+      assert.ok(commands.some(([name, ...args]) => name === manager && args.includes('install') &&
+        args.some((arg) => arg.startsWith(packageName + separator) &&
+          /^v?\d+\.\d+\.\d+$/.test(arg.slice(packageName.length + separator.length)))),
+      `setup must pin ${packageName} to an exact version`);
+    }
+  }
+}
+
+test('Given the gate dependencies, when setup runs, then installers cover each missing tool', () => {
+  checkSetup(setupCommands);
+});
+for (const [manager, packageName, provided] of setupPackages) {
+  test(`Given removed ${packageName}, when setup is checked, then it names ${provided[0]}`, () => {
+    const broken = setupCommands.map(([name, ...args]) => [name, ...args.filter((arg) =>
+      !(name === manager && (arg === packageName || arg.startsWith(packageName + '@') ||
+        arg.startsWith(packageName + '==') || arg.startsWith(packageName + '='))))]);
+    assert.throws(() => checkSetup(broken), (error) => error.message.includes(provided[0]));
+  });
+}
+
+test('setup coverage includes every required gate executable', () => {
+  const required = gateSource.match(/for tool in ([\s\S]*?); do/)[1]
+    .replaceAll('\\', '').trim().split(/\s+/);
+  required.push(...Array.from(gateSource.matchAll(/^require_tool ([\w-]+)/gm), (match) => match[1]));
+  required.push(...Array.from(gateSource.matchAll(/command -v (\w+) .*\|\| fail/g), (match) => match[1]));
+  // These commands come from the runner image or the pinned language actions.
+  const supplied = new Set(['cargo', 'rustup', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3',
+    ...setupPackages.flatMap(([, , provided]) => provided)]);
+  for (const tool of required) assert.ok(supplied.has(tool), `setup has no provider for ${tool}`);
+});
+
+test('setup installs required Rust targets and fetches each Cargo.lock', () => {
+  for (const target of Array.from(gateSource.matchAll(/^require_target ([\w-]+)/gm), (match) => match[1])) {
+    assert.ok(setupCommands.some(([name, ...args]) => name === 'rustup' &&
+      args[0] === 'target' && args[1] === 'add' && args.includes(target)), `setup misses ${target}`);
+  }
+  for (const manifest of ['Cargo.toml', 'python/pyo3/Cargo.toml']) {
+    assert.ok(setupCommands.some(([name, ...args]) => name === 'cargo' && args[0] === 'fetch' &&
+      args.includes('--locked') && (manifest === 'Cargo.toml'
+        ? !args.includes('--manifest-path') : args[args.indexOf('--manifest-path') + 1] === manifest)),
+    `setup must fetch the lockfile for ${manifest}`);
+  }
+});
+
+test('Excel packages use the same prefix as the gate and its ESLint config', () => {
+  for (const packageName of ['typescript', 'eslint', 'prettier', 'typescript-eslint', '@types/node']) {
+    assert.ok(setupCommands.some(([name, ...args]) => name === 'npm' && args.includes('--prefix') &&
+      args[args.indexOf('--prefix') + 1].endsWith('/.local/share/ricemath-js-tools') &&
+      args.some((arg) => arg.startsWith(packageName + '@'))), `wrong install path for ${packageName}`);
+  }
+});
