@@ -50,20 +50,32 @@ fn every_c_example_prints_its_text_block() -> Result<(), String> {
     let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let built = Command::new(cargo)
-        .args(["build", "--offline", "--locked", "--release", "-p", "ricemath-nbody-capi"])
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "--release",
+            "-p",
+            "ricemath-nbody-capi",
+        ])
         .current_dir(&root)
         .status()
         .map_err(|e| e.to_string())?;
     assert!(built.success(), "release build of the C library failed");
     let all = blocks(PAGE);
-    assert!(all.len() >= 40, "the page needs the example of each function");
+    assert!(
+        all.len() >= 40,
+        "the page needs the example of each function"
+    );
     let dir = std::env::temp_dir().join(format!("capi-pages-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut bad = Vec::new();
     for (index, (code, expected)) in all.iter().enumerate() {
         let got = run_example(&dir, &root, index, code)?;
         if got.trim_end() != expected.trim_end() {
-            bad.push(format!("example {index}:\n{code}\nexpected:\n{expected}\ngot:\n{got}"));
+            bad.push(format!(
+                "example {index}:\n{code}\nexpected:\n{expected}\ngot:\n{got}"
+            ));
         }
     }
     std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -90,10 +102,24 @@ fn every_header_function_has_a_section() {
         assert!(start.is_some(), "no section for {name}");
         let section = body.get(start.unwrap_or(0) + 5..).unwrap_or("");
         let section = section.split("\n### ").next().unwrap_or("");
-        for part in ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"] {
-            assert!(section.contains(&format!("- **{part}:**")), "{name}: missing {part}");
+        for part in [
+            "In plain words",
+            "Call",
+            "Inputs",
+            "Result",
+            "Errors",
+            "Example",
+            "Method",
+        ] {
+            assert!(
+                section.contains(&format!("- **{part}:**")),
+                "{name}: missing {part}"
+            );
         }
-        assert!(section.contains("| Name | Type | Unit | Meaning | Limits |"), "{name}: no inputs table");
+        assert!(
+            section.contains("| Name | Type | Unit | Meaning | Limits |"),
+            "{name}: no inputs table"
+        );
     }
     assert!(count >= 40);
 }
