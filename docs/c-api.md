@@ -8,7 +8,7 @@ This C library has no formula of its own. It calls the Rust core, and each resul
 
 ## Install
 
-The C library is in this repository only. It is in no package registry. Build it from a checkout, from the repository root:
+You can build the C library from a checkout. It is in no package registry. Run this command from the repository root:
 
 ```sh
 cargo build --release -p ricemath-nbody-capi
