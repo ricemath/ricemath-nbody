@@ -68,3 +68,25 @@ await test("Given the document, when read, then it has the sections and no TODO"
   assert.ok(!doc.includes("TODO"));
   assert.match(doc, /owner steps/i);
 });
+
+await test("Given every function guide, when replayed, then each formula has the shown result", async (): Promise<void> => {
+  const { load } = await import("../../wasm/js/nbody.js");
+  const { setEngine } = await import("../src/engine.ts");
+  const { replayFormula } = await import("./page-examples.ts");
+  const path = process.env.RICEMATH_NBODY_WASM;
+  assert.ok(path);
+  setEngine(await load(await readFile(path)));
+  const examples = [...doc.matchAll(/```excel\n([^`]+)\n```\n\n```text\n([^`]+)\n```/g)];
+  assert.ok(examples.length >= 45, "quick starts and every function need examples");
+  for (const example of examples) {
+    assert.equal(replayFormula(example[1] ?? ""), example[2], example[1]);
+  }
+  const sections = doc.split(/^### /m).slice(1);
+  assert.equal(sections.length, 43);
+  for (const section of sections) {
+    for (const label of ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]) {
+      assert.ok(section.includes(`**${label}:**`), `${section.split("\n")[0]} lacks ${label}`);
+    }
+    assert.ok(section.includes("```excel\n"));
+  }
+});
