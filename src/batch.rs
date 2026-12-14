@@ -60,7 +60,7 @@ fn run<T: Float, I: Iterator<Item = Result<T, Error>>>(out: &mut [Result<T, Erro
 ///
 /// # Usage
 ///
-/// Use it to weigh many radii in one call. The lengths of all input slices must equal the length of `out`.
+/// Use it to weigh many radii in one call. The lengths of all input slices must equal the length of `out`. The contract is the same for `f32` and `f64`.
 ///
 /// # Errors
 ///
@@ -98,7 +98,7 @@ pub fn changeover_weight_batch<T: Float>(
 ///
 /// # Usage
 ///
-/// Use it to get many slopes in one call. The lengths of all input slices must equal the length of `out`.
+/// Use it to get many slopes in one call. The lengths of all input slices must equal the length of `out`. The contract is the same for `f32` and `f64`.
 ///
 /// # Errors
 ///
@@ -137,7 +137,7 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 ///
 /// # Usage
 ///
-/// Use it to size many orbits in one call. The lengths of all input slices must equal the length of `out`.
+/// Use it to size many orbits in one call. The lengths of all input slices must equal the length of `out`. The contract is the same for `f32` and `f64`.
 ///
 /// # Errors
 ///
