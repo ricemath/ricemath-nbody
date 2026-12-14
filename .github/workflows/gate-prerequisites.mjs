@@ -223,7 +223,7 @@ test('CI runs setup, prerequisite tests and the gate with pinned actions', () =>
   assert.match(workflow, /runs-on: ubuntu-24\.04/);
   assert.match(workflow, /toolchain: 1\.100\.1/);
   assert.match(workflow, /components: clippy, rustfmt/);
-  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /node-version: 22\.22\.1/);
   assert.match(workflow, /go-version: '1\.26\.11'/);
   assert.match(workflow, /cache: false/);
   assert.match(workflow, /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/);
@@ -486,4 +486,10 @@ test('setup coverage includes gate modules and runner utilities', () => {
     'find', 'git', 'grep', 'mkdir', 'mktemp', 'rm', 'sed', 'sort', 'tail', 'tar', 'test']) {
     assert.ok(gateSource.includes(tool), `utility inventory contains unused ${tool}`);
   }
+});
+
+
+test('Given MISS_HIT removed from setup, when it runs, then coverage names mh_style', () => {
+  const broken = setupCalls(setupSource.replace(/miss_hit==[0-9.]+/, ''));
+  assert.throws(() => checkSetup(broken), /setup must install mh_style, mh_lint, mh_metric/);
 });
