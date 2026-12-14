@@ -184,6 +184,16 @@ package body Nbody_Tests is
       Res            : Read_Result;
       Eps            : constant Long_Float := Long_Float (Real'Model_Epsilon);
 
+      function Values (Row : String) return R.Vector_Array;
+      procedure Units;
+      procedure Stage_Replay;
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
+      procedure Vector_Replay;
+      procedure Nonfinite;
+      procedure Rounding;
+      function Same_Real (A, B : Real) return Boolean;
+
       function Same_Real (A, B : Real) return Boolean is
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
          function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
@@ -256,38 +266,28 @@ package body Nbody_Tests is
       begin
          for Row of Systems.Rows loop
             declare
-               Old      : constant R.Vector_Array := Values (Row);
-               N        : constant Natural := Old'Length / 2;
-               Pos, Vel : R.Vector_Array (1 .. N);
+               Old : constant R.Vector_Array := Values (Row);
+               N   : constant Natural := Old'Length / 2;
+               Pos, Vel, Acc : R.Vector_Array (1 .. N);
             begin
                for I in 1 .. N loop
                   Pos (I) := Old (2 * I - 1);
+                  Acc (I) := Pos (I);
                   Vel (I) := Old (2 * I);
                end loop;
-               for Is_Kick in reverse Boolean loop
-                  if Is_Kick then
-                     S.Kick (Vel, Pos, H);
-                  else
-                     for I in 1 .. N loop
-                        Vel (I) := Old (2 * I);
-                     end loop;
-                     S.Drift (Pos, Vel, H);
-                  end if;
-                  for I in 1 .. N loop
-                     for J in 1 .. 3 loop
-                        declare
-                           P : constant Real := Old (2 * I - 1) (J);
-                           W : constant Real := Old (2 * I) (J);
-                           Actual : constant Real :=
-                             (if Is_Kick then Vel (I) (J) else Pos (I) (J));
-                           Expected : constant Real :=
-                             (if Is_Kick then W + Real (H * P)
-                              else P + Real (H * W));
-                        begin
-                           Assert (Same_Real (Actual, Expected),
-                                   "system stage " & Is_Kick'Image);
-                        end;
-                     end loop;
+               S.Drift (Pos, Vel, H);
+               S.Kick (Vel, Acc, H);
+               for I in 1 .. N loop
+                  for J in 1 .. 3 loop
+                     declare
+                        P : constant Real := Old (2 * I - 1) (J);
+                        W : constant Real := Old (2 * I) (J);
+                     begin
+                        Assert (Same_Real (Vel (I) (J), W + Real (H * P)),
+                                "system kick");
+                        Assert (Same_Real (Pos (I) (J), P + Real (H * W)),
+                                "system drift");
+                     end;
                   end loop;
                end loop;
                Count := Count + 1;
@@ -352,6 +352,7 @@ package body Nbody_Tests is
             if Field (Row, 1) = "momentum" then
                declare
                   Sum      : R.Vector_3 := [others => 0.0];
+                  function Evaluate return Error;
                   function Evaluate return Error is
                   begin
                      for Sys of Systems.Rows loop
