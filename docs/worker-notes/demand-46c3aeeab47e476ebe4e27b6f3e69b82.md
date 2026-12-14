@@ -32,3 +32,4 @@ The release wheel built successfully and all 359 Python package tests passed, in
 Gate passed fresh-wheel and Perl checks and reached MATLAB/Octave checks. Also ran the README test file directly against the installed wheel to verify its displayed outputs on that backend.
 All 51 README checks passed against the fresh installed wheel as well as the source package. MATLAB package-install checks passed; waiting for the remaining gate steps.
 The gate is still running MATLAB/Octave numerical replay after its package tests passed. No new edits are pending.
+MATLAB/Octave replay completed and Excel tests passed; gate is building the Excel add-in and will finish the remaining native Excel checks.
