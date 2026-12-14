@@ -9,6 +9,7 @@ with Ricemath_Nbody.Generic_Real.Vector;
 with Ricemath_Nbody.Generic_Real.Stages;
 with Ricemath_Nbody.Float_Instance;
 with Ricemath_Nbody.Long_Float_Instance;
+
 package body Nbody_Tests is
    use AUnit.Assertions;
    use Ricemath_Nbody;
@@ -203,8 +204,11 @@ package body Nbody_Tests is
          for I in Text'Range loop
             if Text (I) = ',' or else I = Text'Last then
                declare
-                  Item : constant Real := Real (Number
-                    (Text (Start .. (if Text (I) = ',' then I - 1 else I))));
+                  Item       : constant Real :=
+                    Real
+                      (Number
+                         (Text
+                            (Start .. (if Text (I) = ',' then I - 1 else I))));
                   Body_Index : constant Positive := Part / 7 + 1;
                   Component  : constant Natural := Part mod 7;
                begin
@@ -250,7 +254,7 @@ package body Nbody_Tests is
          Assert (Last (Natural'Last) = A, "last array bound");
       end Units;
       procedure Stage_Replay is
-         H     : constant Real := -0.25;
+         H : constant Real := -0.25;
       begin
          for Row of Systems.Rows loop
             declare
@@ -327,8 +331,7 @@ package body Nbody_Tests is
                      Expected : constant String := Field (Row, 6);
                   begin
                      if Expected /= "-" then
-                        Assert
-                          (E.Kind = Invalid_Input, "fixture error kind");
+                        Assert (E.Kind = Invalid_Input, "fixture error kind");
                         Assert
                           ("InvalidInput:" & E.Name = Expected,
                            "fixture error input");
@@ -349,12 +352,10 @@ package body Nbody_Tests is
                              Number (Field (Row, 10));
                         begin
                            Assert
-                             (Within (Y, O, Scale, K, Eps),
-                              "vector route O");
+                             (Within (Y, O, Scale, K, Eps), "vector route O");
                            if not Is_Nan (X) then
                               Assert
-                                (abs (Y - X)
-                                 <= K * Eps * Scale + abs (X - O),
+                                (abs (Y - X) <= K * Eps * Scale + abs (X - O),
                                  "vector route X");
                               X_Rows := X_Rows + 1;
                            end if;
@@ -411,11 +412,13 @@ package body Nbody_Tests is
          Assert (Same_Real (B (1), Negative), "sub negative zero");
          B := V.Scale (-1.0, [Zero, Zero, Zero]);
          Assert (Same_Real (B (1), Negative), "scale negative zero");
-         Assert (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Negative),
-                 "dot negative zero");
+         Assert
+           (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Negative),
+            "dot negative zero");
          Assert (Same_Real (V.Norm (A), Zero), "norm positive zero");
-         Assert (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
-                 "norm squares underflow before sqrt");
+         Assert
+           (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
+            "norm squares underflow before sqrt");
          S.Kick (State, Source, 1.0);
          Assert (Same_Real (State (5) (1), Negative), "kick negative zero");
          S.Drift (State, Source, 1.0);
@@ -448,12 +451,14 @@ package body Nbody_Tests is
          Assert (V.Norm ([Large, 0.0, 0.0]) > Real'Last, "norm overflow");
          Assert (V.Norm (Z) = 0.0, "norm zero");
          S.Kick (State, [A], 1.0);
-         Assert (State (1) (1) > Real'Last
-                 and State (1) (2) /= State (1) (2), "kick IEEE");
+         Assert
+           (State (1) (1) > Real'Last and State (1) (2) /= State (1) (2),
+            "kick IEEE");
          State := [Z];
          S.Drift (State, [A], 1.0);
-         Assert (State (1) (1) > Real'Last
-                 and State (1) (2) /= State (1) (2), "drift IEEE");
+         Assert
+           (State (1) (1) > Real'Last and State (1) (2) /= State (1) (2),
+            "drift IEEE");
          State := [[Large, 0.0, 0.0]];
          S.Kick (State, [[Large, 0.0, 0.0]], 2.0);
          Assert (State (1) (1) > Real'Last, "stage overflow");
