@@ -1731,11 +1731,7 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 ## Help
 
-<<<<<<< HEAD
 Report a fault or ask a question on the issues page: https://github.com/ricemath/ricemath-nbody/issues
-=======
-## License
->>>>>>> origin/dev-001
 
 ## Technical notes
 
@@ -1791,6 +1787,8 @@ bits for every pure Go input.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+## License
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
