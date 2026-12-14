@@ -1,12 +1,12 @@
 //! Batch functions: each lane has the bits or the error of the scalar function.
 
+use ricemath_nbody::Error;
 use ricemath_nbody::batch::{
-    batch_kernel, changeover_weight_batch, changeover_weight_derivative_batch,
-    pair_semi_major_axis_batch, BatchError,
+    BatchError, batch_kernel, changeover_weight_batch, changeover_weight_derivative_batch,
+    pair_semi_major_axis_batch,
 };
 use ricemath_nbody::encounter::{changeover_weight, changeover_weight_derivative};
 use ricemath_nbody::timescales::pair_semi_major_axis;
-use ricemath_nbody::Error;
 
 const COUNTS: [usize; 6] = [0, 1, 63, 64, 65, 200];
 
@@ -94,12 +94,40 @@ fn wrong_length_errors_and_writes_nothing() {
     let sentinel = Ok(7.0_f64);
     let mut out = [sentinel; 3];
     let e = changeover_weight_batch(&[1.0; 2], &[1.0; 3], &mut out);
-    assert_eq!(e, Err(BatchError { name: "r", expected: 3, actual: 2 }));
+    assert_eq!(
+        e,
+        Err(BatchError {
+            name: "r",
+            expected: 3,
+            actual: 2
+        })
+    );
     let e = changeover_weight_derivative_batch(&[1.0; 3], &[1.0; 4], &mut out);
-    assert_eq!(e, Err(BatchError { name: "r_crit", expected: 3, actual: 4 }));
+    assert_eq!(
+        e,
+        Err(BatchError {
+            name: "r_crit",
+            expected: 3,
+            actual: 4
+        })
+    );
     let e = pair_semi_major_axis_batch(&[1.0; 3], &[[1.0; 3]; 3], &[[1.0; 3]; 1], &mut out);
-    assert_eq!(e, Err(BatchError { name: "dv", expected: 3, actual: 1 }));
+    assert_eq!(
+        e,
+        Err(BatchError {
+            name: "dv",
+            expected: 3,
+            actual: 1
+        })
+    );
     let e = pair_semi_major_axis_batch(&[1.0; 2], &[[1.0; 3]; 3], &[[1.0; 3]; 3], &mut out);
-    assert_eq!(e, Err(BatchError { name: "mu_pair", expected: 3, actual: 2 }));
+    assert_eq!(
+        e,
+        Err(BatchError {
+            name: "mu_pair",
+            expected: 3,
+            actual: 2
+        })
+    );
     assert!(out.iter().all(|v| *v == sentinel));
 }

@@ -12,13 +12,12 @@ pub fn batch_kernel() -> &'static str {
     "scalar"
 }
 
-/// Runs `f` on each lane of one chunk of at most [`CHUNK`] lanes, in lane order.
-pub(crate) fn run_chunk<T: Float, F: Fn(usize) -> Result<T, Error>>(
+/// Fills one chunk of at most [`CHUNK`] lanes from `lanes`, in lane order.
+pub(crate) fn run_chunk<T: Float, I: Iterator<Item = Result<T, Error>>>(
     out: &mut [Result<T, Error>],
-    base: usize,
-    f: &F,
+    lanes: &mut I,
 ) {
-    for (k, slot) in out.iter_mut().enumerate() {
-        *slot = f(base + k);
+    for (slot, lane) in out.iter_mut().zip(lanes) {
+        *slot = lane;
     }
 }

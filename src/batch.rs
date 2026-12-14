@@ -28,7 +28,11 @@ pub struct BatchError {
 
 impl fmt::Display for BatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "slice {} has length {}, expected {}", self.name, self.actual, self.expected)
+        write!(
+            f,
+            "slice {} has length {}, expected {}",
+            self.name, self.actual, self.expected
+        )
     }
 }
 
@@ -38,15 +42,17 @@ fn check_len(name: &'static str, expected: usize, actual: usize) -> Result<(), B
     if expected == actual {
         Ok(())
     } else {
-        Err(BatchError { name, expected, actual })
+        Err(BatchError {
+            name,
+            expected,
+            actual,
+        })
     }
 }
 
-fn run<T: Float, F: Fn(usize) -> Result<T, Error>>(out: &mut [Result<T, Error>], f: F) {
-    let mut base = 0;
+fn run<T: Float, I: Iterator<Item = Result<T, Error>>>(out: &mut [Result<T, Error>], mut lanes: I) {
     for chunk in out.chunks_mut(kernel::CHUNK) {
-        kernel::run_chunk(chunk, base, &f);
-        base += chunk.len();
+        kernel::run_chunk(chunk, &mut lanes);
     }
 }
 
@@ -73,7 +79,10 @@ pub fn changeover_weight_batch<T: Float>(
 ) -> Result<(), BatchError> {
     check_len("r", out.len(), r.len())?;
     check_len("r_crit", out.len(), r_crit.len())?;
-    run(out, |i| changeover_weight(r[i], r_crit[i]));
+    run(
+        out,
+        r.iter().zip(r_crit).map(|(&a, &b)| changeover_weight(a, b)),
+    );
     Ok(())
 }
 
@@ -99,7 +108,12 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 ) -> Result<(), BatchError> {
     check_len("r", out.len(), r.len())?;
     check_len("r_crit", out.len(), r_crit.len())?;
-    run(out, |i| changeover_weight_derivative(r[i], r_crit[i]));
+    run(
+        out,
+        r.iter()
+            .zip(r_crit)
+            .map(|(&a, &b)| changeover_weight_derivative(a, b)),
+    );
     Ok(())
 }
 
@@ -127,6 +141,13 @@ pub fn pair_semi_major_axis_batch<T: Float>(
     check_len("mu_pair", out.len(), mu_pair.len())?;
     check_len("dr", out.len(), dr.len())?;
     check_len("dv", out.len(), dv.len())?;
-    run(out, |i| pair_semi_major_axis(mu_pair[i], dr[i], dv[i]));
+    run(
+        out,
+        mu_pair
+            .iter()
+            .zip(dr)
+            .zip(dv)
+            .map(|((&m, &x), &v)| pair_semi_major_axis(m, x, v)),
+    );
     Ok(())
 }
