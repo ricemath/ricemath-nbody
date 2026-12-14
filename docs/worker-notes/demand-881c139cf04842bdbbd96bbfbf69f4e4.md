@@ -9,3 +9,4 @@ The footer correction passes the user-page check; Go formatting and whitespace c
 The workspace Rust tests, doctests, and validation-report comparison passed. The gate is now compiling and testing no_std mode; the final Go README checks also passed after preserving the footer.
 Default and no_std Rust tests, doctests, documentation builds, embedded builds, and C smoke tests passed. The full gate has reached Go build/vet/lint checks; no further source edits are needed.
 The gate stopped at staticcheck: its default cache is read-only, and it reports unused helpers in unchanged go/float.go. Retrying with a writable temporary cache and running cgo-enabled Go race tests; these findings are outside the conflict-resolution scope.
+Staticcheck passes with STATICCHECK_CACHE in /tmp; the previous diagnostics were cache-related. Go race tests with ricemath_capi passed for the pure Go and cgo packages. Rerunning the full gate with writable temporary lint caches.
