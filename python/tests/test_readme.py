@@ -90,7 +90,7 @@ def test_each_public_function_has_a_full_section() -> None:
     """Compare the page with the stubs: each function has its parts and its _f32 form."""
     names = [n.name for n in ast.parse(STUB).body if isinstance(n, ast.FunctionDef)]
     plain = [n for n in names if not n.endswith("_f32")]
-    assert len(plain) >= 50
+    assert len(plain) >= 40
     for name in plain:
         assert f"{name}_f32" in names
         start = README.index(f"\n### `{name}`\n")

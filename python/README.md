@@ -21,7 +21,8 @@ pip install pyrmathnbody
 import pyrmathnbody as nb
 ```
 
-Read the [Python guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md) for how the package finds its library and for other install ways.
+Read the [install guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-notes.md).
+The [Python guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md) describes the package in full, for example how it finds its library.
 
 ## Quick start
 
