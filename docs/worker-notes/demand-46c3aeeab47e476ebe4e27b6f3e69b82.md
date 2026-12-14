@@ -30,3 +30,4 @@ Gate passed WebAssembly replay and Python-wide lint/format checks. It is buildin
 Python extension clippy and debug builds passed. Maturin is building the release wheel offline; no code changes were needed.
 The release wheel built successfully and all 359 Python package tests passed, including the new README tests. Fresh-wheel validation is next.
 Gate passed fresh-wheel and Perl checks and reached MATLAB/Octave checks. Also ran the README test file directly against the installed wheel to verify its displayed outputs on that backend.
+All 51 README checks passed against the fresh installed wheel as well as the source package. MATLAB package-install checks passed; waiting for the remaining gate steps.
