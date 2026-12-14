@@ -1,0 +1,132 @@
+//! Batch functions: slices in, slices out, with the bits of the scalar function for each lane.
+//!
+//! Each lane gives the value or the error of the scalar function. A wrong length gives a
+//! [`BatchError`] and writes nothing. The work runs in chunks of at most 64 lanes, with no
+//! allocation.
+
+mod kernel;
+
+use core::fmt;
+
+use crate::encounter::{changeover_weight, changeover_weight_derivative};
+use crate::error::Error;
+use crate::float::Float;
+use crate::timescales::pair_semi_major_axis;
+
+pub use kernel::batch_kernel;
+
+/// A slice of the wrong length in a batch call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BatchError {
+    /// The name of the argument.
+    pub name: &'static str,
+    /// The length of the output slice.
+    pub expected: usize,
+    /// The length of the argument.
+    pub actual: usize,
+}
+
+impl fmt::Display for BatchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "slice {} has length {}, expected {}", self.name, self.actual, self.expected)
+    }
+}
+
+impl core::error::Error for BatchError {}
+
+fn check_len(name: &'static str, expected: usize, actual: usize) -> Result<(), BatchError> {
+    if expected == actual {
+        Ok(())
+    } else {
+        Err(BatchError { name, expected, actual })
+    }
+}
+
+fn run<T: Float, F: Fn(usize) -> Result<T, Error>>(out: &mut [Result<T, Error>], f: F) {
+    let mut base = 0;
+    for chunk in out.chunks_mut(kernel::CHUNK) {
+        kernel::run_chunk(chunk, base, &f);
+        base += chunk.len();
+    }
+}
+
+/// [`changeover_weight`] for each lane of `r` and `r_crit`.
+///
+/// # Errors
+///
+/// Returns [`BatchError`] when `r` or `r_crit` has not the length of `out`; `out` is not
+/// changed. Each lane of `out` holds the scalar result or the scalar error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::batch::changeover_weight_batch;
+/// let mut out = [Ok(0.0_f64); 2];
+/// changeover_weight_batch(&[0.05, 2.0], &[1.0, 1.0], &mut out).unwrap();
+/// assert_eq!(out[0], Ok(0.0));
+/// assert_eq!(out[1], Ok(1.0));
+/// ```
+pub fn changeover_weight_batch<T: Float>(
+    r: &[T],
+    r_crit: &[T],
+    out: &mut [Result<T, Error>],
+) -> Result<(), BatchError> {
+    check_len("r", out.len(), r.len())?;
+    check_len("r_crit", out.len(), r_crit.len())?;
+    run(out, |i| changeover_weight(r[i], r_crit[i]));
+    Ok(())
+}
+
+/// [`changeover_weight_derivative`] for each lane of `r` and `r_crit`.
+///
+/// # Errors
+///
+/// Returns [`BatchError`] when `r` or `r_crit` has not the length of `out`; `out` is not
+/// changed. Each lane of `out` holds the scalar result or the scalar error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::batch::changeover_weight_derivative_batch;
+/// let mut out = [Ok(1.0_f64); 1];
+/// changeover_weight_derivative_batch(&[0.05], &[1.0], &mut out).unwrap();
+/// assert_eq!(out[0], Ok(0.0));
+/// ```
+pub fn changeover_weight_derivative_batch<T: Float>(
+    r: &[T],
+    r_crit: &[T],
+    out: &mut [Result<T, Error>],
+) -> Result<(), BatchError> {
+    check_len("r", out.len(), r.len())?;
+    check_len("r_crit", out.len(), r_crit.len())?;
+    run(out, |i| changeover_weight_derivative(r[i], r_crit[i]));
+    Ok(())
+}
+
+/// [`pair_semi_major_axis`] for each lane of `mu_pair`, `dr` and `dv`.
+///
+/// # Errors
+///
+/// Returns [`BatchError`] when `mu_pair`, `dr` or `dv` has not the length of `out`; `out` is
+/// not changed. Each lane of `out` holds the scalar result or the scalar error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::batch::pair_semi_major_axis_batch;
+/// let mut out = [Ok(0.0_f64); 1];
+/// pair_semi_major_axis_batch(&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out).unwrap();
+/// assert_eq!(out[0], Ok(1.0));
+/// ```
+pub fn pair_semi_major_axis_batch<T: Float>(
+    mu_pair: &[T],
+    dr: &[[T; 3]],
+    dv: &[[T; 3]],
+    out: &mut [Result<T, Error>],
+) -> Result<(), BatchError> {
+    check_len("mu_pair", out.len(), mu_pair.len())?;
+    check_len("dr", out.len(), dr.len())?;
+    check_len("dv", out.len(), dv.len())?;
+    run(out, |i| pair_semi_major_axis(mu_pair[i], dr[i], dv[i]));
+    Ok(())
+}

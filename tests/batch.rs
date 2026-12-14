@@ -1,0 +1,105 @@
+//! Batch functions: each lane has the bits or the error of the scalar function.
+
+use ricemath_nbody::batch::{
+    batch_kernel, changeover_weight_batch, changeover_weight_derivative_batch,
+    pair_semi_major_axis_batch, BatchError,
+};
+use ricemath_nbody::encounter::{changeover_weight, changeover_weight_derivative};
+use ricemath_nbody::timescales::pair_semi_major_axis;
+use ricemath_nbody::Error;
+
+const COUNTS: [usize; 6] = [0, 1, 63, 64, 65, 200];
+
+fn same64(a: Result<f64, Error>, b: Result<f64, Error>) {
+    match (a, b) {
+        (Ok(x), Ok(y)) => assert_eq!(x.to_bits(), y.to_bits()),
+        (x, y) => assert_eq!(x, y),
+    }
+}
+
+fn same32(a: Result<f32, Error>, b: Result<f32, Error>) {
+    match (a, b) {
+        (Ok(x), Ok(y)) => assert_eq!(x.to_bits(), y.to_bits()),
+        (x, y) => assert_eq!(x, y),
+    }
+}
+
+fn inputs(n: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut r: Vec<f64> = (0..n).map(|i| 0.01 * (i as f64) + 0.03).collect();
+    let mut c: Vec<f64> = (0..n).map(|i| 1.0 + 0.125 * ((i % 7) as f64)).collect();
+    if n > 3 {
+        r[1] = f64::NAN;
+        r[2] = f64::INFINITY;
+        c[3] = -1.0;
+    }
+    (r, c)
+}
+
+#[test]
+fn kernel_is_scalar() {
+    assert_eq!(batch_kernel(), "scalar");
+}
+
+#[test]
+fn changeover_lanes_match_scalar() {
+    for n in COUNTS {
+        let (r, c) = inputs(n);
+        let mut out = vec![Ok(0.0); n];
+        let mut outd = vec![Ok(0.0); n];
+        changeover_weight_batch(&r, &c, &mut out).unwrap();
+        changeover_weight_derivative_batch(&r, &c, &mut outd).unwrap();
+        for i in 0..n {
+            same64(out[i], changeover_weight(r[i], c[i]));
+            same64(outd[i], changeover_weight_derivative(r[i], c[i]));
+        }
+        let r32: Vec<f32> = r.iter().map(|&v| v as f32).collect();
+        let c32: Vec<f32> = c.iter().map(|&v| v as f32).collect();
+        let mut o32 = vec![Ok(0.0_f32); n];
+        changeover_weight_batch(&r32, &c32, &mut o32).unwrap();
+        for i in 0..n {
+            same32(o32[i], changeover_weight(r32[i], c32[i]));
+        }
+    }
+}
+
+#[test]
+fn semi_major_axis_lanes_match_scalar() {
+    for n in COUNTS {
+        let mu: Vec<f64> = (0..n).map(|i| 1.0 + (i % 5) as f64).collect();
+        let mut dr: Vec<[f64; 3]> = (0..n).map(|i| [1.0 + i as f64 * 0.01, 0.5, 0.0]).collect();
+        let mut dv: Vec<[f64; 3]> = (0..n).map(|i| [0.0, 0.3 + i as f64 * 0.001, 0.1]).collect();
+        if n > 3 {
+            dr[1][0] = f64::NAN;
+            dv[2][1] = f64::INFINITY;
+            dr[3] = [0.0; 3];
+        }
+        let mut out = vec![Ok(0.0); n];
+        pair_semi_major_axis_batch(&mu, &dr, &dv, &mut out).unwrap();
+        for i in 0..n {
+            same64(out[i], pair_semi_major_axis(mu[i], dr[i], dv[i]));
+        }
+        let mu32: Vec<f32> = mu.iter().map(|&v| v as f32).collect();
+        let dr32: Vec<[f32; 3]> = dr.iter().map(|v| v.map(|x| x as f32)).collect();
+        let dv32: Vec<[f32; 3]> = dv.iter().map(|v| v.map(|x| x as f32)).collect();
+        let mut o32 = vec![Ok(0.0_f32); n];
+        pair_semi_major_axis_batch(&mu32, &dr32, &dv32, &mut o32).unwrap();
+        for i in 0..n {
+            same32(o32[i], pair_semi_major_axis(mu32[i], dr32[i], dv32[i]));
+        }
+    }
+}
+
+#[test]
+fn wrong_length_errors_and_writes_nothing() {
+    let sentinel = Ok(7.0_f64);
+    let mut out = [sentinel; 3];
+    let e = changeover_weight_batch(&[1.0; 2], &[1.0; 3], &mut out);
+    assert_eq!(e, Err(BatchError { name: "r", expected: 3, actual: 2 }));
+    let e = changeover_weight_derivative_batch(&[1.0; 3], &[1.0; 4], &mut out);
+    assert_eq!(e, Err(BatchError { name: "r_crit", expected: 3, actual: 4 }));
+    let e = pair_semi_major_axis_batch(&[1.0; 3], &[[1.0; 3]; 3], &[[1.0; 3]; 1], &mut out);
+    assert_eq!(e, Err(BatchError { name: "dv", expected: 3, actual: 1 }));
+    let e = pair_semi_major_axis_batch(&[1.0; 2], &[[1.0; 3]; 3], &[[1.0; 3]; 3], &mut out);
+    assert_eq!(e, Err(BatchError { name: "mu_pair", expected: 3, actual: 2 }));
+    assert!(out.iter().all(|v| *v == sentinel));
+}
