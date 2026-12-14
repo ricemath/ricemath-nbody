@@ -5,3 +5,4 @@ t1: read pages+header; plan generator script tools? no (tools forbidden) -> writ
 - 2026-12-14T00:25:39Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-3a9b6257fcc6491fafcbe8ae67fd41fc.md.
 t18: gen.py written under target/p4gen; running; next tests (readme.mjs rewrite, capi/tests/pages_examples.rs), gate
 t29: tests pass (node 5, capi 2, clippy ok); running gate, then final
+- 2026-12-14T00:31:42Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: capi/tests/pages_examples.rs, docs/c-api.md, docs/worker-notes/demand-3a9b6257fcc6491fafcbe8ae67fd41fc.md, wasm/js/README.md, wasm/tests/readme.mjs.
