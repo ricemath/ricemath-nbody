@@ -217,17 +217,17 @@ package body Nbody_Tests is
                declare
                   Last       : constant Natural :=
                     (if Text (I) = ',' then I - 1 else I);
-                  Item       : constant Long_Float :=
-                    Number (Text (Start .. Last));
+                  Item       : constant Real :=
+                    Real (Number (Text (Start .. Last)));
                   Body_Index : constant Positive := Part / 7 + 1;
                   Component  : constant Natural := Part mod 7;
                begin
                   if Component = 0 then
-                     Result (Body_Index).Mu := Real (Item);
+                     Result (Body_Index).Mu := Item;
                   elsif Component in 1 .. 3 then
-                     Result (Body_Index).Pos (Component) := Real (Item);
+                     Result (Body_Index).Pos (Component) := Item;
                   else
-                     Result (Body_Index).Vel (Component - 3) := Real (Item);
+                     Result (Body_Index).Vel (Component - 3) := Item;
                   end if;
                   Part := Part + 1;
                   Start := I + 1;
@@ -270,9 +270,10 @@ package body Nbody_Tests is
          for Row of Systems.Rows loop
             declare
                Old : constant System_Data := Values (Row);
-               Acc : constant R.Vector_Array := [for B of Old => B.Pos];
+               Acc : constant R.Vector_Array (Old'Range) :=
+                 [for B of Old => B.Pos];
                Pos : R.Vector_Array := Acc;
-               Vel : R.Vector_Array := [for B of Old => B.Vel];
+               Vel : R.Vector_Array (Old'Range) := [for B of Old => B.Vel];
             begin
                S.Drift (Pos, Vel, H);
                S.Kick (Vel, Acc, H);
@@ -330,55 +331,55 @@ package body Nbody_Tests is
       procedure Vector_Replay is
          Rows, Errors, X_Rows : Natural := 0;
       begin
-         for Row of Cases.Rows loop
-            if Field (Row, 1) = "momentum" then
-               for Sys of Systems.Rows loop
-                  if Field (Sys, 1) = Field (Row, 4) then
-                     declare
-                        Sum      : R.Vector_3 := [others => 0.0];
-                        E        : constant Error :=
-                          Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
-                        Expected : constant String := Field (Row, 6);
-                     begin
-                        if Expected /= "-" then
+         for Sys of Systems.Rows loop
+            for Row of Cases.Rows loop
+               if Field (Row, 1) = "momentum"
+                 and then Field (Sys, 1) = Field (Row, 4)
+               then
+                  declare
+                     Sum      : R.Vector_3 := [others => 0.0];
+                     E        : constant Error :=
+                       Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
+                     Expected : constant String := Field (Row, 6);
+                  begin
+                     if Expected /= "-" then
+                        Assert
+                          (E.Kind = Invalid_Input, "fixture error kind");
+                        Assert
+                          ("InvalidInput:" & E.Name = Expected,
+                           "fixture error input");
+                        Errors := Errors + 1;
+                     else
+                        Assert (E.Kind = Ok, "fixture success");
+                        declare
+                           Y     : constant Long_Float :=
+                             Long_Float
+                               (Sum (Natural'Value (Field (Row, 5)) + 1));
+                           O     : constant Long_Float :=
+                             Number (Field (Row, 7));
+                           Scale : constant Long_Float :=
+                             Number (Field (Row, 8));
+                           K     : constant Long_Float :=
+                             Number (Field (Row, 9));
+                           X     : constant Long_Float :=
+                             Number (Field (Row, 10));
+                        begin
                            Assert
-                             (E.Kind = Invalid_Input, "fixture error kind");
-                           Assert
-                             ("InvalidInput:" & E.Name = Expected,
-                              "fixture error input");
-                           Errors := Errors + 1;
-                        else
-                           Assert (E.Kind = Ok, "fixture success");
-                           declare
-                              Y     : constant Long_Float :=
-                                Long_Float
-                                  (Sum (Natural'Value (Field (Row, 5)) + 1));
-                              O     : constant Long_Float :=
-                                Number (Field (Row, 7));
-                              Scale : constant Long_Float :=
-                                Number (Field (Row, 8));
-                              K     : constant Long_Float :=
-                                Number (Field (Row, 9));
-                              X     : constant Long_Float :=
-                                Number (Field (Row, 10));
-                           begin
+                             (Within (Y, O, Scale, K, Eps),
+                              "vector route O");
+                           if not Is_Nan (X) then
                               Assert
-                                (Within (Y, O, Scale, K, Eps),
-                                 "vector route O");
-                              if not Is_Nan (X) then
-                                 Assert
-                                   (abs (Y - X)
-                                    <= K * Eps * Scale + abs (X - O),
-                                    "vector route X");
-                                 X_Rows := X_Rows + 1;
-                              end if;
-                           end;
-                        end if;
-                        Rows := Rows + 1;
-                     end;
-                  end if;
-               end loop;
-            end if;
+                                (abs (Y - X)
+                                 <= K * Eps * Scale + abs (X - O),
+                                 "vector route X");
+                              X_Rows := X_Rows + 1;
+                           end if;
+                        end;
+                     end if;
+                     Rows := Rows + 1;
+                  end;
+               end if;
+            end loop;
          end loop;
          Assert
            (Rows = 28 and Errors = 4 and X_Rows = 24,
@@ -386,8 +387,8 @@ package body Nbody_Tests is
       end Vector_Replay;
       procedure Rounding is
          E     : constant Real := Real'Model_Epsilon;
-         X     : Real := 1.0 + E;
-         Y     : Real := 1.0 - E;
+         X     : Real;
+         Y     : Real;
          pragma Volatile (X);
          pragma Volatile (Y);
          State : R.Vector_Array (0 .. 0) := [[-1.0, -1.0, -1.0]];
