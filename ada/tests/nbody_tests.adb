@@ -185,7 +185,7 @@ package body Nbody_Tests is
       Eps            : constant Long_Float := Long_Float (Real'Model_Epsilon);
 
       type Body_Data is record
-         Mu : Real := 0.0;
+         Mu       : Real := 0.0;
          Pos, Vel : R.Vector_3 := [others => 0.0];
       end record;
       type System_Data is array (Positive range <>) of Body_Data;
@@ -247,7 +247,7 @@ package body Nbody_Tests is
          Vel   : R.Vector_Array (3 .. 4) := [A, [others => 0.0]];
          Pos   : R.Vector_Array (7 .. 7) := [[0.0, 1.0, 2.0]];
          Empty : R.Vector_Array (1 .. 0);
-         Last : R.Vector_Array (Natural'Last .. Natural'Last) := [A];
+         Last  : R.Vector_Array (Natural'Last .. Natural'Last) := [A];
       begin
          Assert (V.Add (A, B) = [-1.0, 2.5, 7.0], "add");
          Assert (V.Sub (A, B) = [3.0, 1.5, -1.0], "sub");
@@ -275,8 +275,8 @@ package body Nbody_Tests is
       begin
          for Row of Systems.Rows loop
             declare
-               Old : constant System_Data := Values (Row);
-               N   : constant Natural := Old'Length;
+               Old           : constant System_Data := Values (Row);
+               N             : constant Natural := Old'Length;
                Pos, Vel, Acc : R.Vector_Array (1 .. N);
             begin
                for I in 1 .. N loop
@@ -292,10 +292,12 @@ package body Nbody_Tests is
                         P : constant Real := Old (I).Pos (J);
                         W : constant Real := Old (I).Vel (J);
                      begin
-                        Assert (Same_Real (Vel (I) (J), W + Real (H * P)),
-                                "system kick");
-                        Assert (Same_Real (Pos (I) (J), P + Real (H * W)),
-                                "system drift");
+                        Assert
+                          (Same_Real (Vel (I) (J), W + Real (H * P)),
+                           "system kick");
+                        Assert
+                          (Same_Real (Pos (I) (J), P + Real (H * W)),
+                           "system drift");
                      end;
                   end loop;
                end loop;
@@ -315,8 +317,10 @@ package body Nbody_Tests is
             return Invalid ("mu", "must hold at least one body");
          end if;
          for B of Data loop
-            if B.Mu < 0.0 or else B.Mu /= B.Mu or else abs B.Mu > Real'Last then
-               return Invalid ("mu", "each value must be finite and at least 0");
+            if B.Mu < 0.0 or else B.Mu /= B.Mu or else abs B.Mu > Real'Last
+            then
+               return
+                 Invalid ("mu", "each value must be finite and at least 0");
             end if;
          end loop;
          if Short then
@@ -344,12 +348,13 @@ package body Nbody_Tests is
                   if Field (Sys, 1) = Field (Row, 4) then
                      declare
                         Sum      : R.Vector_3 := [others => 0.0];
-                        E : constant Error :=
+                        E        : constant Error :=
                           Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
                         Expected : constant String := Field (Row, 6);
                      begin
                         if Expected /= "-" then
-                           Assert (E.Kind = Invalid_Input, "fixture error kind");
+                           Assert
+                             (E.Kind = Invalid_Input, "fixture error kind");
                            Assert
                              ("InvalidInput:" & E.Name = Expected,
                               "fixture error input");
@@ -360,17 +365,22 @@ package body Nbody_Tests is
                               Y     : constant Long_Float :=
                                 Long_Float
                                   (Sum (Natural'Value (Field (Row, 5)) + 1));
-                              O     : constant Long_Float := Number (Field (Row, 7));
-                              Scale : constant Long_Float := Number (Field (Row, 8));
-                              K     : constant Long_Float := Number (Field (Row, 9));
+                              O     : constant Long_Float :=
+                                Number (Field (Row, 7));
+                              Scale : constant Long_Float :=
+                                Number (Field (Row, 8));
+                              K     : constant Long_Float :=
+                                Number (Field (Row, 9));
                               X     : constant Long_Float :=
                                 Number (Field (Row, 10));
                            begin
                               Assert
-                                (Within (Y, O, Scale, K, Eps), "vector route O");
+                                (Within (Y, O, Scale, K, Eps),
+                                 "vector route O");
                               if not Is_Nan (X) then
                                  Assert
-                                   (abs (Y - X) <= K * Eps * Scale + abs (X - O),
+                                   (abs (Y - X)
+                                    <= K * Eps * Scale + abs (X - O),
                                     "vector route X");
                                  X_Rows := X_Rows + 1;
                               end if;
