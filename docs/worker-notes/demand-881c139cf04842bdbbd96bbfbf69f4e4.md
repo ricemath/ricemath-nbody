@@ -10,3 +10,4 @@ The workspace Rust tests, doctests, and validation-report comparison passed. The
 Default and no_std Rust tests, doctests, documentation builds, embedded builds, and C smoke tests passed. The full gate has reached Go build/vet/lint checks; no further source edits are needed.
 The gate stopped at staticcheck: its default cache is read-only, and it reports unused helpers in unchanged go/float.go. Retrying with a writable temporary cache and running cgo-enabled Go race tests; these findings are outside the conflict-resolution scope.
 Staticcheck passes with STATICCHECK_CACHE in /tmp; the previous diagnostics were cache-related. Go race tests with ricemath_capi passed for the pure Go and cgo packages. Rerunning the full gate with writable temporary lint caches.
+The complete gate rerun is progressing through cached builds and test suites with writable lint caches; standalone staticcheck and cgo race tests remain green. Waiting for the final gate result.
