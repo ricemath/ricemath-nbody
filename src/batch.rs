@@ -58,6 +58,10 @@ fn run<T: Float, I: Iterator<Item = Result<T, Error>>>(out: &mut [Result<T, Erro
 
 /// [`changeover_weight`] for each lane of `r` and `r_crit`.
 ///
+/// # Usage
+///
+/// Use it to weigh many radii in one call. The lengths of all input slices must equal the length of `out`.
+///
 /// # Errors
 ///
 /// Returns [`BatchError`] when `r` or `r_crit` has not the length of `out`; `out` is not
@@ -72,6 +76,10 @@ fn run<T: Float, I: Iterator<Item = Result<T, Error>>>(out: &mut [Result<T, Erro
 /// assert_eq!(out[0], Ok(0.0));
 /// assert_eq!(out[1], Ok(1.0));
 /// ```
+///
+/// # See also
+///
+/// [`changeover_weight`] is the scalar function.
 pub fn changeover_weight_batch<T: Float>(
     r: &[T],
     r_crit: &[T],
@@ -88,6 +96,10 @@ pub fn changeover_weight_batch<T: Float>(
 
 /// [`changeover_weight_derivative`] for each lane of `r` and `r_crit`.
 ///
+/// # Usage
+///
+/// Use it to get many slopes in one call. The lengths of all input slices must equal the length of `out`.
+///
 /// # Errors
 ///
 /// Returns [`BatchError`] when `r` or `r_crit` has not the length of `out`; `out` is not
@@ -101,6 +113,10 @@ pub fn changeover_weight_batch<T: Float>(
 /// changeover_weight_derivative_batch(&[0.05], &[1.0], &mut out).unwrap();
 /// assert_eq!(out[0], Ok(0.0));
 /// ```
+///
+/// # See also
+///
+/// [`changeover_weight_derivative`] is the scalar function.
 pub fn changeover_weight_derivative_batch<T: Float>(
     r: &[T],
     r_crit: &[T],
@@ -119,6 +135,10 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 
 /// [`pair_semi_major_axis`] for each lane of `mu_pair`, `dr` and `dv`.
 ///
+/// # Usage
+///
+/// Use it to size many orbits in one call. The lengths of all input slices must equal the length of `out`.
+///
 /// # Errors
 ///
 /// Returns [`BatchError`] when `mu_pair`, `dr` or `dv` has not the length of `out`; `out` is
@@ -132,6 +152,10 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 /// pair_semi_major_axis_batch(&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out).unwrap();
 /// assert_eq!(out[0], Ok(1.0));
 /// ```
+///
+/// # See also
+///
+/// [`pair_semi_major_axis`] is the scalar function.
 pub fn pair_semi_major_axis_batch<T: Float>(
     mu_pair: &[T],
     dr: &[[T; 3]],
