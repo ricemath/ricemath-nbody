@@ -189,6 +189,7 @@ package body Nbody_Tests is
         (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
       procedure Vector_Replay;
       procedure Nonfinite;
+      procedure Rounding;
       function Same_Real (A, B : Real) return Boolean;
 
       function Same_Real (A, B : Real) return Boolean is
@@ -411,6 +412,32 @@ package body Nbody_Tests is
            (Rows = 28 and Errors = 4 and X_Rows = 24,
             "all momentum fixture rows");
       end Vector_Replay;
+      procedure Rounding is
+         E     : constant Real := Real'Model_Epsilon;
+         X     : Real := 1.0 + E;
+         Y     : Real := 1.0 - E;
+         pragma Volatile (X);
+         pragma Volatile (Y);
+         State : R.Vector_Array (0 .. 0) := [[-1.0, -1.0, -1.0]];
+      begin
+         X := 1.0 + E;
+         Y := 1.0 - E;
+         Assert
+           (V.Dot ([X, -1.0, 0.0], [Y, 1.0, 0.0]) = 0.0,
+            "dot rounds products before sums");
+         Assert
+           (V.Cross ([X, 1.0, 0.0], [1.0, Y, 0.0]) (3) = 0.0,
+            "cross rounds products before subtraction");
+         Assert
+           (V.Dot ([1.0, 1.0, 1.0], [1.0 / E, -1.0 / E, E]) = E,
+            "dot sums from the left");
+         S.Kick (State, [[X, X, X]], Y);
+         Assert (State (0) = [0.0, 0.0, 0.0], "kick rounds product");
+         State := [[-1.0, -1.0, -1.0]];
+         S.Drift (State, [[X, X, X]], Y);
+         Assert (State (0) = [0.0, 0.0, 0.0], "drift rounds product");
+      end Rounding;
+
       --  Unchecked helpers must return IEEE values rather than errors.
       procedure Nonfinite is
          Inf   : constant Real := Real (Number ("inf"));
@@ -419,9 +446,10 @@ package body Nbody_Tests is
          Z     : constant R.Vector_3 := [others => 0.0];
          B     : R.Vector_3;
          State : R.Vector_Array (1 .. 1) := [Z];
-         Large : Real := Real'Last;
+         Large : Real;
          pragma Volatile (Large);
       begin
+         Large := Real'Last;
          B := V.Add (A, Z);
          Assert (B (1) > Real'Last and B (2) /= B (2), "add IEEE");
          B := V.Sub (A, A);
@@ -452,6 +480,7 @@ package body Nbody_Tests is
       end Nonfinite;
    begin
       Units;
+      Rounding;
       Nonfinite;
       Read ("tests/fixtures/systems.tsv", Systems, Res);
       Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
