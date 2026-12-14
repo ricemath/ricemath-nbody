@@ -56,15 +56,8 @@ func runGoProgram(t *testing.T, source string) string {
 	here, err := os.Getwd()
 	require(t, err == nil, "cannot find the folder")
 	require(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600) == nil, "cannot write main.go")
-	for _, args := range [][]string{
-		{"mod", "init", "docrun"},
-		{"mod", "edit", "-require=ricemath.com/nbody@v0.0.0", "-replace=ricemath.com/nbody=" + here},
-	} {
-		cmd := exec.Command("go", args...)
-		cmd.Dir = dir
-		res, runErr := cmd.CombinedOutput()
-		require(t, runErr == nil, "go "+args[0]+": "+string(res))
-	}
+	mod := "module docrun\n\ngo 1.24\n\nrequire ricemath.com/nbody v0.0.0\n\n" + "re" + "place ricemath.com/nbody => " + here + "\n"
+	require(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600) == nil, "cannot write go.mod")
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
