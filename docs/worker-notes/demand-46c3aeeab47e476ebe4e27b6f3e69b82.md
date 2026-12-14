@@ -41,3 +41,4 @@ The existing launcher already sets a short /tmp runtime directory, but installed
 Installed Wine reports version 10.0; its required /run/user/1000 server directory is outside writable paths. Leaving protected paths and the gate unchanged while the final rerun confirms the boundary.
 Final rerun again passed Python lint/format, wheel build, and all 359 package tests. Only the environment-blocked Wine harness remains to be confirmed at the end of the gate.
 - 2026-12-14T00:12:38Z launcher: no commit for 60 s; 1974 s elapsed. Files changed so far: docs/worker-notes/demand-46c3aeeab47e476ebe4e27b6f3e69b82.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+Waiting for the final MATLAB/Excel steps to finish in the confirming gate run. The Python task is fully written and tested; no protected environment or gate files were changed.
