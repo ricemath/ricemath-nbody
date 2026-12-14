@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 sudo apt-get update
 sudo apt-get install -y build-essential clang-tidy cppcheck libffi-platypus-perl \
-  libperl-critic-perl libtest2-suite-perl perltidy octave liboctave-dev python3-venv
-rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown
+  libperl-critic-perl libtest2-suite-perl perltidy octave liboctave-dev python3-venv \
+  gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 wine wine64
+rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
 # The gate and the ESLint config read this prefix.
 npm install --prefix "$HOME/.local/share/ricemath-js-tools" --no-audit --no-fund \

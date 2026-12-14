@@ -384,6 +384,10 @@ const setupPackages = [
   ['apt-get', 'octave', ['octave']],
   ['apt-get', 'liboctave-dev', ['mkoctfile']],
   ['apt-get', 'python3-venv', ['venv', 'ensurepip']],
+  ['apt-get', 'gcc-mingw-w64-x86-64', ['x86_64-w64-mingw32-gcc']],
+  ['apt-get', 'binutils-mingw-w64-x86-64', ['x86_64-w64-mingw32-objdump']],
+  ['apt-get', 'wine', ['wine']],
+  ['apt-get', 'wine64', ['wine64']],
   ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
   ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
   ['apt-get', 'libperl-critic-perl', ['perlcritic']],
@@ -440,11 +444,19 @@ test('setup coverage includes every required gate executable', () => {
 });
 
 test('setup installs required Rust targets and fetches each Cargo.lock', () => {
-  for (const target of Array.from(gateSource.matchAll(/^require_target ([\w-]+)/gm), (match) => match[1])) {
+  const requiredTargets = Array.from(gateSource.matchAll(/^require_target ([\w-]+)/gm), (match) => match[1]);
+  requiredTargets.push(gateSource.match(/^XLL_TARGET=([\w-]+)/m)[1]);
+  for (const target of requiredTargets) {
     assert.ok(setupCommands.some(([name, ...args]) => name === 'rustup' &&
       args[0] === 'target' && args[1] === 'add' && args.includes(target)), `setup misses ${target}`);
   }
-  for (const manifest of ['Cargo.toml', 'python/pyo3/Cargo.toml']) {
+  const locks = spawnSync('git', ['ls-files', 'Cargo.lock', '**/Cargo.lock'], {
+    cwd: root, encoding: 'utf8', timeout: 5000,
+  });
+  assert.ifError(locks.error);
+  assert.equal(locks.status, 0, locks.stderr);
+  for (const lock of locks.stdout.trim().split('\n')) {
+    const manifest = lock.replace(/Cargo\.lock$/, 'Cargo.toml');
     assert.ok(setupCommands.some(([name, ...args]) => name === 'cargo' && args[0] === 'fetch' &&
       args.includes('--locked') && (manifest === 'Cargo.toml'
         ? !args.includes('--manifest-path') : args[args.indexOf('--manifest-path') + 1] === manifest)),
@@ -457,5 +469,21 @@ test('Excel packages use the same prefix as the gate and its ESLint config', () 
     assert.ok(setupCommands.some(([name, ...args]) => name === 'npm' && args.includes('--prefix') &&
       args[args.indexOf('--prefix') + 1].endsWith('/.local/share/ricemath-js-tools') &&
       args.some((arg) => arg.startsWith(packageName + '@'))), `wrong install path for ${packageName}`);
+  }
+});
+
+
+test('setup coverage includes gate modules and runner utilities', () => {
+  const supplied = new Set(setupPackages.flatMap(([, , provided]) => provided));
+  for (const match of gateSource.matchAll(/perl -M([\w:]+)/g)) {
+    assert.ok(supplied.has(match[1]), `setup has no provider for Perl module ${match[1]}`);
+  }
+  for (const match of gateSource.matchAll(/python3 -c 'import (\w+)'/g)) {
+    assert.ok(supplied.has(match[1]), `setup has no provider for Python module ${match[1]}`);
+  }
+  // Ubuntu supplies these shell and file tools before setup starts.
+  for (const tool of ['bash', 'nice', 'awk', 'basename', 'cmp', 'cp', 'diff', 'dirname', 'env',
+    'find', 'git', 'grep', 'mkdir', 'mktemp', 'rm', 'sed', 'sort', 'tail', 'tar', 'test']) {
+    assert.ok(gateSource.includes(tool), `utility inventory contains unused ${tool}`);
   }
 });
