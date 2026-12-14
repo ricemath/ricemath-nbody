@@ -22,7 +22,7 @@ end
 %! for k = 1:numel(want)
 %!   assert(got{k}, want{k}, sprintf('docs/matlab.md output line %d differs', k));
 %! end
-%! shown = docs_block(text, '## Example', 'matlab');
+%! shown = docs_block(text, '## Quick start', 'matlab');
 %! assert(strjoin(shown, "\n"), strtrim(script));
 
 %!test
@@ -30,4 +30,23 @@ end
 %! names = ricemath_nbody_mex('functions');
 %! for k = 1:numel(names)
 %!   assert(~isempty(strfind(text, ['ricemath.nbody.' names{k} '('])), names{k});
+%! end
+
+%!test
+%! % Given the page examples, when evaluated, then every printed result matches.
+%! text = fileread('docs/matlab.md');
+%! blocks = regexp(text, '```matlab\n([^`]*?)\n```\s*```text\n(.*?)\n```', 'tokens');
+%! assert(numel(blocks) >= 45, 'quick starts and every function need examples');
+%! for k = 1:numel(blocks)
+%!   got = strtrim(evalc(blocks{k}{1}));
+%!   assert(got, strtrim(blocks{k}{2}), sprintf('page example %d', k));
+%! end
+%! sections = regexp(text, '(?m)^### ', 'split');
+%! assert(numel(sections), 45);
+%! for k = 2:numel(sections)
+%!   assert(~isempty(strfind(sections{k}, '| Name | Type and size | Unit | Meaning | Limits |')));
+%!   assert(~isempty(strfind(sections{k}, '```matlab')));
+%!   for label = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'}
+%!     assert(~isempty(strfind(sections{k}, ['**' label{1} ':**'])));
+%!   end
 %! end
