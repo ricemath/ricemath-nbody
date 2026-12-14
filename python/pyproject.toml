@@ -5,7 +5,8 @@ build-backend = "maturin"
 [project]
 name = "pyrmathnbody"
 version = "0.1.1"
-description = "Gravitational N-body forces, energies and symplectic integrators for Python, at f64 and f32."
+description = "Work out how bodies move under gravity: forces, energy and orbit steps for planets and stars."
+keywords = ["n-body", "gravity", "astronomy", "orbit", "simulation", "physics", "symplectic", "leapfrog", "celestial mechanics"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
@@ -13,11 +14,15 @@ dependencies = []
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Astronomy",
     "Topic :: Scientific/Engineering :: Physics",
