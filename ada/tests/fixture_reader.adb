@@ -1,9 +1,20 @@
 with Ada.Characters.Handling;
 with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 
 package body Fixture_Reader is
 
    Tab : constant Character := Character'Val (9);
+
+   function From_Bits is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
+
+   Nan_Value : constant Long_Float := From_Bits (16#7FF8_0000_0000_0000#);
+   Inf_Value : constant Long_Float := From_Bits (16#7FF0_0000_0000_0000#);
+
+   function Image (N : Natural) return String;
+   procedure Fail (R : out Read_Result; Line : Natural; Message : String);
 
    function Field_Count (Line : String) return Positive is
       N : Positive := 1;
@@ -50,7 +61,8 @@ package body Fixture_Reader is
    end Image;
 
    procedure Fail (R : out Read_Result; Line : Natural; Message : String) is
-      Last : constant Natural := Natural'Min (Message'Length, R.Message'Length);
+      Last : constant Natural :=
+        Natural'Min (Message'Length, R.Message'Length);
    begin
       R := (Ok => False, Line => Line, Message => [others => ' '],
             Last => Last);
@@ -101,16 +113,14 @@ package body Fixture_Reader is
    end Read;
 
    function Number (Item : String) return Long_Float is
-      Low  : constant String := Ada.Characters.Handling.To_Lower (Item);
-      Zero : constant Long_Float := 0.0;
-      Big  : constant Long_Float := Long_Float'Last;
+      Low : constant String := Ada.Characters.Handling.To_Lower (Item);
    begin
       if Low = "-" or else Low = "nan" or else Low = "-nan" then
-         return Zero / Zero;
+         return Nan_Value;
       elsif Low = "inf" or else Low = "+inf" then
-         return Big * 2.0;
+         return Inf_Value;
       elsif Low = "-inf" then
-         return -(Big * 2.0);
+         return -Inf_Value;
       end if;
       return Long_Float'Value (Item);
    end Number;
