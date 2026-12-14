@@ -93,7 +93,10 @@ await test("Given every function guide, when replayed, then each formula has the
       "Example",
       "Method",
     ]) {
-      assert.ok(section.includes(`**${label}:**`), `${section.split("\n")[0]} lacks ${label}`);
+      assert.ok(
+        section.includes(`**${label}:**`),
+        `${section.split("\n")[0] ?? "section"} lacks ${label}`,
+      );
     }
     assert.ok(section.includes("```excel\n"));
   }

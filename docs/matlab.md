@@ -25,7 +25,7 @@
 
 ## Install
 
-Build from a checkout of this repository. Octave packages require Octave 8.0 or later. The commands below use a Unix-like system, Cargo and a C compiler. Build a separate MEX file for each host and platform. MATLAB needs its own MEX compiler and licence; no minimum MATLAB release is established here.
+Build from a checkout of this repository. Run the commands from its root folder. Octave packages require Octave 8.0 or later. The commands below use a Unix-like system, Cargo and a C compiler. Build a separate MEX file for each host and platform. MATLAB needs its own MEX compiler and licence; no minimum MATLAB release is established here.
 
 Build the C library and the MEX file:
 
@@ -44,7 +44,7 @@ then `pkg load ricemath-nbody`. `build_pkg` writes only under its first argument
 
 Build with MATLAB:
 
-Build the MEX file with `mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -outdir target/matlab`.
+Build the MEX file with `mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -output ricemath_nbody_mex -outdir target/matlab`.
 Add the output folder to the path with `addpath`. MATLAB and Octave use the same function calls and error identifiers. Octave also supports `pkg install` and `pkg load`; MATLAB uses `addpath`.
 
 ## Quick start
@@ -94,54 +94,56 @@ ricemath:nbody:invalid_input
 
 ## Functions
 
+Choose a length unit L and a time unit t. Use the same units throughout a call. `n` is the number of bodies. A MEX file is a compiled function that MATLAB or Octave can load.
+
 Use real `double` arrays, or `single` arrays for single precision. A single input selects single precision for all inputs and outputs. Use column vectors: each body occupies three consecutive x, y, z entries. Use n mass values and 3n position or velocity values. System calls do not broadcast body lists. Fixed-size vector and scalar calls support scalar expansion. Inputs remain unchanged; assign the returned vector to keep the result.
 
 | C export | MATLAB call | Result |
 | --- | --- | --- |
-| `rm_nbody_accelerations` | [ `ricemath.nbody.accelerations(mu, pos, softening)` ](#accelerations) | column vector packed in this order: acc |
-| `rm_nbody_add` | [ `ricemath.nbody.add(a, b)` ](#add) | 3 value(s) per call |
-| `rm_nbody_angular_momentum` | [ `ricemath.nbody.angular_momentum(mu, pos, vel)` ](#angular_momentum) | column vector packed in this order: out |
-| `rm_nbody_center_of_mass` | [ `ricemath.nbody.center_of_mass(mu, pos, vel)` ](#center_of_mass) | column vector packed in this order: out_pos, out_vel |
-| `rm_nbody_changeover_weight` | [ `ricemath.nbody.changeover_weight(r, r_crit)` ](#changeover_weight) | 1 value(s) per call |
-| `rm_nbody_changeover_weight_derivative` | [ `ricemath.nbody.changeover_weight_derivative(r, r_crit)` ](#changeover_weight_derivative) | 1 value(s) per call |
-| `rm_nbody_closest_pair` | [ `ricemath.nbody.closest_pair(pos)` ](#closest_pair) | column vector: zero-based i, zero-based j, distance |
-| `rm_nbody_cross` | [ `ricemath.nbody.cross(a, b)` ](#cross) | 3 value(s) per call |
-| `rm_nbody_dot` | [ `ricemath.nbody.dot(a, b)` ](#dot) | 1 value(s) per call |
-| `rm_nbody_drift` | [ `ricemath.nbody.drift(pos, vel, h)` ](#drift) | column vector packed in this order: pos |
-| `rm_nbody_energy` | [ `ricemath.nbody.energy(mu, pos, vel, softening)` ](#energy) | column vector packed in this order: out |
-| `rm_nbody_from_jacobi` | [ `ricemath.nbody.from_jacobi(mu, pos, vel)` ](#from_jacobi) | column vector packed in this order: out_pos, out_vel |
-| `rm_nbody_hill_radius` | [ `ricemath.nbody.hill_radius(a, e, mu_body, mu_central)` ](#hill_radius) | 1 value(s) per call |
-| `rm_nbody_inertia_tensor` | [ `ricemath.nbody.inertia_tensor(mu, pos)` ](#inertia_tensor) | column vector packed in this order: out |
-| `rm_nbody_kepler_drift` | [ `ricemath.nbody.kepler_drift(gm, pos, vel, dt)` ](#kepler_drift) | 6 value(s) per call |
-| `rm_nbody_kick` | [ `ricemath.nbody.kick(vel, acc, h)` ](#kick) | column vector packed in this order: vel |
-| `rm_nbody_leapfrog_dkd` | [ `ricemath.nbody.leapfrog_dkd(mu, pos, vel, acc, softening, dt, steps)` ](#leapfrog_dkd) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_leapfrog_kdk` | [ `ricemath.nbody.leapfrog_kdk(mu, pos, vel, acc, softening, dt, steps)` ](#leapfrog_kdk) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_leapfrog_kdk_compensated` | [ `ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)` ](#leapfrog_kdk_compensated) | column vector packed in this order: pos, vel, acc, pos_c, vel_c |
-| `rm_nbody_linear_closest_approach` | [ `ricemath.nbody.linear_closest_approach(r1, v1, r2, v2, dt)` ](#linear_closest_approach) | 2 value(s) per call |
-| `rm_nbody_linear_collision_time` | [ `ricemath.nbody.linear_collision_time(r1, v1, r2, v2, radius_sum, dt)` ](#linear_collision_time) | two rows: presence (0 or 1), time (zero when absent) |
-| `rm_nbody_merge_pair` | [ `ricemath.nbody.merge_pair(mu1, r1, v1, mu2, r2, v2)` ](#merge_pair) | 7 value(s) per call |
-| `rm_nbody_min_crossing_time` | [ `ricemath.nbody.min_crossing_time(pos, vel)` ](#min_crossing_time) | column vector packed in this order: out |
-| `rm_nbody_min_free_fall_time` | [ `ricemath.nbody.min_free_fall_time(mu, pos)` ](#min_free_fall_time) | column vector packed in this order: out |
-| `rm_nbody_min_pair_period` | [ `ricemath.nbody.min_pair_period(mu, pos, vel)` ](#min_pair_period) | column vector packed in this order: out |
-| `rm_nbody_moment_of_inertia` | [ `ricemath.nbody.moment_of_inertia(mu, pos)` ](#moment_of_inertia) | column vector packed in this order: out |
-| `rm_nbody_moment_of_inertia_rate` | [ `ricemath.nbody.moment_of_inertia_rate(mu, pos, vel)` ](#moment_of_inertia_rate) | column vector packed in this order: out |
-| `rm_nbody_momentum` | [ `ricemath.nbody.momentum(mu, vel)` ](#momentum) | column vector packed in this order: out |
-| `rm_nbody_mutual_hill_radius` | [ `ricemath.nbody.mutual_hill_radius(a1, a2, mu1, mu2, mu_central)` ](#mutual_hill_radius) | 1 value(s) per call |
-| `rm_nbody_norm` | [ `ricemath.nbody.norm(a)` ](#norm) | 1 value(s) per call |
-| `rm_nbody_pair_eccentricity` | [ `ricemath.nbody.pair_eccentricity(mu_pair, dr, dv)` ](#pair_eccentricity) | 1 value(s) per call |
-| `rm_nbody_pair_semi_major_axis` | [ `ricemath.nbody.pair_semi_major_axis(mu_pair, dr, dv)` ](#pair_semi_major_axis) | 1 value(s) per call |
-| `rm_nbody_scale` | [ `ricemath.nbody.scale(s, a)` ](#scale) | 3 value(s) per call |
-| `rm_nbody_sub` | [ `ricemath.nbody.sub(a, b)` ](#sub) | 3 value(s) per call |
-| `rm_nbody_suzuki4` | [ `ricemath.nbody.suzuki4(mu, pos, vel, acc, softening, dt, steps)` ](#suzuki4) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_suzuki6` | [ `ricemath.nbody.suzuki6(mu, pos, vel, acc, softening, dt, steps)` ](#suzuki6) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_to_center_of_mass_frame` | [ `ricemath.nbody.to_center_of_mass_frame(mu, pos, vel)` ](#to_center_of_mass_frame) | column vector packed in this order: pos, vel |
-| `rm_nbody_to_jacobi` | [ `ricemath.nbody.to_jacobi(mu, pos, vel)` ](#to_jacobi) | column vector packed in this order: out_pos, out_vel |
-| `rm_nbody_triple_jump6` | [ `ricemath.nbody.triple_jump6(mu, pos, vel, acc, softening, dt, steps)` ](#triple_jump6) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_triple_jump8` | [ `ricemath.nbody.triple_jump8(mu, pos, vel, acc, softening, dt, steps)` ](#triple_jump8) | column vector packed in this order: pos, vel, acc |
-| `rm_nbody_version` | [ `ricemath.nbody.version()` ](#version) | character row vector |
-| `rm_nbody_virial_ratio` | [ `ricemath.nbody.virial_ratio(mu, pos, vel, softening)` ](#virial_ratio) | column vector packed in this order: out |
-| `rm_nbody_wisdom_holman` | [ `ricemath.nbody.wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps)` ](#wisdom_holman) | column vector packed in this order: pos, vel, acc, jpos, jvel |
-| `rm_nbody_yoshida4` | [ `ricemath.nbody.yoshida4(mu, pos, vel, acc, softening, dt, steps)` ](#yoshida4) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_accelerations` | [`ricemath.nbody.accelerations(mu, pos, softening)`](#accelerations) | column vector packed in this order: acc |
+| `rm_nbody_add` | [`ricemath.nbody.add(a, b)`](#add) | 3 value(s) per call |
+| `rm_nbody_angular_momentum` | [`ricemath.nbody.angular_momentum(mu, pos, vel)`](#angular_momentum) | column vector packed in this order: out |
+| `rm_nbody_center_of_mass` | [`ricemath.nbody.center_of_mass(mu, pos, vel)`](#center_of_mass) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_changeover_weight` | [`ricemath.nbody.changeover_weight(r, r_crit)`](#changeover_weight) | 1 value(s) per call |
+| `rm_nbody_changeover_weight_derivative` | [`ricemath.nbody.changeover_weight_derivative(r, r_crit)`](#changeover_weight_derivative) | 1 value(s) per call |
+| `rm_nbody_closest_pair` | [`ricemath.nbody.closest_pair(pos)`](#closest_pair) | column vector: zero-based i, zero-based j, distance |
+| `rm_nbody_cross` | [`ricemath.nbody.cross(a, b)`](#cross) | 3 value(s) per call |
+| `rm_nbody_dot` | [`ricemath.nbody.dot(a, b)`](#dot) | 1 value(s) per call |
+| `rm_nbody_drift` | [`ricemath.nbody.drift(pos, vel, h)`](#drift) | column vector packed in this order: pos |
+| `rm_nbody_energy` | [`ricemath.nbody.energy(mu, pos, vel, softening)`](#energy) | column vector packed in this order: out |
+| `rm_nbody_from_jacobi` | [`ricemath.nbody.from_jacobi(mu, pos, vel)`](#from_jacobi) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_hill_radius` | [`ricemath.nbody.hill_radius(a, e, mu_body, mu_central)`](#hill_radius) | 1 value(s) per call |
+| `rm_nbody_inertia_tensor` | [`ricemath.nbody.inertia_tensor(mu, pos)`](#inertia_tensor) | column vector packed in this order: out |
+| `rm_nbody_kepler_drift` | [`ricemath.nbody.kepler_drift(gm, pos, vel, dt)`](#kepler_drift) | 6 value(s) per call |
+| `rm_nbody_kick` | [`ricemath.nbody.kick(vel, acc, h)`](#kick) | column vector packed in this order: vel |
+| `rm_nbody_leapfrog_dkd` | [`ricemath.nbody.leapfrog_dkd(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_dkd) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_leapfrog_kdk` | [`ricemath.nbody.leapfrog_kdk(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_kdk) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_leapfrog_kdk_compensated` | [`ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)`](#leapfrog_kdk_compensated) | column vector packed in this order: pos, vel, acc, pos_c, vel_c |
+| `rm_nbody_linear_closest_approach` | [`ricemath.nbody.linear_closest_approach(r1, v1, r2, v2, dt)`](#linear_closest_approach) | 2 value(s) per call |
+| `rm_nbody_linear_collision_time` | [`ricemath.nbody.linear_collision_time(r1, v1, r2, v2, radius_sum, dt)`](#linear_collision_time) | two rows: presence (0 or 1), time (zero when absent) |
+| `rm_nbody_merge_pair` | [`ricemath.nbody.merge_pair(mu1, r1, v1, mu2, r2, v2)`](#merge_pair) | 7 value(s) per call |
+| `rm_nbody_min_crossing_time` | [`ricemath.nbody.min_crossing_time(pos, vel)`](#min_crossing_time) | column vector packed in this order: out |
+| `rm_nbody_min_free_fall_time` | [`ricemath.nbody.min_free_fall_time(mu, pos)`](#min_free_fall_time) | column vector packed in this order: out |
+| `rm_nbody_min_pair_period` | [`ricemath.nbody.min_pair_period(mu, pos, vel)`](#min_pair_period) | column vector packed in this order: out |
+| `rm_nbody_moment_of_inertia` | [`ricemath.nbody.moment_of_inertia(mu, pos)`](#moment_of_inertia) | column vector packed in this order: out |
+| `rm_nbody_moment_of_inertia_rate` | [`ricemath.nbody.moment_of_inertia_rate(mu, pos, vel)`](#moment_of_inertia_rate) | column vector packed in this order: out |
+| `rm_nbody_momentum` | [`ricemath.nbody.momentum(mu, vel)`](#momentum) | column vector packed in this order: out |
+| `rm_nbody_mutual_hill_radius` | [`ricemath.nbody.mutual_hill_radius(a1, a2, mu1, mu2, mu_central)`](#mutual_hill_radius) | 1 value(s) per call |
+| `rm_nbody_norm` | [`ricemath.nbody.norm(a)`](#norm) | 1 value(s) per call |
+| `rm_nbody_pair_eccentricity` | [`ricemath.nbody.pair_eccentricity(mu_pair, dr, dv)`](#pair_eccentricity) | 1 value(s) per call |
+| `rm_nbody_pair_semi_major_axis` | [`ricemath.nbody.pair_semi_major_axis(mu_pair, dr, dv)`](#pair_semi_major_axis) | 1 value(s) per call |
+| `rm_nbody_scale` | [`ricemath.nbody.scale(s, a)`](#scale) | 3 value(s) per call |
+| `rm_nbody_sub` | [`ricemath.nbody.sub(a, b)`](#sub) | 3 value(s) per call |
+| `rm_nbody_suzuki4` | [`ricemath.nbody.suzuki4(mu, pos, vel, acc, softening, dt, steps)`](#suzuki4) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_suzuki6` | [`ricemath.nbody.suzuki6(mu, pos, vel, acc, softening, dt, steps)`](#suzuki6) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_to_center_of_mass_frame` | [`ricemath.nbody.to_center_of_mass_frame(mu, pos, vel)`](#to_center_of_mass_frame) | column vector packed in this order: pos, vel |
+| `rm_nbody_to_jacobi` | [`ricemath.nbody.to_jacobi(mu, pos, vel)`](#to_jacobi) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_triple_jump6` | [`ricemath.nbody.triple_jump6(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump6) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_triple_jump8` | [`ricemath.nbody.triple_jump8(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump8) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_version` | [`ricemath.nbody.version()`](#version) | character row vector |
+| `rm_nbody_virial_ratio` | [`ricemath.nbody.virial_ratio(mu, pos, vel, softening)`](#virial_ratio) | column vector packed in this order: out |
+| `rm_nbody_wisdom_holman` | [`ricemath.nbody.wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps)`](#wisdom_holman) | column vector packed in this order: pos, vel, acc, jpos, jvel |
+| `rm_nbody_yoshida4` | [`ricemath.nbody.yoshida4(mu, pos, vel, acc, softening, dt, steps)`](#yoshida4) | column vector packed in this order: pos, vel, acc |
 
 
 ### accelerations
@@ -158,11 +160,11 @@ Use real `double` arrays, or `single` arrays for single precision. A single inpu
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: acc. Result unit: L/t². 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: acc. Result unit: L/t².
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.accelerations([1; 0.001], [0; 0; 0; 1; 0; 0], 0);
@@ -189,11 +191,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `a` | real double or single; 3 values | input unit | Three components in the same units as b; no checked range. |
 | `b` | real double or single; 3 values | input unit | Three components in the same units as a; no checked range. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.add([3; 4; 0], [1; 0; 0]);
@@ -221,11 +223,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.angular_momentum([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -253,11 +255,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. There is no balance point when the total mass is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.center_of_mass([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -284,11 +286,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `r` | real double or single scalar | L | Finite separation in L, at least zero. |
 | `r_crit` | real double or single scalar | L | Finite critical radius in L, greater than zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `r` is below 0, or `r_crit` is not above 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.changeover_weight(0.5, 1);
@@ -315,11 +317,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `r` | real double or single scalar | L | Finite separation in L, at least zero. |
 | `r_crit` | real double or single scalar | L | Finite critical radius in L, greater than zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1/L. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1/L.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `r` is below 0, `r_crit` is not above 0, or the result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.changeover_weight_derivative(0.5, 1);
@@ -345,11 +347,11 @@ fprintf('%.12g ', out); fprintf('\n');
 |---|---|---|---|
 | `pos` | real double or single; 3n values | L | Finite positions in L; at least two bodies, three components each. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector: zero-based i, zero-based j, distance.. Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector: zero-based i, zero-based j, distance.. Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, or there are fewer than two bodies, or the distance is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.closest_pair([0; 0; 0; 1; 0; 0]);
@@ -376,11 +378,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 | `b` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: product of input units. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: product of input units.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.cross([3; 4; 0], [1; 0; 0]);
@@ -407,11 +409,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 | `b` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: product of input units. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: product of input units.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.dot([3; 4; 0], [1; 0; 0]);
@@ -439,11 +441,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `vel` | real double or single; 3n values | L/t | Velocities in L/t; finite values, matching pos length. |
 | `h` | real double or single scalar | t | Signed finite interval in t. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos. Result unit: L. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos. Result unit: L.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available.  Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.drift([0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], 0.1);
@@ -472,11 +474,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 | `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t⁴. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t⁴.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.energy([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], 0);
@@ -504,11 +506,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.from_jacobi([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -537,11 +539,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu_body` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
 | `mu_central` | real double or single scalar | L³/t² | Finite positive G times mass in L^3/t^2. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, or one is outside its range. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.hill_radius(1, 0.1, 0.001, 1);
@@ -568,11 +570,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t². 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t².
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.inertia_tensor([1; 0.001], [0; 0; 0; 1; 0; 0]);
@@ -601,11 +603,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `vel` | real double or single; 3n values | L/t | Three finite components in L/t. |
 | `dt` | real double or single scalar | t | Signed finite interval in t; zero allowed. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 6 value(s) per call.. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 6 value(s) per call.. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. `gm` is not above 0, or a value is not finite, or `pos` is zero. The solver does not converge in 50 steps, or the result is too big for the type. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.kepler_drift(1, [1; 0; 0], [0; 1; 0], 0.01);
@@ -633,11 +635,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `acc` | real double or single; 3n values | L/t² | Accelerations in L/t^2; finite values, matching vel length. |
 | `h` | real double or single scalar | t | Signed finite interval in t. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: vel. Result unit: L/t. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: vel. Result unit: L/t.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available.  Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.kick([0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0.1);
@@ -669,11 +671,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.leapfrog_dkd([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -705,11 +707,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.leapfrog_kdk([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -743,11 +745,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, pos_c, vel_c. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t). 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, pos_c, vel_c. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t).
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. A `corr` list has the wrong length or a value that is not finite. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. A `pos_c` or `vel_c` list has the wrong length or a value that is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.leapfrog_kdk_compensated([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], [0; 0; 0; 0; 0; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -777,11 +779,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `v2` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
 | `dt` | real double or single scalar | t | Finite search duration in t, at least zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 2 value(s) per call.. Two entries: time (t), distance (L). 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 2 value(s) per call.. Two entries: time (t), distance (L).
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `dt` is below 0, or the result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.linear_closest_approach([0; 0; 0], [0; 0; 0], [1; 0; 0], [-1; 0; 0], 2);
@@ -812,11 +814,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `radius_sum` | real double or single scalar | L | Finite sum of radii in L, at least zero. |
 | `dt` | real double or single scalar | t | Finite search duration in t, at least zero. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. two rows: presence (0 or 1), time (zero when absent).. Two entries: presence (0 or 1), time (t; 0 when absent). 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. two rows: presence (0 or 1), time (zero when absent).. Two entries: presence (0 or 1), time (t; 0 when absent).
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `radius_sum` or `dt` is below 0, or the time is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.linear_collision_time([0; 0; 0], [0; 0; 0], [1; 0; 0], [-1; 0; 0], 0.1, 2);
@@ -847,11 +849,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `r2` | real double or single; 3 values | L | Finite position in L; three components. |
 | `v2` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 7 value(s) per call.. Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t). 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 7 value(s) per call.. Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t).
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, a mass is below 0, or both masses are 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.merge_pair(0.001, [0; 0; 0], [0; 0; 0], 0.002, [1; 0; 0], [-1; 0; 0]);
@@ -878,11 +880,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Nonempty finite positions in L; three components per body. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list is empty, has the wrong length, or holds a value that is not finite. No pair has a speed difference. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.min_crossing_time([0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -909,11 +911,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. No pair has a positive total mass, or a pair time is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.min_free_fall_time([1; 0.001], [0; 0; 0; 1; 0; 0]);
@@ -941,11 +943,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. No bound pair has a positive total mass. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.min_pair_period([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -972,11 +974,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t². 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t².
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.moment_of_inertia([1; 0.001], [0; 0; 0; 1; 0; 0]);
@@ -1004,11 +1006,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.moment_of_inertia_rate([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -1035,11 +1037,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁴/t³. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁴/t³.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.momentum([1; 0.001], [0; 0; 0; 0; 1; 0]);
@@ -1069,11 +1071,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `mu2` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
 | `mu_central` | real double or single scalar | L³/t² | Finite positive G times mass in L^3/t^2. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, an orbit size is not above 0, a mass is below 0, `mu_central` is not above 0, or the result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.mutual_hill_radius(1, 1.2, 0.001, 0.002, 1);
@@ -1099,11 +1101,11 @@ fprintf('%.12g ', out); fprintf('\n');
 |---|---|---|---|
 | `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: input unit. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: input unit.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.norm([3; 4; 0]);
@@ -1112,6 +1114,17 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ```text
 5
+```
+
+For single precision, use `single` inputs:
+
+```matlab
+out = ricemath.nbody.norm(single([3; 4; 0]));
+fprintf('%s %.12g\n', class(out), out);
+```
+
+```text
+single 5
 ```
 
 **Method:** Uses the square root of the sum of squared components.
@@ -1131,11 +1144,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dr` | real double or single; 3 values | L | Three finite relative position components in L; nonzero. |
 | `dv` | real double or single; 3 values | L/t | Three finite relative velocity components in L/t. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `mu_pair` is not above 0, or `dr` is zero. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.pair_eccentricity(1, [1; 0; 0], [0; 1; 0]);
@@ -1163,11 +1176,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dr` | real double or single; 3 values | L | Three finite relative position components in L; nonzero. |
 | `dv` | real double or single; 3 values | L/t | Three finite relative velocity components in L/t. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A value is not finite, `mu_pair` is not above 0, or `dr` is zero. The result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.pair_semi_major_axis(1, [1; 0; 0], [0; 1; 0]);
@@ -1191,14 +1204,14 @@ fprintf('%.12g ', out); fprintf('\n');
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
-| `s` | real double or single scalar | 1 (no unit) | Scalar; no checked range, in scalar units. |
+| `s` | real double or single scalar | factor unit | Scalar; no checked range, in scalar units. |
 | `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: factor times input unit. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: factor times input unit.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.scale(2, [3; 4; 0]);
@@ -1225,11 +1238,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `a` | real double or single; 3 values | input unit | Three components in the same units as b; no checked range. |
 | `b` | real double or single; 3 values | input unit | Three components in the same units as a; no checked range. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.sub([3; 4; 0], [1; 0; 0]);
@@ -1261,11 +1274,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.suzuki4([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -1297,11 +1310,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.suzuki6([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -1329,11 +1342,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.to_center_of_mass_frame([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -1361,11 +1374,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.to_jacobi([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0]);
@@ -1397,11 +1410,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.triple_jump6([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -1433,11 +1446,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.triple_jump8([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -1467,7 +1480,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Errors:** No numeric input errors.
 
-**Example:** 
+**Example:**
 
 ```matlab
 out = ricemath.nbody.version();
@@ -1496,11 +1509,11 @@ fprintf('%s\n', out);
 | `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 | `softening` | real double or single scalar | L | Finite nonnegative Plummer length in L. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: 1. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: 1.
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Wrong list length, or a value that is not finite or is below its limit. Two bodies sit at the same place and `softening` is 0, or the pull energy is not above 0. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.virial_ratio([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], 0);
@@ -1533,11 +1546,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, jpos, jvel. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t). 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, jpos, jvel. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t).
 
 **Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. The lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.wisdom_holman([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], 0.01, 1);
@@ -1569,11 +1582,11 @@ fprintf('%.12g ', out); fprintf('\n');
 | `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
 | `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```matlab
 out = ricemath.nbody.yoshida4([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
@@ -1618,6 +1631,8 @@ Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/
 Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
 
 ## Technical notes
+
+The functions call the C library through `matlab/src/mex_core.c`. MATLAB `checkcode` is a manual check that needs a MATLAB licence.
 
 The result has the bits of the Rust core, for both `double` and `single`.
 

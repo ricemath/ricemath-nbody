@@ -25,7 +25,7 @@
 
 ## Install
 
-Build from a checkout. These bindings have no package registry release. Choose one add-in; disable the other to avoid duplicate `NBODY` names.
+Build from a checkout. Run the commands from the repository root. Install Cargo with the `wasm32-unknown-unknown` target and the TypeScript compiler before the build. These bindings have no package registry release. Choose one add-in; disable the other to avoid duplicate `NBODY` names.
 
 - **Office add-in:** runs the functions in the browser part of Excel. Use Excel web, Mac or Windows with CustomFunctionsRuntime 1.1 and SharedRuntime 1.1 support. A local HTTPS server must serve the files. A minimum Excel build number is not established here.
 - **XLL:** a native add-in file for 64-bit Excel on Windows desktop. It needs no web server. It does not run on Mac or Excel web. It is unsigned. Follow the [XLL build and install steps](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#build). No comparative speed measurement is available.
@@ -34,10 +34,12 @@ For Office.js, build the WebAssembly module and then the add-in:
 
 ```sh
 cargo build --offline --locked --release -j 2 --target wasm32-unknown-unknown -p ricemath-nbody-wasm
+mkdir -p target/wasm
+cp target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm target/wasm/ricemath_nbody_wasm.wasm
 node excel/tools/addin.mjs build target/excel/dist
 ```
 
-Serve `target/excel/dist` over HTTPS at `localhost:3000`. Trust the local server certificate. The manifest uses this local address. In Excel choose **Insert > Add-ins > Upload My Add-in**, then select `target/excel/dist/excel/manifest.xml`. Excel support for this menu depends on the host and account policy. After installation, type `=NBODY.NORM({3,4,12})` in a cell. No import line is needed.
+Serve `target/excel/dist` over HTTPS at `localhost:3000`. Trust the local server certificate. The manifest uses this local address. In Excel choose **Insert > Add-ins > Upload My Add-in**, then select `target/excel/dist/excel/manifest.xml`. Excel support for this menu depends on the host and account policy. After installation, type `=NBODY.NORM({3,4,12})` in a cell. No import line is needed. For the XLL, copy the built file to a folder you trust. Unblock it in Windows file Properties if that option is present. Then use **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse** to select it. Follow your organization's policy for unsigned add-ins.
 
 ## Quick start
 
@@ -66,7 +68,7 @@ This formula uses an invalid orbit shape. The cell shows an error. Change eccent
 Every function is `=NBODY.<ID>(...)`. Calculation is in double precision only (f64); there is no
 f32 variant. Vector arguments are ranges with three components per body, read in row-major order.
 Vector results are columns, or one row for records. Units are the units of the caller (L for length,
-t for time); the functions are scale free. The Rust function checks every range.
+t for time); the functions are scale free. The functions check system ranges. Basic vector formulas do not check finite values.
 
 | Excel name | Arguments (units and ranges) | Rust function |
 |---|---|---|
@@ -130,11 +132,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `acc` | numeric range; 3n values | L/t² | Accelerations in L/t^2; finite values, matching vel length. |
 | `h` | number or one numeric cell | t | Signed finite interval in t. |
 
-**Result:** Velocities in L/t, as a column in body and component order. Result unit: L/t. 
+**Result:** Velocities in L/t, as a column in body and component order. Result unit: L/t.
 
 **Errors:** `#NUM!` means invalid input or no finite result.  Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.KICK({0,0,0,0,1,0}, {0,0,0,0,0,0}, 0.1)
@@ -160,11 +162,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `vel` | numeric range; 3n values | L/t | Velocities in L/t; finite values, matching pos length. |
 | `h` | number or one numeric cell | t | Signed finite interval in t. |
 
-**Result:** Positions in L, as a column in body and component order. Result unit: L. 
+**Result:** Positions in L, as a column in body and component order. Result unit: L.
 
 **Errors:** `#NUM!` means invalid input or no finite result.  Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.DRIFT({0,0,0,1,0,0}, {0,0,0,0,1,0}, 0.1)
@@ -189,11 +191,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `a` | numeric range; 3 values | input unit | Three components in the same units as b; no checked range. |
 | `b` | numeric range; 3 values | input unit | Three components in the same units as a; no checked range. |
 
-**Result:** Three components in the input units, as a column. Result unit: input unit. 
+**Result:** Three components in the input units, as a column. Result unit: input unit.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.ADD({3,4,0}, {1,0,0})
@@ -218,11 +220,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `a` | numeric range; 3 values | input unit | Three components in the same units as b; no checked range. |
 | `b` | numeric range; 3 values | input unit | Three components in the same units as a; no checked range. |
 
-**Result:** Three components in the input units, as a column. Result unit: input unit. 
+**Result:** Three components in the input units, as a column. Result unit: input unit.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.SUB({3,4,0}, {1,0,0})
@@ -244,14 +246,14 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
-| `s` | number or one numeric cell | 1 (no unit) | Scalar; no checked range, in scalar units. |
+| `s` | number or one numeric cell | factor unit | Scalar; no checked range, in scalar units. |
 | `a` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** Column in scalar times input units. Result unit: factor times input unit. 
+**Result:** Column in scalar times input units. Result unit: factor times input unit.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.SCALE(2, {3,4,0})
@@ -276,11 +278,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `a` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 | `b` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** Scalar in the product of input units. Result unit: product of input units. 
+**Result:** Scalar in the product of input units. Result unit: product of input units.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.DOT({3,4,0}, {1,0,0})
@@ -305,11 +307,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `a` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 | `b` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** Column in the product of input units. Result unit: product of input units. 
+**Result:** Column in the product of input units. Result unit: product of input units.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.CROSS({3,4,0}, {1,0,0})
@@ -333,11 +335,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 |---|---|---|---|
 | `a` | numeric range; 3 values | input unit | Three components; no checked range, in input units. |
 
-**Result:** Length in input units. Result unit: input unit. 
+**Result:** Length in input units. Result unit: input unit.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Supply complete three-component vectors. These vector formulas do not check finite values; a nonfinite result can propagate. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.NORM({3,4,0})
@@ -361,11 +363,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 |---|---|---|---|
 | `pos` | numeric range; 3n values | L | Finite positions in L; at least two bodies, three components each. |
 
-**Result:** One row: i, j (zero-based), distance (L). Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie. 
+**Result:** One row: i, j (zero-based), distance (L). Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, or there are fewer than two bodies, or the distance is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.CLOSEST_PAIR({0,0,0,1,0,0})
@@ -393,11 +395,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `v2` | numeric range; 3 values | L/t | Finite velocity in L/t; three components. |
 | `dt` | number or one numeric cell | t | Finite search duration in t, at least zero. |
 
-**Result:** One row: time (t), distance (L). Two entries: time (t), distance (L). 
+**Result:** One row: time (t), distance (L). Two entries: time (t), distance (L).
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `dt` is below 0, or the result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.LINEAR_CLOSEST_APPROACH({0,0,0}, {0,0,0}, {1,0,0}, {-1,0,0}, 2)
@@ -426,11 +428,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `radius_sum` | number or one numeric cell | L | Finite sum of radii in L, at least zero. |
 | `dt` | number or one numeric cell | t | Finite search duration in t, at least zero. |
 
-**Result:** Contact time in t, or FALSE when there is no contact. The XLL gives `#NUM!` when no contact occurs within dt. 
+**Result:** Contact time in t, or FALSE when there is no contact. The XLL gives `#NUM!` when no contact occurs within dt.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `radius_sum` or `dt` is below 0, or the time is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.LINEAR_COLLISION_TIME({0,0,0}, {0,0,0}, {1,0,0}, {-1,0,0}, 0.1, 2)
@@ -438,6 +440,16 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 ```text
 0.9
+```
+
+When the bodies move apart, Office.js returns `FALSE`. The XLL returns `#NUM!` for the same inputs.
+
+```excel
+=NBODY.LINEAR_COLLISION_TIME({0,0,0},{0,0,0},{1,0,0},{1,0,0},0.1,2)
+```
+
+```text
+FALSE
 ```
 
 **Method:** Solves the quadratic equation for the distance between the centres on a straight path.
@@ -459,11 +471,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `r2` | numeric range; 3 values | L | Finite position in L; three components. |
 | `v2` | numeric range; 3 values | L/t | Finite velocity in L/t; three components. |
 
-**Result:** One row: mu (L^3/t^2), pos x/y/z (L), vel x/y/z (L/t). Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t). 
+**Result:** One row: mu (L^3/t^2), pos x/y/z (L), vel x/y/z (L/t). Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t).
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, a mass is below 0, or both masses are 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MERGE_PAIR(0.001, {0,0,0}, {0,0,0}, 0.002, {1,0,0}, {-1,0,0})
@@ -488,11 +500,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `r` | number or one numeric cell | L | Finite separation in L, at least zero. |
 | `r_crit` | number or one numeric cell | L | Finite critical radius in L, greater than zero. |
 
-**Result:** Dimensionless weight. Result unit: 1. 
+**Result:** Dimensionless weight. Result unit: 1.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `r` is below 0, or `r_crit` is not above 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.CHANGEOVER_WEIGHT(0.5, 1)
@@ -517,11 +529,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `r` | number or one numeric cell | L | Finite separation in L, at least zero. |
 | `r_crit` | number or one numeric cell | L | Finite critical radius in L, greater than zero. |
 
-**Result:** Radial slope in 1/L. Result unit: 1/L. 
+**Result:** Radial slope in 1/L. Result unit: 1/L.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `r` is below 0, `r_crit` is not above 0, or the result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(0.5, 1)
@@ -549,11 +561,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu2` | number or one numeric cell | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
 | `mu_central` | number or one numeric cell | L³/t² | Finite positive G times mass in L^3/t^2. |
 
-**Result:** Radius in L. Result unit: L. 
+**Result:** Radius in L. Result unit: L.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, an orbit size is not above 0, a mass is below 0, `mu_central` is not above 0, or the result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MUTUAL_HILL_RADIUS(1, 1.2, 0.001, 0.002, 1)
@@ -580,11 +592,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `softening` | number or one numeric cell | L | Finite Plummer length in L, at least zero. |
 | `acc` | numeric range; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
 
-**Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t². 
+**Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.ACCELERATIONS({1,0.001}, {0,0,0,1,0,0}, 0, {0,0,0,0,0,0})
@@ -611,11 +623,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 | `softening` | number or one numeric cell | L | Finite Plummer length in L, at least zero. |
 
-**Result:** G times energy in L^5/t^4. Result unit: L⁵/t⁴. 
+**Result:** G times energy in L^5/t^4. Result unit: L⁵/t⁴.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.ENERGY({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, 0)
@@ -645,11 +657,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.YOSHIDA4({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -679,11 +691,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.TRIPLE_JUMP6({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -713,11 +725,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.TRIPLE_JUMP8({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -747,11 +759,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.SUZUKI4({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -781,11 +793,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.SUZUKI6({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -810,11 +822,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu` | numeric range; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** Three-component column in L^4/t^3. Result unit: L⁴/t³. 
+**Result:** Three-component column in L^4/t^3. Result unit: L⁴/t³.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MOMENTUM({1,0.001}, {0,0,0,0,1,0})
@@ -840,11 +852,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** Three-component column in L^5/t^3. Result unit: L⁵/t³. 
+**Result:** Three-component column in L^5/t^3. Result unit: L⁵/t³.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.ANGULAR_MOMENTUM({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -870,11 +882,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. There is no balance point when the total mass is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.CENTER_OF_MASS({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -900,11 +912,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.TO_CENTER_OF_MASS_FRAME({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -929,11 +941,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu` | numeric range; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** L^5/t^2. Result unit: L⁵/t². 
+**Result:** L^5/t^2. Result unit: L⁵/t².
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MOMENT_OF_INERTIA({1,0.001}, {0,0,0,1,0,0})
@@ -959,11 +971,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 
-**Result:** L^5/t^3. Result unit: L⁵/t³. 
+**Result:** L^5/t^3. Result unit: L⁵/t³.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MOMENT_OF_INERTIA_RATE({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -988,11 +1000,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu` | numeric range; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** L^5/t^2, as a column in tensor row order. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t². 
+**Result:** L^5/t^2, as a column in tensor row order. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t².
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.INERTIA_TENSOR({1,0.001}, {0,0,0,1,0,0})
@@ -1020,11 +1032,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `out_pos` | numeric range; 3n values | L | Output positions in L; three components per body; contents ignored. |
 | `out_vel` | numeric range; 3n values | L/t | Output velocities in L/t; three components per body; contents ignored. |
 
-**Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.TO_JACOBI({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -1052,11 +1064,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `out_pos` | numeric range; 3n values | L | Output positions in L; three components per body; contents ignored. |
 | `out_vel` | numeric range; 3n values | L/t | Output velocities in L/t; three components per body; contents ignored. |
 
-**Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.FROM_JACOBI({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -1083,11 +1095,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `vel` | numeric range; 3n values | L/t | Three finite components in L/t. |
 | `dt` | number or one numeric cell | t | Signed finite interval in t; zero allowed. |
 
-**Result:** One row: pos x/y/z (L), vel x/y/z (L/t). Position components have unit L. Velocity components have unit L/t. All positions come before all velocities. 
+**Result:** One row: pos x/y/z (L), vel x/y/z (L/t). Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
 **Errors:** `#NUM!` means invalid input or no finite result. `gm` is not above 0, or a value is not finite, or `pos` is zero. The solver does not converge in 50 steps, or the result is too big for the type. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.KEPLER_DRIFT(1, {1,0,0}, {0,1,0}, 0.01)
@@ -1117,11 +1129,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.LEAPFROG_KDK({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -1151,11 +1163,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.LEAPFROG_DKD({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, 0, 0.01, 1)
@@ -1186,11 +1198,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), jpos (L), jvel (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t). 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), jpos (L), jvel (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t).
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. The lists may hold a part-way result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.WISDOM_HOLMAN({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, 0.01, 1)
@@ -1206,7 +1218,7 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **In plain words:** Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps.
 
-**Call:** `=NBODY.LEAPFROG_KDK_COMPENSATED(mu, pos, vel, acc, corr, softening, dt, steps)`
+**Call:** Office.js: `=NBODY.LEAPFROG_KDK_COMPENSATED(mu, pos, vel, acc, corr, softening, dt, steps)`. XLL: `=NBODY.LEAPFROG_KDK_COMPENSATED(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)`.
 
 **Inputs:**
 
@@ -1216,16 +1228,17 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 | `acc` | numeric range; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `corr` | numeric range; 6n values (position then velocity corrections) | 1 (no unit) | Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls. |
+| `pos_c`, `vel_c` (XLL only) | two numeric ranges; 3n values each | L, L/t | Finite corrections. Start at zero and retain the returned values between calls. |
+| `corr` (Office.js only) | numeric range; 6n values (position then velocity corrections) | L then L/t | Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls. |
 | `softening` | number or one numeric cell | L | Finite nonnegative Plummer length in L. |
 | `dt` | number or one numeric cell | t | Signed finite step size in t; zero allowed. |
 | `steps` | number or one numeric cell | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
-**Result:** One row: pos (L), vel (L/t), acc (L/t^2), pos_c (L), vel_c (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t). 
+**Result:** One row: pos (L), vel (L/t), acc (L/t^2), pos_c (L), vel_c (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t).
 
-**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. A `corr` list has the wrong length or a value that is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. Your input cells remain unchanged after an error. A `corr` list has the wrong length or a value that is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.LEAPFROG_KDK_COMPENSATED({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0,0,0}, 0, 0.01, 1)
@@ -1250,11 +1263,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu` | numeric range; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 
-**Result:** t. Result unit: t. 
+**Result:** t. Result unit: t.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. No pair has a positive total mass, or a pair time is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MIN_FREE_FALL_TIME({1,0.001}, {0,0,0,1,0,0})
@@ -1279,11 +1292,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Nonempty finite positions in L; three components per body. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
 
-**Result:** t. Result unit: t. 
+**Result:** t. Result unit: t.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A list is empty, has the wrong length, or holds a value that is not finite. No pair has a speed difference. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MIN_CROSSING_TIME({0,0,0,1,0,0}, {0,0,0,0,1,0})
@@ -1310,11 +1323,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `mu_body` | number or one numeric cell | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
 | `mu_central` | number or one numeric cell | L³/t² | Finite positive G times mass in L^3/t^2. |
 
-**Result:** L. Result unit: L. 
+**Result:** L. Result unit: L.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, or one is outside its range. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.HILL_RADIUS(1, 0.1, 0.001, 1)
@@ -1341,11 +1354,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
 | `softening` | number or one numeric cell | L | Finite nonnegative Plummer length in L. |
 
-**Result:** dimensionless units. Result unit: 1. 
+**Result:** dimensionless units. Result unit: 1.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. Two bodies sit at the same place and `softening` is 0, or the pull energy is not above 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.VIRIAL_RATIO({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, 0)
@@ -1371,11 +1384,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dr` | numeric range; 3 values | L | Three finite relative position components in L; nonzero. |
 | `dv` | numeric range; 3 values | L/t | Three finite relative velocity components in L/t. |
 
-**Result:** L. Result unit: L. 
+**Result:** L. Result unit: L.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `mu_pair` is not above 0, or `dr` is zero. The result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.PAIR_SEMI_MAJOR_AXIS(1, {1,0,0}, {0,1,0})
@@ -1401,11 +1414,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `dr` | numeric range; 3 values | L | Three finite relative position components in L; nonzero. |
 | `dv` | numeric range; 3 values | L/t | Three finite relative velocity components in L/t. |
 
-**Result:** dimensionless units. Result unit: 1. 
+**Result:** dimensionless units. Result unit: 1.
 
 **Errors:** `#NUM!` means invalid input or no finite result. A value is not finite, `mu_pair` is not above 0, or `dr` is zero. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.PAIR_ECCENTRICITY(1, {1,0,0}, {0,1,0})
@@ -1431,11 +1444,11 @@ Office.js vector results spill down a column. Records spill across one row. The 
 | `pos` | numeric range; 3n values | L | Finite positions in L; three components per body, matching mu. |
 | `vel` | numeric range; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
 
-**Result:** t. Result unit: t. 
+**Result:** t. Result unit: t.
 
 **Errors:** `#NUM!` means invalid input or no finite result. Wrong list length, or a value that is not finite or is below its limit. No bound pair has a positive total mass. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
-**Example:** Use one length unit and one time unit. 
+**Example:** Use one length unit and one time unit.
 
 ```excel
 =NBODY.MIN_PAIR_PERIOD({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0})
