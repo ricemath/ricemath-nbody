@@ -12,3 +12,4 @@ The launcher Git command produced a truncated archive; system Git produces a val
 System Git archive validation passed (54 entries). The full gate rerun is in progress with only process environment adjustments; repository sources, fixtures and gate checks remain unchanged.
 The third unchanged gate run passed all checks through Go lint and is continuing through binding validation. Both reported local blockers were environmental (cache permissions and launcher archive truncation), with no source changes warranted.
 The standalone Go module and WebAssembly checks passed with system Git. The gate has reached Python tests and the remaining Perl/MATLAB/Excel/XLL checks; waiting for their actual results rather than changing unrelated code.
+Python tests passed (315 source tests and 123 installed-wheel tests); all 197 Perl tests and Perl lint passed. MATLAB style/lint/metrics passed and the gate continues through MATLAB/Excel/XLL validation.
