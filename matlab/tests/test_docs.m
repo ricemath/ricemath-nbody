@@ -44,6 +44,8 @@ end
 %! sections = regexp(text, '(?m)^### ', 'split');
 %! assert(numel(sections), 45);
 %! for k = 2:numel(sections)
+%!   assert(~isempty(strfind(sections{k}, '| Name | Type and size | Unit | Meaning | Limits |')));
+%!   assert(~isempty(strfind(sections{k}, '```matlab')));
 %!   for label = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'}
 %!     assert(~isempty(strfind(sections{k}, ['**' label{1} ':**'])));
 %!   end

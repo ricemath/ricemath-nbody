@@ -154,11 +154,11 @@ Use real `double` arrays, or `single` arrays for single precision. A single inpu
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: acc. Result unit: L/t².
 
@@ -186,10 +186,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single; 3 values | input unit | Three components in the same units as b; no checked range. |
-| `b` | real double or single; 3 values | input unit | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
@@ -217,11 +217,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
@@ -249,11 +249,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -281,10 +281,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `r` | real double or single scalar | L | Finite separation in L, at least zero. |
-| `r_crit` | real double or single scalar | L | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | real double or single scalar | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | real double or single scalar | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
@@ -312,10 +312,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `r` | real double or single scalar | L | Finite separation in L, at least zero. |
-| `r_crit` | real double or single scalar | L | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | real double or single scalar | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | real double or single scalar | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1/L.
 
@@ -343,9 +343,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `pos` | real double or single; 3n values | L | Finite positions in L; at least two bodies, three components each. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; at least two bodies, three components each. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector: zero-based i, zero-based j, distance.. Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie.
 
@@ -373,10 +373,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
-| `b` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: product of input units.
 
@@ -404,10 +404,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
-| `b` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: product of input units.
 
@@ -435,11 +435,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `pos` | real double or single; 3n values | L | Positions in L; finite values, matching vel length, three components per body. |
-| `vel` | real double or single; 3n values | L/t | Velocities in L/t; finite values, matching pos length. |
-| `h` | real double or single scalar | t | Signed finite interval in t. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Positions in L; finite values, matching vel length, three components per body. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching pos length. |
+| `h` | real double or single scalar | t | Time interval | Signed finite interval in t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos. Result unit: L.
 
@@ -467,12 +467,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t⁴.
 
@@ -500,11 +500,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -532,12 +532,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single scalar | L | Finite positive semimajor axis in L. |
-| `e` | real double or single scalar | 1 (no unit) | Finite dimensionless eccentricity in [0, 1). |
-| `mu_body` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
-| `mu_central` | real double or single scalar | L³/t² | Finite positive G times mass in L^3/t^2. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single scalar | L | First vector, or orbit size for hill_radius | Finite positive semimajor axis in L. |
+| `e` | real double or single scalar | 1 (no unit) | Orbit shape | Finite dimensionless eccentricity in [0, 1). |
+| `mu_body` | real double or single scalar | L³/t² | Orbiting mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | real double or single scalar | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -565,10 +565,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t².
 
@@ -596,12 +596,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `gm` | real double or single scalar | L³/t² | Finite positive gravitational parameter in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Three finite components in L; nonzero position. |
-| `vel` | real double or single; 3n values | L/t | Three finite components in L/t. |
-| `dt` | real double or single scalar | t | Signed finite interval in t; zero allowed. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `gm` | real double or single scalar | L³/t² | Total mass times G | Finite positive gravitational parameter in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Three finite components in L; nonzero position. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Three finite components in L/t. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite interval in t; zero allowed. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 6 value(s) per call.. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -629,11 +629,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `vel` | real double or single; 3n values | L/t | Velocities in L/t; finite values, matching acc length, three components per body. |
-| `acc` | real double or single; 3n values | L/t² | Accelerations in L/t^2; finite values, matching vel length. |
-| `h` | real double or single scalar | t | Signed finite interval in t. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching acc length, three components per body. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Accelerations in L/t^2; finite values, matching vel length. |
+| `h` | real double or single scalar | t | Time interval | Signed finite interval in t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: vel. Result unit: L/t.
 
@@ -661,15 +661,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite nonnegative Plummer length in L. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -697,15 +697,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite nonnegative Plummer length in L. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -733,17 +733,17 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `pos_c` | real double or single; 3n values | L | Rounding correction. Start with zeros; keep the returned correction between calls. |
-| `vel_c` | real double or single; 3n values | L/t | Rounding correction. Start with zeros; keep the returned correction between calls. |
-| `softening` | real double or single scalar | L | Finite nonnegative Plummer length in L. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `pos_c` | real double or single; 3n values | L | Position corrections | Rounding correction. Start with zeros; keep the returned correction between calls. |
+| `vel_c` | real double or single; 3n values | L/t | Velocity corrections | Rounding correction. Start with zeros; keep the returned correction between calls. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, pos_c, vel_c. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t).
 
@@ -771,13 +771,13 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `r1` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v1` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
-| `r2` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v2` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
-| `dt` | real double or single scalar | t | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `dt` | real double or single scalar | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 2 value(s) per call.. Two entries: time (t), distance (L).
 
@@ -805,14 +805,14 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `r1` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v1` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
-| `r2` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v2` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
-| `radius_sum` | real double or single scalar | L | Finite sum of radii in L, at least zero. |
-| `dt` | real double or single scalar | t | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `radius_sum` | real double or single scalar | L | Sum of body radii | Finite sum of radii in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. two rows: presence (0 or 1), time (zero when absent).. Two entries: presence (0 or 1), time (t; 0 when absent).
 
@@ -840,14 +840,14 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu1` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r1` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v1` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
-| `mu2` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r2` | real double or single; 3 values | L | Finite position in L; three components. |
-| `v2` | real double or single; 3 values | L/t | Finite velocity in L/t; three components. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu1` | real double or single scalar | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `mu2` | real double or single scalar | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 7 value(s) per call.. Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t).
 
@@ -875,10 +875,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `pos` | real double or single; 3n values | L | Nonempty finite positions in L; three components per body. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Nonempty finite positions in L; three components per body. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -906,10 +906,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -937,11 +937,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -969,10 +969,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t².
 
@@ -1000,11 +1000,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
@@ -1032,10 +1032,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁴/t³.
 
@@ -1063,13 +1063,13 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a1` | real double or single scalar | L | Finite positive semimajor axis in L. |
-| `a2` | real double or single scalar | L | Finite positive semimajor axis in L. |
-| `mu1` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
-| `mu2` | real double or single scalar | L³/t² | Finite nonnegative G times mass in L^3/t^2. |
-| `mu_central` | real double or single scalar | L³/t² | Finite positive G times mass in L^3/t^2. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a1` | real double or single scalar | L | First orbit size | Finite positive semimajor axis in L. |
+| `a2` | real double or single scalar | L | Second orbit size | Finite positive semimajor axis in L. |
+| `mu1` | real double or single scalar | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu2` | real double or single scalar | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | real double or single scalar | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -1097,9 +1097,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: input unit.
 
@@ -1138,11 +1138,11 @@ single 5
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu_pair` | real double or single scalar | L³/t² | Finite positive total G times mass in L^3/t^2. |
-| `dr` | real double or single; 3 values | L | Three finite relative position components in L; nonzero. |
-| `dv` | real double or single; 3 values | L/t | Three finite relative velocity components in L/t. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | real double or single scalar | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | real double or single; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | real double or single; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
@@ -1170,11 +1170,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu_pair` | real double or single scalar | L³/t² | Finite positive total G times mass in L^3/t^2. |
-| `dr` | real double or single; 3 values | L | Three finite relative position components in L; nonzero. |
-| `dv` | real double or single; 3 values | L/t | Three finite relative velocity components in L/t. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | real double or single scalar | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | real double or single; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | real double or single; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -1202,10 +1202,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `s` | real double or single scalar | factor unit | Scalar; no checked range, in scalar units. |
-| `a` | real double or single; 3 values | input unit | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | real double or single scalar | factor unit | Scale factor | Scalar; no checked range, in scalar units. |
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: factor times input unit.
 
@@ -1233,10 +1233,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `a` | real double or single; 3 values | input unit | Three components in the same units as b; no checked range. |
-| `b` | real double or single; 3 values | input unit | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
@@ -1264,15 +1264,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1300,15 +1300,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1336,11 +1336,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1368,11 +1368,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1400,15 +1400,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1436,15 +1436,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1472,9 +1472,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| None | — | — | No inputs. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | No input | No inputs. |
 
 **Result:** Character row vector: the library version. It has no unit.
 
@@ -1502,12 +1502,12 @@ fprintf('%s\n', out);
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | real double or single scalar | L | Finite nonnegative Plummer length in L. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: 1.
 
@@ -1535,16 +1535,16 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `jpos` | real double or single; 3n values | L | Jacobi workspace in L; three components per body, contents unspecified. |
-| `jvel` | real double or single; 3n values | L/t | Jacobi workspace in L/t; three components per body, contents unspecified. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `jpos` | real double or single; 3n values | L | Work Jacobi positions | Jacobi workspace in L; three components per body, contents unspecified. |
+| `jvel` | real double or single; 3n values | L/t | Work Jacobi velocities | Jacobi workspace in L/t; three components per body, contents unspecified. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, jpos, jvel. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t).
 
@@ -1572,15 +1572,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning and limits |
-|---|---|---|---|
-| `mu` | real double or single; n values | L³/t² | Nonempty finite nonnegative G times masses in L^3/t^2. |
-| `pos` | real double or single; 3n values | L | Finite positions in L; three components per body, matching mu. |
-| `vel` | real double or single; 3n values | L/t | Finite velocities in L/t; three components per body, matching mu. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar | L | Finite Plummer length in L, at least zero. |
-| `dt` | real double or single scalar | t | Signed finite step size in t; zero allowed. |
-| `steps` | real double or single scalar | 1 (no unit) | Dimensionless whole count in [0, 4294967295], checked before integration. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1630,13 +1630,14 @@ Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/
 
 Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
 
+
 ## Technical notes
 
 The functions call the C library through `matlab/src/mex_core.c`. MATLAB `checkcode` is a manual check that needs a MATLAB licence.
 
 The result has the bits of the Rust core, for both `double` and `single`.
 
-## Lint and tests
+**Lint and tests**
 
 - `miss_hit` (`mh_style`, `mh_lint`, `mh_metric`) runs on `matlab/`. An exception is
   `% mh:ignore_style -- <reason>` and needs a reason.

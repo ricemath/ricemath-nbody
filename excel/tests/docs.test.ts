@@ -55,13 +55,15 @@ await test("Given functions.json, when compared, then the document names every i
 
 await test("Given the document, when read, then it has the sections and no TODO", (): void => {
   for (const title of [
-    "Status",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Install",
+    "Quick start",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(doc.includes(`\n## ${title}\n`), `missing section ${title}`);
   }
@@ -90,7 +92,13 @@ await test("Given every function guide, when replayed, then each formula has the
       "Inputs",
       "Result",
       "Errors",
-      "Example",
+      "Install",
+      "Quick start",
+      "Number types",
+      "Accuracy",
+      "Release notes",
+      "Help",
+      "Technical notes",
       "Method",
     ]) {
       assert.ok(
@@ -99,5 +107,6 @@ await test("Given every function guide, when replayed, then each formula has the
       );
     }
     assert.ok(section.includes("```excel\n"));
+    assert.ok(section.includes("| Name | Type and size | Unit | Meaning | Limits |"));
   }
 });
