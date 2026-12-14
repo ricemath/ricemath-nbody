@@ -1,4 +1,6 @@
 with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Nbody;
@@ -183,8 +185,18 @@ package body Nbody_Tests is
       function Values (Row : String) return R.Vector_Array;
       procedure Units;
       procedure Stage_Replay;
-      function Momentum (Row : String; Sum : out R.Vector_3) return Error;
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
       procedure Vector_Replay;
+      procedure Nonfinite;
+      function Same_Real (A, B : Real) return Boolean;
+
+      function Same_Real (A, B : Real) return Boolean is
+         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
+      begin
+         return Bits (A) = Bits (B) or else (A /= A and then B /= B);
+      end Same_Real;
 
       function Values (Row : String) return R.Vector_Array is
          N      : constant Natural := Natural'Value (Field (Row, 2));
@@ -266,10 +278,7 @@ package body Nbody_Tests is
                         Expected : constant Real := W + Real (H * P);
                      begin
                         Assert
-                          (Vel (I) (J) = Expected
-                           or else (Vel (I) (J) /= Vel (I) (J)
-                                    and then Expected /= Expected),
-                           "system kick");
+                          (Same_Real (Vel (I) (J), Expected), "system kick");
                      end;
                   end loop;
                end loop;
@@ -285,10 +294,7 @@ package body Nbody_Tests is
                           Old (2 * I - 1) (J) + Real (H * Old (2 * I) (J));
                      begin
                         Assert
-                          (Pos (I) (J) = Expected
-                           or else (Pos (I) (J) /= Pos (I) (J)
-                                    and then Expected /= Expected),
-                           "system drift");
+                          (Same_Real (Pos (I) (J), Expected), "system drift");
                      end;
                   end loop;
                end loop;
@@ -298,7 +304,9 @@ package body Nbody_Tests is
          Assert (Count = 17, "all stage systems");
       end Stage_Replay;
 
-      function Momentum (Row : String; Sum : out R.Vector_3) return Error is
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error
+      is
          Data  : constant R.Vector_Array := Values (Row);
          Text  : constant String := Field (Row, 3);
          N     : constant Natural := Data'Length / 2;
@@ -329,6 +337,9 @@ package body Nbody_Tests is
                  Invalid ("mu", "each value must be finite and at least 0");
             end if;
          end loop;
+         if Short then
+            return Invalid ("vel", "must have one entry for each body");
+         end if;
          for I in 1 .. N loop
             for X of Data (2 * I) loop
                if X /= X or else abs X > Real'Last then
@@ -352,13 +363,10 @@ package body Nbody_Tests is
                   function Evaluate return Error;
                   function Evaluate return Error is
                   begin
-                     if Field (Row, 2) = "short_vel" then
-                        return
-                          Invalid ("vel", "must have one entry for each body");
-                     end if;
                      for Sys of Systems.Rows loop
                         if Field (Sys, 1) = Field (Row, 4) then
-                           return Momentum (Sys, Sum);
+                           return
+                             Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
                         end if;
                      end loop;
                      Assert (False, "missing system");
@@ -403,8 +411,48 @@ package body Nbody_Tests is
            (Rows = 28 and Errors = 4 and X_Rows = 24,
             "all momentum fixture rows");
       end Vector_Replay;
+      --  Unchecked helpers must return IEEE values rather than errors.
+      procedure Nonfinite is
+         Inf   : constant Real := Real (Number ("inf"));
+         Nan   : constant Real := Real (Number ("nan"));
+         A     : constant R.Vector_3 := [Inf, Nan, 0.0];
+         Z     : constant R.Vector_3 := [others => 0.0];
+         B     : R.Vector_3;
+         State : R.Vector_Array (1 .. 1) := [Z];
+         Large : Real := Real'Last;
+         pragma Volatile (Large);
+      begin
+         B := V.Add (A, Z);
+         Assert (B (1) > Real'Last and B (2) /= B (2), "add IEEE");
+         B := V.Sub (A, A);
+         Assert (B (1) /= B (1) and B (2) /= B (2), "sub IEEE");
+         B := V.Scale (0.0, A);
+         Assert (B (1) /= B (1), "scale IEEE");
+         B := V.Cross (A, Z);
+         Assert (B (1) /= B (1), "cross IEEE");
+         declare
+            D : constant Real := V.Dot (A, Z);
+            N : constant Real := V.Norm (A);
+         begin
+            Assert (D /= D and N /= N, "dot and norm IEEE");
+         end;
+         Assert (V.Norm ([Inf, 0.0, 0.0]) > Real'Last, "norm infinity");
+         Assert (V.Norm ([Large, 0.0, 0.0]) > Real'Last, "norm overflow");
+         Assert (V.Norm (Z) = 0.0, "norm zero");
+         S.Kick (State, [A], 1.0);
+         Assert (State (1) (1) > Real'Last, "kick infinity");
+         Assert (State (1) (2) /= State (1) (2), "kick NaN");
+         State := [Z];
+         S.Drift (State, [A], 1.0);
+         Assert (State (1) (1) > Real'Last, "drift infinity");
+         Assert (State (1) (2) /= State (1) (2), "drift NaN");
+         State := [[Large, 0.0, 0.0]];
+         S.Kick (State, [[Large, 0.0, 0.0]], 2.0);
+         Assert (State (1) (1) > Real'Last, "stage overflow");
+      end Nonfinite;
    begin
       Units;
+      Nonfinite;
       Read ("tests/fixtures/systems.tsv", Systems, Res);
       Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
       Read (Path, Cases, Res);
