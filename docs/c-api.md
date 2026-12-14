@@ -90,8 +90,7 @@ field e reason must be finite, at least 0 and below 1
 
 ### Larger program
 
-Source: [capi/examples/example.c](https://github.com/ricemath/ricemath-nbody/blob/main/capi/examples/example.c). It uses the `binary`
-system in `tests/fixtures/systems.tsv`, integrates 100 steps with `dt = 0.01`, and
+Source: [capi/examples/example.c](https://github.com/ricemath/ricemath-nbody/blob/main/capi/examples/example.c). It uses a binary system (two bodies), integrates 100 steps with `dt = 0.01`, and
 prints a separate f32 energy calculation of the initial state. The relative energy
 change is `(energy_after - energy_before) / energy_before`. The gate builds it
 with both static and shared linking and compares each output with this block.
