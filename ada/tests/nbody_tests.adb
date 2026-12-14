@@ -169,9 +169,11 @@ package body Nbody_Tests is
    --  then the vector and stage results keep the Rust operation order.
    generic
       type Real is digits <>;
-   procedure Check_Real (Path : String);
+   package Real_Tests is
+      procedure Check (Path : String);
+   end Real_Tests;
 
-   procedure Check_Real (Path : String) is
+   package body Real_Tests is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package V is new R.Vector;
       package S is new R.Stages;
@@ -478,26 +480,28 @@ package body Nbody_Tests is
          S.Kick (State, [[Large, 0.0, 0.0]], 2.0);
          Assert (State (1) (1) > Real'Last, "stage overflow");
       end Nonfinite;
-   begin
-      Units;
-      Rounding;
-      Nonfinite;
-      Read ("tests/fixtures/systems.tsv", Systems, Res);
-      Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
-      Read (Path, Cases, Res);
-      Assert (Res.Ok, "cases: " & Fixture_Reader.Text (Res));
-      Stage_Replay;
-      Vector_Replay;
-   end Check_Real;
+      procedure Check (Path : String) is
+      begin
+         Units;
+         Rounding;
+         Nonfinite;
+         Read ("tests/fixtures/systems.tsv", Systems, Res);
+         Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
+         Read (Path, Cases, Res);
+         Assert (Res.Ok, "cases: " & Fixture_Reader.Text (Res));
+         Stage_Replay;
+         Vector_Replay;
+      end Check;
+   end Real_Tests;
 
    procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
-      procedure Check_32 is new Check_Real (Float);
-      procedure Check_64 is new Check_Real (Long_Float);
+      package Check_32 is new Real_Tests (Float);
+      package Check_64 is new Real_Tests (Long_Float);
    begin
-      Check_32 ("tests/fixtures/cases_f32.tsv");
-      Check_64 ("tests/fixtures/cases.tsv");
+      Check_32.Check ("tests/fixtures/cases_f32.tsv");
+      Check_64.Check ("tests/fixtures/cases.tsv");
    end Test_Stages_Vector;
 
    overriding

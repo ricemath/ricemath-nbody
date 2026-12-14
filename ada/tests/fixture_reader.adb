@@ -64,8 +64,8 @@ package body Fixture_Reader is
       Last : constant Natural :=
         Natural'Min (Message'Length, R.Message'Length);
    begin
-      R :=
-        (Ok => False, Line => Line, Message => [others => ' '], Last => Last);
+      R := (Ok => False, Line => Line, Message => [others => ' '],
+            Last => Last);
       R.Message (1 .. Last) :=
         Message (Message'First .. Message'First + Last - 1);
    end Fail;
@@ -91,13 +91,9 @@ package body Fixture_Reader is
             then
                Ada.Text_IO.Close (File);
                Fail
-                 (R,
-                  Line_No,
-                  "fixture line "
-                  & Image (Line_No)
-                  & ": got "
-                  & Image (Field_Count (Row))
-                  & " fields, want "
+                 (R, Line_No,
+                  "fixture line " & Image (Line_No) & ": got "
+                  & Image (Field_Count (Row)) & " fields, want "
                   & Image (Field_Count (T.Header.First_Element)));
                return;
             else
