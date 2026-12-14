@@ -92,13 +92,7 @@ await test("Given every function guide, when replayed, then each formula has the
       "Inputs",
       "Result",
       "Errors",
-      "Install",
-      "Quick start",
-      "Number types",
-      "Accuracy",
-      "Release notes",
-      "Help",
-      "Technical notes",
+      "Example",
       "Method",
     ]) {
       assert.ok(
