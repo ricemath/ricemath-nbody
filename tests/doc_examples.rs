@@ -57,7 +57,7 @@ mod quick_start_result {
         Ok(())
     }
 
-    pub fn run() -> Result<(), ricemath_nbody::Error> {
+    pub(crate) fn run() -> Result<(), Error> {
         main()
     }
 }
@@ -75,7 +75,7 @@ mod quick_start_error {
         }
     }
 
-    pub fn run() {
+    pub(crate) fn run() {
         main();
     }
 }
@@ -449,7 +449,7 @@ fn readme_example_leapfrog_kdk_compensated() -> Result<(), ricemath_nbody::Error
     let mut acc = [[0.0; 3]; 2];
     let mut corr_pos = [[0.0; 3]; 2];
     let mut corr_vel = [[0.0; 3]; 2];
-    let corr = (&mut corr_pos, &mut corr_vel);
+    let corr = (&mut corr_pos[..], &mut corr_vel[..]);
     leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
     println!("{:?}", pos[1]);
     println!("{:?}", vel[1]);
