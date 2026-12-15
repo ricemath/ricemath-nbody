@@ -14,3 +14,4 @@ Continuation requirements: port min_free_fall_time, min_crossing_time, hill_radi
 Review found no fixture or gate changes. The Ada formatter check passes; the full gate has reached ARM64 checks.
 The gate continues through the platform and binding checks; no new failure has appeared. I will hand off the documented continuation after GATE GREEN.
 ARM64 parity passed. The standard Rust suite is running; focused Ada replay and property tests remain green.
+The full gate is still compiling the standard Rust suite. No change is needed from its output so far.
