@@ -8,7 +8,8 @@ use Math::RiceMath::Nbody ();
 
 # Expected bits: one run of the Rust fixture_results example (hex f64 bits; f32 via pack 'f').
 my $RESULTS = $ENV{RICEMATH_NBODY_RESULTS} || 'target/perl/fixture_results.tsv';
-my @NAMES   = qw(kick drift add sub scale dot cross norm closest_pair linear_closest_approach
+plan skip_all => 'Rust fixture results file required (repository checkout)' if !-r $RESULTS;
+my @NAMES = qw(kick drift add sub scale dot cross norm closest_pair linear_closest_approach
     linear_collision_time merge_pair changeover_weight changeover_weight_derivative
     mutual_hill_radius accelerations energy yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6);
 my %IS_NAME = map { $_ => 1 } @NAMES;

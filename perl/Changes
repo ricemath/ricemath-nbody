@@ -1,0 +1,9 @@
+Revision history for Math-RiceMath-Nbody
+
+v0.1.1
+    - Strict CPAN version string.
+    - The loader finds the C library on Linux, macOS and Windows.
+    - The loader checks RICEMATH_NBODY_LIB, Alien::RiceMath, the share directory,
+      FFI::CheckLib and the system directories.
+    - Full CPAN metadata (meta-spec 2).
+    - The tests run from an unpacked tarball outside the repository.

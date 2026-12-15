@@ -1,11 +1,15 @@
 .perlcriticrc
 .perltidyrc
+Changes
+LICENSE
+README.md
 lib/Math/RiceMath/Nbody.pm
 lib/Math/RiceMath/Nbody/Error.pm
 lib/Math/RiceMath/Nbody/FFI.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
+t/01-smoke.t
 t/02-part2.t
 t/03-part3.t
 t/10-replay.t

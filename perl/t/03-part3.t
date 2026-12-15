@@ -9,6 +9,7 @@ use Math::RiceMath::Nbody ();
 
 # Expected bits: one run of the Rust fixture_results example (hex f64 bits; f32 via pack 'f').
 my $RESULTS = $ENV{RICEMATH_NBODY_RESULTS} || 'target/perl/fixture_results.tsv';
+plan skip_all => 'Rust fixture results file required (repository checkout)' if !-r $RESULTS;
 
 # name => [ scalars after the count, lists in the input, zero lists in the input, call args, changed ]
 my %SPEC = (
