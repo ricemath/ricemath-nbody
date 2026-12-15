@@ -186,8 +186,8 @@ subtest 'every exported name has POD' => sub {
     my $text = do { local ( @ARGV, $/ ) = $INC{'Math/RiceMath/Nbody.pm'}; <> };
     for my $name (@NAMES) {
         ok( Math::RiceMath::Nbody->can($name), "$name is defined" );
-        like( $text, qr/^=item\s+[^\n]*\b\Q$name\E\b/mx,       "POD for $name" );
-        like( $text, qr/^=item\s+[^\n]*\b\Q${name}_f32\E\b/mx, "POD for ${name}_f32" );
+        like( $text, qr/^=(?:item|head2)\s+[^\n]*\b\Q$name\E\b/mx,       "POD for $name" );
+        like( $text, qr/^=(?:item|head2)\s+[^\n]*\b\Q${name}_f32\E\b/mx, "POD for ${name}_f32" );
     }
     my %exported = map { $_ => 1 } @Math::RiceMath::Nbody::EXPORT_OK;
     ok( $exported{$_} && $exported{"${_}_f32"}, "$_ is in EXPORT_OK" ) for @NAMES;
