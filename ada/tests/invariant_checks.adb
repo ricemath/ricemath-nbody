@@ -134,6 +134,9 @@ package body Invariant_Checks is
          Got := Inv.To_Center_Of_Mass_Frame ([1.0, 1.0], Pos (7 .. 7), Vel);
          Assert (Got.State.Name = "pos", "short position frame");
          Unchanged (P, W);
+         Got := Inv.To_Center_Of_Mass_Frame ([1.0, 1.0], Pos, Vel (11 .. 11));
+         Assert (Got.State.Name = "vel", "short velocity frame");
+         Unchanged (P, W);
          Vel (11) (1) := Real (Fixture_Reader.Number ("nan"));
          declare
             Old : constant R.Vector_Array := Vel;

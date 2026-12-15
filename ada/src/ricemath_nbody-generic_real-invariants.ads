@@ -4,6 +4,11 @@ generic
 package Ricemath_Nbody.Generic_Real.Invariants with
     SPARK_Mode => Off  --  Floating arithmetic is not proved.
 is
+   --  Value (1) holds momentum or angular momentum. Center_Of_Mass uses
+   --  Value (1) for position and Value (2) for velocity. Inertia_Tensor uses
+   --  all three rows. Scalar holds Moment_Of_Inertia or its rate.
+   --  Read these fields only when Kind = Ok. Frame conversion updates the
+   --  caller arrays; its result has no payload.
    type Result
      (Kind          : Status_Kind := Ok;
       Name_Length   : Text_Length := 0;
