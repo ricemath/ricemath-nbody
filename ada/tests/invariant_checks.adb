@@ -303,10 +303,12 @@ package body Invariant_Checks is
       procedure Frame_Properties;
       procedure Inertia_Properties;
       procedure Conservation;
+      procedure Inertia_Errors;
       procedure Properties is
       begin
          Frame_Properties;
          Inertia_Properties;
+         Inertia_Errors;
          Conservation;
       end Properties;
       --  Given a system, when moved to its mass frame, then its center and
@@ -389,9 +391,6 @@ package body Invariant_Checks is
            Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar;
          Plus, Minus : R.Vector_Array := P;
          A, B, Tau   : Real;
-         Bad         : constant R.Vector_Array :=
-           [[Real (Number ("nan")), 0.0, 0.0]];
-         Good        : constant R.Vector_Array := [[0.0, 0.0, 0.0]];
       begin
          for Step in 1 .. 3 loop
             Tau :=
@@ -417,14 +416,23 @@ package body Invariant_Checks is
            (abs (Inv.Moment_Of_Inertia (Mu, Plus).Scalar - Moment)
             <= Real (16.0 * Eps) * Moment,
             "inertia translation");
+      end Inertia_Properties;
+      procedure Inertia_Errors is
+         Bad  : constant R.Vector_Array := [[Real (Number ("nan")), 0.0, 0.0]];
+         Good : constant R.Vector_Array := [[0.0, 0.0, 0.0]];
+      begin
          Assert
-           (Bits (Inv.Moment_Of_Inertia ([2.0], [P (0)]).Scalar) = Bits (0.0),
+           (Bits (Inv.Moment_Of_Inertia ([2.0], [[3.0, -4.0, 5.0]]).Scalar)
+            = Bits (0.0),
             "single inertia");
          Assert
-           (Bits (Inv.Moment_Of_Inertia_Rate ([2.0], [P (0)], [W (0)]).Scalar)
+           (Bits
+              (Inv.Moment_Of_Inertia_Rate
+                 ([2.0], [[3.0, -4.0, 5.0]], [[1.0, 2.0, 3.0]])
+                 .Scalar)
             = Bits (0.0),
             "single rate");
-         for Row of Inv.Inertia_Tensor ([2.0], [P (0)]).Value loop
+         for Row of Inv.Inertia_Tensor ([2.0], [[3.0, -4.0, 5.0]]).Value loop
             for X of Row loop
                Assert (Bits (X) = Bits (0.0), "single tensor");
             end loop;
@@ -441,7 +449,7 @@ package body Invariant_Checks is
            (Inv.Moment_Of_Inertia_Rate ([0.0], Good, Bad).State,
             "InvalidInput:vel",
             "check order");
-      end Inertia_Properties;
+      end Inertia_Errors;
       --  Given a kick-drift-kick step, when invariants are measured, then
       --  linear and angular momenta are conserved within roundoff.
       procedure Conservation is
@@ -449,7 +457,9 @@ package body Invariant_Checks is
          Pos    : R.Vector_Array :=
            [[1.0, 3.0, 0.5], [-2.0, -1.0, 0.0], [1.0, -1.0, -0.25]];
          Vel    : R.Vector_Array :=
-           [[0.125, 0.0, 0.0], [0.0, -0.25, 0.0625], [0.25, 0.125, 0.0]];
+           [[Real (Long_Float'(0.1)), 0.0, 0.0],
+            [0.0, Real (Long_Float'(-0.2)), Real (Long_Float'(0.05))],
+            [Real (Long_Float'(0.3)), Real (Long_Float'(0.1)), 0.0]];
          Acc    : R.Vector_Array (Pos'Range);
          P      : constant Inv.Result := Inv.Momentum (Mu, Vel);
          H      : constant Inv.Result := Inv.Angular_Momentum (Mu, Pos, Vel);

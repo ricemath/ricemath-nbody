@@ -477,17 +477,23 @@ package body Nbody_Tests is
       pragma Unreferenced (T);
    begin
       Gravity_Checks.Check;
-      Invariant_Checks.Check;
    end Test_Gravity;
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Encounter_Checks.Check;
    end Test_Encounter;
+   procedure Test_Invariants (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Invariant_Checks.Check;
+   end Test_Invariants;
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T, Test_Invariants'Access, "Invariants replay and properties");
       Register_Routine
         (T, Test_Encounter'Access, "Encounter replay and properties");
       Register_Routine
