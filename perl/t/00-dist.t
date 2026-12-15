@@ -19,6 +19,9 @@ File::Find::find(
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
             return if $rel =~ m{\A (?: META[.](?:yml|json) | MYMETA[.].* ) \z}msx;
+            return if $rel =~ m{\A (?: Makefile | Makefile[.]old | pm_to_blib ) \z}msx;
+            return if $rel =~ m{\A (?: blib | _eumm ) /}msx;
+            return if $rel =~ m{[.]tar[.]gz \z}msx;
             $on_disk{$rel} = 1;
         },
     },
