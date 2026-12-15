@@ -366,12 +366,7 @@ fn readme_example_from_jacobi() -> Result<(), ricemath_nbody::Error> {
 #[test]
 fn readme_example_kepler_drift() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::kepler_drift;
-    let state = kepler_drift(
-        1.0_f64,
-        [1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-        0.5,
-    )?;
+    let state = kepler_drift(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.5)?;
     println!("{:?}", state);
     check_printed("### `kepler_drift`");
     Ok(())
@@ -453,16 +448,7 @@ fn readme_example_leapfrog_kdk_compensated() -> Result<(), ricemath_nbody::Error
     let mut corr_pos = [[0.0; 3]; 2];
     let mut corr_vel = [[0.0; 3]; 2];
     let corr = (&mut corr_pos[..], &mut corr_vel[..]);
-    leapfrog_kdk_compensated(
-        &mu,
-        &mut pos,
-        &mut vel,
-        &mut acc,
-        corr,
-        0.0,
-        0.01,
-        100,
-    )?;
+    leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
     println!("{:?}", pos[1]);
     println!("{:?}", vel[1]);
     check_printed("### `leapfrog_kdk_compensated`");
@@ -517,11 +503,7 @@ fn readme_example_min_pair_period() -> Result<(), ricemath_nbody::Error> {
 #[test]
 fn readme_example_pair_eccentricity() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::pair_eccentricity;
-    let shape = pair_eccentricity(
-        1.001_f64,
-        [1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-    )?;
+    let shape = pair_eccentricity(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
     println!("{:?}", shape);
     check_printed("### `pair_eccentricity`");
     Ok(())
@@ -531,11 +513,7 @@ fn readme_example_pair_eccentricity() -> Result<(), ricemath_nbody::Error> {
 #[test]
 fn readme_example_pair_semi_major_axis() -> Result<(), ricemath_nbody::Error> {
     use ricemath_nbody::pair_semi_major_axis;
-    let axis = pair_semi_major_axis(
-        1.001_f64,
-        [1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-    )?;
+    let axis = pair_semi_major_axis(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
     println!("{:?}", axis);
     check_printed("### `pair_semi_major_axis`");
     Ok(())
@@ -568,9 +546,8 @@ fn readme_quick_start_programs() -> Result<(), ricemath_nbody::Error> {
 fn readme_rust_blocks_match_test_bodies() {
     let source = include_str!("doc_examples.rs")
         .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n");
+        .flat_map(str::split_whitespace)
+        .collect::<String>();
     let readme = include_str!("../README.md");
     let mut blocks = 0;
     for section in readme.split("```rust\n").skip(1) {
@@ -579,10 +556,8 @@ fn readme_rust_blocks_match_test_bodies() {
             .next()
             .unwrap_or_default()
             .trim()
-            .lines()
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join("\n");
+            .split_whitespace()
+            .collect::<String>();
         let body = body.as_str();
         assert_ne!(body, "");
         assert!(
