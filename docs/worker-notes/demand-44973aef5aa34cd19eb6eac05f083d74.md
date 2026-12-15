@@ -5,3 +5,5 @@ Only the affected Ada files and this required work note will change.
 Reproduced both gnatformat failures, applied gnatformat to the two affected bodies, and started the focused Ada tests and format check.
 Formatting passes. Focused AUnit replay exposed constrained Error assignment in input validation; changed the three validation chains to use mutable Result records and preserve check order.
 Input errors now return values. Replay then exposed a route X test mismatch: aligned its bound with tests/common/mod.rs, including the independent route's oracle discrepancy; fixture bounds and values remain unchanged.
+All 10 focused AUnit tests pass, including gravity/composition fixture replay in Float and Long_Float. Standalone gnatformat formatted the test body; full gate remains in progress.
+Post-format library check and whitespace check pass. The full gate has completed lint checks and is compiling the Rust test targets.
