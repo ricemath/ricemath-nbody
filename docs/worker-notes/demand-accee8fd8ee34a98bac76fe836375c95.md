@@ -10,3 +10,4 @@ The SIMD arithmetic uses unsafe function pointer coercion for compatibility with
 The full gate has passed all SIMD tests, forced-scalar tests, no_std fallback tests, and SIMD doctests. It is now checking the workspace and language bindings. Remaining review checks optimized bit parity and the final diff.
 Final source review confirms scalar tails, unchanged length-error ordering, fixed sum order, no FMA, and no runtime allocation. The full gate is still running the existing workspace suite.
 Workspace Rust tests and C fixture replays pass. No failure has appeared in the full gate; optimized batch parity and final SIMD clippy remain for the last check.
+Default and no_std Rust suites, docs, microcontroller builds, and C smoke checks pass. The gate is checking Go and the remaining bindings; source changes are complete.
