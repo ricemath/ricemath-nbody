@@ -41,7 +41,8 @@ package Fixture_Reader is
    --  A numeric field as the Rust reader parses it: "-" is NaN, and nan,
    --  inf, +inf, -inf are accepted in any case.
    function Number (Item : String) return Long_Float;
-   function Is_Nan (X : Long_Float) return Boolean is (X /= X);
+   function Is_Nan (X : Long_Float) return Boolean
+   is (X /= X);
 
    --  The comparison of tests/common/: the row passes when the error is not
    --  NaN and at most K * Eps * Scale, where Eps is the epsilon of the type.
