@@ -406,7 +406,8 @@ package body Nbody_Tests is
                O : constant Numbers := Parse (Field (Row, 7));
                Scales : constant Numbers := Parse (Field (Row, 8));
                X : constant Numbers := Parse (Field (Row, 10));
-               Mu : constant R.Real_Array := [for V of M => Real (V)];
+               Mu : constant R.Real_Array (M'Range) :=
+                 [for I in M'Range => Real (M (I))];
                P : constant R.Vector_Array (1 .. A'Length / 3) :=
                  [for I in 1 .. A'Length / 3 =>
                    [for J in 1 .. 3 => Real (A (3 * I - 3 + J))]];

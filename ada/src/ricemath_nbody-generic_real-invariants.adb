@@ -10,13 +10,20 @@ is
    Good : constant Error := (Ok, 0, 0);
    function Failure (E : Error) return Result
    is ((E.Kind, E.Name_Length, E.Reason_Length, E, others => <>));
+   function Measure
+     (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result;
    procedure Centered
      (Mu       : Real_Array;
       Pos, Vel : Vector_Array;
       Q        : Quantity;
-      C        : Vector_Array;
-      R        : out Result)
+      R        : in out Result);
+   procedure Centered
+     (Mu       : Real_Array;
+      Pos, Vel : Vector_Array;
+      Q        : Quantity;
+      R        : in out Result)
    is
+      C    : constant Vector_Array := R.Value;
       D, U : Vector_3;
       D2   : Real;
    begin
@@ -93,11 +100,7 @@ is
          end loop;
       end if;
       if Q in Inertia | Rate | Tensor then
-         declare
-            C : constant Vector_Array := R.Value;
-         begin
-            Centered (Mu, Pos, Vel, Q, C, R);
-         end;
+         Centered (Mu, Pos, Vel, Q, R);
       end if;
       return R;
    end Measure;
