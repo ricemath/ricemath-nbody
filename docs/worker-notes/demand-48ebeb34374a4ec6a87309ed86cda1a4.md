@@ -5,3 +5,4 @@ I will run focused Ada checks and the declared project gate.
 The current Rust API has ten functions; full coverage exceeds 400 lines. I will finish all leapfrog functions and their tests, then leave timescales for the permitted continuation.
 The first AUnit build failed because the new leapfrog package was absent, as intended. The package is now written; I am resolving formatter project lookup and compiling the tests.
 The Ada compiler found an unused type clause and two unconstrained test aggregates; these are corrected. The shared replay now selects ordinary and compensated leapfrog fixture files.
+All leapfrog fixture rows pass in both precisions, including 18 compensated error cases. I am consolidating tests into the existing replay unit to meet the 400-line limit without dropping coverage.

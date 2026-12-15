@@ -281,7 +281,6 @@ package body Gravity_Checks is
 
       procedure Leapfrog_Properties is
          package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-         use type R.Vector_Array;
          P0                               : constant R.Vector_Array :=
            [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
          V0                               : constant R.Vector_Array :=
@@ -400,7 +399,7 @@ package body Gravity_Checks is
          E := Run (True, 0.01, 1);
          Assert
            (F.Kind = Ok and then E.Kind = Ok and then A = B, "DKD midpoint");
-         --  Given persistent corrections, when split, then calls agree exactly.
+         --  Given corrections, split calls agree exactly.
          P := P0;
          V := V0;
          Pc := [others => [others => 0.0]];
