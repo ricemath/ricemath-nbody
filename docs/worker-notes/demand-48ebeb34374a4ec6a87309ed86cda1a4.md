@@ -15,3 +15,5 @@ The full gate stopped at Go staticcheck because its default cache is read-only. 
 The gate rerun uses writable caches and reuses completed Rust builds. The Ada source and fixtures are unchanged.
 The rerun passed the cached Rust checks and is approaching Go lint with the cache override in place.
 The cache override resolved Go lint: staticcheck and golangci-lint passed. The gate is running Go race tests and benchmarks.
+Go race, benchmarks and cross builds passed. The gate stopped when git archive did not produce a valid tar stream; I am checking the command wrapper.
+The system git produces a valid archive; the injected git shim does not. I will run the unchanged gate with system git for its read-only archive call.
