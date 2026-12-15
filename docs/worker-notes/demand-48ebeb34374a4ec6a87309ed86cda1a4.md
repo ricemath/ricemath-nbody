@@ -6,3 +6,4 @@ The current Rust API has ten functions; full coverage exceeds 400 lines. I will 
 The first AUnit build failed because the new leapfrog package was absent, as intended. The package is now written; I am resolving formatter project lookup and compiling the tests.
 The Ada compiler found an unused type clause and two unconstrained test aggregates; these are corrected. The shared replay now selects ordinary and compensated leapfrog fixture files.
 All leapfrog fixture rows pass in both precisions, including 18 compensated error cases. I am consolidating tests into the existing replay unit to meet the 400-line limit without dropping coverage.
+The consolidated AUnit suite passes in both precisions. All 654 leapfrog fixture rows per precision pass, including 42 error rows; ordinary leapfrog properties pass. Remaining continuation scope: seven timescale functions and compensated-specific Rust property ports.
