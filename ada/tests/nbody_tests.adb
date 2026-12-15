@@ -1,4 +1,5 @@
 with Encounter_Checks;
+with Gravity_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -471,6 +472,11 @@ package body Nbody_Tests is
       Check_32.Check ("tests/fixtures/cases_f32.tsv");
       Check_64.Check ("tests/fixtures/cases.tsv");
    end Test_Stages_Vector;
+   procedure Test_Gravity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Gravity_Checks.Check;
+   end Test_Gravity;
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -482,6 +488,8 @@ package body Nbody_Tests is
    begin
       Register_Routine
         (T, Test_Encounter'Access, "Encounter replay and properties");
+      Register_Routine
+        (T, Test_Gravity'Access, "Gravity and composition replay");
       Register_Routine
         (T, Test_Stages_Vector'Access, "Stages and vector replay");
       Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
