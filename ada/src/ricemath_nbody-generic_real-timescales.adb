@@ -39,7 +39,7 @@ is
       end if;
       if E.Kind = Ok then
          E :=
-           G.Check_Vectors
+           Fail (G.Check_Vectors
              ("pos", Pos, (if Crossing then Pos'Length else Mu'Length)));
       end if;
       if E.Kind = Ok and Crossing then

@@ -46,6 +46,7 @@ package body Gravity_Checks is
       procedure Replay (Path : String);
       procedure Ported_Tests;
       procedure Leapfrog_Properties;
+      procedure Timescale_Properties;
 
       function Parse (Text : String) return R.Real_Array is
          Count : Natural := 1;
@@ -477,6 +478,54 @@ package body Gravity_Checks is
             "suzuki6 zero dt");
       end Ported_Tests;
 
+      --  Given Rust scale and boundary cases, when both precisions run,
+      --  then the scale laws, circular ratio and validation order hold.
+      procedure Timescale_Properties is
+         Q : T.Result;
+         Mass : constant R.Real_Array := [1.0, 1.0, 3.0];
+         X : constant R.Vector_Array :=
+           [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 3.0, 1.0]];
+         Scaled : R.Vector_Array := X;
+         One : constant R.Vector_Array := [[0.0, 0.0, 0.0]];
+         Radius : constant Real := T.Hill_Radius (3.0, 0.5, 2.0, 7.0).Value;
+      begin
+         for Item of Scaled loop
+            for Part of Item loop
+               Part := 4.0 * Part;
+            end loop;
+         end loop;
+         Q := T.Min_Free_Fall_Time (Mass, Scaled);
+         Assert (abs (Q.Value - 8.0 * T.Min_Free_Fall_Time (Mass, X).Value)
+                 <= 4.0 * Real'Model_Epsilon * Q.Value, "free-fall scaling");
+         Q := T.Virial_Ratio
+           ([1.0, 1.0], X (0 .. 1),
+            [[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0);
+         Assert (abs (Q.Value - 1.0) <= 4.0 * Real'Model_Epsilon,
+                 "circular ratio");
+         Q := T.Hill_Radius (24.0, 0.5, 2.0, 7.0);
+         Assert (abs (Q.Value - 8.0 * Radius)
+                 <= 8.0 * Real'Model_Epsilon * Q.Value, "axis scaling");
+         Q := T.Hill_Radius (3.0, 0.5, 16.0, 7.0);
+         Assert (abs (Q.Value - 2.0 * Radius)
+                 <= 8.0 * Real'Model_Epsilon * Q.Value, "mass scaling");
+         Assert (T.Min_Free_Fall_Time ([1.0], One).Kind = No_Value,
+                 "single free-fall");
+         Assert (T.Min_Crossing_Time (One, One).Kind = No_Value,
+                 "single crossing");
+         Assert (T.Min_Crossing_Time ([], []).State.Name = "pos", "empty");
+         Assert (T.Min_Free_Fall_Time ([], []).State.Name = "mu", "mass");
+         Assert (T.Virial_Ratio ([1.0], One, [], -1.0).State.Name = "vel",
+                 "velocity before softening");
+         Assert (T.Hill_Radius (Nan, Nan, -1.0, 0.0).State.Name = "a",
+                 "axis first");
+         Assert (T.Hill_Radius (1.0, 1.0, 1.0, 1.0).State.Name = "e",
+                 "eccentricity boundary");
+         Q := T.Min_Crossing_Time
+           ([[2.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
+            [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
+         Assert (Q.Kind = Ok and then Q.Value = 0.0, "zero separation");
+      end Timescale_Properties;
+
       procedure Check (Suffix : String) is
       begin
          Read ("tests/fixtures/systems.tsv", Systems, Res);
@@ -486,6 +535,7 @@ package body Gravity_Checks is
          Ported_Tests;
          Leapfrog_Properties;
          Workspace_Properties;
+         Timescale_Properties;
       end Check;
    end Real_Checks;
 
