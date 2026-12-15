@@ -27,6 +27,7 @@ procedure Encounter_Checks is
       procedure Paths (Row : String; Got : E.Result);
       procedure Replay (Path : String; Expected, Errors : Natural);
       procedure Geometry;
+      procedure Properties;
       function Parse (Text : String) return Numbers is
          Count : Natural := 1;
          Start : Positive := Text'First;
@@ -146,6 +147,38 @@ procedure Encounter_Checks is
             <= Long_Float'Min (Start, Finish) * (1.0 + 8.0 * Eps),
             "endpoints");
       end Paths;
+      procedure Numeric_Check
+        (Row   : String;
+         Got   : E.Result;
+         O     : Positive;
+         Index : Natural;
+         Label : String);
+      procedure Numeric_Check
+        (Row   : String;
+         Got   : E.Result;
+         O     : Positive;
+         Index : Natural;
+         Label : String)
+      is
+         Oracle : constant Long_Float := Number (Field (Row, O));
+         Scale  : constant Long_Float :=
+           (if Field_Count (Row) = 5
+            then Long_Float'Max (1.0, abs Oracle)
+            else Number (Field (Row, O + 1)));
+         K      : constant Long_Float :=
+           (if Field_Count (Row) = 5
+            then 4.0
+            else Number (Field (Row, O + 2)));
+         Y      : constant Long_Float := Long_Float (Got.Values (Index));
+      begin
+         Assert
+           (Got.Present and then Within (Y, Oracle, Scale, K, Eps), Label);
+         if Field_Count (Row) /= 5 and then Field (Row, O + 3) /= "-" then
+            Assert
+              (Within (Y, Number (Field (Row, O + 3)), Scale, K, Eps),
+               Label & " route X");
+         end if;
+      end Numeric_Check;
       procedure Replay (Path : String; Expected, Errors : Natural) is
          Tab       : Table;
          Seen, Bad : Natural := 0;
@@ -189,37 +222,7 @@ procedure Encounter_Checks is
                      if Field (Row, O) = "none" then
                         Assert (not Got.Present, Label & " absent contact");
                      else
-                        declare
-                           Oracle : constant Long_Float :=
-                             Number (Field (Row, O));
-                           Scale  : constant Long_Float :=
-                             (if Field_Count (Row) = 5
-                              then Long_Float'Max (1.0, abs Oracle)
-                              else Number (Field (Row, O + 1)));
-                           K      : constant Long_Float :=
-                             (if Field_Count (Row) = 5
-                              then 4.0
-                              else Number (Field (Row, O + 2)));
-                           Y      : constant Long_Float :=
-                             Long_Float (Got.Values (Index));
-                        begin
-                           Assert
-                             (Got.Present
-                              and then Within (Y, Oracle, Scale, K, Eps),
-                              Label);
-                           if Field_Count (Row) /= 5
-                             and then Field (Row, O + 3) /= "-"
-                           then
-                              Assert
-                                (Within
-                                   (Y,
-                                    Number (Field (Row, O + 3)),
-                                    Scale,
-                                    K,
-                                    Eps),
-                                 Label & " route X");
-                           end if;
-                        end;
+                        Numeric_Check (Row, Got, O, Index, Label);
                      end if;
                      if Field (Row, 1) = "linear_closest_approach" then
                         Paths (Row, Got);
@@ -281,6 +284,89 @@ procedure Encounter_Checks is
             and then P1.Values (2) = P2.Values (2),
             "translated pair");
       end Geometry;
+      --  Given Rust property cases, when both precisions run, then closed
+      --  contact intervals, conservation, and smooth transition rules hold.
+      procedure Properties is
+         Prev    : Real := 0.0;
+         Tol     : constant Real := Real (8.0 * Eps);
+         A       : constant R.Vector_3 := [0.0, 1.0, 0.0];
+         B       : constant R.Vector_3 := [2.0, 0.0, 1.0];
+         U       : constant R.Vector_3 := [0.5, 0.0, 0.0];
+         W       : constant R.Vector_3 := [0.0, -0.5, 0.0];
+         M       : constant E.Result := E.Merge_Pair (1.0, A, U, 3.0, B, W);
+         S       : constant E.Result := E.Merge_Pair (3.0, B, W, 1.0, A, U);
+         Single  : constant E.Result := E.Merge_Pair (1.0, A, U, 0.0, B, W);
+         Bad     : constant E.Result := E.Merge_Pair (0.0, Z, Z, 0.0, Z, Z);
+         Tangent : constant E.Result :=
+           E.Linear_Collision_Time
+             (Z, Z, [3.0, 4.0, 0.0], [-1.0, 0.0, 0.0], 4.0, 3.0);
+         Point   : constant E.Result :=
+           E.Linear_Collision_Time
+             (Z, Z, [2.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 0.0, 2.0);
+         Touch   : constant E.Result :=
+           E.Linear_Collision_Time (Z, Z, [1.0, 0.0, 0.0], Z, 1.0, 0.0);
+      begin
+         Assert (Bad.State.Kind = No_Value, "zero combined mass");
+         Assert
+           (Tangent.Present and then Tangent.Values (0) = 3.0,
+            "tangent at interval end");
+         Assert
+           (Point.Present and then Point.Values (0) = 2.0,
+            "zero radius at interval end");
+         Assert
+           (Touch.Present and then Touch.Values (0) = 0.0,
+            "contact at zero duration");
+         Assert (M.Values (0) = 4.0, "combined mass");
+         for I in 1 .. 3 loop
+            Assert
+              (abs (M.Values (I) - S.Values (I)) <= Tol
+               and then abs (M.Values (I + 3) - S.Values (I + 3)) <= Tol,
+               "merge exchange");
+            Assert
+              (abs (4.0 * M.Values (I + 3) - (U (I) + 3.0 * W (I))) <= Tol,
+               "momentum");
+            Assert
+              (Single.Values (I) = A (I)
+               and then Single.Values (I + 3) = U (I),
+               "zero mass body");
+         end loop;
+         for I in 0 .. 10 loop
+            declare
+               Y  : constant Real := Real (I) / 10.0;
+               R1 : constant Real :=
+                 Real (Long_Float'(0.1)) + Real (Long_Float'(0.9)) * Y;
+               R2 : constant Real :=
+                 Real (Long_Float'(0.1)) + Real (Long_Float'(0.9)) * (1.0 - Y);
+               K  : constant E.Result := E.Changeover_Weight (R1, 1.0);
+               C  : constant E.Result := E.Changeover_Weight (R2, 1.0);
+               D  : constant E.Result :=
+                 E.Changeover_Weight_Derivative (R1, 1.0);
+               H  : constant Real := Real (Long_Float'(1.0E-4));
+            begin
+               Assert
+                 (K.Values (0) >= Prev and then K.Values (0) <= 1.0,
+                  "monotonic weight");
+               Assert
+                 (abs (K.Values (0) + C.Values (0) - 1.0) <= Tol,
+                  "complementary weights");
+               Prev := K.Values (0);
+               if I in 1 .. 9 and then Real'Digits > Float'Digits then
+                  declare
+                     Hi : constant E.Result :=
+                       E.Changeover_Weight (R1 + H, 1.0);
+                     Lo : constant E.Result :=
+                       E.Changeover_Weight (R1 - H, 1.0);
+                  begin
+                     Assert
+                       (abs (D.Values (0)
+                             - (Hi.Values (0) - Lo.Values (0)) / (2.0 * H))
+                        <= Real (Long_Float'(1.0E-6)),
+                        "radial slope");
+                  end;
+               end if;
+            end;
+         end loop;
+      end Properties;
    begin
       Read ("tests/fixtures/systems.tsv", Systems, Res);
       Assert (Res.Ok, Text (Res));
@@ -288,6 +374,7 @@ procedure Encounter_Checks is
       Replay ("tests/data/changeover" & Suffix, 254, 98);
       Replay ("tests/data/collision" & Suffix, 6, 0);
       Geometry;
+      Properties;
    end Check;
    procedure Check_32 is new Check (Float);
    procedure Check_64 is new Check (Long_Float);
