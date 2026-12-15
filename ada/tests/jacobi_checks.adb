@@ -44,6 +44,7 @@ package body Jacobi_Checks is
       procedure Ported_Tests;
       procedure Ported_Errors;
       procedure Ported_Kepler;
+      procedure Kinetic_Energy;
 
       function Parse (Text : String) return R.Real_Array is
          Count : Natural := 1;
@@ -283,8 +284,12 @@ package body Jacobi_Checks is
                and then J.From_Jacobi ([2.0, 0.0], Two_P, Two_V, Two_Q, Two_W)
                           .Kind
                         = Ok
-               and then Two_Q = Pos (0 .. 1)
-               and then Two_W = Vel (0 .. 1),
+               and then (if Real'Digits = Float'Digits
+                         then
+                           Close (Two_Q, Pos (0 .. 1))
+                           and then Close (Two_W, Vel (0 .. 1))
+                         else
+                           Two_Q = Pos (0 .. 1) and then Two_W = Vel (0 .. 1)),
                "test particle");
          end;
       end Ported_Tests;
@@ -359,6 +364,45 @@ package body Jacobi_Checks is
                "coordinate overflow");
          end loop;
       end Ported_Errors;
+
+      --  Given hierarchical velocities, when transformed, then reduced
+      --  masses preserve kinetic energy and entry zero is the velocity center.
+      procedure Kinetic_Energy is
+         P, W                        : R.Vector_Array (0 .. 3) := Zero4;
+         Mass, Body_E, Jacobi_E, Sum : Real := 0.0;
+      begin
+         Assert (J.To_Jacobi (Mu, Pos, Vel, P, W).Kind = Ok, "kinetic map");
+         for I in Mu'Range loop
+            Mass := Mass + Mu (I);
+            for C in 1 .. 3 loop
+               Body_E := Body_E + Mu (I) * Vel (I) (C) * Vel (I) (C) / 2.0;
+            end loop;
+         end loop;
+         for C in 1 .. 3 loop
+            Sum := 0.0;
+            for I in Mu'Range loop
+               Sum := Sum + Mu (I) * Vel (I) (C);
+            end loop;
+            Assert
+              (abs (W (0) (C) - Sum / Mass) <= Tol * abs (Sum / Mass),
+               "velocity center");
+            Jacobi_E := Jacobi_E + Mass * W (0) (C) * W (0) (C) / 2.0;
+         end loop;
+         Mass := Mu (0);
+         for I in 1 .. 3 loop
+            for C in 1 .. 3 loop
+               Jacobi_E :=
+                 Jacobi_E
+                 + (Mu (I) * Mass / (Mass + Mu (I)))
+                   * W (I) (C)
+                   * W (I) (C)
+                   / 2.0;
+            end loop;
+            Mass := Mass + Mu (I);
+         end loop;
+         Assert
+           (abs (Body_E - Jacobi_E) <= Tol * abs Body_E, "kinetic energy");
+      end Kinetic_Energy;
 
       --  Kepler_Drift and Wisdom_Holman: checks, order and exact cases.
       procedure Ported_Kepler is
@@ -435,6 +479,7 @@ package body Jacobi_Checks is
          Replay ("tests/fixtures/cases" & Suffix);
          Ported_Tests;
          Ported_Errors;
+         Kinetic_Energy;
          Ported_Kepler;
       end Check;
    end Real_Checks;
