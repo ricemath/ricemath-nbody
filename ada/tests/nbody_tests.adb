@@ -354,8 +354,7 @@ package body Nbody_Tests is
                      else
                         Assert (E.Kind = Ok, "fixture success");
                         declare
-                           Y : constant Long_Float :=
-                             Long_Float (Sum);
+                           Y : constant Long_Float := Long_Float (Sum);
                         begin
                            Assert
                              (Within (Y, O, Scale, K, Eps), "vector route O");
