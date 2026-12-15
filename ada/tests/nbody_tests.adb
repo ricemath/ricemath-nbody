@@ -293,8 +293,8 @@ package body Nbody_Tests is
       is
          Data : constant System_Data := Values (Sys);
          Mu : constant R.Real_Array := [for B of Data => B.Mu];
-         P : R.Vector_Array := [for B of Data => B.Pos];
-         W : R.Vector_Array := [for B of Data => B.Vel];
+         P : R.Vector_Array (Data'Range) := [for B of Data => B.Pos];
+         W : R.Vector_Array (Data'Range) := [for B of Data => B.Vel];
          PN : constant Natural := P'Last -
            (if Field (Row, 2) = "short_pos" then 1 else 0);
          WN : constant Natural := W'Last -
@@ -373,7 +373,7 @@ package body Nbody_Tests is
            (Rows = 222 and Errors = 24 and X_Rows = 198,
             "all invariant fixture rows");
       end Vector_Replay;
-      type Numbers is array (Natural range <>) of Long_Float;
+      type Numbers is array (Positive range <>) of Long_Float;
       function Parse (Text : String) return Numbers;
       function Parse (Text : String) return Numbers is
          Line : String := Text;
@@ -383,8 +383,10 @@ package body Nbody_Tests is
                C := Character'Val (9);
             end if;
          end loop;
-         return [for I in 1 .. (if Text = "-" then 0
-                               else Natural (Field_Count (Line))) =>
+         if Text = "-" then
+            return [];
+         end if;
+         return [for I in 1 .. Field_Count (Line) =>
                    Number (Field (Line, I))];
       end Parse;
       procedure Inertia_Replay (Path : String) is
@@ -402,10 +404,10 @@ package body Nbody_Tests is
                Scales : constant Numbers := Parse (Field (Row, 8));
                X : constant Numbers := Parse (Field (Row, 10));
                Mu : constant R.Real_Array := [for V of M => Real (V)];
-               P : constant R.Vector_Array :=
+               P : constant R.Vector_Array (1 .. A'Length / 3) :=
                  [for I in 1 .. A'Length / 3 =>
                    [for J in 1 .. 3 => Real (A (3 * I - 3 + J))]];
-               W : constant R.Vector_Array :=
+               W : constant R.Vector_Array (1 .. B'Length / 3) :=
                  [for I in 1 .. B'Length / 3 =>
                    [for J in 1 .. 3 => Real (B (3 * I - 3 + J))]];
                PN : constant Natural := P'Length -

@@ -26,23 +26,19 @@ is
    --  Errors: Invalid_Input for mu, pos, vel, in order; No_Value for M = 0.
    function Center_Of_Mass
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
-   --  Formula: pos_i -= R, vel_i -= V, including zero-mass particles.
-   --  Units: L and L/t. Errors: those of Center_Of_Mass. Errors preserve
-   --  both arrays. The result carries status only.
+   --  Formula: pos_i -= R, vel_i -= V. Units: L and L/t.
+   --  Errors: Center_Of_Mass errors; both arrays stay unchanged.
    function To_Center_Of_Mass_Frame
      (Mu : Real_Array; Pos, Vel : in out Vector_Array) return Result;
-   --  Formula: sum mu_i dot (d_i, d_i), d_i = pos_i - R.
-   --  Units: G inertia, L^5/t^2. Errors: Invalid_Input for mu then pos;
-   --  No_Value for zero total mass.
+   --  Formula: sum mu_i |pos_i - R|^2. Units: L^5/t^2 (includes G).
+   --  Errors: Invalid_Input for mu, pos; No_Value for zero total mass.
    function Moment_Of_Inertia
      (Mu : Real_Array; Pos : Vector_Array) return Result;
-   --  Formula: 2 sum mu_i dot (pos_i - R, vel_i - V).
-   --  Units: G inertia rate, L^5/t^3. Errors: Invalid_Input for mu, pos,
-   --  vel, in order; No_Value for zero total mass.
+   --  Formula: 2 sum mu_i (pos_i-R).(vel_i-V). Units: L^5/t^3 (includes G).
+   --  Errors: Invalid_Input for mu, pos, vel; No_Value for zero total mass.
    function Moment_Of_Inertia_Rate
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
-   --  Formula: sum mu_i (dot (d_i,d_i) delta_ab - d_ia d_ib).
-   --  Units: G inertia tensor, L^5/t^2. Errors: Invalid_Input for mu then
-   --  pos; No_Value for zero total mass.
+   --  Formula: sum mu_i (|d_i|^2 delta_ab-d_ia d_ib), d_i=pos_i-R.
+   --  Units: L^5/t^2 (includes G). Errors: those of Moment_Of_Inertia.
    function Inertia_Tensor (Mu : Real_Array; Pos : Vector_Array) return Result;
 end Ricemath_Nbody.Generic_Real.Invariants;
