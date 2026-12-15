@@ -343,6 +343,12 @@ ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
+step "SIMD clippy and batch parity (runtime and forced scalar)"
+cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J --features simd
+RICEMATH_NBODY_FORCE_SCALAR=1 cargo test --offline --locked $J --features simd --test batch
+cargo test --offline --locked $J --no-default-features --features simd --test batch
+
 step "cargo test"
 cargo test --offline --locked $J --workspace
 

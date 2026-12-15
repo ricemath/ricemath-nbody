@@ -24,16 +24,11 @@ macro_rules! kernel {
             let y = unsafe { $load(y.as_ptr()) };
             // SAFETY: z holds at least one vector.
             let z = unsafe { $load(z.as_ptr()) };
-            // SAFETY: the caller checked AVX2 before entering this function.
-            let add = |a, b| unsafe { $add(a, b) };
-            // SAFETY: the caller checked AVX2 before entering this function.
-            let sub = |a, b| unsafe { $sub(a, b) };
-            // SAFETY: the caller checked AVX2 before entering this function.
-            let mul = |a, b| unsafe { $mul(a, b) };
-            // SAFETY: the caller checked AVX2 before entering this function.
-            let div = |a, b| unsafe { $div(a, b) };
-            // SAFETY: the caller checked AVX2 before entering this function.
-            let c = |v| unsafe { $set(v) };
+            let add = |a, b| $add(a, b);
+            let sub = |a, b| $sub(a, b);
+            let mul = |a, b| $mul(a, b);
+            let div = |a, b| $div(a, b);
+            let c = |v| $set(v);
             let (stage, value) = if kind == 2 {
                 let w = sub(
                     div(c(2.0), a),
@@ -154,6 +149,12 @@ pub(crate) fn pair<T: Float>(mu: &[T], dr: &[[T; 3]], dv: &[[T; 3]], out: &mut [
         .zip(dv.chunks(lanes))
         .zip(out.chunks_mut(lanes))
     {
+        if out.len() < lanes {
+            for (((&mu, &dr), &dv), slot) in mu.iter().zip(dr).zip(dv).zip(out) {
+                *slot = pair_semi_major_axis(mu, dr, dv);
+            }
+            continue;
+        }
         let mut input = [[T::ZERO; 8]; 5];
         let [radii, masses, xs, ys, zs] = &mut input;
         for (((((r, m), x), y), z), ((&mu, &dr), &[vx, vy, vz])) in radii

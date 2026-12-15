@@ -57,6 +57,8 @@
 8. Unit tests inside `src/` also run in the no_std mode: they use the `Float` trait or `libm`, not the
    float methods of `std` (`powi`, `sqrt`, `abs` of a concrete float). Test files in `tests/` may use `std`.
 
+The optional `simd` feature permits unsafe intrinsics only in `src/simd/`, through the exception on `mod simd;`.
+
 ## 4. Lint standard v1
 
 This crate follows lint standard v1 (`tools/lint/`); new code passes it, and no row weakens `tools/lint/`
