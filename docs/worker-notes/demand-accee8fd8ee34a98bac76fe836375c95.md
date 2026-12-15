@@ -8,3 +8,4 @@ The full gate has passed fixture integrity, specs, formatting, and default clipp
 Review caught an allocation in the environment hook. It now uses option_env! at build time, so runtime CPU dispatch allocates nothing. The gate runs the same integration tests after rebuilding with forced scalar selection.
 The SIMD arithmetic uses unsafe function pointer coercion for compatibility with the declared older Rust intrinsic signatures. Each unsafe operation remains separately documented; no lint exception was added beyond the SIMD module.
 The full gate has passed all SIMD tests, forced-scalar tests, no_std fallback tests, and SIMD doctests. It is now checking the workspace and language bindings. Remaining review checks optimized bit parity and the final diff.
+Final source review confirms scalar tails, unchanged length-error ordering, fixed sum order, no FMA, and no runtime allocation. The full gate is still running the existing workspace suite.
