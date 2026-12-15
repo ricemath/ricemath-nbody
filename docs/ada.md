@@ -230,7 +230,7 @@ end Nbody_Example;
 vx = -0.50
 energy: OK
 step: OK
-invalid input softening: must be nonnegative
+invalid input softening: must be at least 0
 ```
 ## Release notes
 
