@@ -24,11 +24,21 @@ macro_rules! kernel {
             let y = unsafe { $load(y.as_ptr()) };
             // SAFETY: z holds at least one vector.
             let z = unsafe { $load(z.as_ptr()) };
-            let add = |a, b| $add(a, b);
-            let sub = |a, b| $sub(a, b);
-            let mul = |a, b| $mul(a, b);
-            let div = |a, b| $div(a, b);
-            let c = |v| $set(v);
+            let add: unsafe fn(_, _) -> _ = $add;
+            // SAFETY: AVX2 was checked; the pointer also supports older intrinsic signatures.
+            let add = |a, b| unsafe { add(a, b) };
+            let sub: unsafe fn(_, _) -> _ = $sub;
+            // SAFETY: AVX2 was checked; the pointer also supports older intrinsic signatures.
+            let sub = |a, b| unsafe { sub(a, b) };
+            let mul: unsafe fn(_, _) -> _ = $mul;
+            // SAFETY: AVX2 was checked; the pointer also supports older intrinsic signatures.
+            let mul = |a, b| unsafe { mul(a, b) };
+            let div: unsafe fn(_, _) -> _ = $div;
+            // SAFETY: AVX2 was checked; the pointer also supports older intrinsic signatures.
+            let div = |a, b| unsafe { div(a, b) };
+            let set: unsafe fn(_) -> _ = $set;
+            // SAFETY: AVX2 was checked before entering this function.
+            let c = |v| unsafe { set(v) };
             let (stage, value) = if kind == 2 {
                 let w = sub(
                     div(c(2.0), a),

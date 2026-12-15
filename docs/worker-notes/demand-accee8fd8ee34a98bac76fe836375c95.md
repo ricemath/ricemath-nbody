@@ -6,3 +6,5 @@ The new feature test failed first because simd did not exist. AVX2 parity now pa
 Focused parity tests pass with AVX2, forced scalar, and no_std plus simd. Mixed extreme inputs cover both float types; the lint self-test rejects all four forbidden unsafe-policy mutations. Running the full gate next.
 The full gate has passed fixture integrity, specs, formatting, and default clippy. All edits stay in the SIMD task paths; the existing scalar and fixture files remain unchanged.
 Review caught an allocation in the environment hook. It now uses option_env! at build time, so runtime CPU dispatch allocates nothing. The gate runs the same integration tests after rebuilding with forced scalar selection.
+The SIMD arithmetic uses unsafe function pointer coercion for compatibility with the declared older Rust intrinsic signatures. Each unsafe operation remains separately documented; no lint exception was added beyond the SIMD module.
+The full gate has passed all SIMD tests, forced-scalar tests, no_std fallback tests, and SIMD doctests. It is now checking the workspace and language bindings. Remaining review checks optimized bit parity and the final diff.
