@@ -92,7 +92,9 @@ package body Leapfrog_Checks is
                  (if Zero_Steps then 0 else 100));
             Assert (E.Kind = Ok and then P = P0 and then V = V0, "zero");
             if Dkd and Zero_Steps then
-               Assert (A = [others => [others => 42.0]], "unused scratch");
+               Assert
+                 (A = [[42.0, 42.0, 42.0], [42.0, 42.0, 42.0]],
+                  "unused scratch");
             end if;
          end loop;
          P := P0;
@@ -106,7 +108,7 @@ package body Leapfrog_Checks is
            (E.State.Name = "mu"
             and then P = P0
             and then V = V0
-            and then A = [others => [others => 42.0]],
+            and then A = [[42.0, 42.0, 42.0], [42.0, 42.0, 42.0]],
             "checks before mutation");
          P := [others => [others => 0.0]];
          V := P;

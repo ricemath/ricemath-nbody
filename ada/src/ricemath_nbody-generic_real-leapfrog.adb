@@ -6,7 +6,6 @@ package body Ricemath_Nbody.Generic_Real.Leapfrog
 is
    package G is new Ricemath_Nbody.Generic_Real.Gravity;
    package S is new Ricemath_Nbody.Generic_Real.Stages;
-   use type Interfaces.Unsigned_32;
    type Mode is (Kdk, Dkd, Compensated);
    function Wrap (E : Error) return Result
    is ((E.Kind, E.Name_Length, E.Reason_Length, E));
