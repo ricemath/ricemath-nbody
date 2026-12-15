@@ -17,3 +17,4 @@ The no_std suite, rustdoc, microcontroller build, and C smoke test passed. The g
 The gate stopped at staticcheck because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME in writable temporary storage.
 The gate retry uses a writable tool cache, without repository configuration changes. I also started the documented SIMD release benchmark to verify AVX2 selection and every output row.
 The AVX2 release benchmark completed all 18 rows in 22.95 seconds and confirmed the slower SIMD behavior. The gate retry is passing with the writable cache.
+The gate retry again passed SIMD modes and default Rust tests and is finishing C checks. The original gate failure was a cache permission issue only.
