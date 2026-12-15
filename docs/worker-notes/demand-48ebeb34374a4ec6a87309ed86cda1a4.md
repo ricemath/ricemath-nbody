@@ -13,3 +13,4 @@ The final gate rerun is passing the Rust and C replay stages with the environmen
 The gate passed Ada build, formatting, SPARK proofs and all 11 AUnit tests. gnatcheck was skipped because it is unavailable; binding checks remain.
 WebAssembly replay passed. Python binding builds are running; the complete Ada gate stages already passed.
 Python tests passed: 315 package tests and 123 installed-wheel tests. The gate is now checking Perl and the remaining bindings.
+Perl passed all 197 tests. MATLAB package tests passed; the gate is continuing through the final binding checks.
