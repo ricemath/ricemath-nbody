@@ -37,7 +37,7 @@ For `no_std`, disable the default `std` feature:
 ricemath-nbody = { version = "0.1", default-features = false }
 ```
 
-The optional `simd` feature speeds up the three functions in `batch` on supported processors.
+The optional `simd` feature enables SIMD kernels for the three functions in `batch`.
 It is off by default. Enable it with:
 
 ```toml
