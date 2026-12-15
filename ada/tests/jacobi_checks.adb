@@ -1,5 +1,6 @@
 with AUnit.Assertions;
 with Fixture_Reader;
+with Orbit_Checks;
 with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Jacobi;
@@ -27,10 +28,10 @@ package body Jacobi_Checks is
       Eps     : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Tol     : constant Real := 500.0 * Real'Model_Epsilon;
 
-      Mu  : constant R.Real_Array := [1.0, 0.1, 0.01, 1.0E-4];
-      Pos : constant R.Vector_Array :=
+      Mu    : constant R.Real_Array := [1.0, 0.1, 0.01, 1.0E-4];
+      Pos   : constant R.Vector_Array :=
         [[0.0, 0.0, 0.0], [1.0, 0.1, 0.0], [-3.0, 0.5, 0.2], [0.0, 7.0, -1.0]];
-      Vel : constant R.Vector_Array :=
+      Vel   : constant R.Vector_Array :=
         [[0.2, -0.1, 0.3],
          [-1.0, 2.0, 0.1],
          [0.5, -0.4, 1.2],
@@ -92,10 +93,14 @@ package body Jacobi_Checks is
 
       --  Replays one row: returns the error text and the flat values.
       procedure Run
-        (Row : String; Text : out Line; Last : out Natural;
+        (Row    : String;
+         Text   : out Line;
+         Last   : out Natural;
          Values : out R.Real_Array);
       procedure Run
-        (Row : String; Text : out Line; Last : out Natural;
+        (Row    : String;
+         Text   : out Line;
+         Last   : out Natural;
          Values : out R.Real_Array)
       is
          Label : constant String := Field (Row, 2);
@@ -131,10 +136,12 @@ package body Jacobi_Checks is
                Mu_In (I) := Vals (7 * I);
             end loop;
             for I in P_In'Range loop
-               P_In (I) := [Vals (7 * I + 1), Vals (7 * I + 2), Vals (7 * I + 3)];
+               P_In (I) :=
+                 [Vals (7 * I + 1), Vals (7 * I + 2), Vals (7 * I + 3)];
             end loop;
             for I in V_In'Range loop
-               V_In (I) := [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
+               V_In (I) :=
+                 [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
             end loop;
             P_Out := [others => [others => 0.0]];
             V_Out := [others => [others => 0.0]];
@@ -145,10 +152,13 @@ package body Jacobi_Checks is
             end if;
             Last := 0;
             case Res_J.Kind is
-               when Ok            => null;
+               when Ok            =>
+                  null;
+
                when No_Value      =>
                   Text (1 .. 7) := "NoValue";
                   Last := 7;
+
                when Invalid_Input =>
                   Last := 13 + Res_J.State.Name'Length;
                   Text (1 .. Last) := "InvalidInput:" & Res_J.State.Name;
@@ -186,16 +196,20 @@ package body Jacobi_Checks is
                   else
                      Assert (Last = 0, Label & " " & Txt (1 .. Last));
                      declare
-                        Oracle : constant Long_Float := Number (Field (Row, 7));
-                        Scale  : constant Long_Float := Number (Field (Row, 8));
-                        K      : constant Long_Float := Number (Field (Row, 9));
+                        Oracle : constant Long_Float :=
+                          Number (Field (Row, 7));
+                        Scale  : constant Long_Float :=
+                          Number (Field (Row, 8));
+                        K      : constant Long_Float :=
+                          Number (Field (Row, 9));
                         Y      : constant Long_Float :=
                           Long_Float (Values (Natural'Value (Field (Row, 5))));
                      begin
                         Assert (Within (Y, Oracle, Scale, K, Eps), Label);
                         if Field (Row, 10) /= "-" then
                            declare
-                              X : constant Long_Float := Number (Field (Row, 10));
+                              X : constant Long_Float :=
+                                Number (Field (Row, 10));
                            begin
                               Assert
                                 (abs (Y - X)
@@ -253,7 +267,8 @@ package body Jacobi_Checks is
             Two_P, Two_V, Two_Q, Two_W : R.Vector_Array (0 .. 1);
          begin
             Assert
-              (J.To_Jacobi ([2.0], Pos (0 .. 0), Vel (0 .. 0), One_P, One_V).Kind
+              (J.To_Jacobi ([2.0], Pos (0 .. 0), Vel (0 .. 0), One_P, One_V)
+                 .Kind
                = Ok
                and then J.From_Jacobi ([2.0], One_P, One_V, One_Q, One_W).Kind
                         = Ok
@@ -261,10 +276,13 @@ package body Jacobi_Checks is
                and then One_W = Vel (0 .. 0),
                "single body");
             Assert
-              (J.To_Jacobi ([2.0, 0.0], Pos (0 .. 1), Vel (0 .. 1), Two_P, Two_V)
-                 .Kind = Ok
+              (J.To_Jacobi
+                 ([2.0, 0.0], Pos (0 .. 1), Vel (0 .. 1), Two_P, Two_V)
+                 .Kind
+               = Ok
                and then J.From_Jacobi ([2.0, 0.0], Two_P, Two_V, Two_Q, Two_W)
-                          .Kind = Ok
+                          .Kind
+                        = Ok
                and then Two_Q = Pos (0 .. 1)
                and then Two_W = Vel (0 .. 1),
                "test particle");
@@ -344,43 +362,70 @@ package body Jacobi_Checks is
 
       --  Kepler_Drift and Wisdom_Holman: checks, order and exact cases.
       procedure Ported_Kepler is
-         Unit_X : constant R.Vector_3 := [1.0, 0.0, 0.0];
-         Unit_Y : constant R.Vector_3 := [0.0, 1.0, 0.0];
-         Zero   : constant R.Vector_3 := [0.0, 0.0, 0.0];
-         D      : J.Drift_Result;
-         Half_Pi : constant Real := 1.5707963267948966;
-         M2     : constant R.Real_Array := [1.0, 1.0E-3];
-         P      : R.Vector_Array (0 .. 1) := [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-         V      : R.Vector_Array (0 .. 1) := [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+         Unit_X      : constant R.Vector_3 := [1.0, 0.0, 0.0];
+         Unit_Y      : constant R.Vector_3 := [0.0, 1.0, 0.0];
+         Zero        : constant R.Vector_3 := [0.0, 0.0, 0.0];
+         D           : J.Drift_Result;
+         Half_Pi     : constant Real := 1.5707963267948966;
+         M2          : constant R.Real_Array := [1.0, 1.0E-3];
+         P           : R.Vector_Array (0 .. 1) :=
+           [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+         V           : R.Vector_Array (0 .. 1) :=
+           [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
          Acc, Jp, Jv : R.Vector_Array (0 .. 1) := Zero4 (0 .. 1);
-         Short  : R.Vector_Array (0 .. 0);
-         Start  : constant R.Vector_Array := P;
+         Short       : R.Vector_Array (0 .. 0);
+         Start       : constant R.Vector_Array := P;
       begin
          --  Given a circular orbit, when drifted a quarter turn, then the
          --  body is at (0, 1, 0).
          D := J.Kepler_Drift (1.0, Unit_X, Unit_Y, Half_Pi);
          Assert (D.Kind = Ok, "kepler ok");
-         Assert (abs D.Pos (1) < 1.0E3 * Tol and then abs (D.Pos (2) - 1.0) < 1.0E3 * Tol,
-                 "quarter turn position");
+         Assert
+           (abs D.Pos (1) < 1.0E3 * Tol
+            and then abs (D.Pos (2) - 1.0) < 1.0E3 * Tol,
+            "quarter turn position");
          --  Zero dt keeps the bits.
          D := J.Kepler_Drift (1.0, Unit_X, Unit_Y, 0.0);
          Assert (D.Pos = Unit_X and then D.Vel = Unit_Y, "zero dt");
          --  Check order: gm, pos, vel, dt.
-         Assert (J.Kepler_Drift (0.0, Zero, Unit_Y, 1.0).State.Name = "gm", "gm");
-         Assert (J.Kepler_Drift (1.0, Zero, Unit_Y, 1.0).State.Name = "pos", "pos");
-         Assert (J.Kepler_Drift (1.0, Unit_X, [0.0, Real (Number ("nan")), 0.0], 1.0).State.Name = "vel", "vel");
-         Assert (J.Kepler_Drift (1.0, Unit_X, Unit_Y, Real (Number ("inf"))).State.Name = "dt", "dt");
+         Assert
+           (J.Kepler_Drift (0.0, Zero, Unit_Y, 1.0).State.Name = "gm", "gm");
+         Assert
+           (J.Kepler_Drift (1.0, Zero, Unit_Y, 1.0).State.Name = "pos", "pos");
+         Assert
+           (J.Kepler_Drift
+              (1.0, Unit_X, [0.0, Real (Number ("nan")), 0.0], 1.0)
+              .State
+              .Name
+            = "vel",
+            "vel");
+         Assert
+           (J.Kepler_Drift (1.0, Unit_X, Unit_Y, Real (Number ("inf")))
+              .State
+              .Name
+            = "dt",
+            "dt");
          --  Wisdom_Holman: error order, zero steps keeps the state.
-         Assert (J.Wisdom_Holman (M2, P, V, Short, Jp, Jv, 0.1, 1).State.Name
-                 = "acc", "acc length");
-         Assert (J.Wisdom_Holman ([0.0, 1.0], P, V, Acc, Jp, Jv, 0.1, 1).State.Name
-                 = "mu", "first mass");
-         Assert (J.Wisdom_Holman (M2, P, V, Acc, Jp, Jv, 0.1, 0).Kind = Ok
-                 and then P = Start, "zero steps");
+         Assert
+           (J.Wisdom_Holman (M2, P, V, Short, Jp, Jv, 0.1, 1).State.Name
+            = "acc",
+            "acc length");
+         Assert
+           (J.Wisdom_Holman ([0.0, 1.0], P, V, Acc, Jp, Jv, 0.1, 1).State.Name
+            = "mu",
+            "first mass");
+         Assert
+           (J.Wisdom_Holman (M2, P, V, Acc, Jp, Jv, 0.1, 0).Kind = Ok
+            and then P = Start,
+            "zero steps");
          --  One step of a near-circular pair stays close to the Kepler result.
-         Assert (J.Wisdom_Holman (M2, P, V, Acc, Jp, Jv, 0.01, 10).Kind = Ok, "steps");
-         Assert (abs (P (1) (1) - 0.995) < 0.01 and then abs (P (1) (2) - 0.1) < 0.01,
-                 "orbit after t=0.1");
+         Assert
+           (J.Wisdom_Holman (M2, P, V, Acc, Jp, Jv, 0.01, 10).Kind = Ok,
+            "steps");
+         Assert
+           (abs (P (1) (1) - 0.995) < 0.01
+            and then abs (P (1) (2) - 0.1) < 0.01,
+            "orbit after t=0.1");
       end Ported_Kepler;
 
       procedure Check (Suffix : String) is
@@ -401,6 +446,7 @@ package body Jacobi_Checks is
    begin
       --  Given generated Jacobi rows, when both precisions run, then every
       --  oracle, route and named error passes its bound.
+      Orbit_Checks.Check;
       Check_32.Check ("_f32.tsv");
       Check_64.Check (".tsv");
    end Check;
