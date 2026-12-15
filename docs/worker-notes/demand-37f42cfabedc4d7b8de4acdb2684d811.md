@@ -37,3 +37,4 @@ All 197 Perl tests passed. MATLAB/Octave documentation, error, first-part and pa
 - 2026-12-15T10:16:38Z launcher: no commit for 60 s; 1523 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
 MATLAB replay passed all 8265 lines with zero differences, and all 18 Excel tests passed. The gate is on the final XLL cross-build and lint checks.
 XLL cross-build and lint passed. Wine failed because /run/user/1000 is read-only; preparing a writable XDG_RUNTIME_DIR for the final full gate run.
+Completed the workflow, documentation and regression checks. Final focused tests and action-pin checks pass. Full gate passed all stages before the final Wine harness, which cannot create its server directory under read-only /run/user/1000 despite writable runtime overrides. No release, tag or push was performed.
