@@ -385,7 +385,7 @@ package body Nbody_Tests is
                end if;
             end loop;
             return [for I in 1 .. (if Text = "-" then 0
-                                  else Field_Count (Line)) =>
+                                  else Natural (Field_Count (Line))) =>
                       Number (Field (Line, I))];
          end Parse;
          Rows : Table;
@@ -431,7 +431,8 @@ package body Nbody_Tests is
                     else Got.Scalar));
                   Assert (Within (Y, O (I), Scales (I), K, Eps), Name & " O");
                   Assert (abs (Y - X (I)) <=
-                    Long_Float'Max (K * Eps, 1.0E-12) * Scales (I), Name & " X");
+                    Long_Float'Max (K * Eps, 1.0E-12) * Scales (I),
+                    Name & " X");
                end loop;
                if Name = "inertia_tensor" and then Got.Kind = Ok then
                   Y := Long_Float (Inv.Moment_Of_Inertia (Mu, P).Scalar);
@@ -474,7 +475,8 @@ package body Nbody_Tests is
          end loop;
          Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
          for J in 1 .. 3 loop
-            Assert (Same_Real (Got.Value (2) (J), C.Value (2) (J)), "bulk bits");
+            Assert (Same_Real (Got.Value (2) (J), C.Value (2) (J)),
+              "bulk bits");
             Assert (Same_Real (Inv.Momentum (Mu, Vel).Value (1) (J),
               Lin.Value (1) (J)), "momentum bits");
          end loop;
