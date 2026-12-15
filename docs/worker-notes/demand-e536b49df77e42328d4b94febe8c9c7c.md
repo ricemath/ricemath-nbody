@@ -38,3 +38,4 @@ Octave fixture replay is still running without a reported failure; waiting for t
 Octave replay passed 8265 rows with zero differences. All 18 Excel tests and the add-in build passed; XLL checks are running.
 XLL cross build and lint checks passed. The gate is running the Windows UDF harness under Wine.
 The XLL Wine harness stopped because /run/user is read-only. I will rerun the unchanged gate with XDG_RUNTIME_DIR in writable temporary storage as well as the prior cache and Git fixes.
+Final validation: document tests, scalar and AVX2 benchmark runs, SIMD parity (including ARM64), and all gate steps through XLL lint passed. XLL Wine execution is blocked by read-only /run/user/1000; XDG_RUNTIME_DIR does not change its path. No benchmark, README, dependency, fixture, or gate source changes were needed; the merged implementation already meets the task scope.
