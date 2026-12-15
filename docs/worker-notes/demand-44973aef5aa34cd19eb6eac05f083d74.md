@@ -20,3 +20,4 @@ Confirmed the Git shim corrupts streamed archive bytes: archive-to-file and nati
 The gate rerun with both environment workarounds is progressing; Rust and C replay checks pass. No further source changes were required.
 Native Git fixed the archive step. Ada build and formatting pass; GNATprove proved all 25 checks. Gate skips unavailable gnatcheck and is running AUnit.
 Full gate confirms all 10 AUnit tests pass. WebAssembly replay and examples also pass; Python binding build is next.
+Python binding lint and native build passed. The gate continues with wheel and package checks; no additional fixes are needed so far.
