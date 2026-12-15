@@ -89,30 +89,28 @@ is
       Out_Pos, Out_Vel : Vector_Array) return Error
    is
       N : constant Natural := Mu'Length;
-      E : Error := G.Check_Mu (Mu);
+      E : Result := Failure (G.Check_Mu (Mu));
    begin
       if E.Kind = Ok and then not (Mu (Mu'First) > 0.0) then
-         E := Invalid ("mu", "the first value must be above 0");
+         E := Failure (Invalid ("mu", "the first value must be above 0"));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, N);
+         E := Failure (G.Check_Vectors ("pos", Pos, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
+         E := Failure (G.Check_Vectors ("vel", Vel, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("out_pos", Out_Pos'Length, N);
+         E := Failure (G.Check_Len ("out_pos", Out_Pos'Length, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("out_vel", Out_Vel'Length, N);
+         E := Failure (G.Check_Len ("out_vel", Out_Vel'Length, N));
       end if;
-      return E;
+      return E.State;
    end Check_Inputs;
 
    function Check_Result (Mass : Real; Y : Vector_Array) return Error
-   is (if Finite (Mass) and then Finite_All (Y)
-       then Good
-       else Range_Error);
+   is (if Finite (Mass) and then Finite_All (Y) then Good else Range_Error);
 
    --  rho_k = x_k - s / m, then s += mu_k x_k, m += mu_k; rho_0 = s / m.
    function Forward
@@ -168,15 +166,15 @@ is
       Pos, Vel         : Vector_Array;
       Out_Pos, Out_Vel : in out Vector_Array) return Result
    is
-      E : Error := Check_Inputs (Mu, Pos, Vel, Out_Pos, Out_Vel);
+      E : Result := Failure (Check_Inputs (Mu, Pos, Vel, Out_Pos, Out_Vel));
    begin
       if E.Kind = Ok then
-         E := Forward (Mu, Pos, Out_Pos);
+         E := Failure (Forward (Mu, Pos, Out_Pos));
       end if;
       if E.Kind = Ok then
-         E := Forward (Mu, Vel, Out_Vel);
+         E := Failure (Forward (Mu, Vel, Out_Vel));
       end if;
-      return Failure (E);
+      return E;
    end To_Jacobi;
 
    function From_Jacobi
@@ -184,15 +182,15 @@ is
       Pos, Vel         : Vector_Array;
       Out_Pos, Out_Vel : in out Vector_Array) return Result
    is
-      E : Error := Check_Inputs (Mu, Pos, Vel, Out_Pos, Out_Vel);
+      E : Result := Failure (Check_Inputs (Mu, Pos, Vel, Out_Pos, Out_Vel));
    begin
       if E.Kind = Ok then
-         E := Inverse (Mu, Pos, Out_Pos);
+         E := Failure (Inverse (Mu, Pos, Out_Pos));
       end if;
       if E.Kind = Ok then
-         E := Inverse (Mu, Vel, Out_Vel);
+         E := Failure (Inverse (Mu, Vel, Out_Vel));
       end if;
-      return Failure (E);
+      return E;
    end From_Jacobi;
 
    --  Stumpff functions c2 and c3 of z: series near zero, else closed form.
@@ -228,7 +226,7 @@ is
       Found                          : out Boolean)
    is
       Z, A, B, Residual, Derivative, Step : Real;
-      P                                    : Pair;
+      P                                   : Pair;
    begin
       Found := False;
       Chi := (if Alpha > 0.0 then Root_Gm * Alpha * Dt else Root_Gm * Dt / R0);
@@ -238,7 +236,12 @@ is
          A := R0 * Radial / Root_Gm;
          B := 1.0 - Alpha * R0;
          Residual :=
-           A * Chi * Chi * P.C + B * Chi * Chi * Chi * P.S + R0 * Chi
+           A
+           * Chi
+           * Chi
+           * P.C
+           + B * Chi * Chi * Chi * P.S
+           + R0 * Chi
            - Root_Gm * Dt;
          Derivative := A * Chi * (1.0 - Z * P.S) + B * Chi * Chi * P.C + R0;
          Step := Residual / Derivative;
@@ -254,24 +257,24 @@ is
    function Check_Kepler
      (Gm : Real; Pos, Vel : Vector_3; Dt : Real) return Error
    is
-      E : Error := G.Check_Finite ("gm", Gm);
+      E : Result := Failure (G.Check_Finite ("gm", Gm));
    begin
       if E.Kind = Ok and then Gm <= 0.0 then
-         E := Invalid ("gm", "must be above 0");
+         E := Failure (Invalid ("gm", "must be above 0"));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", [Pos], 1);
+         E := Failure (G.Check_Vectors ("pos", [Pos], 1));
       end if;
       if E.Kind = Ok and then (for all P of Pos => P = 0.0) then
-         E := Invalid ("pos", "must be nonzero");
+         E := Failure (Invalid ("pos", "must be nonzero"));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", [Vel], 1);
+         E := Failure (G.Check_Vectors ("vel", [Vel], 1));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Finite ("dt", Dt);
+         E := Failure (G.Check_Finite ("dt", Dt));
       end if;
-      return E;
+      return E.State;
    end Check_Kepler;
 
    function Kepler_Drift
@@ -310,8 +313,7 @@ is
       Fd := Root_Gm / (R * R0) * (Alpha * Chi * Chi * Chi * P.S - Chi);
       Gd := 1.0 - Chi * Chi * P.C / R;
       Next_V := V.Add (V.Scale (Fd, Pos), V.Scale (Gd, Vel));
-      if R > 0.0 and then Finite (R) and then Finite_All ([Next, Next_V])
-      then
+      if R > 0.0 and then Finite (R) and then Finite_All ([Next, Next_V]) then
          return (Ok, 0, 0, Good, Next, Next_V);
       end if;
       return
@@ -331,16 +333,16 @@ is
       Central              : constant Real := Mu (Mu'First);
       Mass                 : Real := Central;
       Previous, Gm, Radius : Real;
-      E                    : Error := Inverse (Mu, Jpos, Pos);
+      E                    : Result := Failure (Inverse (Mu, Jpos, Pos));
    begin
       if E.Kind = Ok then
-         E := G.Accelerations (Mu, Pos, 0.0, Acc).State;
+         E := Failure (G.Accelerations (Mu, Pos, 0.0, Acc).State);
       end if;
       if E.Kind = Ok then
-         E := Forward (Mu, Acc, Work);
+         E := Failure (Forward (Mu, Acc, Work));
       end if;
       if E.Kind /= Ok then
-         return E;
+         return E.State;
       end if;
       for K in 1 .. Mu'Length - 1 loop
          Previous := Mass;
@@ -353,8 +355,7 @@ is
               V.Scale
                 (Gm / (Radius * Radius * Radius), Jpos (Jpos'First + K)));
          Jvel (Jvel'First + K) :=
-           V.Add
-             (Jvel (Jvel'First + K), V.Scale (H, Work (Work'First + K)));
+           V.Add (Jvel (Jvel'First + K), V.Scale (H, Work (Work'First + K)));
       end loop;
       return Check_Result (Mass, Work);
    end Perturbation;
@@ -401,30 +402,30 @@ is
       Dt            : Real) return Error
    is
       N : constant Natural := Mu'Length;
-      E : Error := G.Check_Mu (Mu);
+      E : Result := Failure (G.Check_Mu (Mu));
    begin
       if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, N);
+         E := Failure (G.Check_Vectors ("pos", Pos, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
+         E := Failure (G.Check_Vectors ("vel", Vel, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("acc", Acc'Length, N);
+         E := Failure (G.Check_Len ("acc", Acc'Length, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Finite ("dt", Dt);
+         E := Failure (G.Check_Finite ("dt", Dt));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("jpos", Jpos'Length, N);
+         E := Failure (G.Check_Len ("jpos", Jpos'Length, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("jvel", Jvel'Length, N);
+         E := Failure (G.Check_Len ("jvel", Jvel'Length, N));
       end if;
       if E.Kind = Ok and then not (Mu (Mu'First) > 0.0) then
-         E := Invalid ("mu", "the first value must be above 0");
+         E := Failure (Invalid ("mu", "the first value must be above 0"));
       end if;
-      return E;
+      return E.State;
    end Check_Wisdom;
 
    function Wisdom_Holman
@@ -436,12 +437,13 @@ is
       Steps      : Step_Count) return Result
    is
       use type Interfaces.Unsigned_32;
-      E    : Error := Check_Wisdom (Mu, Pos, Vel, Acc, Jpos, Jvel, Dt);
+      E    : Result :=
+        Failure (Check_Wisdom (Mu, Pos, Vel, Acc, Jpos, Jvel, Dt));
       Half : constant Real := Dt * 0.5;
       Mass : Real := 0.0;
    begin
       if E.Kind /= Ok then
-         return Failure (E);
+         return E;
       end if;
       if G.Accelerations (Mu, Pos, 0.0, Acc).State.Kind /= Ok then
          return Failure (Inner_Error);
@@ -453,19 +455,19 @@ is
          return Failure (Inner_Error);
       end if;
       for Unused in 1 .. Steps loop
-         E := Perturbation (Mu, Pos, Vel, Acc, Jpos, Jvel, Half);
+         E := Failure (Perturbation (Mu, Pos, Vel, Acc, Jpos, Jvel, Half));
          if E.Kind = Ok then
-            E := Drift_All (Mu, Jpos, Jvel, Dt, Mass);
+            E := Failure (Drift_All (Mu, Jpos, Jvel, Dt, Mass));
          end if;
          if E.Kind = Ok then
-            E := Perturbation (Mu, Pos, Vel, Acc, Jpos, Jvel, Half);
+            E := Failure (Perturbation (Mu, Pos, Vel, Acc, Jpos, Jvel, Half));
          end if;
          if E.Kind /= Ok then
             return Failure (Inner_Error);
          end if;
-         E := Check_Result (Mass, Jvel);
+         E := Failure (Check_Result (Mass, Jvel));
          if E.Kind /= Ok then
-            return Failure (E);
+            return E;
          end if;
       end loop;
       if From_Jacobi (Mu, Jpos, Jvel, Pos, Vel).Kind /= Ok then
