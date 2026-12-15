@@ -71,28 +71,14 @@ macro_rules! kernel {
         }
     };
 }
-kernel!(
-    eval64,
-    f64,
-    _mm256_loadu_pd,
-    _mm256_storeu_pd,
-    _mm256_set1_pd,
-    _mm256_add_pd,
-    _mm256_sub_pd,
-    _mm256_mul_pd,
-    _mm256_div_pd
-);
-kernel!(
-    eval32,
-    f32,
-    _mm256_loadu_ps,
-    _mm256_storeu_ps,
-    _mm256_set1_ps,
-    _mm256_add_ps,
-    _mm256_sub_ps,
-    _mm256_mul_ps,
-    _mm256_div_ps
-);
+kernel! {
+    eval64, f64, _mm256_loadu_pd, _mm256_storeu_pd, _mm256_set1_pd,
+    _mm256_add_pd, _mm256_sub_pd, _mm256_mul_pd, _mm256_div_pd
+}
+kernel! {
+    eval32, f32, _mm256_loadu_ps, _mm256_storeu_ps, _mm256_set1_ps,
+    _mm256_add_ps, _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps
+}
 
 fn evaluate<T: Float>(input: [[T; 8]; 5], kind: u8) -> ([T; 8], [T; 8]) {
     if T::MANTISSA_DIGITS == 24 {
