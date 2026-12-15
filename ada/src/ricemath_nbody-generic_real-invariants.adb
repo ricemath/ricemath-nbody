@@ -16,6 +16,9 @@ is
         others        => <>));
 
    function Check_System
+     (Mu : Real_Array; Pos, Vel : Vector_Array) return Error;
+
+   function Check_System
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Error
    is
       E : constant Error := G.Check_Mu (Mu);
