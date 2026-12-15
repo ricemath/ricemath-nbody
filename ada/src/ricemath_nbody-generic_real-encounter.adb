@@ -52,7 +52,7 @@ is
       return Good;
    end Path_Check;
    function Value (X : Real) return Result is
-      Answer : Result;
+      Answer : Result := (State => Good, others => <>);
    begin
       if not Finite (X) then
          return
@@ -71,7 +71,7 @@ is
        else Real (Sqrt_64 (Long_Float (X))));
 
    function Closest_Pair (Pos : Vector_Array) return Result is
-      Answer : Result;
+      Answer : Result := (State => Good, others => <>);
       Best   : Real := 0.0;
       Found  : Boolean := False;
    begin
@@ -121,7 +121,7 @@ is
       D              : constant Error := Scalar_Check ("dt", Dt);
       Dr, Dv         : Vector_3;
       W, T, Distance : Real := 0.0;
-      Answer         : Result;
+      Answer         : Result := (State => Good, others => <>);
    begin
       if E.Kind /= Ok then
          return Failure (E);
@@ -165,7 +165,7 @@ is
       Dt_Error            : constant Error := Scalar_Check ("dt", Dt);
       Dr, Dv              : Vector_3;
       D, C, A, B, Disc, T : Real;
-      Answer              : Result;
+      Answer              : Result := (State => Good, others => <>);
    begin
       if E.Kind /= Ok then
          return Failure (E);
@@ -212,7 +212,7 @@ is
       U2     : constant Error := Vector_Check ("v2", V2);
       Mu, W  : Real;
       P, U   : Vector_3;
-      Answer : Result;
+      Answer : Result := (State => Good, others => <>);
    begin
       if E1.Kind /= Ok then
          return Failure (E1);

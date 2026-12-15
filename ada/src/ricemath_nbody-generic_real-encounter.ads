@@ -10,11 +10,7 @@ is
       Name_Length   : Text_Length := 0;
       Reason_Length : Text_Length := 0)
    is record
-      State         : Error (Kind, Name_Length, Reason_Length) :=
-        (Kind          => Kind,
-         Name_Length   => Name_Length,
-         Reason_Length => Reason_Length,
-         others        => <>);
+      State         : Error (Kind, Name_Length, Reason_Length);
       Values        : Result_Values := [others => 0.0];
       First, Second : Natural := 0;
       Present       : Boolean := True;

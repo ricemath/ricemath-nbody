@@ -480,7 +480,8 @@ package body Nbody_Tests is
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
-      Register_Routine (T, Test_Encounter'Access, "Encounter replay and properties");
+      Register_Routine
+        (T, Test_Encounter'Access, "Encounter replay and properties");
       Register_Routine
         (T, Test_Stages_Vector'Access, "Stages and vector replay");
       Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
