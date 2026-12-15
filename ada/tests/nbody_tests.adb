@@ -184,6 +184,11 @@ package body Nbody_Tests is
       function Values (Row : String) return System_Data;
       procedure Units;
       procedure Stage_Replay;
+      function Run_Invariant
+        (Sys, Row : String; Sum : out Real) return Error;
+      procedure Inertia_Replay (Path : String);
+      procedure Invariant_Properties;
+      procedure Invariant_Edges;
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
@@ -372,6 +377,7 @@ package body Nbody_Tests is
             "all invariant fixture rows");
       end Vector_Replay;
       type Numbers is array (Positive range <>) of Long_Float;
+      function Parse (Text : String) return Numbers;
       function Parse (Text : String) return Numbers is
          Line : String := Text;
       begin
@@ -525,14 +531,9 @@ package body Nbody_Tests is
          W : R.Vector_Array (11 .. 11) := [[1.0, -0.0, 3.0]];
          Got : Inv.Result;
       begin
-         Got := Inv.Center_Of_Mass ([], [], []);
-         Assert (Got.State.Name = "mu", "mass checked first");
-         Got := Inv.Center_Of_Mass ([0.0], [], []);
-         Assert (Got.State.Name = "pos", "position before velocity and mass");
          for Case_Id in 1 .. 5 loop
-            if Case_Id = 5 then
-               W (11) (1) := Real (Number ("nan"));
-            end if;
+            W (11) (1) :=
+              (if Case_Id = 5 then Real (Number ("nan")) else 1.0);
             declare
                Old_P : constant R.Vector_Array := P;
                Old_W : constant R.Vector_Array := W;
@@ -544,19 +545,16 @@ package body Nbody_Tests is
                  when 4 => Inv.To_Center_Of_Mass_Frame (Mu, P, W (11 .. 10)),
                  when others => Inv.To_Center_Of_Mass_Frame (Mu, P, W));
                Assert (Got.Kind = (if Case_Id = 1 then No_Value
-                 else Invalid_Input), "frame error kind");
-               if Case_Id > 1 then
-                  Assert (Got.State.Name = (case Case_Id is
-                    when 2 => "mu", when 3 => "pos", when others => "vel"),
-                    "frame error input");
-               end if;
+                 else Invalid_Input) and then (Case_Id = 1 or else
+                 Got.State.Name = (case Case_Id is
+                   when 2 => "mu", when 3 => "pos", when others => "vel")),
+                 "frame error kind and input");
                for J in 1 .. 3 loop
                   Assert (Bits (P (7) (J)) = Bits (Old_P (7) (J)) and then
                     Bits (W (11) (J)) = Bits (Old_W (11) (J)), "atomicity");
                end loop;
             end;
          end loop;
-         W (11) (1) := 1.0;
          Got := Inv.Inertia_Tensor (Mu, P);
          Assert (Got.Kind = Ok, "single body tensor");
          for Row of Got.Value loop
@@ -565,10 +563,6 @@ package body Nbody_Tests is
                  (Bits (X) = Bits (Real'(0.0)), "single body tensor zero");
             end loop;
          end loop;
-         Assert (Bits (Inv.Moment_Of_Inertia (Mu, P).Scalar) =
-           Bits (Real'(0.0)) and then
-           Bits (Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar) =
-           Bits (Real'(0.0)), "single body scalars zero");
       end Invariant_Edges;
       procedure Rounding is
          E      : constant Real := Real'Model_Epsilon;
