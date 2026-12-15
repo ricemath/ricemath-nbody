@@ -11,7 +11,7 @@ You use consistent length and time units.
 
 - `no_std` without the default feature `std`.
 - No allocation: you supply the state, output and work slices.
-- No unsafe code.
+- No unsafe code with the default features.
 - `f32` and `f64`.
 - The same bits on every platform: transcendental operations use `libm`.
 
@@ -36,6 +36,20 @@ For `no_std`, disable the default `std` feature:
 [dependencies]
 ricemath-nbody = { version = "0.1", default-features = false }
 ```
+
+The optional `simd` feature speeds up the three functions in `batch` on supported processors.
+It is off by default. Enable it with:
+
+```toml
+[dependencies]
+ricemath-nbody = { version = "0.1", features = ["simd"] }
+```
+
+The batch functions use AVX2 on x86-64 with `std`, or NEON on ARM64.
+They use the scalar kernel when SIMD is not available.
+Each result has the same bits as the scalar function for that element.
+The feature permits unsafe intrinsics only in the SIMD kernels.
+See the [measurements and repeat commands](docs/benchmarks.md) for the measured speeds.
 
 - Versions: the crate is at version 0.1.1 on crates.io. It needs Rust 1.85 or newer (edition 2024).
 - Platforms: the code does not depend on a platform. It gives the same bits on every platform that Rust supports, with or without `std`.
