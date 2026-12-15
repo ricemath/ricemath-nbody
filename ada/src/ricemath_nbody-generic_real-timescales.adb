@@ -25,7 +25,7 @@ is
      (Mu : Real_Array; Pos, Vel : Vector_Array; Crossing : Boolean)
       return Result
    is
-      E               : Error := (Ok, 0, 0);
+      E               : Result := Fail ((Ok, 0, 0));
       Best            : Real := Real'Last;
       Found           : Boolean := False;
       M, Radius, Time : Real;
@@ -35,18 +35,18 @@ is
             return Fail (Invalid ("pos", "must hold at least one body"));
          end if;
       else
-         E := G.Check_Mu (Mu);
+         E := Fail (G.Check_Mu (Mu));
       end if;
       if E.Kind = Ok then
          E :=
            G.Check_Vectors
-             ("pos", Pos, (if Crossing then Pos'Length else Mu'Length));
+             ("pos", Pos, (if Crossing then Pos'Length else Mu'Length)));
       end if;
       if E.Kind = Ok and Crossing then
-         E := G.Check_Vectors ("vel", Vel, Pos'Length);
+         E := Fail (G.Check_Vectors ("vel", Vel, Pos'Length));
       end if;
       if E.Kind /= Ok then
-         return Fail (E);
+         return E;
       end if;
       for I in 0 .. Pos'Length - 1 loop
          for J in I + 1 .. Pos'Length - 1 loop
@@ -115,22 +115,22 @@ is
    function Virial_Ratio
      (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result
    is
-      E       : Error := G.Check_Mu (Mu);
+      E       : Result := Fail (G.Check_Mu (Mu));
       K2, Pot : Real := 0.0;
       D2      : Real;
       E2      : constant Real := Softening * Softening;
    begin
       if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, Mu'Length);
+         E := Fail (G.Check_Vectors ("pos", Pos, Mu'Length));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, Mu'Length);
+         E := Fail (G.Check_Vectors ("vel", Vel, Mu'Length));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Softening (Softening);
+         E := Fail (G.Check_Softening (Softening));
       end if;
       if E.Kind /= Ok then
-         return Fail (E);
+         return E;
       end if;
       for I in 0 .. Mu'Length - 1 loop
          K2 :=
