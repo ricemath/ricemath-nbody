@@ -11,3 +11,4 @@ Corrected the test lint issue. Parsed all bash blocks and exercised both tar.gz 
 Exercised the release validation script offline: both tag forms passed, five checksums verified, wrong versions and empty archives failed.
 Archive and release-script checks passed. The second full gate run passed linting and is running the regression suite.
 Reviewed the final file scope and whitespace checks. No workflow, source or fixture changes are needed while the gate continues.
+The gate is still compiling the SIMD test build. All completed checks pass; waiting for the required regression results.
