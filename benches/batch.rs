@@ -1,6 +1,6 @@
 //! Dependency-free batch timings and checks of the published benchmark table.
 
-use std::error::Error;
+use core::error::Error;
 use std::fs;
 
 const FUNCTIONS: [&str; 3] = [
