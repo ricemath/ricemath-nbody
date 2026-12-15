@@ -1,0 +1,277 @@
+with AUnit.Assertions;
+with Fixture_Reader;
+with Interfaces;
+with Ricemath_Nbody;
+with Ricemath_Nbody.Generic_Real;
+with Ricemath_Nbody.Generic_Real.Gravity;
+with Ricemath_Nbody.Generic_Real.Composition;
+
+package body Gravity_Checks is
+   use AUnit.Assertions;
+   use Fixture_Reader;
+   use Ricemath_Nbody;
+
+   generic
+      type Real is digits <>;
+   package Real_Checks is
+      procedure Check (Suffix : String);
+   end Real_Checks;
+
+   package body Real_Checks is
+      package R is new Ricemath_Nbody.Generic_Real (Real);
+      package G is new R.Gravity;
+      package C is new R.Composition;
+
+      Systems : Table;
+      Res     : Read_Result;
+      Eps     : constant Long_Float := Long_Float (Real'Model_Epsilon);
+
+      --  The state after a call: a flat list of values and the error text.
+      type Outcome is record
+         Values : R.Real_Array (0 .. 255) := [others => 0.0];
+         Text   : String (1 .. 60) := [others => ' '];
+         Last   : Natural := 0;
+      end record;
+
+      function Parse (Text : String) return R.Real_Array;
+      procedure Note (O : in out Outcome; E : Error);
+      procedure Run (Row : String; O : out Outcome);
+      procedure Replay (Path : String);
+      procedure Ported_Tests;
+
+      function Parse (Text : String) return R.Real_Array is
+         Count : Natural := 1;
+         Start : Positive := Text'First;
+      begin
+         if Text = "-" then
+            return [];
+         end if;
+         for Ch of Text loop
+            if Ch = ',' then
+               Count := Count + 1;
+            end if;
+         end loop;
+         return Result : R.Real_Array (0 .. Count - 1) do
+            Count := 0;
+            for I in Text'Range loop
+               if Text (I) = ',' or else I = Text'Last then
+                  Result (Count) :=
+                    Real
+                      (Number
+                         (Text
+                            (Start .. (if Text (I) = ',' then I - 1 else I))));
+                  Count := Count + 1;
+                  Start := I + 1;
+               end if;
+            end loop;
+         end return;
+      end Parse;
+
+      procedure Note (O : in out Outcome; E : Error) is
+         Item : constant String :=
+           (case E.Kind is
+              when Ok => "",
+              when No_Value => "NoValue",
+              when Invalid_Input => "InvalidInput:" & E.Name);
+      begin
+         O.Last := Item'Length;
+         O.Text (1 .. O.Last) := Item;
+      end Note;
+
+      procedure Run (Row : String; O : out Outcome) is
+         Name   : constant String := Field (Row, 1);
+         Label  : constant String := Field (Row, 2);
+         A      : constant R.Real_Array := Parse (Field (Row, 3));
+         Vals   : R.Real_Array (0 .. 255) := [others => 0.0];
+         Count  : Natural := 0;
+         N      : Natural := 0;
+         Soft   : constant Real := A (0);
+      begin
+         for Sys of Systems.Rows loop
+            if Field (Sys, 1) = Field (Row, 4) then
+               declare
+                  P : constant R.Real_Array := Parse (Field (Sys, 3));
+               begin
+                  N := Natural'Value (Field (Sys, 2));
+                  Count := P'Length;
+                  Vals (0 .. Count - 1) := P;
+               end;
+            end if;
+         end loop;
+         declare
+            Mu       : R.Real_Array (0 .. N - 1);
+            Pos_N    : constant Natural :=
+              N - (if Label = "short_pos" and then N > 0 then 1 else 0);
+            Vel_N    : constant Natural :=
+              N - (if Label = "short_vel" and then N > 0 then 1 else 0);
+            Acc_N    : constant Natural :=
+              N - (if Label = "short_acc" and then N > 0 then 1 else 0);
+            Pos      : R.Vector_Array (0 .. Pos_N - 1);
+            Vel      : R.Vector_Array (0 .. Vel_N - 1);
+            Acc      : R.Vector_Array (0 .. Acc_N - 1);
+            Steps    : Interfaces.Unsigned_32 := 0;
+            Gr       : G.Result;
+            Cr       : C.Result;
+         begin
+            for I in 0 .. N - 1 loop
+               Mu (I) := Vals (7 * I);
+            end loop;
+            for I in Pos'Range loop
+               Pos (I) := [Vals (7 * I + 1), Vals (7 * I + 2), Vals (7 * I + 3)];
+            end loop;
+            for I in Vel'Range loop
+               Vel (I) := [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
+            end loop;
+            if Name = "accelerations" then
+               Gr := G.Accelerations (Mu, Pos, Soft, Acc);
+               Note (O, Gr.State);
+               for I in Acc'Range loop
+                  O.Values (3 * I .. 3 * I + 2) := R.Real_Array (Acc (I));
+               end loop;
+            elsif Name = "energy" then
+               Gr := G.Energy (Mu, Pos, Vel, Soft);
+               Note (O, Gr.State);
+               O.Values (0) := Gr.Value;
+            else
+               if A'Length > 2 and then A (2) >= 0.0 then
+                  Steps := Interfaces.Unsigned_32 (Real'Floor (A (2)));
+               end if;
+               if Name = "yoshida4" then
+                  Cr := C.Yoshida4 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "triple_jump6" then
+                  Cr := C.Triple_Jump6 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               else
+                  Cr := C.Triple_Jump8 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               end if;
+               Note (O, Cr.State);
+               for I in 0 .. Natural'Min (Pos'Last, Vel'Last) loop
+                  O.Values (6 * I .. 6 * I + 2) := R.Real_Array (Pos (I));
+                  O.Values (6 * I + 3 .. 6 * I + 5) := R.Real_Array (Vel (I));
+               end loop;
+            end if;
+         end;
+      end Run;
+
+      procedure Replay (Path : String) is
+         Tab       : Table;
+         Seen, Bad : Natural := 0;
+      begin
+         Read (Path, Tab, Res);
+         Assert (Res.Ok, Text (Res));
+         for Row of Tab.Rows loop
+            if Field (Row, 1)
+               in "accelerations"
+                | "energy"
+                | "yoshida4"
+                | "triple_jump6"
+                | "triple_jump8"
+            then
+               declare
+                  O     : Outcome;
+                  Err   : constant String := Field (Row, 6);
+                  Label : constant String :=
+                    Field (Row, 1) & ":" & Field (Row, 2);
+               begin
+                  Run (Row, O);
+                  Seen := Seen + 1;
+                  if Err /= "-" then
+                     Bad := Bad + 1;
+                     Assert (O.Text (1 .. O.Last) = Err, Label & " error");
+                  else
+                     Assert (O.Last = 0, Label & " " & O.Text (1 .. O.Last));
+                     declare
+                        Index  : constant Natural :=
+                          Natural'Value (Field (Row, 5));
+                        Oracle : constant Long_Float :=
+                          Number (Field (Row, 7));
+                        Scale  : constant Long_Float :=
+                          Number (Field (Row, 8));
+                        K      : constant Long_Float :=
+                          Number (Field (Row, 9));
+                        Y      : constant Long_Float :=
+                          Long_Float (O.Values (Index));
+                     begin
+                        Assert (Within (Y, Oracle, Scale, K, Eps), Label);
+                        if Field (Row, 10) /= "-" then
+                           Assert
+                             (Within
+                                (Y, Number (Field (Row, 10)), Scale, K, Eps),
+                              Label & " route X");
+                        end if;
+                     end;
+                  end if;
+               end;
+            end if;
+         end loop;
+         Assert (Seen = 679 and then Bad = 55, Path & " row counts");
+      end Replay;
+
+      --  Ports of the Rust tests of gravity.rs and composition.rs.
+      procedure Ported_Tests is
+         Mu  : constant R.Real_Array := [2.0, 3.0];
+         Pos : constant R.Vector_Array :=
+           [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0]];
+         Acc : R.Vector_Array (0 .. 1);
+         Short : R.Vector_Array (0 .. 0);
+         P2  : R.Vector_Array := Pos;
+         V2  : R.Vector_Array := [[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+         Z   : constant R.Vector_Array := [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+         Step : G.Result;
+         Run  : C.Result;
+      begin
+         --  Given two bodies, when the field is built, then the third law
+         --  holds with the exact values.
+         Step := G.Accelerations (Mu, Pos, 0.0, Acc);
+         Assert (Step.State.Kind = Ok, "third law call");
+         Assert
+           (Acc = [[0.0, 0.75, 0.0], [0.0, -0.5, 0.0]], "third law values");
+         --  Given coincident bodies, then the field has no value.
+         Assert
+           (G.Accelerations (Mu, Z, 0.0, Acc).State.Kind = No_Value,
+            "coincident");
+         Assert
+           (G.Accelerations (Mu, Pos, 0.0, Short).State.Kind = Invalid_Input
+            and then G.Accelerations (Mu, Pos, 0.0, Short).State.Name = "acc",
+            "short acc");
+         Assert
+           (G.Energy (Mu, Pos, Short, 0.0).State.Name = "vel", "short vel");
+         Assert
+           (G.Energy (Mu, Pos, Z, -1.0).State.Name = "softening",
+            "negative softening");
+         Assert (G.Energy ([1.0, 1.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]], Z,
+                           0.0).Value = -0.5, "doc energy");
+         --  Given zero dt, then the state keeps its bits.
+         Run := C.Yoshida4 (Mu, P2, V2, Acc, 0.0, 0.0, 5);
+         Assert (Run.State.Kind = Ok and then P2 = Pos, "zero dt");
+         --  Given a free test body, then it coasts with its velocity.
+         Run := C.Yoshida4 ([1.0, 0.0], P2, V2, Acc, 0.0, 0.125, 8);
+         Assert (Run.State.Kind = Ok and then V2 (0) (1) = 1.0, "free body");
+         Assert
+           (C.Suzuki4 (Mu, P2, V2, Acc, -1.0, 0.1, 1).State.Name
+            = "softening",
+            "negative softening in composition");
+         Assert
+           (C.Suzuki6 (Mu, P2, V2, Acc, 0.0, 0.0, 1).State.Kind = Ok,
+            "suzuki6 zero dt");
+      end Ported_Tests;
+
+      procedure Check (Suffix : String) is
+      begin
+         Read ("tests/fixtures/systems.tsv", Systems, Res);
+         Assert (Res.Ok, Text (Res));
+         Replay ("tests/fixtures/cases" & Suffix);
+         Ported_Tests;
+      end Check;
+   end Real_Checks;
+
+   package Check_32 is new Real_Checks (Float);
+   package Check_64 is new Real_Checks (Long_Float);
+
+   procedure Check is
+   begin
+      --  Given generated gravity and composition rows, when both precisions
+      --  run, then every oracle, route and named error passes its bound.
+      Check_32.Check ("_f32.tsv");
+      Check_64.Check (".tsv");
+   end Check;
+end Gravity_Checks;
