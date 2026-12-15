@@ -25,6 +25,9 @@ package body Invariant_Checks is
       package G is new R.Gravity;
       package S is new R.Stages;
       Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      function Bound (F64, Factor : Long_Float) return Real
+      is (Real
+            (if Real'Digits = Long_Float'Digits then F64 else Factor * Eps));
       type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
       function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
       function Parse (Text : String) return R.Real_Array;
@@ -341,27 +344,13 @@ package body Invariant_Checks is
          Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
          for J in 1 .. 3 loop
             Assert
-              (abs Got.Value (1) (J)
-               <= Real
-                    (if Real'Digits = Long_Float'Digits
-                     then 1.0E-14
-                     else 64.0 * Eps)
-               and then abs Got.Value (2) (J)
-                        <= Real
-                             (if Real'Digits = Long_Float'Digits
-                              then 1.0E-14
-                              else 64.0 * Eps),
+              (abs Got.Value (1) (J) <= Bound (1.0E-14, 64.0)
+               and then abs Got.Value (2) (J) <= Bound (1.0E-14, 64.0),
                "center");
          end loop;
          Got := Inv.Momentum (Mu, Vel);
          for X of Got.Value (1) loop
-            Assert
-              (abs X
-               <= Real
-                    (if Real'Digits = Long_Float'Digits
-                     then 1.0E-14
-                     else 64.0 * Eps),
-               "frame momentum");
+            Assert (abs X <= Bound (1.0E-14, 64.0), "frame momentum");
          end loop;
          for Case_Id in 1 .. 4 loop
             Pos := P;
@@ -507,22 +496,14 @@ package body Invariant_Checks is
          for J in 1 .. 3 loop
             Assert
               (abs (Got.Value (1) (J) - P.Value (1) (J))
-               <= Real
-                    (if Real'Digits = Long_Float'Digits
-                     then 1.0E-13
-                     else 512.0 * Eps)
-                  * PS (J),
+               <= Bound (1.0E-13, 512.0) * PS (J),
                "momentum conservation");
          end loop;
          Got := Inv.Angular_Momentum (Mu, Pos, Vel);
          for J in 1 .. 3 loop
             Assert
               (abs (Got.Value (1) (J) - H.Value (1) (J))
-               <= Real
-                    (if Real'Digits = Long_Float'Digits
-                     then 1.0E-13
-                     else 512.0 * Eps)
-                  * HS (J),
+               <= Bound (1.0E-13, 512.0) * HS (J),
                "angular conservation");
          end loop;
       end Conservation;
