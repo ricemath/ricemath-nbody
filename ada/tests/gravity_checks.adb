@@ -5,6 +5,8 @@ with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Generic_Real.Composition;
+with Ricemath_Nbody.Generic_Real.Leapfrog;
+with Leapfrog_Checks;
 
 package body Gravity_Checks is
    use AUnit.Assertions;
@@ -21,6 +23,7 @@ package body Gravity_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package G is new R.Gravity;
       package C is new R.Composition;
+      package L is new R.Leapfrog;
       use type R.Vector_Array;
 
       Systems : Table;
@@ -89,7 +92,10 @@ package body Gravity_Checks is
          Soft  : constant Real := A (0);
       begin
          for Sys of Systems.Rows loop
-            if Field (Sys, 1) = Field (Row, 4) then
+            if Field (Sys, 1) = Field (Row, 4)
+              or else (Field (Row, 4) = "circular"
+                       and then Field (Sys, 1) = "kepler")
+            then
                declare
                   P : constant R.Real_Array := Parse (Field (Sys, 3));
                begin
@@ -113,6 +119,10 @@ package body Gravity_Checks is
             Steps : Interfaces.Unsigned_32 := 0;
             Gr    : G.Result;
             Cr    : C.Result;
+            Lr    : L.Result;
+            Pc, Vc : R.Vector_Array (0 .. N - 1) :=
+              [others => [others => 0.0]];
+            Npc, Nvc : Natural := N;
          begin
             for I in 0 .. N - 1 loop
                Mu (I) := Vals (7 * I);
@@ -125,6 +135,14 @@ package body Gravity_Checks is
                Vel (I) :=
                  [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
             end loop;
+            if Field (Row, 4) = "circular" then
+               Mu (1) := 0.0;
+               Vel (1) := [0.0, 1.0, 0.0];
+            end if;
+            if Label = "short_pos_c" then Npc := N - 1; end if;
+            if Label = "short_vel_c" then Nvc := N - 1; end if;
+            if Label = "nan_pos_c" then Pc (0) (2) := Real (Number ("nan")); end if;
+            if Label = "inf_vel_c" then Vc (0) (3) := Real (Number ("inf")); end if;
             if Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
                Note (O, Gr.State);
@@ -139,14 +157,28 @@ package body Gravity_Checks is
                if A'Length > 2 and then A (2) >= 0.0 then
                   Steps := Interfaces.Unsigned_32 (Real'Floor (A (2)));
                end if;
-               if Name = "yoshida4" then
+               if Name = "leapfrog_kdk" then
+                  Lr := L.Leapfrog_Kdk (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "leapfrog_dkd" then
+                  Lr := L.Leapfrog_Dkd (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "leapfrog_kdk_compensated" then
+                  Lr := L.Leapfrog_Kdk_Compensated
+                    (Mu, Pos, Vel, Acc, Pc (0 .. Npc - 1),
+                     Vc (0 .. Nvc - 1), Soft, A (1), Steps);
+               elsif Name = "yoshida4" then
                   Cr := C.Yoshida4 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                elsif Name = "triple_jump6" then
                   Cr := C.Triple_Jump6 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                else
                   Cr := C.Triple_Jump8 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                end if;
-               Note (O, Cr.State);
+               if Name in "leapfrog_kdk" | "leapfrog_dkd"
+                 | "leapfrog_kdk_compensated"
+               then
+                  Note (O, Lr.State);
+               else
+                  Note (O, Cr.State);
+               end if;
                for I in 0 .. Natural'Min (Pos'Last, Vel'Last) loop
                   O.Values (6 * I .. 6 * I + 2) := R.Real_Array (Pos (I));
                   O.Values (6 * I + 3 .. 6 * I + 5) := R.Real_Array (Vel (I));
@@ -165,6 +197,9 @@ package body Gravity_Checks is
             if Field (Row, 1)
                in "accelerations"
                 | "energy"
+                | "leapfrog_kdk"
+                | "leapfrog_dkd"
+                | "leapfrog_kdk_compensated"
                 | "yoshida4"
                 | "triple_jump6"
                 | "triple_jump8"
@@ -213,7 +248,8 @@ package body Gravity_Checks is
                end;
             end if;
          end loop;
-         Assert (Seen = 679 and then Bad = 55, Path & " row counts");
+         Assert ((Seen = 1051 and then Bad = 79)
+                 or else (Seen = 282 and then Bad = 18), Path & " row counts");
       end Replay;
 
       --  Ports of the Rust tests of gravity.rs and composition.rs.
@@ -271,6 +307,7 @@ package body Gravity_Checks is
          Read ("tests/fixtures/systems.tsv", Systems, Res);
          Assert (Res.Ok, Text (Res));
          Replay ("tests/fixtures/cases" & Suffix);
+         Replay ("tests/data/leapfrog_compensated" & Suffix);
          Ported_Tests;
       end Check;
    end Real_Checks;
@@ -284,5 +321,6 @@ package body Gravity_Checks is
       --  run, then every oracle, route and named error passes its bound.
       Check_32.Check ("_f32.tsv");
       Check_64.Check (".tsv");
+      Leapfrog_Checks.Check;
    end Check;
 end Gravity_Checks;
