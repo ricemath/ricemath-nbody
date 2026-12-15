@@ -12,6 +12,49 @@ is
    Good : constant Error := (Ok, 0, 0);
    C64  : constant Long_Float := 0.1;
 
+   type Pair is record
+      C, S : Real;
+   end record;
+
+   function Failure (E : Error) return Result;
+   function Drift_Failure (E : Error) return Drift_Result;
+   function Finite (X : Real) return Boolean;
+   function Finite_All (X : Vector_Array) return Boolean;
+   function Range_Error return Error;
+   function Inner_Error return Error;
+   function Check_Inputs
+     (Mu               : Real_Array;
+      Pos, Vel         : Vector_Array;
+      Out_Pos, Out_Vel : Vector_Array) return Error;
+   function Check_Result (Mass : Real; Y : Vector_Array) return Error;
+   function Forward
+     (Mu : Real_Array; X : Vector_Array; Y : in out Vector_Array) return Error;
+   function Inverse
+     (Mu : Real_Array; X : Vector_Array; Y : in out Vector_Array) return Error;
+   function Stumpff (Z : Real) return Pair;
+   procedure Universal_Anomaly
+     (R0, Radial, Root_Gm, Alpha, Dt : Real;
+      Chi                            : out Real;
+      Found                          : out Boolean);
+   function Check_Kepler
+     (Gm : Real; Pos, Vel : Vector_3; Dt : Real) return Error;
+   function Perturbation
+     (Mu             : Real_Array;
+      Pos, Work, Acc : in out Vector_Array;
+      Jpos           : Vector_Array;
+      Jvel           : in out Vector_Array;
+      H              : Real) return Error;
+   function Drift_All
+     (Mu         : Real_Array;
+      Jpos, Jvel : in out Vector_Array;
+      Dt         : Real;
+      Mass       : out Real) return Error;
+   function Check_Wisdom
+     (Mu            : Real_Array;
+      Pos, Vel, Acc : Vector_Array;
+      Jpos, Jvel    : Vector_Array;
+      Dt            : Real) return Error;
+
    function Failure (E : Error) return Result
    is ((E.Kind, E.Name_Length, E.Reason_Length, E));
 
@@ -151,10 +194,6 @@ is
       end if;
       return Failure (E);
    end From_Jacobi;
-
-   type Pair is record
-      C, S : Real;
-   end record;
 
    --  Stumpff functions c2 and c3 of z: series near zero, else closed form.
    function Stumpff (Z : Real) return Pair is

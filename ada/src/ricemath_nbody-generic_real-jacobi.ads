@@ -29,7 +29,7 @@ is
 
    subtype Step_Count is Interfaces.Unsigned_32;
 
-   --  Formula: rho_k = x_k - sum_(j<k) mu_j x_j / M_(k-1), rho_0 = sum mu x / M.
+   --  Formula: rho_k = x_k - sum_(j<k) mu_j x_j / M_(k-1); rho_0 = R.
    --  Units: mu L^3/t^2, pos and out_pos L, vel and out_vel L/t.
    --  Errors: Invalid_Input in order "mu" (also first value above 0), "pos",
    --  "vel", "out_pos", "out_vel"; No_Value for a nonfinite result (outputs
