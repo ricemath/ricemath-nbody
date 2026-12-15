@@ -77,7 +77,6 @@ is
    is (if Real'Digits = Float'Digits
        then Real (Sqrt_32 (Float (X)))
        else Real (Sqrt_64 (Long_Float (X))));
-
    function Closest_Pair (Pos : Vector_Array) return Result is
       Answer : Result := (State => Good, others => <>);
       Best   : Real := 0.0;
@@ -121,7 +120,6 @@ is
       Answer.Values (1) := Real (Answer.Second);
       return Answer;
    end Closest_Pair;
-
    function Linear_Closest_Approach
      (R1, V1, R2, V2 : Vector_3; Dt : Real) return Result
    is
@@ -163,7 +161,6 @@ is
       Answer.Values (1) := Distance;
       return Answer;
    end Linear_Closest_Approach;
-
    function Linear_Collision_Time
      (R1, V1, R2, V2 : Vector_3; Radius_Sum, Dt : Real) return Result
    is
@@ -207,7 +204,6 @@ is
       Answer.Values (0) := T;
       return Answer;
    end Linear_Collision_Time;
-
    function Merge_Pair
      (Mu1 : Real; R1, V1 : Vector_3; Mu2 : Real; R2, V2 : Vector_3)
       return Result
@@ -248,7 +244,6 @@ is
       Answer.Values := [Mu, P (1), P (2), P (3), U (1), U (2), U (3)];
       return Answer;
    end Merge_Pair;
-
    function Changeover
      (Radius, R_Crit : Real; Derivative : Boolean) return Result
    is
@@ -279,7 +274,6 @@ is
    is (Changeover (Radius, R_Crit, False));
    function Changeover_Weight_Derivative (Radius, R_Crit : Real) return Result
    is (Changeover (Radius, R_Crit, True));
-
    --  Scale by powers of eight, then solve u^3=x by Newton iteration.
    --  The scaled argument lies in [1,8); no power or logarithm is needed.
    function Cube_Root (X : Real) return Real is

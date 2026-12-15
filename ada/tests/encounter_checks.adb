@@ -28,6 +28,7 @@ procedure Encounter_Checks is
       procedure Replay (Path : String; Expected, Errors : Natural);
       procedure Geometry;
       procedure Properties;
+      procedure Weights;
       function Parse (Text : String) return Numbers is
          Count : Natural := 1;
          Start : Positive := Text'First;
@@ -287,7 +288,6 @@ procedure Encounter_Checks is
       --  Given Rust property cases, when both precisions run, then closed
       --  contact intervals, conservation, and smooth transition rules hold.
       procedure Properties is
-         Prev    : Real := 0.0;
          Tol     : constant Real := Real (8.0 * Eps);
          A       : constant R.Vector_3 := [0.0, 1.0, 0.0];
          B       : constant R.Vector_3 := [2.0, 0.0, 1.0];
@@ -330,6 +330,11 @@ procedure Encounter_Checks is
                and then Single.Values (I + 3) = U (I),
                "zero mass body");
          end loop;
+      end Properties;
+      procedure Weights is
+         Prev : Real := 0.0;
+         Tol  : constant Real := Real (8.0 * Eps);
+      begin
          for I in 0 .. 10 loop
             declare
                Y  : constant Real := Real (I) / 10.0;
@@ -366,7 +371,7 @@ procedure Encounter_Checks is
                end if;
             end;
          end loop;
-      end Properties;
+      end Weights;
    begin
       Read ("tests/fixtures/systems.tsv", Systems, Res);
       Assert (Res.Ok, Text (Res));
@@ -375,6 +380,7 @@ procedure Encounter_Checks is
       Replay ("tests/data/collision" & Suffix, 6, 0);
       Geometry;
       Properties;
+      Weights;
    end Check;
    procedure Check_32 is new Check (Float);
    procedure Check_64 is new Check (Long_Float);
