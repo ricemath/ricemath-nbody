@@ -393,6 +393,8 @@ const setupPackages = [
   ['apt-get', 'binutils-mingw-w64-x86-64', ['x86_64-w64-mingw32-objdump']],
   ['apt-get', 'wine', ['wine']],
   ['apt-get', 'wine64', ['wine64']],
+  ['apt-get', 'qemu-user', ['qemu-aarch64']],
+  ['apt-get', 'gcc-aarch64-linux-gnu', ['aarch64-linux-gnu-gcc']],
   ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
   ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
   ['apt-get', 'libperl-critic-perl', ['perlcritic']],
