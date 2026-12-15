@@ -4,11 +4,12 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
+use Cwd        ();
 use File::Find ();
 use File::Spec ();
 use FindBin    ();
 
-my $root = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
+my $root = Cwd::abs_path( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
 
 my %on_disk;
 File::Find::find(
