@@ -175,6 +175,16 @@ package body Nbody_Tests is
          Pos, Vel : R.Vector_3 := [others => 0.0];
       end record;
       type System_Data is array (Positive range <>) of Body_Data;
+      function Values (Row : String) return System_Data;
+      procedure Units;
+      procedure Stage_Replay;
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
+      procedure Vector_Replay;
+      procedure Nonfinite;
+      procedure Rounding;
+      procedure Boundary_Values;
+      function Same_Real (A, B : Real) return Boolean;
       function Same_Real (A, B : Real) return Boolean is
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
          function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
@@ -331,10 +341,14 @@ package body Nbody_Tests is
                            Y     : constant Long_Float :=
                              Long_Float
                                (Sum (Natural'Value (Field (Row, 5)) + 1));
-                           O : constant Long_Float := Number (Field (Row, 7));
-                           Scale : constant Long_Float := Number (Field (Row, 8));
-                           K : constant Long_Float := Number (Field (Row, 9));
-                           X : constant Long_Float := Number (Field (Row, 10));
+                           O     : constant Long_Float :=
+                             Number (Field (Row, 7));
+                           Scale : constant Long_Float :=
+                             Number (Field (Row, 8));
+                           K     : constant Long_Float :=
+                             Number (Field (Row, 9));
+                           X     : constant Long_Float :=
+                             Number (Field (Row, 10));
                         begin
                            Assert
                              (Within (Y, O, Scale, K, Eps), "vector route O");
@@ -382,30 +396,31 @@ package body Nbody_Tests is
       --  Given signed zeros and tiny inputs, when unchecked helpers run,
       --  then they keep IEEE signs and the unscaled Rust norm arithmetic.
       procedure Boundary_Values is
-         Zero     : constant Real := Real (Number ("0"));
-         Tiny     : constant Real := Real'Model_Small;
-         Negative : constant Real := -Zero;
-         A        : constant R.Vector_3 := [Negative, Negative, Negative];
-         State    : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
-         Source   : constant R.Vector_Array (0 .. 0) := [A];
+         Zero   : constant Real := Real (Number ("0"));
+         Tiny   : constant Real := Real'Model_Small;
+         Neg    : constant Real := -Zero;
+         A      : constant R.Vector_3 := [Neg, Neg, Neg];
+         State  : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
+         Source : constant R.Vector_Array (0 .. 0) := [A];
       begin
-         Assert (not Same_Real (Zero, Negative), "zero sign test control");
-         Assert (Same_Real (V.Add (A, A) (1), Negative), "add negative zero");
-         Assert (Same_Real (V.Sub (A, [others => Zero]) (1), Negative),
-                 "sub negative zero");
-         Assert (Same_Real (V.Scale (-1.0, [others => Zero]) (1), Negative),
-                 "scale negative zero");
+         Assert (not Same_Real (Zero, Neg), "zero sign test control");
+         Assert (Same_Real (V.Add (A, A) (1), Neg), "add negative zero");
          Assert
-           (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Negative),
-            "dot negative zero");
+           (Same_Real (V.Sub (A, [others => Zero]) (1), Neg),
+            "sub negative zero");
+         Assert
+           (Same_Real (V.Scale (-1.0, [others => Zero]) (1), Neg),
+            "scale negative zero");
+         Assert
+           (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Neg), "dot negative zero");
          Assert (Same_Real (V.Norm (A), Zero), "norm positive zero");
          Assert
            (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
             "norm squares underflow before sqrt");
          S.Kick (State, Source, 1.0);
-         Assert (Same_Real (State (5) (1), Negative), "kick negative zero");
+         Assert (Same_Real (State (5) (1), Neg), "kick negative zero");
          S.Drift (State, Source, 1.0);
-         Assert (Same_Real (State (5) (1), Negative), "drift negative zero");
+         Assert (Same_Real (State (5) (1), Neg), "drift negative zero");
          Assert (State (6) = [1.0, 2.0, 3.0], "drift keeps unpaired tail");
       end Boundary_Values;
       --  Unchecked helpers must return IEEE values rather than errors.
