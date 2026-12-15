@@ -28,3 +28,4 @@ System Git archive validation passed. The unchanged full gate is running with a 
 The third gate run continues with the two environment fixes. Task checks and SIMD parity remain green.
 The gate retry passed the repeated Rust and C suites and continues toward the standalone Go archive and remaining binding checks.
 The standalone Go archive check passed with system Git. Ada build and format checks passed; the gate is running SPARK proof checks.
+All 25 Ada proof checks and 10 Ada tests passed. The gate built WebAssembly and passed its type check; fixture replay is in progress.
