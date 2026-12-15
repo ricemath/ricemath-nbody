@@ -188,7 +188,7 @@ is
       Chi                            : out Real;
       Found                          : out Boolean)
    is
-      Z, A, B, Residual, Derivative, Delta : Real;
+      Z, A, B, Residual, Derivative, Step : Real;
       P                                    : Pair;
    begin
       Found := False;
@@ -202,10 +202,10 @@ is
            A * Chi * Chi * P.C + B * Chi * Chi * Chi * P.S + R0 * Chi
            - Root_Gm * Dt;
          Derivative := A * Chi * (1.0 - Z * P.S) + B * Chi * Chi * P.C + R0;
-         Delta := Residual / Derivative;
-         Chi := Chi - Delta;
-         exit when not Finite (Chi) or else not Finite (Delta);
-         if abs Delta <= Real (4) * Real'Model_Epsilon * abs Chi then
+         Step := Residual / Derivative;
+         Chi := Chi - Step;
+         exit when not Finite (Chi) or else not Finite (Step);
+         if abs Step <= Real (4) * Real'Model_Epsilon * abs Chi then
             Found := True;
             return;
          end if;
