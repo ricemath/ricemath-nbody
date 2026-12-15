@@ -7,6 +7,7 @@ package body Document_Checks is
    use AUnit.Assertions;
 
    --  Given a document block, when compared, then each source line matches.
+   procedure Compare (Marker, Path : String);
    procedure Compare (Marker, Path : String) is
       Doc, Source : File_Type;
       Found       : Boolean := False;
