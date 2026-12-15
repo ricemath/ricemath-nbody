@@ -21,3 +21,4 @@ The gate retry again passed SIMD modes and default Rust tests and is finishing C
 Both documented benchmark commands completed successfully. The gate retry is still running; no source or configuration change has been required.
 The retry has reached Go staticcheck and golangci-lint with the writable cache. All earlier gate steps passed again.
 Go staticcheck and golangci-lint passed with zero issues after the cache redirect. The gate is running Go race tests and the remaining bindings.
+Go race tests and benchmarks passed. The gate is checking Go cross builds; no repository changes were needed for the cache workaround.
