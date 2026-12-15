@@ -5,6 +5,9 @@ with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Generic_Real.Composition;
+with Ricemath_Nbody.Generic_Real.Leapfrog;
+with Ada.Numerics.Generic_Elementary_Functions;
+with Ada.Unchecked_Conversion;
 
 package body Gravity_Checks is
    use AUnit.Assertions;
@@ -21,6 +24,7 @@ package body Gravity_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package G is new R.Gravity;
       package C is new R.Composition;
+      package L is new R.Leapfrog;
       use type R.Vector_Array;
 
       Systems : Table;
@@ -39,6 +43,7 @@ package body Gravity_Checks is
       procedure Run (Row : String; O : out Outcome);
       procedure Replay (Path : String);
       procedure Ported_Tests;
+      procedure Leapfrog_Properties;
 
       function Parse (Text : String) return R.Real_Array is
          Count : Natural := 1;
@@ -86,10 +91,13 @@ package body Gravity_Checks is
          Vals  : R.Real_Array (0 .. 255) := [others => 0.0];
          Count : Natural := 0;
          N     : Natural := 0;
-         Soft  : constant Real := A (0);
+         Soft  : constant Real := (if A'Length = 0 then 0.0 else A (0));
       begin
          for Sys of Systems.Rows loop
-            if Field (Sys, 1) = Field (Row, 4) then
+            if Field (Sys, 1) = Field (Row, 4)
+              or else (Field (Row, 4) = "circular"
+                       and then Field (Sys, 1) = "kepler")
+            then
                declare
                   P : constant R.Real_Array := Parse (Field (Sys, 3));
                begin
@@ -113,6 +121,11 @@ package body Gravity_Checks is
             Steps : Interfaces.Unsigned_32 := 0;
             Gr    : G.Result;
             Cr    : C.Result;
+            Lr    : L.Result;
+            Pc    : R.Vector_Array (0 .. N - 1) := [others => [others => 0.0]];
+            Vc    : R.Vector_Array (0 .. N - 1) := [others => [others => 0.0]];
+            Pn    : Natural := N;
+            Vn    : Natural := N;
          begin
             for I in 0 .. N - 1 loop
                Mu (I) := Vals (7 * I);
@@ -125,6 +138,28 @@ package body Gravity_Checks is
                Vel (I) :=
                  [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
             end loop;
+            if Field (Row, 4) = "circular" then
+               Mu (1) := 0.0;
+               Vel (1) := [0.0, 1.0, 0.0];
+            end if;
+            if Label = "short_pos_c" then
+               Pn := N - 1;
+            end if;
+            if Label = "short_vel_c" then
+               Vn := N - 1;
+            end if;
+            if Label = "nan_pos_c" then
+               Pc (0) (2) := Real (Number ("nan"));
+            end if;
+            if Label = "nan_vel_c" then
+               Vc (0) (2) := Real (Number ("nan"));
+            end if;
+            if Label = "inf_pos_c" then
+               Pc (0) (3) := Real (Number ("inf"));
+            end if;
+            if Label = "inf_vel_c" then
+               Vc (0) (3) := Real (Number ("inf"));
+            end if;
             if Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
                Note (O, Gr.State);
@@ -139,14 +174,38 @@ package body Gravity_Checks is
                if A'Length > 2 and then A (2) >= 0.0 then
                   Steps := Interfaces.Unsigned_32 (Real'Floor (A (2)));
                end if;
-               if Name = "yoshida4" then
+               if Name = "leapfrog_kdk" then
+                  Lr := L.Leapfrog_Kdk (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "leapfrog_dkd" then
+                  Lr := L.Leapfrog_Dkd (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "leapfrog_kdk_compensated" then
+                  Lr :=
+                    L.Leapfrog_Kdk_Compensated
+                      (Mu,
+                       Pos,
+                       Vel,
+                       Acc,
+                       Pc (0 .. Pn - 1),
+                       Vc (0 .. Vn - 1),
+                       Soft,
+                       A (1),
+                       Steps);
+               elsif Name = "yoshida4" then
                   Cr := C.Yoshida4 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                elsif Name = "triple_jump6" then
                   Cr := C.Triple_Jump6 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                else
                   Cr := C.Triple_Jump8 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                end if;
-               Note (O, Cr.State);
+               if Name
+                  in "leapfrog_kdk"
+                   | "leapfrog_dkd"
+                   | "leapfrog_kdk_compensated"
+               then
+                  Note (O, Lr.State);
+               else
+                  Note (O, Cr.State);
+               end if;
                for I in 0 .. Natural'Min (Pos'Last, Vel'Last) loop
                   O.Values (6 * I .. 6 * I + 2) := R.Real_Array (Pos (I));
                   O.Values (6 * I + 3 .. 6 * I + 5) := R.Real_Array (Vel (I));
@@ -165,6 +224,9 @@ package body Gravity_Checks is
             if Field (Row, 1)
                in "accelerations"
                 | "energy"
+                | "leapfrog_kdk"
+                | "leapfrog_dkd"
+                | "leapfrog_kdk_compensated"
                 | "yoshida4"
                 | "triple_jump6"
                 | "triple_jump8"
@@ -213,8 +275,139 @@ package body Gravity_Checks is
                end;
             end if;
          end loop;
-         Assert (Seen = 679 and then Bad = 55, Path & " row counts");
+         Assert
+           ((Seen = 1051 and then Bad = 79)
+            or else (Seen = 282 and then Bad = 18),
+            Path & " row counts");
       end Replay;
+
+      subtype Pair is R.Vector_Array (0 .. 1);
+      type Bytes is array (1 .. 6 * Real'Size / 8) of Interfaces.Unsigned_8;
+      function Bits is new Ada.Unchecked_Conversion (Pair, Bytes);
+      package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+      P0         : constant R.Vector_Array :=
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+      V0         : constant R.Vector_Array :=
+        [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+      Mu         : constant R.Real_Array := [1.0, 0.0];
+      P, V, A, B : R.Vector_Array (0 .. 1);
+      E          : L.Result;
+      F          : G.Result;
+      Nan        : constant Real := Real (Fixture_Reader.Number ("nan"));
+      function Run
+        (Dkd : Boolean; Dt : Real; N : L.Step_Count) return L.Result;
+      function Run (Dkd : Boolean; Dt : Real; N : L.Step_Count) return L.Result
+      is (if Dkd
+          then L.Leapfrog_Dkd (Mu, P, V, A, 0.0, Dt, N)
+          else L.Leapfrog_Kdk (Mu, P, V, A, 0.0, Dt, N));
+      function Energy_Error (Dkd : Boolean; N : Positive) return Real;
+      function Energy_Error (Dkd : Boolean; N : Positive) return Real is
+         Mass             : constant R.Real_Array := [1.0, 0.5];
+         Tau              : constant Long_Float := 6.283_185_307_179_586;
+         Dt               : constant Real :=
+           Real (Tau) * Math.Sqrt ((2.0 / 3.0)**3 / 1.5) / Real (N);
+         Initial, Largest : Real;
+      begin
+         P := P0;
+         V :=
+           [[0.0, -Math.Sqrt (0.75) / 3.0, 0.0],
+            [0.0, 2.0 * Math.Sqrt (0.75) / 3.0, 0.0]];
+         Initial := G.Energy (Mass, P, V, 0.0).Value;
+         Largest := 0.0;
+         for I in 1 .. N loop
+            E :=
+              (if Dkd
+               then L.Leapfrog_Dkd (Mass, P, V, A, 0.0, Dt, 1)
+               else L.Leapfrog_Kdk (Mass, P, V, A, 0.0, Dt, 1));
+            Assert (E.Kind = Ok, "energy step");
+            Largest :=
+              Real'Max
+                (Largest,
+                 abs ((G.Energy (Mass, P, V, 0.0).Value - Initial) / Initial));
+         end loop;
+         return Largest;
+      end Energy_Error;
+      procedure Workspace_Properties;
+      procedure Workspace_Properties is
+      begin
+         P := P0;
+         V := V0;
+         E := Run (False, 0.01, 3);
+         F := G.Accelerations (Mu, P, 0.0, B);
+         Assert (F.Kind = Ok and then A = B, "KDK scratch");
+         P := P0;
+         V := V0;
+         F :=
+           G.Accelerations (Mu, [[0.0, 0.0, 0.0], [1.0, 0.005, 0.0]], 0.0, B);
+         E := Run (True, 0.01, 1);
+         Assert
+           (F.Kind = Ok and then E.Kind = Ok and then A = B, "DKD midpoint");
+      end Workspace_Properties;
+      procedure Leapfrog_Properties is
+      begin
+         --  Given either splitting, when reversed, then the state returns.
+         for Dkd in Boolean loop
+            P := P0;
+            V := V0;
+            E := Run (Dkd, 0.01, 100);
+            Assert (E.Kind = Ok, "forward");
+            E := Run (Dkd, -0.01, 100);
+            Assert (E.Kind = Ok, "reverse");
+            for I in P'Range loop
+               for J in 1 .. 3 loop
+                  Assert
+                    (abs (P (I) (J) - P0 (I) (J)) < 4096.0 * Real'Model_Epsilon
+                     and then abs (V (I) (J) - V0 (I) (J))
+                              < 4096.0 * Real'Model_Epsilon,
+                     "reversal");
+               end loop;
+            end loop;
+            --  Given zero steps or dt, when run, then state stays exact.
+            for Zero_Steps in Boolean loop
+               P := P0;
+               V := V0;
+               A := [others => [others => 42.0]];
+               E :=
+                 Run
+                   (Dkd,
+                    (if Zero_Steps then 0.01 else 0.0),
+                    (if Zero_Steps then 0 else 100));
+               Assert
+                 (E.Kind = Ok
+                  and then Bits (P) = Bits (P0)
+                  and then Bits (V) = Bits (V0),
+                  "zero bits");
+               if Dkd and Zero_Steps then
+                  Assert
+                    (A = [[42.0, 42.0, 42.0], [42.0, 42.0, 42.0]],
+                     "unused scratch");
+               end if;
+            end loop;
+            P := P0;
+            V := V0;
+            A := [others => [others => 42.0]];
+            E :=
+              (if Dkd
+               then L.Leapfrog_Dkd ([-1.0, 0.0], P, V, A, -1.0, Nan, 0)
+               else L.Leapfrog_Kdk ([-1.0, 0.0], P, V, A, -1.0, Nan, 0));
+            Assert
+              (E.State.Name = "mu"
+               and then P = P0
+               and then V = V0
+               and then A = [[42.0, 42.0, 42.0], [42.0, 42.0, 42.0]],
+               "checks before mutation");
+            P := [others => [others => 0.0]];
+            V := P;
+            E := Run (Dkd, 0.01, 1);
+            Assert (E.Kind = No_Value, "collision");
+            declare
+               Coarse : constant Real := Energy_Error (Dkd, 200);
+               Fine   : constant Real := Energy_Error (Dkd, 400);
+            begin
+               Assert (Coarse / Fine in 3.0 .. 5.0, "second order");
+            end;
+         end loop;
+      end Leapfrog_Properties;
 
       --  Ports of the Rust tests of gravity.rs and composition.rs.
       procedure Ported_Tests is
@@ -271,7 +464,10 @@ package body Gravity_Checks is
          Read ("tests/fixtures/systems.tsv", Systems, Res);
          Assert (Res.Ok, Text (Res));
          Replay ("tests/fixtures/cases" & Suffix);
+         Replay ("tests/data/leapfrog_compensated" & Suffix);
          Ported_Tests;
+         Leapfrog_Properties;
+         Workspace_Properties;
       end Check;
    end Real_Checks;
 
