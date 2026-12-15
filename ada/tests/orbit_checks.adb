@@ -26,6 +26,7 @@ package body Orbit_Checks is
       use type J.Step_Count;
 
       function Numbers (S : String) return R.Real_Array;
+      function Reference (S : String; Index : Natural) return Long_Float;
       function Vectors (S : String) return R.Vector_Array;
       function Error_Name (E : Error) return String;
       procedure Kepler_Replay (Suffix : String);
@@ -57,6 +58,25 @@ package body Orbit_Checks is
             end loop;
          end return;
       end Numbers;
+
+      --  Keep reference values in f64 even when testing Float.
+      function Reference (S : String; Index : Natural) return Long_Float is
+         N     : Natural := 0;
+         Start : Positive := S'First;
+      begin
+         for I in S'Range loop
+            if S (I) = ',' or else I = S'Last then
+               if N = Index then
+                  return
+                    Number (S (Start .. (if S (I) = ',' then I - 1 else I)));
+               end if;
+               N := N + 1;
+               Start := I + 1;
+            end if;
+         end loop;
+         Assert (False, "reference index");
+         return 0.0;
+      end Reference;
 
       function Vectors (S : String) return R.Vector_Array is
          A : constant R.Real_Array := Numbers (S);
@@ -211,8 +231,6 @@ package body Orbit_Checks is
          P0        : constant R.Vector_Array := P;
          W0        : constant R.Vector_Array := W;
          A, Jp, Jv : R.Vector_Array (P'Range) := [others => [others => 0.0]];
-         O         : constant R.Real_Array := Numbers (Field (Row, 9));
-         X         : constant R.Real_Array := Numbers (Field (Row, 12));
          Scale     : constant Long_Float := Number (Field (Row, 10));
          Bound     : constant Long_Float :=
            Number (Field (Row, 11)) * Eps * Scale;
@@ -240,19 +258,23 @@ package body Orbit_Checks is
                   K : constant Natural := 6 * I + C - 1;
                begin
                   Assert
-                    (abs (Long_Float (P (I) (C)) - Long_Float (O (K)))
+                    (abs (Long_Float (P (I) (C))
+                          - Reference (Field (Row, 9), K))
                      <= Bound,
                      Label & " position");
                   Assert
-                    (abs (Long_Float (W (I) (C)) - Long_Float (O (K + 3)))
+                    (abs (Long_Float (W (I) (C))
+                          - Reference (Field (Row, 9), K + 3))
                      <= Bound,
                      Label & " velocity");
                   Assert
-                    (abs (Long_Float (P (I) (C) - X (K)))
+                    (abs ((Long_Float (P (I) (C))
+                           - Reference (Field (Row, 12), K)))
                      <= 0.05 * Scale + Bound,
                      Label & " X position");
                   Assert
-                    (abs (Long_Float (W (I) (C) - X (K + 3)))
+                    (abs ((Long_Float (W (I) (C))
+                           - Reference (Field (Row, 12), K + 3)))
                      <= 0.05 * Scale + Bound,
                      Label & " X velocity");
                end;

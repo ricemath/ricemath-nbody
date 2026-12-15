@@ -252,6 +252,10 @@ is
             return;
          end if;
       end loop;
+   exception
+      when Constraint_Error | Ada.Numerics.Argument_Error =>
+         --  Elementary functions can raise instead of returning infinity.
+         Found := False;
    end Universal_Anomaly;
 
    function Check_Kepler
