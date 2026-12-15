@@ -4,3 +4,4 @@ I will inspect the declared Ada checks, run focused verification, and run tools/
 Only the affected Ada files and this required work note will change.
 Reproduced both gnatformat failures, applied gnatformat to the two affected bodies, and started the focused Ada tests and format check.
 Formatting passes. Focused AUnit replay exposed constrained Error assignment in input validation; changed the three validation chains to use mutable Result records and preserve check order.
+Input errors now return values. Replay then exposed a route X test mismatch: aligned its bound with tests/common/mod.rs, including the independent route's oracle discrepancy; fixture bounds and values remain unchanged.

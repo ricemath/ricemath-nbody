@@ -71,8 +71,8 @@ package body Gravity_Checks is
       procedure Note (O : in out Outcome; E : Error) is
          Item : constant String :=
            (case E.Kind is
-              when Ok => "",
-              when No_Value => "NoValue",
+              when Ok            => "",
+              when No_Value      => "NoValue",
               when Invalid_Input => "InvalidInput:" & E.Name);
       begin
          O.Last := Item'Length;
@@ -80,13 +80,13 @@ package body Gravity_Checks is
       end Note;
 
       procedure Run (Row : String; O : out Outcome) is
-         Name   : constant String := Field (Row, 1);
-         Label  : constant String := Field (Row, 2);
-         A      : constant R.Real_Array := Parse (Field (Row, 3));
-         Vals   : R.Real_Array (0 .. 255) := [others => 0.0];
-         Count  : Natural := 0;
-         N      : Natural := 0;
-         Soft   : constant Real := A (0);
+         Name  : constant String := Field (Row, 1);
+         Label : constant String := Field (Row, 2);
+         A     : constant R.Real_Array := Parse (Field (Row, 3));
+         Vals  : R.Real_Array (0 .. 255) := [others => 0.0];
+         Count : Natural := 0;
+         N     : Natural := 0;
+         Soft  : constant Real := A (0);
       begin
          for Sys of Systems.Rows loop
             if Field (Sys, 1) = Field (Row, 4) then
@@ -100,19 +100,19 @@ package body Gravity_Checks is
             end if;
          end loop;
          declare
-            Mu       : R.Real_Array (0 .. N - 1);
-            Pos_N    : constant Natural :=
+            Mu    : R.Real_Array (0 .. N - 1);
+            Pos_N : constant Natural :=
               N - (if Label = "short_pos" and then N > 0 then 1 else 0);
-            Vel_N    : constant Natural :=
+            Vel_N : constant Natural :=
               N - (if Label = "short_vel" and then N > 0 then 1 else 0);
-            Acc_N    : constant Natural :=
+            Acc_N : constant Natural :=
               N - (if Label = "short_acc" and then N > 0 then 1 else 0);
-            Pos      : R.Vector_Array (0 .. Pos_N - 1);
-            Vel      : R.Vector_Array (0 .. Vel_N - 1);
-            Acc      : R.Vector_Array (0 .. Acc_N - 1);
-            Steps    : Interfaces.Unsigned_32 := 0;
-            Gr       : G.Result;
-            Cr       : C.Result;
+            Pos   : R.Vector_Array (0 .. Pos_N - 1);
+            Vel   : R.Vector_Array (0 .. Vel_N - 1);
+            Acc   : R.Vector_Array (0 .. Acc_N - 1);
+            Steps : Interfaces.Unsigned_32 := 0;
+            Gr    : G.Result;
+            Cr    : C.Result;
          begin
             for I in 0 .. N - 1 loop
                Mu (I) := Vals (7 * I);
@@ -218,16 +218,15 @@ package body Gravity_Checks is
 
       --  Ports of the Rust tests of gravity.rs and composition.rs.
       procedure Ported_Tests is
-         Mu  : constant R.Real_Array := [2.0, 3.0];
-         Pos : constant R.Vector_Array :=
-           [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0]];
-         Acc : R.Vector_Array (0 .. 1);
+         Mu    : constant R.Real_Array := [2.0, 3.0];
+         Pos   : constant R.Vector_Array := [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0]];
+         Acc   : R.Vector_Array (0 .. 1);
          Short : R.Vector_Array (0 .. 0);
-         P2  : R.Vector_Array := Pos;
-         V2  : R.Vector_Array := [[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
-         Z   : constant R.Vector_Array := [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
-         Step : G.Result;
-         Run  : C.Result;
+         P2    : R.Vector_Array := Pos;
+         V2    : R.Vector_Array := [[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+         Z     : constant R.Vector_Array := [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+         Step  : G.Result;
+         Run   : C.Result;
       begin
          --  Given two bodies, when the field is built, then the third law
          --  holds with the exact values.
@@ -248,8 +247,11 @@ package body Gravity_Checks is
          Assert
            (G.Energy (Mu, Pos, Z, -1.0).State.Name = "softening",
             "negative softening");
-         Assert (G.Energy ([1.0, 1.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]], Z,
-                           0.0).Value = -0.5, "doc energy");
+         Assert
+           (G.Energy ([1.0, 1.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]], Z, 0.0)
+              .Value
+            = -0.5,
+            "doc energy");
          --  Given zero dt, then the state keeps its bits.
          Run := C.Yoshida4 (Mu, P2, V2, Acc, 0.0, 0.0, 5);
          Assert (Run.State.Kind = Ok and then P2 = Pos, "zero dt");
@@ -257,8 +259,7 @@ package body Gravity_Checks is
          Run := C.Yoshida4 ([1.0, 0.0], P2, V2, Acc, 0.0, 0.125, 8);
          Assert (Run.State.Kind = Ok and then V2 (0) (1) = 1.0, "free body");
          Assert
-           (C.Suzuki4 (Mu, P2, V2, Acc, -1.0, 0.1, 1).State.Name
-            = "softening",
+           (C.Suzuki4 (Mu, P2, V2, Acc, -1.0, 0.1, 1).State.Name = "softening",
             "negative softening in composition");
          Assert
            (C.Suzuki6 (Mu, P2, V2, Acc, 0.0, 0.0, 1).State.Kind = Ok,
