@@ -13,3 +13,4 @@ Compilation continues without a reported failure. I am waiting for the mandatory
 The standard Rust suite and validation report passed. The full gate is now checking no_std builds.
 The full gate stopped at Go staticcheck because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/.
 The gate rerun uses writable caches and reuses completed Rust builds. The Ada source and fixtures are unchanged.
+The rerun passed the cached Rust checks and is approaching Go lint with the cache override in place.
