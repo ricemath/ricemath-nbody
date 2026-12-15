@@ -196,10 +196,17 @@ package body Gravity_Checks is
                      begin
                         Assert (Within (Y, Oracle, Scale, K, Eps), Label);
                         if Field (Row, 10) /= "-" then
-                           Assert
-                             (Within
-                                (Y, Number (Field (Row, 10)), Scale, K, Eps),
-                              Label & " route X");
+                           declare
+                              X : constant Long_Float :=
+                                Number (Field (Row, 10));
+                           begin
+                              --  Route X includes its oracle discrepancy,
+                              --  as in tests/common/mod.rs.
+                              Assert
+                                (abs (Y - X)
+                                 <= K * (Eps * Scale) + abs (X - Oracle),
+                                 Label & " route X");
+                           end;
                         end if;
                      end;
                   end if;
