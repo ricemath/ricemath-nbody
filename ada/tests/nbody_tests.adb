@@ -294,8 +294,10 @@ package body Nbody_Tests is
          Data : constant System_Data := Values (Sys);
          Mu : constant R.Real_Array (Data'Range) :=
            [for I in Data'Range => Data (I).Mu];
-         P : R.Vector_Array (Data'Range) := [for I in Data'Range => Data (I).Pos];
-         W : R.Vector_Array (Data'Range) := [for I in Data'Range => Data (I).Vel];
+         P : R.Vector_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Pos];
+         W : R.Vector_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Vel];
          PN : constant Natural := P'Last -
            (if Field (Row, 2) = "short_pos" then 1 else 0);
          WN : constant Natural := W'Last -
