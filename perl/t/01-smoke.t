@@ -40,12 +40,12 @@ if ( !defined $found ) {
     diag('no native library found; the live FFI calls are skipped');
 }
 else {
-    my $mu  = [ 1, 0.1 ];
-    my $pos = [ [ 0, 0, 0 ], [ 1, 0, 0 ] ];
-    my $vel = [ [ 0, 0, 0 ], [ 0, 1, 0 ] ];
+    my $mu     = [ 1, 0.1 ];
+    my $pos    = [ [ 0, 0, 0 ], [ 1, 0, 0 ] ];
+    my $vel    = [ [ 0, 0, 0 ], [ 0, 1, 0 ] ];
     my $energy = Math::RiceMath::Nbody::energy( $mu, $pos, $vel, 0 );
     ok( $energy == $energy, 'energy is a number' );
-    is( Math::RiceMath::Nbody::norm( [ 3, 4, 0 ] ), 5, 'norm of 3 4 0' );
+    is( Math::RiceMath::Nbody::norm( [ 3, 4, 0 ] ),             5,  'norm of 3 4 0' );
     is( Math::RiceMath::Nbody::dot( [ 1, 2, 3 ], [ 4, 5, 6 ] ), 32, 'dot product' );
 }
 

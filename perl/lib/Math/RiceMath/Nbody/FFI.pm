@@ -43,7 +43,7 @@ sub library_names {
     my ($os) = @_;
     $os //= $^O;
     return ( 'ricemath_nbody_capi.dll', 'libricemath_nbody_capi.dll' ) if $os eq 'MSWin32';
-    return ('libricemath_nbody_capi.dylib') if $os eq 'darwin';
+    return ('libricemath_nbody_capi.dylib')                            if $os eq 'darwin';
     return ('libricemath_nbody_capi.so');
 }
 
@@ -120,10 +120,11 @@ sub find_library {
 sub library_path {
     my $found = find_library();
     return $found if defined $found;
-    Math::RiceMath::Nbody::Error::LibraryNotFound->throw( message =>
-            'library not found: set RICEMATH_NBODY_LIB or install the C library '
+    Math::RiceMath::Nbody::Error::LibraryNotFound->throw(
+              message => 'library not found: set RICEMATH_NBODY_LIB or install the C library '
             . join( q{ or }, library_names() )
             . " (prebuilt archives: $RELEASES)" );
+    return;
 }
 
 my ( $ffi, %function );
