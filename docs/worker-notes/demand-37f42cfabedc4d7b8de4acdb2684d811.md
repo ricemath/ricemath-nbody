@@ -25,3 +25,5 @@ Restarted the unchanged gate with writable cache environment variables. Workflow
 The cache-adjusted gate rerun passed the Rust and workflow regression checks again. It is finishing the C checks before Go static analysis.
 Writable caches resolved the environment failure. Go staticcheck and golangci-lint passed with zero issues; the gate reached Go race tests and benchmarks.
 - 2026-12-15T10:08:59Z launcher: no commit for 60 s; 1064 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
+Go lint, race tests, benchmarks and cross builds passed. The gate then failed because git archive HEAD go produces an invalid tar stream in this environment; investigating that repository snapshot check.
+The archive failure comes from the launcher git shim: its tar checksum is invalid. /usr/bin/git archive produces a valid go/ archive. Rerunning the gate with the system git for read-only operations and the writable caches.
