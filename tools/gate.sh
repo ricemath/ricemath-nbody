@@ -30,11 +30,12 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 ruff \
-  rustup staticcheck tsc; do
+  qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
+require_target aarch64-unknown-linux-gnu
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
@@ -342,6 +343,18 @@ step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
+
+step "SIMD clippy and batch parity (runtime and forced scalar)"
+cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J --features simd
+RICEMATH_NBODY_FORCE_SCALAR=1 cargo test --offline --locked $J --features simd --test batch
+cargo test --offline --locked $J --no-default-features --features simd --test batch
+
+step "SIMD ARM64 clippy and batch parity under qemu-aarch64"
+cargo clippy --offline --locked $J --all-targets --features simd --target aarch64-unknown-linux-gnu -- -D warnings
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+  cargo test --offline --locked $J --features simd --target aarch64-unknown-linux-gnu --test batch
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
