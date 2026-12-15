@@ -341,13 +341,27 @@ package body Invariant_Checks is
          Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
          for J in 1 .. 3 loop
             Assert
-              (abs Got.Value (1) (J) <= Real (64.0 * Eps)
-               and then abs Got.Value (2) (J) <= Real (64.0 * Eps),
+              (abs Got.Value (1) (J)
+               <= Real
+                    (if Real'Digits = Long_Float'Digits
+                     then 1.0E-14
+                     else 64.0 * Eps)
+               and then abs Got.Value (2) (J)
+                        <= Real
+                             (if Real'Digits = Long_Float'Digits
+                              then 1.0E-14
+                              else 64.0 * Eps),
                "center");
          end loop;
          Got := Inv.Momentum (Mu, Vel);
          for X of Got.Value (1) loop
-            Assert (abs X <= Real (64.0 * Eps), "frame momentum");
+            Assert
+              (abs X
+               <= Real
+                    (if Real'Digits = Long_Float'Digits
+                     then 1.0E-14
+                     else 64.0 * Eps),
+               "frame momentum");
          end loop;
          for Case_Id in 1 .. 4 loop
             Pos := P;
@@ -493,14 +507,22 @@ package body Invariant_Checks is
          for J in 1 .. 3 loop
             Assert
               (abs (Got.Value (1) (J) - P.Value (1) (J))
-               <= Real (512.0 * Eps) * PS (J),
+               <= Real
+                    (if Real'Digits = Long_Float'Digits
+                     then 1.0E-13
+                     else 512.0 * Eps)
+                  * PS (J),
                "momentum conservation");
          end loop;
          Got := Inv.Angular_Momentum (Mu, Pos, Vel);
          for J in 1 .. 3 loop
             Assert
               (abs (Got.Value (1) (J) - H.Value (1) (J))
-               <= Real (512.0 * Eps) * HS (J),
+               <= Real
+                    (if Real'Digits = Long_Float'Digits
+                     then 1.0E-13
+                     else 512.0 * Eps)
+                  * HS (J),
                "angular conservation");
          end loop;
       end Conservation;
