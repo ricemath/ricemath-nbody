@@ -142,8 +142,7 @@ is
    end Accelerations;
 
    function Energy
-     (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real)
-      return Result
+     (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result
    is
       N        : constant Natural := Mu'Length;
       E        : Error := Check_Mu (Mu);

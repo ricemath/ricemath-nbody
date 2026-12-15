@@ -55,14 +55,36 @@ is
       1.771_633_385_195_536_1];
 
    S4_P : constant Long_Float := 0.414_490_771_794_375_7;
-   S4   : constant Weights :=
-     [S4_P, S4_P, -0.657_963_087_177_503, S4_P, S4_P];
+   S4   : constant Weights := [S4_P, S4_P, -0.657_963_087_177_503, S4_P, S4_P];
    A    : constant Long_Float := 0.154_632_342_867_271_87;
    B    : constant Long_Float := -0.245_463_543_735_814_7;
    C    : constant Long_Float := -0.204_038_599_674_711_77;
    D    : constant Long_Float := 0.323_891_087_765_755_8;
    S6   : constant Weights :=
-     [A, A, B, A, A, A, A, B, A, A, C, C, D, C, C, A, A, B, A, A, A, A, B, A,
+     [A,
+      A,
+      B,
+      A,
+      A,
+      A,
+      A,
+      B,
+      A,
+      A,
+      C,
+      C,
+      D,
+      C,
+      C,
+      A,
+      A,
+      B,
+      A,
+      A,
+      A,
+      A,
+      B,
+      A,
       A];
 
    function Failure (E : Error) return Result
