@@ -24,6 +24,16 @@ package body Orbit_Checks is
       package EF is new Ada.Numerics.Generic_Elementary_Functions (Real);
       Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
       use type R.Vector_3;
+      use type J.Step_Count;
+
+      function Numbers (S : String) return R.Real_Array;
+      function Vectors (S : String) return R.Vector_Array;
+      function Error_Name (E : Error) return String;
+      procedure Kepler_Replay (Suffix : String);
+      function Wisdom_Error (Label : String) return Error;
+      procedure Wisdom_Row (Row : String);
+      procedure Wisdom_Replay (Suffix : String);
+      procedure Conics;
 
       function Numbers (S : String) return R.Real_Array is
          N     : Natural := 1;
