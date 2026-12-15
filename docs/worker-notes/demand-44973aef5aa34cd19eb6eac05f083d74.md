@@ -15,3 +15,4 @@ Full gate stopped at staticcheck because its default cache is outside the writab
 The cache-adjusted gate rerun passes Rust and C checks so far. Waiting for the Go static checker and the remaining binding checks.
 The rerun completed Rust, no_std, C smoke, and microcontroller checks. Go lint is now running with the writable cache.
 Writable cache resolved staticcheck: Go lint reports zero issues and race tests pass. Gate is running cross builds before its Ada checks.
+Go cross builds passed. Gate stopped at its git archive/tar module-copy step with an invalid archive; investigating that environment failure without changing the gate or Go sources.
