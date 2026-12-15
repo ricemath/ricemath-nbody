@@ -232,6 +232,9 @@ is
       Chi := (if Alpha > 0.0 then Root_Gm * Alpha * Dt else Root_Gm * Dt / R0);
       for Unused in 1 .. 50 loop
          Z := Alpha * Chi * Chi;
+         if not Finite (Z) then
+            return;
+         end if;
          P := Stumpff (Z);
          A := R0 * Radial / Root_Gm;
          B := 1.0 - Alpha * R0;
