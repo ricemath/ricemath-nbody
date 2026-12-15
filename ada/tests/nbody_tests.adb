@@ -373,6 +373,82 @@ package body Nbody_Tests is
            (Rows = 222 and Errors = 24 and X_Rows = 198,
             "all invariant fixture rows");
       end Vector_Replay;
+      procedure Inertia_Replay (Path : String) is
+         type Numbers is array (Positive range <>) of Long_Float;
+         function Parse (Text : String) return Numbers;
+         function Parse (Text : String) return Numbers is
+            Line : String := Text;
+         begin
+            for C of Line loop
+               if C = ',' then
+                  C := Character'Val (9);
+               end if;
+            end loop;
+            return [for I in 1 .. (if Text = "-" then 0
+                                  else Field_Count (Line)) =>
+                      Number (Field (Line, I))];
+         end Parse;
+         Rows : Table;
+      begin
+         Read (Path, Rows, Res);
+         Assert (Res.Ok, Text (Res));
+         for Row of Rows.Rows loop
+            declare
+               Name : constant String := Field (Row, 1);
+               M : constant Numbers := Parse (Field (Row, 3));
+               A : constant Numbers := Parse (Field (Row, 4));
+               B : constant Numbers := Parse (Field (Row, 5));
+               O : constant Numbers := Parse (Field (Row, 7));
+               Scales : constant Numbers := Parse (Field (Row, 8));
+               X : constant Numbers := Parse (Field (Row, 10));
+               Mu : constant R.Real_Array := [for V of M => Real (V)];
+               P : constant R.Vector_Array :=
+                 [for I in 1 .. A'Length / 3 =>
+                   [for J in 1 .. 3 => Real (A (3 * I - 3 + J))]];
+               W : constant R.Vector_Array :=
+                 [for I in 1 .. B'Length / 3 =>
+                   [for J in 1 .. 3 => Real (B (3 * I - 3 + J))]];
+               PN : constant Natural := P'Length -
+                 (if Field (Row, 2) = "short_pos" then 1 else 0);
+               WN : constant Natural := W'Length -
+                 (if Field (Row, 2) = "short_vel" then 1 else 0);
+               Got : constant Inv.Result :=
+                 (if Name = "moment_of_inertia" then
+                    Inv.Moment_Of_Inertia (Mu, P (1 .. PN))
+                  elsif Name = "moment_of_inertia_rate" then
+                    Inv.Moment_Of_Inertia_Rate (Mu, P (1 .. PN), W (1 .. WN))
+                  else Inv.Inertia_Tensor (Mu, P (1 .. PN)));
+               K : constant Long_Float := Number (Field (Row, 9));
+               Y : Long_Float;
+            begin
+               Assert ((case Got.Kind is
+                  when Ok => "-", when No_Value => "NoValue",
+                  when Invalid_Input => "InvalidInput:" & Got.State.Name)
+                  = Field (Row, 6), Name & " error kind and input");
+               for I in O'Range loop
+                  Y := Long_Float ((if Name = "inertia_tensor" then
+                    Got.Value ((I - 1) / 3 + 1) ((I - 1) mod 3 + 1)
+                    else Got.Scalar));
+                  Assert (Within (Y, O (I), Scales (I), K, Eps), Name & " O");
+                  Assert (abs (Y - X (I)) <=
+                    Long_Float'Max (K * Eps, 1.0E-12) * Scales (I), Name & " X");
+               end loop;
+               if Name = "inertia_tensor" and then Got.Kind = Ok then
+                  Y := Long_Float (Inv.Moment_Of_Inertia (Mu, P).Scalar);
+                  Assert (abs (Long_Float ((Got.Value (1) (1) +
+                    Got.Value (2) (2)) + Got.Value (3) (3)) - 2.0 * Y)
+                    <= 16.0 * K * Eps * abs Y, "trace");
+                  for I in 1 .. 3 loop
+                     for J in 1 .. 3 loop
+                        Assert (Same_Real (Got.Value (I) (J),
+                          Got.Value (J) (I)), "symmetry");
+                     end loop;
+                  end loop;
+               end if;
+            end;
+         end loop;
+         Assert (Integer (Rows.Rows.Length) = 63, "inertia rows");
+      end Inertia_Replay;
       procedure Rounding is
          E      : constant Real := Real'Model_Epsilon;
          X, Y   : Real;
