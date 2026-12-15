@@ -6,87 +6,123 @@ package body Ricemath_Nbody.Generic_Real.Invariants
 is
    package G is new Ricemath_Nbody.Generic_Real.Gravity;
    package V is new Ricemath_Nbody.Generic_Real.Vector;
+   type Quantity is (Linear, Angular, Center, Inertia, Rate, Tensor);
    Good : constant Error := (Ok, 0, 0);
    function Failure (E : Error) return Result
-   is ((Kind          => E.Kind,
-        Name_Length   => E.Name_Length,
-        Reason_Length => E.Reason_Length,
-        State         => E,
-        others        => <>));
-   function Check_System
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Error;
-   function Check_System
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Error
+   is ((E.Kind, E.Name_Length, E.Reason_Length, E, others => <>));
+   function Measure
+     (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result;
+   procedure Centered
+     (Mu       : Real_Array;
+      Pos, Vel : Vector_Array;
+      Q        : Quantity;
+      C        : Vector_Array;
+      R        : out Result);
+   procedure Centered
+     (Mu       : Real_Array;
+      Pos, Vel : Vector_Array;
+      Q        : Quantity;
+      C        : Vector_Array;
+      R        : out Result)
    is
-      E : constant Error := G.Check_Mu (Mu);
-      P : constant Error :=
-        (if E.Kind = Ok then G.Check_Vectors ("pos", Pos, Mu'Length) else E);
+      D, U : Vector_3;
+      D2   : Real;
    begin
-      if P.Kind /= Ok then
-         return P;
-      end if;
-      return G.Check_Vectors ("vel", Vel, Mu'Length);
-   end Check_System;
-   function Weighted (Mu : Real_Array; X : Vector_Array) return Vector_3;
-   function Weighted (Mu : Real_Array; X : Vector_Array) return Vector_3 is
-      Sum : Vector_3 := [others => 0.0];
-   begin
+      R := Failure (Good);
       for I in 0 .. Mu'Length - 1 loop
-         Sum := V.Add (Sum, V.Scale (Mu (Mu'First + I), X (X'First + I)));
+         D := V.Sub (Pos (Pos'First + I), C (1));
+         U := (if Q = Rate then V.Sub (Vel (Vel'First + I), C (2)) else D);
+         D2 := V.Dot (D, D);
+         if Q = Tensor then
+            for A in 1 .. 3 loop
+               for B in 1 .. 3 loop
+                  R.Value (A) (B) :=
+                    R.Value (A) (B)
+                    + Mu (Mu'First + I)
+                      * ((if A = B then D2 else 0.0) - D (A) * D (B));
+               end loop;
+            end loop;
+         else
+            R.Scalar := R.Scalar + Mu (Mu'First + I) * V.Dot (D, U);
+         end if;
       end loop;
-      return Sum;
-   end Weighted;
-   function Momentum (Mu : Real_Array; Vel : Vector_Array) return Result is
-      E : constant Error := G.Check_Mu (Mu);
-      P : Result :=
-        Failure
-          ((if E.Kind = Ok
-            then G.Check_Vectors ("vel", Vel, Mu'Length)
-            else E));
-   begin
-      if P.Kind = Ok then
-         P.Value (1) := Weighted (Mu, Vel);
+      if Q = Rate then
+         R.Scalar := 2.0 * R.Scalar;
       end if;
-      return P;
-   end Momentum;
-   function Angular_Momentum
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
+   end Centered;
+   function Measure
+     (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result
    is
-      H : Result := Failure (Check_System (Mu, Pos, Vel));
-   begin
-      if H.Kind /= Ok then
-         return H;
-      end if;
-      H.Value (1) :=
-        Weighted
-          (Mu,
-           [for I in 0 .. Mu'Length - 1 =>
-              V.Cross (Pos (Pos'First + I), Vel (Vel'First + I))]);
-      return H;
-   end Angular_Momentum;
-   function Center_Of_Mass
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
-   is
-      C     : Result := Failure (Check_System (Mu, Pos, Vel));
+      E     : Error := G.Check_Mu (Mu);
+      R     : Result;
       Total : Real := 0.0;
    begin
-      if C.Kind /= Ok then
-         return C;
+      if E.Kind = Ok then
+         E :=
+           G.Check_Vectors
+             ((if Q = Linear then "vel" else "pos"), Pos, Mu'Length);
       end if;
-      for M of Mu loop
-         Total := Total + M;
-      end loop;
-      if Total = 0.0 then
-         return Failure (No_Value_Error ("the total mass is zero"));
+      if E.Kind = Ok and then Q in Angular | Center | Rate then
+         E := G.Check_Vectors ("vel", Vel, Mu'Length);
       end if;
-      C.Value (1) := Weighted (Mu, Pos);
-      C.Value (2) := Weighted (Mu, Vel);
-      for J in 1 .. 3 loop
-         C.Value (1) (J) := C.Value (1) (J) / Total;
-         C.Value (2) (J) := C.Value (2) (J) / Total;
+      if E.Kind /= Ok then
+         return Failure (E);
+      end if;
+      if Q not in Linear | Angular then
+         for M of Mu loop
+            Total := Total + M;
+         end loop;
+         if Total = 0.0 then
+            return Failure (No_Value_Error ("the total mass is zero"));
+         end if;
+      end if;
+      for I in 0 .. Mu'Length - 1 loop
+         R.Value (1) :=
+           V.Add
+             (R.Value (1),
+              V.Scale
+                (Mu (Mu'First + I),
+                 (if Q = Angular
+                  then V.Cross (Pos (Pos'First + I), Vel (Vel'First + I))
+                  else Pos (Pos'First + I))));
+         if Q in Center | Rate then
+            R.Value (2) :=
+              V.Add
+                (R.Value (2),
+                 V.Scale (Mu (Mu'First + I), Vel (Vel'First + I)));
+         end if;
       end loop;
-      return C;
-   end Center_Of_Mass;
+      if Q not in Linear | Angular then
+         for J in 1 .. 3 loop
+            R.Value (1) (J) := R.Value (1) (J) / Total;
+            R.Value (2) (J) := R.Value (2) (J) / Total;
+         end loop;
+      end if;
+      if Q in Inertia | Rate | Tensor then
+         declare
+            C : constant Vector_Array := R.Value;
+         begin
+            Centered (Mu, Pos, Vel, Q, C, R);
+         end;
+      end if;
+      return R;
+   end Measure;
+   function Momentum (Mu : Real_Array; Vel : Vector_Array) return Result
+   is (Measure (Mu, Vel, Vel, Linear));
+   function Angular_Momentum
+     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
+   is (Measure (Mu, Pos, Vel, Angular));
+   function Center_Of_Mass
+     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
+   is (Measure (Mu, Pos, Vel, Center));
+   function Moment_Of_Inertia
+     (Mu : Real_Array; Pos : Vector_Array) return Result
+   is (Measure (Mu, Pos, Pos, Inertia));
+   function Moment_Of_Inertia_Rate
+     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
+   is (Measure (Mu, Pos, Vel, Rate));
+   function Inertia_Tensor (Mu : Real_Array; Pos : Vector_Array) return Result
+   is (Measure (Mu, Pos, Pos, Tensor));
    function To_Center_Of_Mass_Frame
      (Mu : Real_Array; Pos, Vel : in out Vector_Array) return Result
    is
@@ -99,63 +135,6 @@ is
          Pos (Pos'First + I) := V.Sub (Pos (Pos'First + I), C.Value (1));
          Vel (Vel'First + I) := V.Sub (Vel (Vel'First + I), C.Value (2));
       end loop;
-      return (State => Good, others => <>);
+      return Failure (Good);
    end To_Center_Of_Mass_Frame;
-   function Centered_Product
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
-   function Centered_Product
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
-   is
-      C   : constant Result := Center_Of_Mass (Mu, Pos, Vel);
-      Sum : Real := 0.0;
-   begin
-      if C.Kind /= Ok then
-         return C;
-      end if;
-      for I in 0 .. Mu'Length - 1 loop
-         Sum :=
-           Sum
-           + Mu (Mu'First + I)
-             * V.Dot
-                 (V.Sub (Pos (Pos'First + I), C.Value (1)),
-                  V.Sub (Vel (Vel'First + I), C.Value (2)));
-      end loop;
-      return (State => Good, Scalar => Sum, others => <>);
-   end Centered_Product;
-   function Moment_Of_Inertia
-     (Mu : Real_Array; Pos : Vector_Array) return Result
-   is (Centered_Product (Mu, Pos, Pos));
-   function Moment_Of_Inertia_Rate
-     (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
-   is
-      C : Result := Centered_Product (Mu, Pos, Vel);
-   begin
-      C.Scalar := 2.0 * C.Scalar;
-      return C;
-   end Moment_Of_Inertia_Rate;
-   function Inertia_Tensor (Mu : Real_Array; Pos : Vector_Array) return Result
-   is
-      C : constant Result := Center_Of_Mass (Mu, Pos, Pos);
-      T : Result;
-   begin
-      if C.Kind /= Ok then
-         return C;
-      end if;
-      for I in 0 .. Mu'Length - 1 loop
-         declare
-            D  : constant Vector_3 := V.Sub (Pos (Pos'First + I), C.Value (1));
-            D2 : constant Real := V.Dot (D, D);
-         begin
-            for A in 1 .. 3 loop
-               for B in 1 .. 3 loop
-                  T.Value (A) (B) :=
-                    T.Value (A) (B)
-                    + Mu (Mu'First + I)
-                      * ((if A = B then D2 else 0.0) - D (A) * D (B));
-               end loop;
-            end loop;
-         end;
-      end loop;
-      return T;
-   end Inertia_Tensor;
 end Ricemath_Nbody.Generic_Real.Invariants;
