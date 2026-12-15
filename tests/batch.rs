@@ -46,7 +46,7 @@ fn kernel_matches_runtime_detection() {
         feature = "simd",
         feature = "std",
         target_arch = "x86_64"
-    )) && std::env::var_os("RICEMATH_NBODY_FORCE_SCALAR").is_none()
+    )) && option_env!("RICEMATH_NBODY_FORCE_SCALAR").is_none()
         && std::is_x86_feature_detected!("avx2")
     {
         expected = "avx2";

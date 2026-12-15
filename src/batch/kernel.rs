@@ -7,7 +7,7 @@ use crate::float::Float;
 pub(crate) const CHUNK: usize = 64;
 
 /// The name of the kernel in use. The feature `simd` enables runtime selection.
-/// Set `RICEMATH_NBODY_FORCE_SCALAR` to force scalar dispatch for tests with std.
+/// Set `RICEMATH_NBODY_FORCE_SCALAR` at build time to force scalar tests without allocation.
 ///
 /// # Usage
 ///
