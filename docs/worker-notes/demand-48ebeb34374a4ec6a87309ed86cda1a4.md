@@ -8,3 +8,5 @@ The Ada compiler found an unused type clause and two unconstrained test aggregat
 All leapfrog fixture rows pass in both precisions, including 18 compensated error cases. I am consolidating tests into the existing replay unit to meet the 400-line limit without dropping coverage.
 The consolidated AUnit suite passes in both precisions. All 654 leapfrog fixture rows per precision pass, including 42 error rows; ordinary leapfrog properties pass. Remaining continuation scope: seven timescale functions and compensated-specific Rust property ports.
 The full gate is running. The new library runner is under 80 lines; focused AUnit tests pass after consolidation, and the change remains below 400 added lines.
+Zero-step and zero-dt tests now compare state bytes. The half-step is computed after validation to preserve Rust check order; focused AUnit tests still pass.
+The gate has passed fixture integrity, Rust formatting, lint checks, and C checks so far. The new library subprograms are each below 80 lines.
