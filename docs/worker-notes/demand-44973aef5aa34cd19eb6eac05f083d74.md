@@ -7,3 +7,4 @@ Formatting passes. Focused AUnit replay exposed constrained Error assignment in 
 Input errors now return values. Replay then exposed a route X test mismatch: aligned its bound with tests/common/mod.rs, including the independent route's oracle discrepancy; fixture bounds and values remain unchanged.
 All 10 focused AUnit tests pass, including gravity/composition fixture replay in Float and Long_Float. Standalone gnatformat formatted the test body; full gate remains in progress.
 Post-format library check and whitespace check pass. The full gate has completed lint checks and is compiling the Rust test targets.
+Full gate Rust gravity/composition tests passed, including order, reversal, and both-precision fixture replay; C API replay also passed. Waiting for the remaining gate steps.
