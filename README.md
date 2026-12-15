@@ -1234,7 +1234,12 @@ pub fn kepler_drift<T: Float>(
 
 ```rust
 use ricemath_nbody::kepler_drift;
-let state = kepler_drift(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.5)?;
+let state = kepler_drift(
+    1.0_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    0.5,
+)?;
 println!("{:?}", state);
 ```
 
@@ -1520,7 +1525,16 @@ let mut acc = [[0.0; 3]; 2];
 let mut corr_pos = [[0.0; 3]; 2];
 let mut corr_vel = [[0.0; 3]; 2];
 let corr = (&mut corr_pos[..], &mut corr_vel[..]);
-leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
+leapfrog_kdk_compensated(
+    &mu,
+    &mut pos,
+    &mut vel,
+    &mut acc,
+    corr,
+    0.0,
+    0.01,
+    100,
+)?;
 println!("{:?}", pos[1]);
 println!("{:?}", vel[1]);
 ```
@@ -1727,7 +1741,11 @@ pub fn pair_eccentricity<T: Float>(
 
 ```rust
 use ricemath_nbody::pair_eccentricity;
-let shape = pair_eccentricity(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
+let shape = pair_eccentricity(
+    1.001_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+)?;
 println!("{:?}", shape);
 ```
 
@@ -1768,7 +1786,11 @@ pub fn pair_semi_major_axis<T: Float>(
 
 ```rust
 use ricemath_nbody::pair_semi_major_axis;
-let axis = pair_semi_major_axis(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
+let axis = pair_semi_major_axis(
+    1.001_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+)?;
 println!("{:?}", axis);
 ```
 
