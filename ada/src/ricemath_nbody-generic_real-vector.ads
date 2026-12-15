@@ -34,8 +34,7 @@ is
    function Norm (A : Vector_3) return Real;
 
 private
-   --  The compiler intrinsic gives the correctly rounded square root, as
-   --  required by the Rust sqrt operation, in the precision of Real.
+   --  Compiler intrinsics give correctly rounded roots in each precision.
    function Sqrt_32 (X : Float) return Float
    with Import, Convention => Intrinsic, External_Name => "sqrtf";
    function Sqrt_64 (X : Long_Float) return Long_Float

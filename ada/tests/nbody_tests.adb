@@ -366,17 +366,17 @@ package body Nbody_Tests is
             "all momentum fixture rows");
       end Vector_Replay;
       procedure Rounding is
-         E            : constant Real := Real'Model_Epsilon;
-         X, Y         : Real;
+         E      : constant Real := Real'Model_Epsilon;
+         X, Y   : Real;
          pragma Volatile (X);
          pragma Volatile (Y);
-         State        : R.Vector_Array (0 .. 0) := [[-1.0, -1.0, -1.0]];
-         Zero         : constant Real := Real (Number ("0"));
-         Tiny         : constant Real := Real'Model_Small;
-         Neg          : constant Real := -Zero;
-         A            : constant R.Vector_3 := [Neg, Neg, Neg];
-         Signed_State : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
-         Source       : constant R.Vector_Array (0 .. 0) := [A];
+         State  : R.Vector_Array (0 .. 0) := [[-1.0, -1.0, -1.0]];
+         Zero   : constant Real := Real (Number ("0"));
+         Tiny   : constant Real := Real'Model_Small;
+         Neg    : constant Real := -Zero;
+         A      : constant R.Vector_3 := [Neg, Neg, Neg];
+         Tail   : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
+         Source : constant R.Vector_Array (0 .. 0) := [A];
       begin
          X := 1.0 + E;
          Y := 1.0 - E;
@@ -408,12 +408,11 @@ package body Nbody_Tests is
          Assert
            (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
             "norm squares underflow before sqrt");
-         S.Kick (Signed_State, Source, 1.0);
-         Assert (Same_Real (Signed_State (5) (1), Neg), "kick negative zero");
-         S.Drift (Signed_State, Source, 1.0);
-         Assert (Same_Real (Signed_State (5) (1), Neg), "drift negative zero");
-         Assert
-           (Signed_State (6) = [1.0, 2.0, 3.0], "drift keeps unpaired tail");
+         S.Kick (Tail, Source, 1.0);
+         Assert (Same_Real (Tail (5) (1), Neg), "kick negative zero");
+         S.Drift (Tail, Source, 1.0);
+         Assert (Same_Real (Tail (5) (1), Neg), "drift negative zero");
+         Assert (Tail (6) = [1.0, 2.0, 3.0], "drift keeps unpaired tail");
       end Rounding;
       --  Unchecked helpers must return IEEE values rather than errors.
       procedure Nonfinite is
