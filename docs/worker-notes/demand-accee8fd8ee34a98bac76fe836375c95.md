@@ -3,3 +3,4 @@ Read the plan and scalar kernels first; preserve each scalar operation order.
 Add feature-gated AVX2 dispatch, parity tests, and the narrow lint policy update.
 Run focused tests and the configured project gate; record results here.
 The new feature test failed first because simd did not exist. AVX2 parity now passes for the original cases; SIMD clippy passes. Next add edge cases and finish the lint-policy regression checks.
+Focused parity tests pass with AVX2, forced scalar, and no_std plus simd. Mixed extreme inputs cover both float types; the lint self-test rejects all four forbidden unsafe-policy mutations. Running the full gate next.
