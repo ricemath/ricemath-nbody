@@ -18,3 +18,4 @@ The gate stopped at staticcheck because its default cache is read-only. I will r
 The gate retry uses a writable tool cache, without repository configuration changes. I also started the documented SIMD release benchmark to verify AVX2 selection and every output row.
 The AVX2 release benchmark completed all 18 rows in 22.95 seconds and confirmed the slower SIMD behavior. The gate retry is passing with the writable cache.
 The gate retry again passed SIMD modes and default Rust tests and is finishing C checks. The original gate failure was a cache permission issue only.
+Both documented benchmark commands completed successfully. The gate retry is still running; no source or configuration change has been required.
