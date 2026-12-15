@@ -22,3 +22,4 @@ Native Git fixed the archive step. Ada build and formatting pass; GNATprove prov
 Full gate confirms all 10 AUnit tests pass. WebAssembly replay and examples also pass; Python binding build is next.
 Python binding lint and native build passed. The gate continues with wheel and package checks; no additional fixes are needed so far.
 Python wheel built; 315 package tests and 123 installed-wheel tests passed. Full gate is checking Perl next.
+All 197 Perl tests and MATLAB lint checks passed. Gate is running the compiled MATLAB/Octave gateway tests.
