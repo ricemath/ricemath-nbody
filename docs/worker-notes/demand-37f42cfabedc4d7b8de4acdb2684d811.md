@@ -3,3 +3,4 @@ I will add a failing C archive workflow check before implementing the workflow.
 I will document the archive contents and verification commands.
 I will run focused tests and the project gate without network or publishing.
 Read the gate and existing release workflows; the gate rejects retired macOS hosts, so use the existing native macOS 15 hosts.
+- 2026-12-15T09:54:23Z launcher: no commit for 60 s; 188 s elapsed. Files changed so far: capi/tests/c_release_workflow.rs, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
