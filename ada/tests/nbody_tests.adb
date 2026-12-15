@@ -184,11 +184,6 @@ package body Nbody_Tests is
       function Values (Row : String) return System_Data;
       procedure Units;
       procedure Stage_Replay;
-      function Run_Invariant
-        (Sys, Row : String; Sum : out Real) return Error;
-      procedure Inertia_Replay (Path : String);
-      procedure Invariant_Properties;
-      procedure Invariant_Edges;
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
