@@ -84,20 +84,21 @@ is
       Acc       : in out Vector_Array) return Result
    is
       N  : constant Natural := Mu'Length;
-      E  : Error := Check_Mu (Mu);
+      E  : Result;
       E2 : Real;
    begin
+      E := Failure (Check_Mu (Mu));
       if E.Kind = Ok then
-         E := Check_Vectors ("pos", Pos, N);
+         E := Failure (Check_Vectors ("pos", Pos, N));
       end if;
       if E.Kind = Ok then
-         E := Check_Len ("acc", Acc'Length, N);
+         E := Failure (Check_Len ("acc", Acc'Length, N));
       end if;
       if E.Kind = Ok then
-         E := Check_Softening (Softening);
+         E := Failure (Check_Softening (Softening));
       end if;
       if E.Kind /= Ok then
-         return Failure (E);
+         return E;
       end if;
       Acc := [others => [others => 0.0]];
       E2 := Softening * Softening;
@@ -145,21 +146,22 @@ is
      (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result
    is
       N        : constant Natural := Mu'Length;
-      E        : Error := Check_Mu (Mu);
+      E        : Result;
       Kin, Pot : Real := 0.0;
       E2       : Real;
    begin
+      E := Failure (Check_Mu (Mu));
       if E.Kind = Ok then
-         E := Check_Vectors ("pos", Pos, N);
+         E := Failure (Check_Vectors ("pos", Pos, N));
       end if;
       if E.Kind = Ok then
-         E := Check_Vectors ("vel", Vel, N);
+         E := Failure (Check_Vectors ("vel", Vel, N));
       end if;
       if E.Kind = Ok then
-         E := Check_Softening (Softening);
+         E := Failure (Check_Softening (Softening));
       end if;
       if E.Kind /= Ok then
-         return Failure (E);
+         return E;
       end if;
       for I in 0 .. N - 1 loop
          declare

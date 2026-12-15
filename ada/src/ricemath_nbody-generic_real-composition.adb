@@ -113,25 +113,26 @@ is
       W         : Weights) return Result
    is
       N : constant Natural := Mu'Length;
-      E : Error := G.Check_Mu (Mu);
+      E : Result;
    begin
+      E := Failure (G.Check_Mu (Mu));
       if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, N);
+         E := Failure (G.Check_Vectors ("pos", Pos, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
+         E := Failure (G.Check_Vectors ("vel", Vel, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Len ("acc", Acc'Length, N);
+         E := Failure (G.Check_Len ("acc", Acc'Length, N));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Softening (Softening);
+         E := Failure (G.Check_Softening (Softening));
       end if;
       if E.Kind = Ok then
-         E := G.Check_Finite ("dt", Dt);
+         E := Failure (G.Check_Finite ("dt", Dt));
       end if;
       if E.Kind /= Ok then
-         return Failure (E);
+         return E;
       end if;
       if Dt = 0.0 or else Steps = 0 then
          return Failure ((Ok, 0, 0));

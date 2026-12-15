@@ -3,3 +3,4 @@ I will preserve the existing implementation and acceptance criteria.
 I will inspect the declared Ada checks, run focused verification, and run tools/gate.sh.
 Only the affected Ada files and this required work note will change.
 Reproduced both gnatformat failures, applied gnatformat to the two affected bodies, and started the focused Ada tests and format check.
+Formatting passes. Focused AUnit replay exposed constrained Error assignment in input validation; changed the three validation chains to use mutable Result records and preserve check order.
