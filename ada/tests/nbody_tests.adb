@@ -1,3 +1,4 @@
+with Document_Checks;
 with Encounter_Checks;
 with Jacobi_Checks;
 with Gravity_Checks;
@@ -693,10 +694,16 @@ package body Nbody_Tests is
    begin
       Jacobi_Checks.Check;
    end Test_Jacobi;
+   procedure Test_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Document_Checks.Check;
+   end Test_Document;
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Document'Access, "Document example");
       Register_Routine
         (T, Test_Encounter'Access, "Encounter replay and properties");
       Register_Routine
