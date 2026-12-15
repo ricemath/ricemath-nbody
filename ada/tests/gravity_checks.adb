@@ -148,6 +148,12 @@ package body Gravity_Checks is
             if Label = "nan_pos_c" then
                Pc (0) (2) := Real (Number ("nan"));
             end if;
+            if Label = "nan_vel_c" then
+               Vc (0) (2) := Real (Number ("nan"));
+            end if;
+            if Label = "inf_pos_c" then
+               Pc (0) (3) := Real (Number ("inf"));
+            end if;
             if Label = "inf_vel_c" then
                Vc (0) (3) := Real (Number ("inf"));
             end if;
