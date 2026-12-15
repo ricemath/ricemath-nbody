@@ -7,3 +7,4 @@ The first AUnit build failed because the new leapfrog package was absent, as int
 The Ada compiler found an unused type clause and two unconstrained test aggregates; these are corrected. The shared replay now selects ordinary and compensated leapfrog fixture files.
 All leapfrog fixture rows pass in both precisions, including 18 compensated error cases. I am consolidating tests into the existing replay unit to meet the 400-line limit without dropping coverage.
 The consolidated AUnit suite passes in both precisions. All 654 leapfrog fixture rows per precision pass, including 42 error rows; ordinary leapfrog properties pass. Remaining continuation scope: seven timescale functions and compensated-specific Rust property ports.
+The full gate is running. The new library runner is under 80 lines; focused AUnit tests pass after consolidation, and the change remains below 400 added lines.

@@ -52,7 +52,7 @@ is
    is
       E    : Result := Wrap (G.Check_Mu (Mu));
       F    : G.Result;
-      Half : constant Real := Dt * 0.5;
+      Half : Real;
       N    : constant Natural := Mu'Length;
    begin
       if E.Kind = Ok then
@@ -79,6 +79,7 @@ is
       if E.Kind /= Ok then
          return E;
       end if;
+      Half := Dt * 0.5;
       if Method /= Dkd then
          F := G.Accelerations (Mu, Pos, Softening, Acc);
          if F.Kind /= Ok then

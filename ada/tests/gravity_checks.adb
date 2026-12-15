@@ -7,6 +7,7 @@ with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Generic_Real.Composition;
 with Ricemath_Nbody.Generic_Real.Leapfrog;
 with Ada.Numerics.Generic_Elementary_Functions;
+with Ada.Unchecked_Conversion;
 
 package body Gravity_Checks is
    use AUnit.Assertions;
@@ -280,6 +281,9 @@ package body Gravity_Checks is
             Path & " row counts");
       end Replay;
 
+      subtype Pair is R.Vector_Array (0 .. 1);
+      type Bytes is array (1 .. 6 * Real'Size / 8) of Interfaces.Unsigned_8;
+      function Bits is new Ada.Unchecked_Conversion (Pair, Bytes);
       package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
       P0         : constant R.Vector_Array :=
         [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
@@ -299,10 +303,9 @@ package body Gravity_Checks is
       function Energy_Error (Dkd : Boolean; N : Positive) return Real;
       function Energy_Error (Dkd : Boolean; N : Positive) return Real is
          Mass             : constant R.Real_Array := [1.0, 0.5];
+         Tau              : constant Long_Float := 6.283_185_307_179_586;
          Dt               : constant Real :=
-           Real (6.283_185_307_179_586)
-           * Math.Sqrt ((2.0 / 3.0)**3 / 1.5)
-           / Real (N);
+           Real (Tau) * Math.Sqrt ((2.0 / 3.0)**3 / 1.5) / Real (N);
          Initial, Largest : Real;
       begin
          P := P0;
@@ -369,7 +372,11 @@ package body Gravity_Checks is
                    (Dkd,
                     (if Zero_Steps then 0.01 else 0.0),
                     (if Zero_Steps then 0 else 100));
-               Assert (E.Kind = Ok and then P = P0 and then V = V0, "zero");
+               Assert
+                 (E.Kind = Ok
+                  and then Bits (P) = Bits (P0)
+                  and then Bits (V) = Bits (V0),
+                  "zero bits");
                if Dkd and Zero_Steps then
                   Assert
                     (A = [[42.0, 42.0, 42.0], [42.0, 42.0, 42.0]],
