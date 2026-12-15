@@ -306,15 +306,15 @@ Inputs:
 
 =over 4
 
-=item C<vel>
+=item kick argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, in length per time. Limits: Same length as C<acc>.
 
-=item C<acc>
+=item kick argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. The pull on each body, in length per time^2. Limits: Same length as C<vel>.
 
-=item C<h>
+=item kick argument h
 
 Type: number. Unit: time. The time to apply the pull. Limits: Any number.
 
@@ -353,15 +353,15 @@ Inputs:
 
 =over 4
 
-=item C<pos>
+=item drift argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, in length. Limits: Same length as C<vel>.
 
-=item C<vel>
+=item drift argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, in length per time. Limits: Same length as C<pos>.
 
-=item C<h>
+=item drift argument h
 
 Type: number. Unit: time. The time to move. Limits: Any number.
 
@@ -400,11 +400,11 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item add argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The first vector C<[x, y, z]>. Limits: Three numbers.
 
-=item C<b>
+=item add argument b
 
 Type: array reference of 3 numbers. Unit: same as C<a>. The second vector C<[x, y, z]>. Limits: Three numbers.
 
@@ -441,11 +441,11 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item sub argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The first vector C<[x, y, z]>. Limits: Three numbers.
 
-=item C<b>
+=item sub argument b
 
 Type: array reference of 3 numbers. Unit: same as C<a>. The vector to subtract C<[x, y, z]>. Limits: Three numbers.
 
@@ -482,11 +482,11 @@ Inputs:
 
 =over 4
 
-=item C<s>
+=item scale argument s
 
 Type: number. Unit: any unit. The factor. Limits: Any number.
 
-=item C<a>
+=item scale argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The vector C<[x, y, z]>. Limits: Three numbers.
 
@@ -523,11 +523,11 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item dot argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The first vector C<[x, y, z]>. Limits: Three numbers.
 
-=item C<b>
+=item dot argument b
 
 Type: array reference of 3 numbers. Unit: any unit. The second vector C<[x, y, z]>. Limits: Three numbers.
 
@@ -564,11 +564,11 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item cross argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The first vector C<[x, y, z]>. Limits: Three numbers.
 
-=item C<b>
+=item cross argument b
 
 Type: array reference of 3 numbers. Unit: any unit. The second vector C<[x, y, z]>. Limits: Three numbers.
 
@@ -605,7 +605,7 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item norm argument a
 
 Type: array reference of 3 numbers. Unit: any unit. The vector C<[x, y, z]>. Limits: Three numbers.
 
@@ -641,19 +641,19 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item accelerations argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item accelerations argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<softening>
+=item accelerations argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<acc>
+=item accelerations argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
@@ -693,19 +693,19 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item energy argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item energy argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item energy argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<softening>
+=item energy argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
@@ -744,11 +744,11 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item momentum argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<vel>
+=item momentum argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -785,15 +785,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item angular_momentum argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item angular_momentum argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item angular_momentum argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -831,15 +831,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item center_of_mass argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item center_of_mass argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item center_of_mass argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -879,15 +879,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item to_center_of_mass_frame argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item to_center_of_mass_frame argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item to_center_of_mass_frame argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
@@ -929,11 +929,11 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item moment_of_inertia argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item moment_of_inertia argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -970,15 +970,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item moment_of_inertia_rate argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item moment_of_inertia_rate argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item moment_of_inertia_rate argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -1016,11 +1016,11 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item inertia_tensor argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item inertia_tensor argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -1059,31 +1059,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item leapfrog_kdk argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item leapfrog_kdk argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item leapfrog_kdk argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item leapfrog_kdk argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item leapfrog_kdk argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item leapfrog_kdk argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item leapfrog_kdk argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1126,31 +1126,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item leapfrog_dkd argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item leapfrog_dkd argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item leapfrog_dkd argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item leapfrog_dkd argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item leapfrog_dkd argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item leapfrog_dkd argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item leapfrog_dkd argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1193,35 +1193,35 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item leapfrog_kdk_compensated argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item leapfrog_kdk_compensated argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item leapfrog_kdk_compensated argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item leapfrog_kdk_compensated argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item leapfrog_kdk_compensated argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<corr>
+=item leapfrog_kdk_compensated argument corr
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length / length per time. Two work lists of one C<[x, y, z]> triple for each body. Limits: They hold the rounding loss. Start them at 0 and keep them between calls.
 
-=item C<dt>
+=item leapfrog_kdk_compensated argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item leapfrog_kdk_compensated argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1265,31 +1265,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item yoshida4 argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item yoshida4 argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item yoshida4 argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item yoshida4 argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item yoshida4 argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item yoshida4 argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item yoshida4 argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1332,31 +1332,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item triple_jump6 argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item triple_jump6 argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item triple_jump6 argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item triple_jump6 argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item triple_jump6 argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item triple_jump6 argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item triple_jump6 argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1399,31 +1399,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item triple_jump8 argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item triple_jump8 argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item triple_jump8 argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item triple_jump8 argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item triple_jump8 argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item triple_jump8 argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item triple_jump8 argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1466,31 +1466,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item suzuki4 argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item suzuki4 argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item suzuki4 argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item suzuki4 argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item suzuki4 argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item suzuki4 argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item suzuki4 argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1533,31 +1533,31 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item suzuki6 argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item suzuki6 argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item suzuki6 argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item suzuki6 argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<softening>
+=item suzuki6 argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
-=item C<dt>
+=item suzuki6 argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item suzuki6 argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1600,19 +1600,19 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item to_jacobi argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 
-=item C<pos>
+=item to_jacobi argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item to_jacobi argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<out_pos>
+=item to_jacobi argument out_pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. A work list for the result, one triple for each body. Limits: C<out_vel>: the same for velocity.
 
@@ -1656,15 +1656,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item from_jacobi argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 
-=item C<pos>
+=item from_jacobi argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The Jacobi positions from C<to_jacobi>. Limits: C<vel>: the Jacobi velocities.
 
-=item C<out_pos>
+=item from_jacobi argument out_pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. A work list for the result, one triple for each body. Limits: C<out_vel>: the same for velocity.
 
@@ -1708,19 +1708,19 @@ Inputs:
 
 =over 4
 
-=item C<gm>
+=item kepler_drift argument gm
 
 Type: number. Unit: length^3 per time^2. The gravity constant times the sum of the two masses. Limits: It is finite and above 0.
 
-=item C<pos>
+=item kepler_drift argument pos
 
 Type: array reference of 3 numbers. Unit: length. The start position of one body relative to the other. Limits: It is finite and not all zero.
 
-=item C<vel>
+=item kepler_drift argument vel
 
 Type: array reference of 3 numbers. Unit: length per time. The start relative velocity. Limits: It is finite.
 
-=item C<dt>
+=item kepler_drift argument dt
 
 Type: number. Unit: time units. The time to move on. Limits: It is finite. It may be negative.
 
@@ -1761,35 +1761,35 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item wisdom_holman argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 
-=item C<pos>
+=item wisdom_holman argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<vel>
+=item wisdom_holman argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
 
-=item C<acc>
+=item wisdom_holman argument acc
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
 
-=item C<jpos>
+=item wisdom_holman argument jpos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. Work lists for Jacobi positions and velocities, one triple for each body. Limits: none
 
-=item C<jvel>
+=item wisdom_holman argument jvel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. Work lists for Jacobi positions and velocities, one triple for each body. Limits: none
 
-=item C<dt>
+=item wisdom_holman argument dt
 
 Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
 
-=item C<steps>
+=item wisdom_holman argument steps
 
 Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
 
@@ -1833,7 +1833,7 @@ Inputs:
 
 =over 4
 
-=item C<pos>
+=item closest_pair argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list holds at least two bodies.
 
@@ -1869,23 +1869,23 @@ Inputs:
 
 =over 4
 
-=item C<r1>
+=item linear_closest_approach argument r1
 
 Type: array reference of 3 numbers. Unit: length. The positions of the two bodies. Limits: Each is finite.
 
-=item C<r2>
+=item linear_closest_approach argument r2
 
 Type: array reference of 3 numbers. Unit: length. The positions of the two bodies. Limits: Each is finite.
 
-=item C<v1>
+=item linear_closest_approach argument v1
 
 Type: array reference of 3 numbers. Unit: length per time. Their velocities. Limits: Each is finite.
 
-=item C<v2>
+=item linear_closest_approach argument v2
 
 Type: array reference of 3 numbers. Unit: length per time. Their velocities. Limits: Each is finite.
 
-=item C<dt>
+=item linear_closest_approach argument dt
 
 Type: number. Unit: time. The length of time to look at. Limits: It is finite and at least 0.
 
@@ -1925,27 +1925,27 @@ Inputs:
 
 =over 4
 
-=item C<r1>
+=item linear_collision_time argument r1
 
 Type: array reference of 3 numbers. Unit: length. The positions of the centres. Limits: Each is finite.
 
-=item C<r2>
+=item linear_collision_time argument r2
 
 Type: array reference of 3 numbers. Unit: length. The positions of the centres. Limits: Each is finite.
 
-=item C<v1>
+=item linear_collision_time argument v1
 
 Type: array reference of 3 numbers. Unit: length per time. Their velocities. Limits: Each is finite.
 
-=item C<v2>
+=item linear_collision_time argument v2
 
 Type: array reference of 3 numbers. Unit: length per time. Their velocities. Limits: Each is finite.
 
-=item C<radius_sum>
+=item linear_collision_time argument radius_sum
 
 Type: number. Unit: length. The sum of the two radii. Limits: It is finite and at least 0.
 
-=item C<dt>
+=item linear_collision_time argument dt
 
 Type: number. Unit: time. The length of time to look at. Limits: It is finite and at least 0.
 
@@ -1986,27 +1986,27 @@ Inputs:
 
 =over 4
 
-=item C<mu1>
+=item merge_pair argument mu1
 
 Type: number. Unit: length^3 per time^2. The mass of each body times C<G>. Limits: Each is finite and at least 0. At least one is above 0.
 
-=item C<mu2>
+=item merge_pair argument mu2
 
 Type: number. Unit: length^3 per time^2. The mass of each body times C<G>. Limits: Each is finite and at least 0. At least one is above 0.
 
-=item C<r1>
+=item merge_pair argument r1
 
 Type: array reference of 3 numbers. Unit: length. The positions. Limits: Each is finite.
 
-=item C<r2>
+=item merge_pair argument r2
 
 Type: array reference of 3 numbers. Unit: length. The positions. Limits: Each is finite.
 
-=item C<v1>
+=item merge_pair argument v1
 
 Type: array reference of 3 numbers. Unit: length per time. The velocities. Limits: Each is finite.
 
-=item C<v2>
+=item merge_pair argument v2
 
 Type: array reference of 3 numbers. Unit: length per time. The velocities. Limits: Each is finite.
 
@@ -2051,11 +2051,11 @@ Inputs:
 
 =over 4
 
-=item C<r>
+=item changeover_weight argument r
 
 Type: number. Unit: length. The distance between the bodies. Limits: It is finite and at least 0.
 
-=item C<r_crit>
+=item changeover_weight argument r_crit
 
 Type: number. Unit: length. The distance where the weight reaches 1. Limits: It is finite and above 0.
 
@@ -2092,11 +2092,11 @@ Inputs:
 
 =over 4
 
-=item C<r>
+=item changeover_weight_derivative argument r
 
 Type: number. Unit: length. The distance between the bodies. Limits: It is finite and at least 0.
 
-=item C<r_crit>
+=item changeover_weight_derivative argument r_crit
 
 Type: number. Unit: length. The distance where the weight reaches 1. Limits: It is finite and above 0.
 
@@ -2133,23 +2133,23 @@ Inputs:
 
 =over 4
 
-=item C<a1>
+=item mutual_hill_radius argument a1
 
 Type: number. Unit: length. The orbit sizes (semi-major axes) of the two bodies. Limits: Each is finite and above 0.
 
-=item C<a2>
+=item mutual_hill_radius argument a2
 
 Type: number. Unit: length. The orbit sizes (semi-major axes) of the two bodies. Limits: Each is finite and above 0.
 
-=item C<mu1>
+=item mutual_hill_radius argument mu1
 
 Type: number. Unit: length^3 per time^2. The mass of each body times C<G>. Limits: Each is finite and at least 0.
 
-=item C<mu2>
+=item mutual_hill_radius argument mu2
 
 Type: number. Unit: length^3 per time^2. The mass of each body times C<G>. Limits: Each is finite and at least 0.
 
-=item C<mu_central>
+=item mutual_hill_radius argument mu_central
 
 Type: number. Unit: length^3 per time^2. The mass of the central body times C<G>. Limits: It is finite and above 0.
 
@@ -2189,11 +2189,11 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item min_free_fall_time argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item min_free_fall_time argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
@@ -2230,11 +2230,11 @@ Inputs:
 
 =over 4
 
-=item C<pos>
+=item min_crossing_time argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list holds at least one body.
 
-=item C<vel>
+=item min_crossing_time argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<pos>.
 
@@ -2271,19 +2271,19 @@ Inputs:
 
 =over 4
 
-=item C<a>
+=item hill_radius argument a
 
 Type: number. Unit: length. The orbit size (semi-major axis). Limits: It is finite and above 0.
 
-=item C<e>
+=item hill_radius argument e
 
 Type: number. Unit: none (a plain number). The orbit shape (eccentricity). Limits: It is finite, at least 0 and below 1.
 
-=item C<mu_body>
+=item hill_radius argument mu_body
 
 Type: number. Unit: length^3 per time^2. The body mass times C<G>. Limits: It is finite and at least 0.
 
-=item C<mu_central>
+=item hill_radius argument mu_central
 
 Type: number. Unit: length^3 per time^2. The central mass times C<G>. Limits: It is finite and above 0.
 
@@ -2322,19 +2322,19 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item virial_ratio argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item virial_ratio argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item virial_ratio argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<softening>
+=item virial_ratio argument softening
 
 Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
@@ -2373,15 +2373,15 @@ Inputs:
 
 =over 4
 
-=item C<mu_pair>
+=item pair_semi_major_axis argument mu_pair
 
 Type: number. Unit: length^3 per time^2. The gravity constant times the sum of the two masses. Limits: It is finite and above 0.
 
-=item C<dr>
+=item pair_semi_major_axis argument dr
 
 Type: array reference of 3 numbers. Unit: length. The relative position of the two bodies. Limits: It is finite and not all zero.
 
-=item C<dv>
+=item pair_semi_major_axis argument dv
 
 Type: array reference of 3 numbers. Unit: length per time. The relative velocity. Limits: It is finite.
 
@@ -2419,15 +2419,15 @@ Inputs:
 
 =over 4
 
-=item C<mu_pair>
+=item pair_eccentricity argument mu_pair
 
 Type: number. Unit: length^3 per time^2. The gravity constant times the sum of the two masses. Limits: It is finite and above 0.
 
-=item C<dr>
+=item pair_eccentricity argument dr
 
 Type: array reference of 3 numbers. Unit: length. The relative position of the two bodies. Limits: It is finite and not all zero.
 
-=item C<dv>
+=item pair_eccentricity argument dv
 
 Type: array reference of 3 numbers. Unit: length per time. The relative velocity. Limits: It is finite.
 
@@ -2465,15 +2465,15 @@ Inputs:
 
 =over 4
 
-=item C<mu>
+=item min_pair_period argument mu
 
 Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
 
-=item C<pos>
+=item min_pair_period argument pos
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
-=item C<vel>
+=item min_pair_period argument vel
 
 Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>.
 
