@@ -3,3 +3,4 @@ I will write failing Ada tests, then port leapfrog and timescale operations.
 I will keep the row within 400 added lines and preserve fixture files.
 I will run focused Ada checks and the declared project gate.
 The current Rust API has ten functions; full coverage exceeds 400 lines. I will finish all leapfrog functions and their tests, then leave timescales for the permitted continuation.
+The first AUnit build failed because the new leapfrog package was absent, as intended. The package is now written; I am resolving formatter project lookup and compiling the tests.

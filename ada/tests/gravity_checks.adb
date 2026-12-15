@@ -106,21 +106,21 @@ package body Gravity_Checks is
             end if;
          end loop;
          declare
-            Mu    : R.Real_Array (0 .. N - 1);
-            Pos_N : constant Natural :=
+            Mu       : R.Real_Array (0 .. N - 1);
+            Pos_N    : constant Natural :=
               N - (if Label = "short_pos" and then N > 0 then 1 else 0);
-            Vel_N : constant Natural :=
+            Vel_N    : constant Natural :=
               N - (if Label = "short_vel" and then N > 0 then 1 else 0);
-            Acc_N : constant Natural :=
+            Acc_N    : constant Natural :=
               N - (if Label = "short_acc" and then N > 0 then 1 else 0);
-            Pos   : R.Vector_Array (0 .. Pos_N - 1);
-            Vel   : R.Vector_Array (0 .. Vel_N - 1);
-            Acc   : R.Vector_Array (0 .. Acc_N - 1);
-            Steps : Interfaces.Unsigned_32 := 0;
-            Gr    : G.Result;
-            Cr    : C.Result;
-            Lr    : L.Result;
-            Pc, Vc : R.Vector_Array (0 .. N - 1) :=
+            Pos      : R.Vector_Array (0 .. Pos_N - 1);
+            Vel      : R.Vector_Array (0 .. Vel_N - 1);
+            Acc      : R.Vector_Array (0 .. Acc_N - 1);
+            Steps    : Interfaces.Unsigned_32 := 0;
+            Gr       : G.Result;
+            Cr       : C.Result;
+            Lr       : L.Result;
+            Pc, Vc   : R.Vector_Array (0 .. N - 1) :=
               [others => [others => 0.0]];
             Npc, Nvc : Natural := N;
          begin
@@ -139,10 +139,18 @@ package body Gravity_Checks is
                Mu (1) := 0.0;
                Vel (1) := [0.0, 1.0, 0.0];
             end if;
-            if Label = "short_pos_c" then Npc := N - 1; end if;
-            if Label = "short_vel_c" then Nvc := N - 1; end if;
-            if Label = "nan_pos_c" then Pc (0) (2) := Real (Number ("nan")); end if;
-            if Label = "inf_vel_c" then Vc (0) (3) := Real (Number ("inf")); end if;
+            if Label = "short_pos_c" then
+               Npc := N - 1;
+            end if;
+            if Label = "short_vel_c" then
+               Nvc := N - 1;
+            end if;
+            if Label = "nan_pos_c" then
+               Pc (0) (2) := Real (Number ("nan"));
+            end if;
+            if Label = "inf_vel_c" then
+               Vc (0) (3) := Real (Number ("inf"));
+            end if;
             if Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
                Note (O, Gr.State);
@@ -162,9 +170,17 @@ package body Gravity_Checks is
                elsif Name = "leapfrog_dkd" then
                   Lr := L.Leapfrog_Dkd (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                elsif Name = "leapfrog_kdk_compensated" then
-                  Lr := L.Leapfrog_Kdk_Compensated
-                    (Mu, Pos, Vel, Acc, Pc (0 .. Npc - 1),
-                     Vc (0 .. Nvc - 1), Soft, A (1), Steps);
+                  Lr :=
+                    L.Leapfrog_Kdk_Compensated
+                      (Mu,
+                       Pos,
+                       Vel,
+                       Acc,
+                       Pc (0 .. Npc - 1),
+                       Vc (0 .. Nvc - 1),
+                       Soft,
+                       A (1),
+                       Steps);
                elsif Name = "yoshida4" then
                   Cr := C.Yoshida4 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                elsif Name = "triple_jump6" then
@@ -172,8 +188,10 @@ package body Gravity_Checks is
                else
                   Cr := C.Triple_Jump8 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                end if;
-               if Name in "leapfrog_kdk" | "leapfrog_dkd"
-                 | "leapfrog_kdk_compensated"
+               if Name
+                  in "leapfrog_kdk"
+                   | "leapfrog_dkd"
+                   | "leapfrog_kdk_compensated"
                then
                   Note (O, Lr.State);
                else
@@ -248,8 +266,10 @@ package body Gravity_Checks is
                end;
             end if;
          end loop;
-         Assert ((Seen = 1051 and then Bad = 79)
-                 or else (Seen = 282 and then Bad = 18), Path & " row counts");
+         Assert
+           ((Seen = 1051 and then Bad = 79)
+            or else (Seen = 282 and then Bad = 18),
+            Path & " row counts");
       end Replay;
 
       --  Ports of the Rust tests of gravity.rs and composition.rs.
