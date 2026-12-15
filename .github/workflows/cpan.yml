@@ -1,0 +1,95 @@
+# CPAN release of Math::RiceMath::Nbody.
+# The test job builds the C library, builds the CPAN tarball and tests the unpacked tarball.
+# A manual run (workflow_dispatch) runs the test job only and never uploads.
+# A pushed v* or perl-v* tag runs the publish job in environment cpan. It uploads the tarball
+# to PAUSE when MetaCPAN does not yet have that version.
+name: cpan
+
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-nbody-capi
+      - name: Install Perl modules
+        run: cpanm --notest FFI::Platypus Test2::V0
+      - name: Build the CPAN tarball
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Unpack the tarball outside the repository
+        run: |
+          unpack_dir="$RUNNER_TEMP/cpan-unpack"
+          mkdir -p "$unpack_dir"
+          tar -xzf perl/Math-RiceMath-Nbody-*.tar.gz -C "$unpack_dir"
+      - name: Test the unpacked tarball
+        env:
+          RICEMATH_NBODY_LIB: ${{ github.workspace }}/target/release/libricemath_nbody_capi.so
+        run: |
+          cd "$RUNNER_TEMP"/cpan-unpack/Math-RiceMath-Nbody-*
+          perl Makefile.PL && make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Nbody-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-tarball
+          path: dist
+      - name: Verify the tag version matches the tarball version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag_version="${REF_NAME#perl-}"
+          tag_version="${tag_version#v}"
+          file=$(ls dist/Math-RiceMath-Nbody-*.tar.gz)
+          tarball_version="${file##*/Math-RiceMath-Nbody-}"
+          tarball_version="${tarball_version%.tar.gz}"
+          if [ "$tag_version" != "$tarball_version" ]; then
+            echo "tag version $tag_version does not match tarball version $tarball_version" >&2
+            exit 1
+          fi
+          echo "version=$tarball_version" >> "$GITHUB_OUTPUT"
+        id: version
+      - name: Check MetaCPAN for this version
+        id: metacpan
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Nbody-$VERSION")
+          if [ "$code" = "200" ]; then
+            echo "Math-RiceMath-Nbody-$VERSION is already on MetaCPAN. Skipping upload."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = "404" ]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "MetaCPAN answered HTTP $code. Stopping." >&2
+            exit 1
+          fi
+      - name: Install CPAN::Uploader
+        if: steps.metacpan.outputs.published != 'true'
+        run: cpanm --notest CPAN::Uploader
+      - name: Upload to PAUSE
+        if: steps.metacpan.outputs.published != 'true'
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Nbody-*.tar.gz

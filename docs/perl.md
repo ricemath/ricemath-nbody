@@ -8,7 +8,20 @@ The Perl module `Math::RiceMath::Nbody` has 43 functions. Each one has a double 
 
 ## Install
 
-The module is not on CPAN. Use it from a checkout of this repository. It calls the C library of this repository, which you build with Cargo.
+The module is on CPAN. Install it with `cpanm`. See [the module on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Nbody).
+
+The module calls the C library of this repository. Get the library in one of two ways:
+
+- Download a prebuilt `libricemath_nbody_capi` shared library from [the releases page](https://github.com/ricemath/ricemath-nbody/releases). Set `RICEMATH_NBODY_LIB` to its absolute path before the first call.
+- Install the library in a system location where the loader finds it.
+
+Then install the module:
+
+```sh
+cpanm Math::RiceMath::Nbody
+```
+
+To build from source, use a checkout of this repository. The library is built with Cargo.
 
 ```sh
 git clone https://github.com/ricemath/ricemath-nbody.git
