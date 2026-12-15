@@ -11,3 +11,5 @@ Full gate Rust gravity/composition tests passed, including order, reversal, and 
 The full default-feature Rust suite, C threading replay, and documentation tests pass. The gate is building and testing no_std next.
 The no_std tests, rustdoc checks, and microcontroller build passed. Full gate continues through the language binding checks.
 Full gate stopped at staticcheck because its default cache is outside the writable sandbox. Rerunning with XDG_CACHE_HOME under target/; no gate or source change is needed for that environment issue.
+- 2026-12-15T03:44:10Z launcher: no commit for 61 s; 460 s elapsed. Files changed so far: ada/src/ricemath_nbody-generic_real-composition.adb, ada/src/ricemath_nbody-generic_real-gravity.adb, ada/tests/gravity_checks.adb, docs/worker-notes/demand-44973aef5aa34cd19eb6eac05f083d74.md.
+The cache-adjusted gate rerun passes Rust and C checks so far. Waiting for the Go static checker and the remaining binding checks.
