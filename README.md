@@ -194,15 +194,13 @@ pub fn suzuki4<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -252,15 +250,13 @@ pub fn suzuki6<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -310,15 +306,13 @@ pub fn triple_jump6<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -368,15 +362,13 @@ pub fn triple_jump8<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -426,15 +418,13 @@ pub fn yoshida4<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -479,10 +469,8 @@ pub fn changeover_weight<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r` | `T` | L | the distance between the bodies. | It is finite and at least 0. |
-| `r_crit` | `T` | L | the distance where the weight reaches 1. | It is finite and above 0. |
+- `r` (`T`, L): the distance between the bodies. Limits: It is finite and at least 0.
+- `r_crit` (`T`, L): the distance where the weight reaches 1. Limits: It is finite and above 0.
 
 - **Result:** `Result<T, Error>`. One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`.
 
@@ -519,10 +507,8 @@ pub fn changeover_weight_derivative<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r` | `T` | L | the distance between the bodies. | It is finite and at least 0. |
-| `r_crit` | `T` | L | the distance where the weight reaches 1. | It is finite and above 0. |
+- `r` (`T`, L): the distance between the bodies. Limits: It is finite and at least 0.
+- `r_crit` (`T`, L): the distance where the weight reaches 1. Limits: It is finite and above 0.
 
 - **Result:** `Result<T, Error>`. One number: the slope, per length unit.
 
@@ -559,9 +545,7 @@ pub fn closest_pair<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list holds at least two bodies. |
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list holds at least two bodies.
 
 - **Result:** `Result<(usize, usize, T), Error>`. The two body numbers `(i, j)` with `i` below `j`, and their distance. The first pair wins a tie.
 
@@ -602,13 +586,11 @@ pub fn linear_closest_approach<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r1` | `[T; 3]` | L | the positions of the two bodies. | Each is finite. |
-| `v1` | `[T; 3]` | L/t | their velocities. | Each is finite. |
-| `r2` | `[T; 3]` | L | the positions of the two bodies. | Each is finite. |
-| `v2` | `[T; 3]` | L/t | their velocities. | Each is finite. |
-| `dt` | `T` | t | the length of time to look at. | It is finite and at least 0. |
+- `r1` (`[T; 3]`, L): the positions of the two bodies. Limits: Each is finite.
+- `v1` (`[T; 3]`, L/t): their velocities. Limits: Each is finite.
+- `r2` (`[T; 3]`, L): the positions of the two bodies. Limits: Each is finite.
+- `v2` (`[T; 3]`, L/t): their velocities. Limits: Each is finite.
+- `dt` (`T`, t): the length of time to look at. Limits: It is finite and at least 0.
 
 - **Result:** `Result<[T; 2], Error>`. Two numbers: the time of the closest pass, and the distance then.
 
@@ -652,14 +634,12 @@ pub fn linear_collision_time<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r1` | `[T; 3]` | L | the positions of the centres. | Each is finite. |
-| `v1` | `[T; 3]` | L/t | their velocities. | Each is finite. |
-| `r2` | `[T; 3]` | L | the positions of the centres. | Each is finite. |
-| `v2` | `[T; 3]` | L/t | their velocities. | Each is finite. |
-| `radius_sum` | `T` | L | the sum of the two radii. | It is finite and at least 0. |
-| `dt` | `T` | t | the length of time to look at. | It is finite and at least 0. |
+- `r1` (`[T; 3]`, L): the positions of the centres. Limits: Each is finite.
+- `v1` (`[T; 3]`, L/t): their velocities. Limits: Each is finite.
+- `r2` (`[T; 3]`, L): the positions of the centres. Limits: Each is finite.
+- `v2` (`[T; 3]`, L/t): their velocities. Limits: Each is finite.
+- `radius_sum` (`T`, L): the sum of the two radii. Limits: It is finite and at least 0.
+- `dt` (`T`, t): the length of time to look at. Limits: It is finite and at least 0.
 
 - **Result:** `Result<Option<T>, Error>`. The time of the first touch, or no value (`None`) when they do not touch within `dt`.
 
@@ -703,14 +683,12 @@ pub fn merge_pair<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu1` | `T` | L³/t² | the mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
-| `r1` | `[T; 3]` | L | the positions. | Each is finite. |
-| `v1` | `[T; 3]` | L/t | the velocities. | Each is finite. |
-| `mu2` | `T` | L³/t² | the mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
-| `r2` | `[T; 3]` | L | the positions. | Each is finite. |
-| `v2` | `[T; 3]` | L/t | the velocities. | Each is finite. |
+- `mu1` (`T`, L³/t²): the mass of each body times `G`. Limits: Each is finite and at least 0. At least one is above 0.
+- `r1` (`[T; 3]`, L): the positions. Limits: Each is finite.
+- `v1` (`[T; 3]`, L/t): the velocities. Limits: Each is finite.
+- `mu2` (`T`, L³/t²): the mass of each body times `G`. Limits: Each is finite and at least 0. At least one is above 0.
+- `r2` (`[T; 3]`, L): the positions. Limits: Each is finite.
+- `v2` (`[T; 3]`, L/t): the velocities. Limits: Each is finite.
 
 - **Result:** `Result<(T, [T; 3], [T; 3]), Error>`. Three values: the joined mass times `G`, the new position and the new velocity.
 
@@ -753,13 +731,11 @@ pub fn mutual_hill_radius<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a1` | `T` | L | the orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0. |
-| `a2` | `T` | L | the orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0. |
-| `mu1` | `T` | L³/t² | the mass of each body times `G`. | Each is finite and at least 0. |
-| `mu2` | `T` | L³/t² | the mass of each body times `G`. | Each is finite and at least 0. |
-| `mu_central` | `T` | L³/t² | the mass of the central body times `G`. | It is finite and above 0. |
+- `a1` (`T`, L): the orbit sizes (semi-major axes) of the two bodies. Limits: Each is finite and above 0.
+- `a2` (`T`, L): the orbit sizes (semi-major axes) of the two bodies. Limits: Each is finite and above 0.
+- `mu1` (`T`, L³/t²): the mass of each body times `G`. Limits: Each is finite and at least 0.
+- `mu2` (`T`, L³/t²): the mass of each body times `G`. Limits: Each is finite and at least 0.
+- `mu_central` (`T`, L³/t²): the mass of the central body times `G`. Limits: It is finite and above 0.
 
 - **Result:** `Result<T, Error>`. One length.
 
@@ -799,12 +775,10 @@ pub fn accelerations<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
 
 - **Result:** `Result<(), Error>`. The pull on each body, written into `acc`, in length per time².
 
@@ -849,12 +823,10 @@ pub fn energy<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
 - **Result:** `Result<T, Error>`. One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units.
 
@@ -895,11 +867,9 @@ pub fn angular_momentum<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<[T; 3], Error>`. Three numbers `[x, y, z]`: the spin times `G`, in length⁵ per time³.
 
@@ -939,11 +909,9 @@ pub fn center_of_mass<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<[[T; 3]; 2], Error>`. Two triples: the balance point, then its velocity.
 
@@ -983,10 +951,8 @@ pub fn inertia_tensor<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<[[T; 3]; 3], Error>`. A 3 by 3 table, in length⁵ per time².
 
@@ -1025,10 +991,8 @@ pub fn moment_of_inertia<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<T, Error>`. One number, in length⁵ per time².
 
@@ -1068,11 +1032,9 @@ pub fn moment_of_inertia_rate<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<T, Error>`. One number, in length⁵ per time³.
 
@@ -1112,10 +1074,8 @@ pub fn momentum<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<[T; 3], Error>`. Three numbers `[x, y, z]`: the total momentum times `G`, in length⁴ per time³.
 
@@ -1154,11 +1114,9 @@ pub fn to_center_of_mass_frame<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the shifted values.
 
@@ -1205,13 +1163,11 @@ pub fn from_jacobi<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos` | `&[[T; 3]]` | L | the Jacobi positions from `to_jacobi`. | none |
-| `vel` | `&[[T; 3]]` | L/t | the Jacobi velocities. | none |
-| `out_pos` | `&mut [[T; 3]]` | L | a work list for the result, one triple for each body. | none |
-| `out_vel` | `&mut [[T; 3]]` | L/t | the same for velocity. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
+- `pos` (`&[[T; 3]]`, L): the Jacobi positions from `to_jacobi`. Limits: none
+- `vel` (`&[[T; 3]]`, L/t): the Jacobi velocities. Limits: none
+- `out_pos` (`&mut [[T; 3]]`, L): a work list for the result, one triple for each body. Limits: none
+- `out_vel` (`&mut [[T; 3]]`, L/t): the same for velocity. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `out_pos` and `out_vel` hold the body coordinates.
 
@@ -1262,12 +1218,10 @@ pub fn kepler_drift<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `gm` | `T` | L³/t² | the gravity constant times the sum of the two masses. | It is finite and above 0. |
-| `pos` | `[T; 3]` | L | the start position of one body relative to the other. | It is finite and not all zero. |
-| `vel` | `[T; 3]` | L/t | the start relative velocity. | It is finite. |
-| `dt` | `T` | t | the time to move on, in time units. | It is finite. It may be negative. |
+- `gm` (`T`, L³/t²): the gravity constant times the sum of the two masses. Limits: It is finite and above 0.
+- `pos` (`[T; 3]`, L): the start position of one body relative to the other. Limits: It is finite and not all zero.
+- `vel` (`[T; 3]`, L/t): the start relative velocity. Limits: It is finite.
+- `dt` (`T`, t): the time to move on, in time units. Limits: It is finite. It may be negative.
 
 - **Result:** `Result<[[T; 3]; 2], Error>`. Two triples: the new relative position and the new relative velocity.
 
@@ -1280,7 +1234,12 @@ pub fn kepler_drift<T: Float>(
 
 ```rust
 use ricemath_nbody::kepler_drift;
-let state = kepler_drift(1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.5)?;
+let state = kepler_drift(
+    1.0_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    0.5,
+)?;
 println!("{:?}", state);
 ```
 
@@ -1308,13 +1267,11 @@ pub fn to_jacobi<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
-| `out_pos` | `&mut [[T; 3]]` | L | a work list for the result, one triple for each body. | none |
-| `out_vel` | `&mut [[T; 3]]` | L/t | the same for velocity. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
+- `out_pos` (`&mut [[T; 3]]`, L): a work list for the result, one triple for each body. Limits: none
+- `out_vel` (`&mut [[T; 3]]`, L/t): the same for velocity. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `out_pos` and `out_vel` hold the new coordinates. Entry 0 is the balance point of the whole system.
 
@@ -1366,16 +1323,14 @@ pub fn wisdom_holman<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `jpos` | `&mut [[T; 3]]` | L | work lists for Jacobi positions and velocities, one triple for each body. | none |
-| `jvel` | `&mut [[T; 3]]` | L/t | work lists for Jacobi positions and velocities, one triple for each body. | none |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `jpos` (`&mut [[T; 3]]`, L): work lists for Jacobi positions and velocities, one triple for each body. Limits: none
+- `jvel` (`&mut [[T; 3]]`, L/t): work lists for Jacobi positions and velocities, one triple for each body. Limits: none
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -1429,15 +1384,13 @@ pub fn leapfrog_dkd<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -1487,15 +1440,13 @@ pub fn leapfrog_kdk<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos` and `vel` hold the state after the steps.
 
@@ -1546,16 +1497,14 @@ pub fn leapfrog_kdk_compensated<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&mut [[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | `&mut [[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc` | `&mut [[T; 3]]` | L/t² (work) | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
-| `corr` | `(&mut [[T; 3]], &mut [[T; 3]])` | L and L/t (work) | two work lists, `corr.0` and `corr.1`, with one `[x, y, z]` triple for each body. They hold the rounding loss of the positions and of the velocities. | Start them at 0 and keep them between calls. Each list has one slot for each body. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
-| `dt` | `T` | t | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
-| `steps` | `u32` | count | how many steps to take, a whole number from 0 up. | none |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&mut [[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel` (`&mut [[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc` (`&mut [[T; 3]]`, L/t² (work)): a work list of one `[x, y, z]` triple for each body. Limits: The function writes into it. Its start values do not matter.
+- `corr` (`(&mut [[T; 3]], &mut [[T; 3]])`, L and L/t (work)): two work lists, `corr.0` and `corr.1`, with one `[x, y, z]` triple for each body. They hold the rounding loss of the positions and of the velocities. Limits: Start them at 0 and keep them between calls. Each list has one slot for each body.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+- `dt` (`T`, t): the length of one time step, in time units. Limits: It is finite. It may be 0 or negative.
+- `steps` (`u32`, count): how many steps to take, a whole number from 0 up. Limits: none
 
 - **Result:** `Result<(), Error>`. Nothing is returned. `pos`, `vel` and `corr` hold the new state.
 
@@ -1576,7 +1525,16 @@ let mut acc = [[0.0; 3]; 2];
 let mut corr_pos = [[0.0; 3]; 2];
 let mut corr_vel = [[0.0; 3]; 2];
 let corr = (&mut corr_pos[..], &mut corr_vel[..]);
-leapfrog_kdk_compensated(&mu, &mut pos, &mut vel, &mut acc, corr, 0.0, 0.01, 100)?;
+leapfrog_kdk_compensated(
+    &mu,
+    &mut pos,
+    &mut vel,
+    &mut acc,
+    corr,
+    0.0,
+    0.01,
+    100,
+)?;
 println!("{:?}", pos[1]);
 println!("{:?}", vel[1]);
 ```
@@ -1605,12 +1563,10 @@ pub fn hill_radius<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `T` | L | the orbit size (semi-major axis). | It is finite and above 0. |
-| `e` | `T` | none | the orbit shape (eccentricity). | It is finite, at least 0 and below 1. |
-| `mu_body` | `T` | L³/t² | the body mass times `G`. | It is finite and at least 0. |
-| `mu_central` | `T` | L³/t² | the central mass times `G`. | It is finite and above 0. |
+- `a` (`T`, L): the orbit size (semi-major axis). Limits: It is finite and above 0.
+- `e` (`T`, none): the orbit shape (eccentricity). Limits: It is finite, at least 0 and below 1.
+- `mu_body` (`T`, L³/t²): the body mass times `G`. Limits: It is finite and at least 0.
+- `mu_central` (`T`, L³/t²): the central mass times `G`. Limits: It is finite and above 0.
 
 - **Result:** `Result<T, Error>`. One length. It is 0 for a body with no mass.
 
@@ -1647,10 +1603,8 @@ pub fn min_crossing_time<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list holds at least one body. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `pos`. |
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list holds at least one body.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `pos`.
 
 - **Result:** `Result<T, Error>`. One time.
 
@@ -1689,10 +1643,8 @@ pub fn min_free_fall_time<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<T, Error>`. One time. It is 0 when two bodies sit at the same place.
 
@@ -1732,11 +1684,9 @@ pub fn min_pair_period<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
 
 - **Result:** `Result<T, Error>`. One time.
 
@@ -1777,11 +1727,9 @@ pub fn pair_eccentricity<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu_pair` | `T` | L³/t² | the gravity constant times the sum of the two masses. | It is finite and above 0. |
-| `dr` | `[T; 3]` | L | the relative position of the two bodies. | It is finite and not all zero. |
-| `dv` | `[T; 3]` | L/t | the relative velocity. | It is finite. |
+- `mu_pair` (`T`, L³/t²): the gravity constant times the sum of the two masses. Limits: It is finite and above 0.
+- `dr` (`[T; 3]`, L): the relative position of the two bodies. Limits: It is finite and not all zero.
+- `dv` (`[T; 3]`, L/t): the relative velocity. Limits: It is finite.
 
 - **Result:** `Result<T, Error>`. One number without unit.
 
@@ -1793,7 +1741,11 @@ pub fn pair_eccentricity<T: Float>(
 
 ```rust
 use ricemath_nbody::pair_eccentricity;
-let shape = pair_eccentricity(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
+let shape = pair_eccentricity(
+    1.001_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+)?;
 println!("{:?}", shape);
 ```
 
@@ -1819,11 +1771,9 @@ pub fn pair_semi_major_axis<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu_pair` | `T` | L³/t² | the gravity constant times the sum of the two masses. | It is finite and above 0. |
-| `dr` | `[T; 3]` | L | the relative position of the two bodies. | It is finite and not all zero. |
-| `dv` | `[T; 3]` | L/t | the relative velocity. | It is finite. |
+- `mu_pair` (`T`, L³/t²): the gravity constant times the sum of the two masses. Limits: It is finite and above 0.
+- `dr` (`[T; 3]`, L): the relative position of the two bodies. Limits: It is finite and not all zero.
+- `dv` (`[T; 3]`, L/t): the relative velocity. Limits: It is finite.
 
 - **Result:** `Result<T, Error>`. One length. It is positive for a bound pair and negative for a free pair.
 
@@ -1836,7 +1786,11 @@ pub fn pair_semi_major_axis<T: Float>(
 
 ```rust
 use ricemath_nbody::pair_semi_major_axis;
-let axis = pair_semi_major_axis(1.001_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])?;
+let axis = pair_semi_major_axis(
+    1.001_f64,
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+)?;
 println!("{:?}", axis);
 ```
 
@@ -1863,12 +1817,10 @@ pub fn virial_ratio<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `mu` | `&[T]` | L³/t² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | `&[[T; 3]]` | L | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. |
-| `vel` | `&[[T; 3]]` | L/t | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. |
-| `softening` | `T` | L | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+- `mu` (`&[T]`, L³/t²): the mass of each body times the gravity constant `G`, in length³ per time². Limits: Each value is finite and at least 0. The list holds at least one body.
+- `pos` (`&[[T; 3]]`, L): the position of each body, one `[x, y, z]` triple for each body, in length units. Limits: Each part is finite. The list is as long as `mu`.
+- `vel` (`&[[T; 3]]`, L/t): the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Limits: Each part is finite. The list is as long as `mu`.
+- `softening` (`T`, L): a small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
 
 - **Result:** `Result<T, Error>`. One number without unit.
 
