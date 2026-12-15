@@ -8,3 +8,4 @@ Input errors now return values. Replay then exposed a route X test mismatch: ali
 All 10 focused AUnit tests pass, including gravity/composition fixture replay in Float and Long_Float. Standalone gnatformat formatted the test body; full gate remains in progress.
 Post-format library check and whitespace check pass. The full gate has completed lint checks and is compiling the Rust test targets.
 Full gate Rust gravity/composition tests passed, including order, reversal, and both-precision fixture replay; C API replay also passed. Waiting for the remaining gate steps.
+The full default-feature Rust suite, C threading replay, and documentation tests pass. The gate is building and testing no_std next.
