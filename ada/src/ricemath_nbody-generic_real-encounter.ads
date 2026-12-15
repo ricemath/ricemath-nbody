@@ -17,8 +17,8 @@ is
    end record;
    --  Formula: first argmin |pos[j]-pos[i]|^2, then its square root.
    --  Units: positions and distance L. Values = [i,j,distance].
-   --  Errors: pos parts must be finite, then at least two bodies;
-   --  No_Value if the minimum distance is not finite.
+   --  Errors: finite pos parts, then at least two bodies;
+   --  No_Value for a nonfinite minimum distance.
    function Closest_Pair (Pos : Vector_Array) return Result;
    --  Formula: t = clamp (-dr.dv / dv.dv, 0, dt); d = |dr+t dv|.
    --  Interior distance uses |dr cross dv| / |dv|. Values = [time,distance].
