@@ -40,18 +40,23 @@ fn inputs(n: usize) -> (Vec<f64>, Vec<f64>) {
 }
 
 #[test]
+#[cfg(target_arch = "x86_64")]
 fn kernel_matches_runtime_detection() {
     let mut expected = "scalar";
-    if cfg!(all(
-        feature = "simd",
-        feature = "std",
-        target_arch = "x86_64"
-    )) && option_env!("RICEMATH_NBODY_FORCE_SCALAR").is_none()
+    if cfg!(all(feature = "simd", feature = "std"))
+        && option_env!("RICEMATH_NBODY_FORCE_SCALAR").is_none()
         && std::is_x86_feature_detected!("avx2")
     {
         expected = "avx2";
     }
     assert_eq!(batch_kernel(), expected);
+}
+
+#[test]
+#[cfg(target_arch = "aarch64")]
+fn kernel_is_neon_with_feature() {
+    let simd = cfg!(feature = "simd") && option_env!("RICEMATH_NBODY_FORCE_SCALAR").is_none();
+    assert_eq!(batch_kernel(), if simd { "neon" } else { "scalar" });
 }
 
 #[test]

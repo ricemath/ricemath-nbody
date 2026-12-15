@@ -99,7 +99,7 @@ pub fn changeover_weight_batch<T: Float>(
 ) -> Result<(), BatchError> {
     check_len("r", out.len(), r.len())?;
     check_len("r_crit", out.len(), r_crit.len())?;
-    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
     if crate::simd::available() {
         crate::simd::weights(r, r_crit, out, false);
         return Ok(());
@@ -153,7 +153,7 @@ pub fn changeover_weight_derivative_batch<T: Float>(
 ) -> Result<(), BatchError> {
     check_len("r", out.len(), r.len())?;
     check_len("r_crit", out.len(), r_crit.len())?;
-    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
     if crate::simd::available() {
         crate::simd::weights(r, r_crit, out, true);
         return Ok(());
@@ -211,7 +211,7 @@ pub fn pair_semi_major_axis_batch<T: Float>(
     check_len("mu_pair", out.len(), mu_pair.len())?;
     check_len("dr", out.len(), dr.len())?;
     check_len("dv", out.len(), dv.len())?;
-    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
     if crate::simd::available() {
         crate::simd::pair(mu_pair, dr, dv, out);
         return Ok(());
