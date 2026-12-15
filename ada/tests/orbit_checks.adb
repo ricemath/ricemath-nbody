@@ -23,7 +23,6 @@ package body Orbit_Checks is
       package V is new R.Vector;
       package EF is new Ada.Numerics.Generic_Elementary_Functions (Real);
       Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      use type R.Vector_3;
       use type J.Step_Count;
 
       function Numbers (S : String) return R.Real_Array;
