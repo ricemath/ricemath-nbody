@@ -5,6 +5,8 @@ with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Jacobi;
 with Ricemath_Nbody.Generic_Real.Vector;
+with Ricemath_Nbody.Generic_Real.Gravity;
+with Ricemath_Nbody.Generic_Real.Stages;
 
 package body Orbit_Checks is
    use AUnit.Assertions;
@@ -21,6 +23,8 @@ package body Orbit_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package J is new R.Jacobi;
       package V is new R.Vector;
+      package G is new R.Gravity;
+      package St is new R.Stages;
       package EF is new Ada.Numerics.Generic_Elementary_Functions (Real);
       Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
       use type J.Step_Count;
@@ -34,6 +38,8 @@ package body Orbit_Checks is
       procedure Wisdom_Row (Row : String);
       procedure Wisdom_Replay (Suffix : String);
       procedure Conics;
+      procedure Radial_And_Systems;
+      procedure Energy_Order;
 
       function Numbers (S : String) return R.Real_Array is
          N     : Natural := 1;
@@ -380,11 +386,116 @@ package body Orbit_Checks is
          end loop;
       end Conics;
 
+      --  Given fixture systems and radial motion, when drifted and
+      --  reversed, then all components return within the Rust bounds.
+      procedure Radial_And_Systems is
+         T          : Table;
+         Read_State : Read_Result;
+         P, W       : R.Vector_3;
+         D, Back    : J.Drift_Result;
+         Tol        : constant Real :=
+           (if Real'Digits = Float'Digits
+            then 500.0 * Real'Model_Epsilon
+            else 1.0E-13);
+         Speeds     : constant R.Vector_Array :=
+           [[0.2, 0.3, -0.1], [-0.2, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      begin
+         Read ("tests/fixtures/systems.tsv", T, Read_State);
+         Assert (Read_State.Ok, Text (Read_State));
+         for Row of T.Rows loop
+            if Field (Row, 1) in "kepler" | "binary" | "planets" | "chain5"
+            then
+               declare
+                  B : constant R.Real_Array := Numbers (Field (Row, 3));
+               begin
+                  for C in 1 .. 3 loop
+                     P (C) := B (7 + C) - B (C);
+                     W (C) := B (10 + C) - B (3 + C);
+                  end loop;
+                  D := J.Kepler_Drift (B (0) + B (7), P, W, 0.01);
+                  Assert (D.Kind = Ok, "system drift");
+                  Back := J.Kepler_Drift (B (0) + B (7), D.Pos, D.Vel, -0.01);
+                  Assert (Back.Kind = Ok, "system reverse");
+                  for C in 1 .. 3 loop
+                     Assert (abs (Back.Pos (C) - P (C)) <= Tol, "system pos");
+                     Assert (abs (Back.Vel (C) - W (C)) <= Tol, "system vel");
+                  end loop;
+               end;
+            end if;
+         end loop;
+         P := [1.0, 0.0, 0.0];
+         for Speed of Speeds loop
+            D := J.Kepler_Drift (2.0, P, Speed, 0.1);
+            Assert (D.Kind = Ok, "radial drift");
+            Back := J.Kepler_Drift (2.0, D.Pos, D.Vel, -0.1);
+            Assert (Back.Kind = Ok, "radial reverse");
+            for C in 1 .. 3 loop
+               Assert (abs (Back.Pos (C) - P (C)) <= Tol, "radial pos");
+               Assert (abs (Back.Vel (C) - Speed (C)) <= Tol, "radial vel");
+            end loop;
+         end loop;
+      end Radial_And_Systems;
+
+      --  Given three bodies, when 1000 steps run, then Wisdom-Holman
+      --  energy error stays below 1e-6 and beats the KDK leapfrog.
+      procedure Energy_Order is
+         T                      : Table;
+         Read_State             : Read_Result;
+         Pi64                   : constant Long_Float := Ada.Numerics.Pi;
+         Dt                     : constant Real := 2.0 * Real (Pi64) / 100.0;
+         E0, Wh_Error, Lf_Error : Real;
+      begin
+         if Real'Digits = Float'Digits then
+            return;  --  The Rust energy comparison uses f64 only.
+
+         end if;
+         Read ("tests/data/wisdom_holman.tsv", T, Read_State);
+         Assert (Read_State.Ok, Text (Read_State));
+         declare
+            Row       : constant String := T.Rows.First_Element;
+            Mu        : constant R.Real_Array := Numbers (Field (Row, 3));
+            P         : R.Vector_Array := Vectors (Field (Row, 4));
+            W         : R.Vector_Array := Vectors (Field (Row, 5));
+            Lp        : R.Vector_Array := P;
+            Lw        : R.Vector_Array := W;
+            A, Jp, Jv : R.Vector_Array (P'Range);
+         begin
+            E0 := G.Energy (Mu, P, W, 0.0).Value;
+            Wh_Error := 0.0;
+            Lf_Error := 0.0;
+            for Unused in 1 .. 1000 loop
+               Assert
+                 (J.Wisdom_Holman (Mu, P, W, A, Jp, Jv, Dt, 1).Kind = Ok,
+                  "energy step");
+               Wh_Error :=
+                 Real'Max
+                   (Wh_Error, abs (G.Energy (Mu, P, W, 0.0).Value - E0));
+               --  KDK reference from the Rust stages: half kick, drift,
+               --  new acceleration, half kick.
+               Assert
+                 (G.Accelerations (Mu, Lp, 0.0, A).Kind = Ok, "KDK field");
+               St.Kick (Lw, A, Dt * 0.5);
+               St.Drift (Lp, Lw, Dt);
+               Assert
+                 (G.Accelerations (Mu, Lp, 0.0, A).Kind = Ok, "KDK field");
+               St.Kick (Lw, A, Dt * 0.5);
+               Lf_Error :=
+                 Real'Max
+                   (Lf_Error, abs (G.Energy (Mu, Lp, Lw, 0.0).Value - E0));
+            end loop;
+            Assert
+              (Wh_Error < 1.0E-6 and then Wh_Error < Lf_Error,
+               "energy below leapfrog");
+         end;
+      end Energy_Order;
+
       procedure Check (Suffix : String) is
       begin
          Kepler_Replay (Suffix);
          Wisdom_Replay (Suffix);
          Conics;
+         Radial_And_Systems;
+         Energy_Order;
       end Check;
    end Checks;
 
