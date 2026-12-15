@@ -4,9 +4,14 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use FindBin ();
+use File::Spec ();
+use FindBin    ();
 use lib "$FindBin::Bin/lib";
 use Replay ();
+
+plan skip_all => 'repository checkout required for the replay results'
+    if !defined $ENV{RICEMATH_NBODY_RESULTS}
+    && !-e File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
 
 my $path = $ENV{RICEMATH_NBODY_RESULTS}
     or croak 'RICEMATH_NBODY_RESULTS must name the Rust fixture results file';

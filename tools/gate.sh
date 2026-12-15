@@ -569,6 +569,17 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball smoke test (outside the repository)"
+PWD_REPO="$PWD"
+PERL_SRC_TMP=$(mktemp -d)
+PERL_UNPACK_TMP=$(mktemp -d)
+cp -R perl "$PERL_SRC_TMP/perl"
+(cd "$PERL_SRC_TMP/perl" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.1" && perl Makefile.PL && make distmeta >/dev/null \
+  && RICEMATH_NBODY_LIB="$PWD_REPO/target/release/libricemath_nbody_capi.so" make test)
+rm -r "$PERL_SRC_TMP" "$PERL_UNPACK_TMP"
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 

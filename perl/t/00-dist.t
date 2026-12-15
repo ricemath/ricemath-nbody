@@ -17,6 +17,7 @@ File::Find::find(
             return if !-f $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
+            return if $rel =~ m{\A (?: META[.](?:yml|json) | MYMETA[.].* ) \z}msx;
             $on_disk{$rel} = 1;
         },
     },
@@ -40,18 +41,20 @@ for my $file ( sort keys %listed ) {
 }
 
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
-open my $cf, '<', $cargo or croak "Cargo.toml: $!";
-my $cargo_version;
-while ( my $line = <$cf> ) {
-    if ( $line =~ m{\A version \s* = \s* "([^"]+)"}msx ) {
-        $cargo_version = $1;
-        last;
-    }
-}
-close $cf or croak "close: $!";
-
 require Math::RiceMath::Nbody;
-is( $Math::RiceMath::Nbody::VERSION, $cargo_version, 'VERSION equals Cargo.toml version' );
+if ( -f $cargo ) {
+    open my $cf, '<', $cargo or croak "Cargo.toml: $!";
+    my $cargo_version;
+    while ( my $line = <$cf> ) {
+        if ( $line =~ m{\A version \s* = \s* "([^"]+)"}msx ) {
+            $cargo_version = $1;
+            last;
+        }
+    }
+    close $cf or croak "close: $!";
+    ( my $perl_version = $Math::RiceMath::Nbody::VERSION ) =~ s{\A v}{}msx;
+    is( $perl_version, $cargo_version, 'VERSION equals Cargo.toml version' );
+}
 ok( Math::RiceMath::Nbody->can('import'), 'the module loads' );
 
 done_testing;
