@@ -14,7 +14,6 @@ package Nbody_Tests is
    procedure Test_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Invariants (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Gravity (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class);

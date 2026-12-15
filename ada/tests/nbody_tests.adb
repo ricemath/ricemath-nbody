@@ -1,6 +1,5 @@
 with Encounter_Checks;
 with Gravity_Checks;
-with Invariant_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -189,6 +188,7 @@ package body Nbody_Tests is
         (Sys, Row : String; Sum : out Real) return Error;
       procedure Inertia_Replay (Path : String);
       procedure Invariant_Properties;
+      procedure Invariant_Edges;
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
@@ -528,6 +528,58 @@ package body Nbody_Tests is
               Real (512.0 * Eps) * Moment, "angular conservation");
          end loop;
       end Invariant_Properties;
+      --  Given invalid frames, when converted, then all input bits survive.
+      --  Given distinct bounds, when centered, then one body's inertia is zero.
+      procedure Invariant_Edges is
+         Mu : constant R.Real_Array (Natural'Last .. Natural'Last) := [2.0];
+         P : R.Vector_Array (7 .. 7) := [[-0.0, -4.0, 5.0]];
+         W : R.Vector_Array (11 .. 11) := [[1.0, -0.0, 3.0]];
+         Got : Inv.Result;
+      begin
+         Got := Inv.Center_Of_Mass ([], [], []);
+         Assert (Got.State.Name = "mu", "mass checked first");
+         Got := Inv.Center_Of_Mass ([0.0], [], []);
+         Assert (Got.State.Name = "pos", "position before velocity and mass");
+         for Case_Id in 1 .. 5 loop
+            if Case_Id = 5 then
+               W (11) (1) := Real (Number ("nan"));
+            end if;
+            declare
+               Old_P : constant R.Vector_Array := P;
+               Old_W : constant R.Vector_Array := W;
+            begin
+               Got := (case Case_Id is
+                 when 1 => Inv.To_Center_Of_Mass_Frame ([0.0], P, W),
+                 when 2 => Inv.To_Center_Of_Mass_Frame ([-1.0], P, W),
+                 when 3 => Inv.To_Center_Of_Mass_Frame (Mu, P (7 .. 6), W),
+                 when 4 => Inv.To_Center_Of_Mass_Frame (Mu, P, W (11 .. 10)),
+                 when others => Inv.To_Center_Of_Mass_Frame (Mu, P, W));
+               Assert (Got.Kind = (if Case_Id = 1 then No_Value
+                 else Invalid_Input), "frame error kind");
+               if Case_Id > 1 then
+                  Assert (Got.State.Name = (case Case_Id is
+                    when 2 => "mu", when 3 => "pos", when others => "vel"),
+                    "frame error input");
+               end if;
+               for J in 1 .. 3 loop
+                  Assert (Bits (P (7) (J)) = Bits (Old_P (7) (J)) and then
+                    Bits (W (11) (J)) = Bits (Old_W (11) (J)), "atomicity");
+               end loop;
+            end;
+         end loop;
+         W (11) (1) := 1.0;
+         Got := Inv.Inertia_Tensor (Mu, P);
+         Assert (Got.Kind = Ok, "single body tensor");
+         for Row of Got.Value loop
+            for X of Row loop
+               Assert (Bits (X) = Bits (Real'(0.0)), "single body tensor zero");
+            end loop;
+         end loop;
+         Assert (Bits (Inv.Moment_Of_Inertia (Mu, P).Scalar) =
+           Bits (Real'(0.0)) and then
+           Bits (Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar) =
+           Bits (Real'(0.0)), "single body scalars zero");
+      end Invariant_Edges;
       procedure Rounding is
          E      : constant Real := Real'Model_Epsilon;
          X, Y   : Real;
@@ -629,6 +681,7 @@ package body Nbody_Tests is
            (if Real'Digits = Float'Digits then "tests/data/inertia_f32.tsv"
             else "tests/data/inertia.tsv");
          Invariant_Properties;
+         Invariant_Edges;
       end Check;
    end Real_Tests;
    procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class)
@@ -640,11 +693,6 @@ package body Nbody_Tests is
       Check_32.Check ("tests/fixtures/cases_f32.tsv");
       Check_64.Check ("tests/fixtures/cases.tsv");
    end Test_Stages_Vector;
-   procedure Test_Invariants (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      Invariant_Checks.Check;
-   end Test_Invariants;
    procedure Test_Gravity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -659,8 +707,6 @@ package body Nbody_Tests is
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
-      Register_Routine
-        (T, Test_Invariants'Access, "Invariants validation and atomicity");
       Register_Routine
         (T, Test_Encounter'Access, "Encounter replay and properties");
       Register_Routine
