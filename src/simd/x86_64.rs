@@ -13,17 +13,8 @@ macro_rules! kernel {
      $add:ident, $sub:ident, $mul:ident, $div:ident) => {
         #[target_feature(enable = "avx2")]
         unsafe fn $name(input: [[$t; 8]; 5], kind: u8) -> ([$t; 8], [$t; 8]) {
-            let [a, b, x, y, z] = input;
-            // SAFETY: each array holds at least one vector; loads are unaligned.
-            let a = unsafe { $load(a.as_ptr()) };
-            // SAFETY: b holds at least one vector.
-            let b = unsafe { $load(b.as_ptr()) };
-            // SAFETY: x holds at least one vector.
-            let x = unsafe { $load(x.as_ptr()) };
-            // SAFETY: y holds at least one vector.
-            let y = unsafe { $load(y.as_ptr()) };
-            // SAFETY: z holds at least one vector.
-            let z = unsafe { $load(z.as_ptr()) };
+            // SAFETY: every array holds eight elements; each unaligned load fits in its array.
+            let [a, b, x, y, z] = input.map(|v| unsafe { $load(v.as_ptr()) });
             let add: unsafe fn(_, _) -> _ = $add;
             // SAFETY: AVX2 was checked; the pointer also supports older intrinsic signatures.
             let add = |a, b| unsafe { add(a, b) };
