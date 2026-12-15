@@ -72,15 +72,26 @@ if ( -e File::Spec->catfile( $root, File::Spec->updir, '.git' ) ) {
     close $wf or croak "close: $!";
     like( $yaml, qr{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}msx, 'cpan.yml triggers on v* and perl-v* tags' );
     like( $yaml, qr{^\s*workflow_dispatch:}msx, 'cpan.yml has a workflow_dispatch trigger' );
-    like( $yaml, qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Nbody-}msx,
-        'cpan.yml checks MetaCPAN for duplicates' );
+    like(
+        $yaml,
+        qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Nbody-}msx,
+        'cpan.yml checks MetaCPAN for duplicates'
+    );
     my ( $test_part, $publish ) = $yaml =~ m{\A (.*?) ^ [ ]{2} publish: \n (.*) \z}msx;
     ok( defined $publish, 'cpan.yml has a publish job' );
     $publish //= q{};
-    like( $publish, qr{environment:\s+cpan}msx, 'publish job uses environment cpan' );
+    like( $publish, qr{environment:\s+cpan}msx,               'publish job uses environment cpan' );
     like( $publish, qr{github[.]event_name\s*==\s*'push'}msx, 'publish job requires a push event' );
-    like( $publish, qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}msx, 'publish job requires a v* tag' );
-    like( $publish, qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}msx, 'publish job requires a perl-v* tag' );
+    like(
+        $publish,
+        qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}msx,
+        'publish job requires a v* tag'
+    );
+    like(
+        $publish,
+        qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}msx,
+        'publish job requires a perl-v* tag'
+    );
     like( $publish, qr{cpan-upload}msx, 'publish job runs cpan-upload' );
     unlike( $test_part // q{}, qr{cpan-upload}msx, 'the test job never uploads' );
 }
