@@ -12,3 +12,5 @@ Exercised the release validation script offline: both tag forms passed, five che
 Archive and release-script checks passed. The second full gate run passed linting and is running the regression suite.
 Reviewed the final file scope and whitespace checks. No workflow, source or fixture changes are needed while the gate continues.
 The gate is still compiling the SIMD test build. All completed checks pass; waiting for the required regression results.
+The SIMD build completed and its regression tests are passing, including the checked Rust examples. Waiting for the remaining gate stages.
+SIMD regression tests and doctests passed. The gate reached ARM64 checks under QEMU; no further implementation edits are pending.
