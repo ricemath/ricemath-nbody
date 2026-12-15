@@ -3,8 +3,8 @@ package Ricemath_Nbody.Generic_Real.Timescales with
     SPARK_Mode => Off  --  Floating arithmetic is not proved.
 is
    type Result
-     (Kind : Status_Kind := Ok;
-      Name_Length : Text_Length := 0;
+     (Kind          : Status_Kind := Ok;
+      Name_Length   : Text_Length := 0;
       Reason_Length : Text_Length := 0)
    is record
       State : Error (Kind, Name_Length, Reason_Length);
