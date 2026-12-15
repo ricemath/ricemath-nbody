@@ -13,6 +13,14 @@ is
         Reason_Length => E.Reason_Length,
         State         => E,
         others        => <>));
+   function Vector_Check (Name : String; A : Vector_3) return Error;
+   function Scalar_Check
+     (Name : String; X : Real; Positive_Only : Boolean := False) return Error;
+   function Path_Check (R1, V1, R2, V2 : Vector_3) return Error;
+   function Value (X : Real) return Result;
+   function Changeover
+     (Radius, R_Crit : Real; Derivative : Boolean) return Result;
+   function Cube_Root (X : Real) return Real;
    function Vector_Check (Name : String; A : Vector_3) return Error is
    begin
       for X of A loop

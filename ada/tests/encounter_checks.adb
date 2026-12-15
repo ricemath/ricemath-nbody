@@ -16,12 +16,17 @@ procedure Encounter_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package V is new R.Vector;
       package E is new R.Encounter;
-      use type R.Vector_3;
       type Numbers is array (Natural range <>) of Real;
       Systems : Table;
       Res     : Read_Result;
       Eps     : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Z       : constant R.Vector_3 := [others => 0.0];
+      function Parse (Text : String) return Numbers;
+      function Positions (Name : String) return R.Vector_Array;
+      function Run (Row : String) return E.Result;
+      procedure Paths (Row : String; Got : E.Result);
+      procedure Replay (Path : String; Expected, Errors : Natural);
+      procedure Geometry;
       function Parse (Text : String) return Numbers is
          Count : Natural := 1;
          Start : Positive := Text'First;
