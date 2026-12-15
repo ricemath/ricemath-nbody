@@ -33,3 +33,4 @@ The standalone Go module check passed with system git. The gate has reached the 
 - 2026-12-15T10:13:05Z launcher: no commit for 60 s; 1310 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
 Ada proofs and AUnit tests passed, and WebAssembly replay matched native results. The gate is building and testing the Python package next.
 Python package tests passed (315 tests), and the fresh wheel installation passed 123 tests. Perl syntax and lint checks are passing.
+All 197 Perl tests passed. MATLAB/Octave documentation, error, first-part and package tests passed; fixture replay is running before Excel and XLL.
