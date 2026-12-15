@@ -15,3 +15,4 @@ The default workspace, C replay, threaded calls, wasm unit tests, and doctests p
 The gate is still compiling no_std tests. No checks have failed; the task files remain unchanged from the merged implementation.
 The no_std suite, rustdoc, microcontroller build, and C smoke test passed. The gate has reached the remaining language bindings.
 The gate stopped at staticcheck because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME in writable temporary storage.
+The gate retry uses a writable tool cache, without repository configuration changes. I also started the documented SIMD release benchmark to verify AVX2 selection and every output row.
