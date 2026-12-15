@@ -16,3 +16,4 @@ Go race, benchmarks and cross builds passed. The gate stopped when git archive d
 The system git produces a valid archive; the injected git shim does not. I will run the unchanged gate with system git for its read-only archive call.
 The gate is running with both environment fixes. Earlier notes were joined without removing their content to keep the whole row under 400 added lines.
 The final gate rerun is passing the Rust and C replay stages with the environment fixes active.
+The gate passed Ada build, formatting, SPARK proofs and all 11 AUnit tests. gnatcheck was skipped because it is unavailable; binding checks remain.
