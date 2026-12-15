@@ -34,3 +34,4 @@ The Python wheel built successfully. The gate is running the existing Python bin
 All 315 Python package tests passed. The gate continues with installed-wheel replay in a fresh environment.
 Installed-wheel replay passed 123 tests; Perl passed 197 tests. MATLAB style, lint, and metrics passed, and MEX gateway checks are running.
 MEX gateway lint and build passed. Octave documentation, errors, API, and package-install checks passed; remaining replay checks continue.
+Octave fixture replay is still running without a reported failure; waiting for the full gate result.
