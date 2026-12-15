@@ -1,0 +1,65 @@
+# Batch benchmarks
+
+Measured on an Intel Xeon E5-2699 v4 processor (Broadwell family, x86-64).
+Compiler: rustc 1.100.1 (20ddd0171 2026-11-25).
+The SIMD run selected `avx2`. ARM64 NEON was not timed.
+These are local measurements. Other processors and inputs can give other times.
+
+Each value is the median of five samples, in nanoseconds per element.
+Each sample processes 2,000,000 elements. Each path has one warm-up call.
+Setup and allocation are outside the timed loops. Outputs pass through `black_box`.
+The scalar loop writes the scalar results to the same output layout as the batch call.
+The inputs vary across 101 radii in the open transition interval.
+The pair inputs have finite masses, nonzero positions and bound orbits.
+Both float types use the same inputs, rounded to their type.
+
+| Function | Type | Elements | Scalar loop ns/element | Scalar batch ns/element | SIMD batch ns/element |
+|---|---|---|---|---|---|
+| `changeover_weight_batch` | f32 | 64 | 23.155 | 22.333 | 94.648 |
+| `changeover_weight_derivative_batch` | f32 | 64 | 33.612 | 19.932 | 110.238 |
+| `pair_semi_major_axis_batch` | f32 | 64 | 28.424 | 30.541 | 104.809 |
+| `changeover_weight_batch` | f32 | 1000 | 18.172 | 16.037 | 84.018 |
+| `changeover_weight_derivative_batch` | f32 | 1000 | 21.499 | 18.145 | 94.713 |
+| `pair_semi_major_axis_batch` | f32 | 1000 | 22.170 | 22.028 | 113.500 |
+| `changeover_weight_batch` | f32 | 100000 | 16.669 | 15.662 | 90.283 |
+| `changeover_weight_derivative_batch` | f32 | 100000 | 18.074 | 17.261 | 89.201 |
+| `pair_semi_major_axis_batch` | f32 | 100000 | 22.251 | 22.053 | 129.514 |
+| `changeover_weight_batch` | f64 | 64 | 13.340 | 15.483 | 55.021 |
+| `changeover_weight_derivative_batch` | f64 | 64 | 19.001 | 17.810 | 65.721 |
+| `pair_semi_major_axis_batch` | f64 | 64 | 35.393 | 32.480 | 78.388 |
+| `changeover_weight_batch` | f64 | 1000 | 14.517 | 18.917 | 47.334 |
+| `changeover_weight_derivative_batch` | f64 | 1000 | 26.491 | 16.784 | 58.097 |
+| `pair_semi_major_axis_batch` | f64 | 1000 | 35.092 | 36.883 | 79.466 |
+| `changeover_weight_batch` | f64 | 100000 | 19.056 | 17.389 | 51.922 |
+| `changeover_weight_derivative_batch` | f64 | 100000 | 20.594 | 19.539 | 59.356 |
+| `pair_semi_major_axis_batch` | f64 | 100000 | 32.738 | 30.049 | 87.764 |
+
+The SIMD kernel was slower in every measured case.
+It took about 2.2 to 5.9 times the time of the scalar batch kernel.
+There was no speed gain for these inputs. The gain was less than expected.
+The feature is off by default. Measure your inputs before you enable it for speed.
+The results still have the same bits as the scalar function for each element.
+
+To repeat, run these commands from the repository root:
+
+```sh
+rustc --version
+lscpu
+nice -n 10 env RICEMATH_NBODY_FORCE_SCALAR=1 cargo test --offline --locked -j 2 --release --bench batch --features simd -- --ignored --nocapture
+nice -n 10 env -u RICEMATH_NBODY_FORCE_SCALAR cargo test --offline --locked -j 2 --release --bench batch --features simd -- --ignored --nocapture
+```
+
+The benchmark uses the stable Rust test harness. It needs no new dependency.
+Each output row gives the function, type, count, scalar loop time, batch time and kernel name.
+Use the first run for the scalar loop and scalar batch columns.
+Use the batch time from the second run for the SIMD batch column.
+Check that its kernel name is `avx2` or `neon`. A `scalar` name means SIMD was not available.
+The environment switch acts at build time. Cargo rebuilds when it changes.
+On ARM64 the same command selects NEON. No global target CPU flag is needed.
+
+The gate runs the two document checks in `benches/batch.rs`.
+It skips the timing test. To check the documents alone, run:
+
+```sh
+nice -n 10 cargo test --offline --locked -j 2 --bench batch
+```

@@ -344,6 +344,9 @@ ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
+step "batch benchmark document and README contracts"
+cargo test --offline --locked $J --bench batch
+
 step "SIMD clippy and batch parity (runtime and forced scalar)"
 cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
 cargo test --offline --locked $J --features simd
