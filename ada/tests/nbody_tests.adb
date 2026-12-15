@@ -1,4 +1,5 @@
 with Encounter_Checks;
+with Jacobi_Checks;
 with Gravity_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
@@ -687,6 +688,11 @@ package body Nbody_Tests is
    begin
       Encounter_Checks.Check;
    end Test_Encounter;
+   procedure Test_Jacobi (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Jacobi_Checks.Check;
+   end Test_Jacobi;
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -697,6 +703,7 @@ package body Nbody_Tests is
         (T, Test_Gravity'Access, "Gravity and composition replay");
       Register_Routine
         (T, Test_Stages_Vector'Access, "Stages, vectors and invariants");
+      Register_Routine (T, Test_Jacobi'Access, "Jacobi replay and properties");
       Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
       Register_Routine (T, Test_Bad_Row'Access, "Bad row names the line");
       Register_Routine (T, Test_Numbers'Access, "Fixture numbers, replay");
