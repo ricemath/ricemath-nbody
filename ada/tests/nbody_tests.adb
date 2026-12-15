@@ -292,9 +292,10 @@ package body Nbody_Tests is
         (Sys, Row : String; Sum : out Real) return Error
       is
          Data : constant System_Data := Values (Sys);
-         Mu : constant R.Real_Array := [for B of Data => B.Mu];
-         P : R.Vector_Array (Data'Range) := [for B of Data => B.Pos];
-         W : R.Vector_Array (Data'Range) := [for B of Data => B.Vel];
+         Mu : constant R.Real_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Mu];
+         P : R.Vector_Array (Data'Range) := [for I in Data'Range => Data (I).Pos];
+         W : R.Vector_Array (Data'Range) := [for I in Data'Range => Data (I).Vel];
          PN : constant Natural := P'Last -
            (if Field (Row, 2) = "short_pos" then 1 else 0);
          WN : constant Natural := W'Last -
