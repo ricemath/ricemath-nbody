@@ -14,3 +14,4 @@ MATLAB replay passed all 8265 lines with no differences. The gate is running Exc
 Excel passed all 18 tests and its build. XLL cross compilation passed; final XLL lint and harness checks are running.
 The gate reached its final Wine harness but /run/user/1000 is read-only. I am testing the harness with XDG_RUNTIME_DIR under target/runtime before the final gate rerun.
 The Wine harness overrides XDG_RUNTIME_DIR itself, but Wine still selects the protected /run/user/1000 directory. The failure is environmental and occurs after every Ada check passed.
+Final: three leapfrog APIs and all 654 fixture rows per precision are implemented and passing. Ada build, format, proofs and AUnit passed. Full gate is blocked only at the final Wine harness by read-only /run/user/1000; environment overrides did not fix it. Timescales and the listed compensated property ports remain for continuation. No gate, fixture, Rust or Go file changed.
