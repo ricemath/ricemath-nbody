@@ -489,9 +489,9 @@ package body Gravity_Checks is
          One : constant R.Vector_Array := [[0.0, 0.0, 0.0]];
          Radius : constant Real := T.Hill_Radius (3.0, 0.5, 2.0, 7.0).Value;
       begin
-         for Item of Scaled loop
-            for Part of Item loop
-               Part := 4.0 * Part;
+         for I in Scaled'Range loop
+            for J in 1 .. 3 loop
+               Scaled (I) (J) := 4.0 * X (I) (J);
             end loop;
          end loop;
          Q := T.Min_Free_Fall_Time (Mass, Scaled);
