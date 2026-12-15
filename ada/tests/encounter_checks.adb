@@ -5,14 +5,16 @@ with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Vector;
 with Ricemath_Nbody.Generic_Real.Encounter;
 
-procedure Encounter_Checks is
+package body Encounter_Checks is
    use AUnit.Assertions;
    use Fixture_Reader;
    use Ricemath_Nbody;
    generic
       type Real is digits <>;
-   procedure Check (Suffix : String);
-   procedure Check (Suffix : String) is
+   package Real_Checks is
+      procedure Check (Suffix : String);
+   end Real_Checks;
+   package body Real_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package V is new R.Vector;
       package E is new R.Encounter;
@@ -372,21 +374,25 @@ procedure Encounter_Checks is
             end;
          end loop;
       end Weights;
+      procedure Check (Suffix : String) is
+      begin
+         Read ("tests/fixtures/systems.tsv", Systems, Res);
+         Assert (Res.Ok, Text (Res));
+         Replay ("tests/fixtures/cases" & Suffix, 48, 9);
+         Replay ("tests/data/changeover" & Suffix, 254, 98);
+         Replay ("tests/data/collision" & Suffix, 6, 0);
+         Geometry;
+         Properties;
+         Weights;
+      end Check;
+   end Real_Checks;
+   package Check_32 is new Real_Checks (Float);
+   package Check_64 is new Real_Checks (Long_Float);
+   procedure Check is
    begin
-      Read ("tests/fixtures/systems.tsv", Systems, Res);
-      Assert (Res.Ok, Text (Res));
-      Replay ("tests/fixtures/cases" & Suffix, 48, 9);
-      Replay ("tests/data/changeover" & Suffix, 254, 98);
-      Replay ("tests/data/collision" & Suffix, 6, 0);
-      Geometry;
-      Properties;
-      Weights;
+      --  Given generated encounter rows, when both precisions run, then every
+      --  oracle, independent route, and named error passes with its row bound.
+      Check_32.Check ("_f32.tsv");
+      Check_64.Check (".tsv");
    end Check;
-   procedure Check_32 is new Check (Float);
-   procedure Check_64 is new Check (Long_Float);
-begin
-   --  Given generated encounter rows, when both precisions run, then every
-   --  oracle, independent route, and named error passes with its row bound.
-   Check_32 ("_f32.tsv");
-   Check_64 (".tsv");
 end Encounter_Checks;

@@ -474,7 +474,7 @@ package body Nbody_Tests is
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Encounter_Checks;
+      Encounter_Checks.Check;
    end Test_Encounter;
    overriding
    procedure Register_Tests (T : in out Test_Case) is
