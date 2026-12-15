@@ -65,12 +65,17 @@ ok( Math::RiceMath::Nbody->can('import'), 'the module loads' );
 # Given the CPAN workflow file, when read, then it tags, checks MetaCPAN and uploads only on tag pushes.
 # The file is outside perl/, so the check runs only in a repository checkout.
 if ( -e File::Spec->catfile( $root, File::Spec->updir, '.git' ) ) {
-    my $workflow = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
+    my $workflow
+        = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
     ok( -f $workflow, 'cpan.yml exists' );
     open my $wf, '<', $workflow or croak "$workflow: $!";
     my $yaml = do { local $/ = undef; <$wf> };
     close $wf or croak "close: $!";
-    like( $yaml, qr{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}msx, 'cpan.yml triggers on v* and perl-v* tags' );
+    like(
+        $yaml,
+        qr{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}msx,
+        'cpan.yml triggers on v* and perl-v* tags'
+    );
     like( $yaml, qr{^\s*workflow_dispatch:}msx, 'cpan.yml has a workflow_dispatch trigger' );
     like(
         $yaml,
