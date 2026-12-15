@@ -6,7 +6,7 @@ use crate::float::Float;
 /// The most lanes that one chunk holds.
 pub(crate) const CHUNK: usize = 64;
 
-/// The name of the kernel in use. Only the scalar kernel exists today.
+/// The name of the kernel in use. The feature `simd` enables runtime selection.
 ///
 /// # Usage
 ///
@@ -15,7 +15,7 @@ pub(crate) const CHUNK: usize = 64;
 /// # Examples
 ///
 /// ```
-/// assert_eq!(ricemath_nbody::batch::batch_kernel(), "scalar");
+/// assert!(["scalar", "avx2"].contains(&ricemath_nbody::batch::batch_kernel()));
 /// ```
 ///
 /// # See also
@@ -23,6 +23,10 @@ pub(crate) const CHUNK: usize = 64;
 /// [`crate::batch::changeover_weight_batch`] is a batch function.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
+    #[cfg(feature = "simd")]
+    if crate::simd::available() {
+        return "avx2";
+    }
     "scalar"
 }
 
