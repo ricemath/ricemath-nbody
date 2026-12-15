@@ -19,6 +19,8 @@ package body Jacobi_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package J is new R.Jacobi;
       use type R.Vector_Array;
+      use type R.Vector_3;
+      subtype Line is String (1 .. 60);
 
       Systems : Table;
       Res     : Read_Result;
@@ -90,10 +92,10 @@ package body Jacobi_Checks is
 
       --  Replays one row: returns the error text and the flat values.
       procedure Run
-        (Row : String; Text : out String; Last : out Natural;
+        (Row : String; Text : out Line; Last : out Natural;
          Values : out R.Real_Array);
       procedure Run
-        (Row : String; Text : out String; Last : out Natural;
+        (Row : String; Text : out Line; Last : out Natural;
          Values : out R.Real_Array)
       is
          Label : constant String := Field (Row, 2);
@@ -169,7 +171,7 @@ package body Jacobi_Checks is
          for Row of Tab.Rows loop
             if Field (Row, 1) in "to_jacobi" | "from_jacobi" then
                declare
-                  Txt    : String (1 .. 60) := [others => ' '];
+                  Txt    : Line := [others => ' '];
                   Last   : Natural;
                   Values : R.Real_Array (0 .. 255);
                   Err    : constant String := Field (Row, 6);
@@ -271,64 +273,73 @@ package body Jacobi_Checks is
 
       --  Ports of zero_first_mass, validation_order_and_output_lengths and
       --  arithmetic_overflow.
+      function Call
+        (Forward      : Boolean;
+         Mu_In        : R.Real_Array;
+         P_In, V_In   : R.Vector_Array;
+         Out_P, Out_V : in out R.Vector_Array) return J.Result;
+      function Call
+        (Forward      : Boolean;
+         Mu_In        : R.Real_Array;
+         P_In, V_In   : R.Vector_Array;
+         Out_P, Out_V : in out R.Vector_Array) return J.Result
+      is (if Forward
+          then J.To_Jacobi (Mu_In, P_In, V_In, Out_P, Out_V)
+          else J.From_Jacobi (Mu_In, P_In, V_In, Out_P, Out_V));
+
       procedure Ported_Errors is
-         P, V       : R.Vector_Array (0 .. 1) := [others => [9.0, 9.0, 9.0]];
-         Empty      : R.Vector_Array (1 .. 0);
-         Nan        : constant Real := Real'Last * 2.0;
-         Valid      : constant R.Vector_Array (0 .. 1) :=
+         Nine    : constant R.Vector_Array (0 .. 1) :=
+           [others => [9.0, 9.0, 9.0]];
+         Eight   : constant R.Vector_Array (0 .. 1) :=
+           [others => [8.0, 8.0, 8.0]];
+         P       : R.Vector_Array (0 .. 1);
+         V       : R.Vector_Array (0 .. 1);
+         Empty   : constant R.Vector_Array (1 .. 0) := [];
+         Short_P : R.Vector_Array (1 .. 0);
+         Short_V : R.Vector_Array (1 .. 0);
+         Inf     : constant Real := Real'Last * 2.0;
+         Valid   : constant R.Vector_Array (0 .. 1) :=
            [others => [0.0, 0.0, 0.0]];
-         Bad        : constant R.Vector_Array (0 .. 1) :=
-           [others => [Nan - Nan, 0.0, 0.0]];
-         Two        : constant R.Real_Array := [1.0, 0.0];
-         Big        : constant R.Vector_Array (0 .. 1) :=
+         Bad     : constant R.Vector_Array (0 .. 1) :=
+           [others => [Inf - Inf, 0.0, 0.0]];
+         Two     : constant R.Real_Array := [1.0, 0.0];
+         Big     : constant R.Vector_Array (0 .. 1) :=
            [[Real'Last, 0.0, 0.0], [-Real'Last, 0.0, 0.0]];
-         Empty_Mu   : constant R.Real_Array (1 .. 0) := [];
-
-         procedure Both (Check : not null access procedure (Forward : Boolean));
-         procedure Both (Check : not null access procedure (Forward : Boolean)) is
-         begin
-            Check (True);
-            Check (False);
-         end Both;
-
-         function Call
-           (Forward  : Boolean; Mu_In : R.Real_Array;
-            P_In, V_In : R.Vector_Array;
-            Out_P, Out_V : in out R.Vector_Array) return J.Result
-         is (if Forward
-             then J.To_Jacobi (Mu_In, P_In, V_In, Out_P, Out_V)
-             else J.From_Jacobi (Mu_In, P_In, V_In, Out_P, Out_V));
-
-         procedure Order (Forward : Boolean) is
-            Short : R.Vector_Array (1 .. 0);
-         begin
-            P := [others => [9.0, 9.0, 9.0]];
-            V := [others => [8.0, 8.0, 8.0]];
-            Assert (Call (Forward, [0.0, 1.0], Empty, Empty, P, V).State.Name = "mu",
-                    "zero first mass");
-            Assert (Call (Forward, Empty_Mu, Bad, Bad, P, V).State.Name = "mu",
-                    "empty mu");
-            Assert (Call (Forward, Two, Bad, Bad, P, V).State.Name = "pos", "pos");
-            Assert (Call (Forward, Two, Valid, Bad, P, V).State.Name = "vel", "vel");
-            Assert (Call (Forward, Two, Valid, Valid, Short, Short).State.Name
-                    = "out_pos", "out_pos");
-            Assert (Call (Forward, Two, Valid, Valid, P, Short).State.Name
-                    = "out_vel", "out_vel");
-            Assert (P = [[9.0, 9.0, 9.0], [9.0, 9.0, 9.0]]
-                    and then V = [[8.0, 8.0, 8.0], [8.0, 8.0, 8.0]],
-                    "outputs unchanged");
-         end Order;
-
-         procedure Overflow (Forward : Boolean) is
-         begin
-            Assert (Call (Forward, [Real'Last, Real'Last], Valid, Valid, P, V)
-                      .Kind = No_Value, "mass overflow");
-            Assert (Call (Forward, [1.0, 1.0], Big, Valid, P, V).Kind = No_Value,
-                    "coordinate overflow");
-         end Overflow;
+         No_Mu   : constant R.Real_Array (1 .. 0) := [];
       begin
-         Both (Order'Access);
-         Both (Overflow'Access);
+         for Forward in Boolean loop
+            P := Nine;
+            V := Eight;
+            Assert
+              (Call (Forward, [0.0, 1.0], Empty, Empty, P, V).State.Name
+               = "mu",
+               "zero first mass");
+            Assert
+              (Call (Forward, No_Mu, Bad, Bad, P, V).State.Name = "mu",
+               "empty mu");
+            Assert
+              (Call (Forward, Two, Bad, Bad, P, V).State.Name = "pos", "pos");
+            Assert
+              (Call (Forward, Two, Valid, Bad, P, V).State.Name = "vel",
+               "vel");
+            Assert
+              (Call (Forward, Two, Valid, Valid, Short_P, Short_V).State.Name
+               = "out_pos",
+               "out_pos");
+            Assert
+              (Call (Forward, Two, Valid, Valid, P, Short_V).State.Name
+               = "out_vel",
+               "out_vel");
+            Assert (P = Nine and then V = Eight, "outputs unchanged");
+            --  Valid inputs that overflow have no finite value.
+            Assert
+              (Call (Forward, [Real'Last, Real'Last], Valid, Valid, P, V).Kind
+               = No_Value,
+               "mass overflow");
+            Assert
+              (Call (Forward, [1.0, 1.0], Big, Valid, P, V).Kind = No_Value,
+               "coordinate overflow");
+         end loop;
       end Ported_Errors;
 
       --  Kepler_Drift and Wisdom_Holman: checks, order and exact cases.
