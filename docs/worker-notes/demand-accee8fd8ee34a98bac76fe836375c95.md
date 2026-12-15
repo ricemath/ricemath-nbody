@@ -1,0 +1,4 @@
+Implement the SIMD part 2 task within the existing batch API.
+Read the plan and scalar kernels first; preserve each scalar operation order.
+Add feature-gated AVX2 dispatch, parity tests, and the narrow lint policy update.
+Run focused tests and the configured project gate; record results here.
