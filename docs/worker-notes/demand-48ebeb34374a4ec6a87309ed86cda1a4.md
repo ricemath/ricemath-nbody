@@ -13,3 +13,4 @@ Perl passed all 197 tests. MATLAB package tests passed; the gate is continuing t
 MATLAB replay passed all 8265 lines with no differences. The gate is running Excel checks.
 Excel passed all 18 tests and its build. XLL cross compilation passed; final XLL lint and harness checks are running.
 The gate reached its final Wine harness but /run/user/1000 is read-only. I am testing the harness with XDG_RUNTIME_DIR under target/runtime before the final gate rerun.
+The Wine harness overrides XDG_RUNTIME_DIR itself, but Wine still selects the protected /run/user/1000 directory. The failure is environmental and occurs after every Ada check passed.
