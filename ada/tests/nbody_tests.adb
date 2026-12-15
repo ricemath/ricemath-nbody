@@ -372,7 +372,6 @@ package body Nbody_Tests is
             "all invariant fixture rows");
       end Vector_Replay;
       type Numbers is array (Positive range <>) of Long_Float;
-      function Parse (Text : String) return Numbers;
       function Parse (Text : String) return Numbers is
          Line : String := Text;
       begin
@@ -490,8 +489,6 @@ package body Nbody_Tests is
               abs Inv.Momentum (Mu, Vel).Value (1) (J) <= Real (64.0 * Eps),
               "frame residuals");
          end loop;
-         Pos := P;
-         Vel := W;
          for Tau of R.Real_Array'([0.25, 1.0, 2.0]) loop
             for I in P'Range loop
                Pos (I) := V.Add (P (I), V.Scale (Tau, W (I)));
