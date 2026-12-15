@@ -30,3 +30,4 @@ The archive failure comes from the launcher git shim: its tar checksum is invali
 - 2026-12-15T10:10:30Z launcher: no commit for 60 s; 1155 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
 The environment-adjusted full gate run is in progress. Implementation files remain unchanged; prior failures were cache permissions and the launcher git archive shim.
 The standalone Go module check passed with system git. The gate has reached the Ada and remaining binding checks.
+- 2026-12-15T10:13:05Z launcher: no commit for 60 s; 1310 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
