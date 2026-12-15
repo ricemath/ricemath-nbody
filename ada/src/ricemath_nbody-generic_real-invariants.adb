@@ -53,20 +53,22 @@ is
    function Measure
      (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result
    is
-      E     : Error := G.Check_Mu (Mu);
+      E     : constant Error := G.Check_Mu (Mu);
+      P     : constant Error :=
+        (if E.Kind = Ok
+         then
+           G.Check_Vectors
+             ((if Q = Linear then "vel" else "pos"), Pos, Mu'Length)
+         else E);
+      F     : constant Error :=
+        (if P.Kind = Ok and then Q in Angular | Center | Rate
+         then G.Check_Vectors ("vel", Vel, Mu'Length)
+         else P);
       R     : Result;
       Total : Real := 0.0;
    begin
-      if E.Kind = Ok then
-         E :=
-           G.Check_Vectors
-             ((if Q = Linear then "vel" else "pos"), Pos, Mu'Length);
-      end if;
-      if E.Kind = Ok and then Q in Angular | Center | Rate then
-         E := G.Check_Vectors ("vel", Vel, Mu'Length);
-      end if;
-      if E.Kind /= Ok then
-         return Failure (E);
+      if F.Kind /= Ok then
+         return Failure (F);
       end if;
       if Q not in Linear | Angular then
          for M of Mu loop

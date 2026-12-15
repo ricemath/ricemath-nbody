@@ -373,21 +373,21 @@ package body Nbody_Tests is
            (Rows = 222 and Errors = 24 and X_Rows = 198,
             "all invariant fixture rows");
       end Vector_Replay;
+      type Numbers is array (Natural range <>) of Long_Float;
+      function Parse (Text : String) return Numbers;
+      function Parse (Text : String) return Numbers is
+         Line : String := Text;
+      begin
+         for C of Line loop
+            if C = ',' then
+               C := Character'Val (9);
+            end if;
+         end loop;
+         return [for I in 1 .. (if Text = "-" then 0
+                               else Natural (Field_Count (Line))) =>
+                   Number (Field (Line, I))];
+      end Parse;
       procedure Inertia_Replay (Path : String) is
-         type Numbers is array (Positive range <>) of Long_Float;
-         function Parse (Text : String) return Numbers;
-         function Parse (Text : String) return Numbers is
-            Line : String := Text;
-         begin
-            for C of Line loop
-               if C = ',' then
-                  C := Character'Val (9);
-               end if;
-            end loop;
-            return [for I in 1 .. (if Text = "-" then 0
-                                  else Natural (Field_Count (Line))) =>
-                      Number (Field (Line, I))];
-         end Parse;
          Rows : Table;
       begin
          Read (Path, Rows, Res);

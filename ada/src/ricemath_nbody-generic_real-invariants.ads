@@ -1,12 +1,10 @@
---  Conserved quantities and centered inertia. Sums follow body order.
---  Mu is G times mass in L^3/t^2; Pos is L and Vel is L/t.
---  Overflow of products or sums is not reported, as in Rust.
+--  Body-order sums. Mu: L^3/t^2; Pos: L; Vel: L/t. Overflow is unchecked.
+
 generic
 package Ricemath_Nbody.Generic_Real.Invariants with
     SPARK_Mode => Off  --  Floating arithmetic is not proved.
 is
-   --  Value holds one vector, a center pair, or the three tensor rows.
-   --  Scalar holds scalar inertia or its time derivative.
+   --  Value holds vectors; Scalar holds inertia or its rate.
    type Result
      (Kind          : Status_Kind := Ok;
       Name_Length   : Text_Length := 0;
@@ -24,7 +22,7 @@ is
    function Angular_Momentum
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
    --  Formula: [sum mu_i pos_i / M, sum mu_i vel_i / M], M = sum mu_i.
-   --  Units: [L, L/t]. Each component is divided once at the end.
+   --  Units: [L, L/t]. Divide once at the end.
    --  Errors: Invalid_Input for mu, pos, vel, in order; No_Value for M = 0.
    function Center_Of_Mass
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
