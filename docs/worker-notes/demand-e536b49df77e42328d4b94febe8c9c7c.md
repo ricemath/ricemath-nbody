@@ -19,3 +19,4 @@ The gate retry uses a writable tool cache, without repository configuration chan
 The AVX2 release benchmark completed all 18 rows in 22.95 seconds and confirmed the slower SIMD behavior. The gate retry is passing with the writable cache.
 The gate retry again passed SIMD modes and default Rust tests and is finishing C checks. The original gate failure was a cache permission issue only.
 Both documented benchmark commands completed successfully. The gate retry is still running; no source or configuration change has been required.
+The retry has reached Go staticcheck and golangci-lint with the writable cache. All earlier gate steps passed again.
