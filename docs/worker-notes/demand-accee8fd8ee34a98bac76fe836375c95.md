@@ -18,3 +18,4 @@ The rerun has passed the Rust, no_std, and C checks again and reached Go static 
 The temporary cache resolved the environment failure. Go static analysis reports zero issues and race tests pass; the gate continues through cross builds and bindings.
 The gate then stopped because the Git shim emitted an invalid tar archive. Native /usr/bin/git produces a valid archive; rerun with a temporary PATH entry selecting native Git for the read-only archive step.
 - 2026-12-15T03:04:24Z launcher: no commit for 60 s; 880 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, Cargo.toml, docs/worker-notes/demand-accee8fd8ee34a98bac76fe836375c95.md, src/batch.rs, src/batch/kernel.rs, src/lib.rs, src/simd/mod.rs, src/simd/x86_64.rs, tests/batch.rs, tools/gate.sh, tools/lint/baseline.txt.
+The third gate run uses native Git and the writable cache. It is passing the repeated workspace checks; neither environment workaround changes tracked project files.
