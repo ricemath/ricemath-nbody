@@ -14,3 +14,4 @@ Full gate stopped at staticcheck because its default cache is outside the writab
 - 2026-12-15T03:44:10Z launcher: no commit for 61 s; 460 s elapsed. Files changed so far: ada/src/ricemath_nbody-generic_real-composition.adb, ada/src/ricemath_nbody-generic_real-gravity.adb, ada/tests/gravity_checks.adb, docs/worker-notes/demand-44973aef5aa34cd19eb6eac05f083d74.md.
 The cache-adjusted gate rerun passes Rust and C checks so far. Waiting for the Go static checker and the remaining binding checks.
 The rerun completed Rust, no_std, C smoke, and microcontroller checks. Go lint is now running with the writable cache.
+Writable cache resolved staticcheck: Go lint reports zero issues and race tests pass. Gate is running cross builds before its Ada checks.
