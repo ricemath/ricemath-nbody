@@ -35,3 +35,6 @@ All 315 Python package tests passed. The gate continues with installed-wheel rep
 Installed-wheel replay passed 123 tests; Perl passed 197 tests. MATLAB style, lint, and metrics passed, and MEX gateway checks are running.
 MEX gateway lint and build passed. Octave documentation, errors, API, and package-install checks passed; remaining replay checks continue.
 Octave fixture replay is still running without a reported failure; waiting for the full gate result.
+Octave replay passed 8265 rows with zero differences. All 18 Excel tests and the add-in build passed; XLL checks are running.
+XLL cross build and lint checks passed. The gate is running the Windows UDF harness under Wine.
+The XLL Wine harness stopped because /run/user is read-only. I will rerun the unchanged gate with XDG_RUNTIME_DIR in writable temporary storage as well as the prior cache and Git fixes.
