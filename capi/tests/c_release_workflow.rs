@@ -26,7 +26,9 @@ fn job<'a>(workflow: &'a str, name: &str) -> Option<&'a str> {
             *offset += line.len() + 1;
             Some((start, line))
         })
-        .find(|(_, line)| line.starts_with("  ") && !line.starts_with("   ") && !line.trim().is_empty())
+        .find(|(_, line)| {
+            line.starts_with("  ") && !line.starts_with("   ") && !line.trim().is_empty()
+        })
         .map_or(tail.len(), |(offset, _)| offset);
     tail.get(..end)
 }
@@ -53,10 +55,15 @@ fn guarded_release(workflow: &str) -> bool {
     let Some(release) = job(workflow, "release") else {
         return false;
     };
-    let guards: Vec<_> = release.lines().filter(|line| line.starts_with("    if:")).collect();
+    let guards: Vec<_> = release
+        .lines()
+        .filter(|line| line.starts_with("    if:"))
+        .collect();
     guards == [RELEASE_GUARD]
         && release.lines().any(|line| line == "    needs: build")
-        && !job(workflow, "build").unwrap_or_default().contains("gh release")
+        && !job(workflow, "build")
+            .unwrap_or_default()
+            .contains("gh release")
 }
 
 // Given the workflow, when checked offline, then tag triggers, pins, platforms and release checks exist.
@@ -73,21 +80,37 @@ fn archive_workflow_contract() -> Result<(), Box<dyn std::error::Error>> {
         assert!(build.contains(target), "missing {target}");
     }
     for required in [
-        "fail-fast: false", "cargo build --locked --release", "ricemath-nbody-capi",
-        "libricemath_nbody_capi.so", "libricemath_nbody_capi.dylib",
-        "libricemath_nbody_capi.a", "ricemath_nbody_capi.dll.lib",
-        "ricemath_nbody_capi.dll", "ricemath_nbody_capi.lib",
-        "include/ricemath_nbody.h", "LICENSE-MIT LICENSE-APACHE NOTICE",
-        "actions/upload-artifact@", "if-no-files-found: error",
+        "fail-fast: false",
+        "cargo build --locked --release",
+        "ricemath-nbody-capi",
+        "libricemath_nbody_capi.so",
+        "libricemath_nbody_capi.dylib",
+        "libricemath_nbody_capi.a",
+        "ricemath_nbody_capi.dll.lib",
+        "ricemath_nbody_capi.dll",
+        "ricemath_nbody_capi.lib",
+        "include/ricemath_nbody.h",
+        "LICENSE-MIT LICENSE-APACHE NOTICE",
+        "actions/upload-artifact@",
+        "if-no-files-found: error",
     ] {
         assert!(build.contains(required), "missing {required}");
     }
     let release = job(&workflow, "release").ok_or("missing release")?;
     for required in [
-        "contents: write", "actions/download-artifact@", "merge-multiple: true",
-        "GITHUB_REF_NAME#c-", "Cargo.toml", "capi/Cargo.toml",
-        "sha256sum", "> SHA256SUMS.txt", "sha256sum -c SHA256SUMS.txt",
-        "gh release view", "gh release create", "gh release upload", "--clobber",
+        "contents: write",
+        "actions/download-artifact@",
+        "merge-multiple: true",
+        "GITHUB_REF_NAME#c-",
+        "Cargo.toml",
+        "capi/Cargo.toml",
+        "sha256sum",
+        "> SHA256SUMS.txt",
+        "sha256sum -c SHA256SUMS.txt",
+        "gh release view",
+        "gh release create",
+        "gh release upload",
+        "--clobber",
         "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
     ] {
         assert!(release.contains(required), "missing {required}");
@@ -106,12 +129,18 @@ fn checker_rejects_manual_release_and_unpinned_actions() -> Result<(), Box<dyn s
         "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
         "",
     ] {
-        assert!(!guarded_release(&workflow.replace(RELEASE_GUARD, replacement)));
+        assert!(!guarded_release(
+            &workflow.replace(RELEASE_GUARD, replacement)
+        ));
     }
     let checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
     assert!(workflow.contains(checkout));
-    assert!(!pinned_actions(&workflow.replace(checkout, "actions/checkout@v7")));
-    assert!(!pinned_actions(&workflow.replace(checkout, "actions/checkout")));
+    assert!(!pinned_actions(
+        &workflow.replace(checkout, "actions/checkout@v7")
+    ));
+    assert!(!pinned_actions(
+        &workflow.replace(checkout, "actions/checkout")
+    ));
     Ok(())
 }
 
@@ -120,8 +149,11 @@ fn checker_rejects_manual_release_and_unpinned_actions() -> Result<(), Box<dyn s
 fn prebuilt_archive_documentation() -> Result<(), Box<dyn std::error::Error>> {
     let docs = read_repo("docs/c-api.md")?;
     for required in [
-        "## Prebuilt archives", "https://github.com/ricemath/ricemath-nbody/releases",
-        "ricemath-nbody-capi-<version>-<target>", ".tar.gz", ".zip",
+        "## Prebuilt archives",
+        "https://github.com/ricemath/ricemath-nbody/releases",
+        "ricemath-nbody-capi-<version>-<target>",
+        ".tar.gz",
+        ".zip",
         "sha256sum -c SHA256SUMS.txt",
     ] {
         assert!(docs.contains(required), "missing {required}");
