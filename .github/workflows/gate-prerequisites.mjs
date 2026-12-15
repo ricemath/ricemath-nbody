@@ -12,9 +12,9 @@ const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
-  'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'perltidy', 'podchecker', 'prove', 'python3', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
 function runGate(options = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'nbody-gate-'));
