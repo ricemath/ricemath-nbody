@@ -25,3 +25,4 @@ Go race tests and benchmarks passed. The gate is checking Go cross builds; no re
 The gate continues through Go cross-platform compilation. All completed test and lint steps are green.
 The retry passed Go lint, race tests, and cross builds, then the launcher git shim produced an invalid archive. System Git produces a valid read-only archive; rerunning with system Git on PATH.
 System Git archive validation passed. The unchanged full gate is running with a writable cache and system Git available for its read-only archive step.
+The third gate run continues with the two environment fixes. Task checks and SIMD parity remain green.
