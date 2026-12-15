@@ -542,12 +542,14 @@ fn readme_quick_start_programs() -> Result<(), ricemath_nbody::Error> {
 }
 
 // Given published Rust blocks, when compared with this file, then each has a tested body.
+// The README breaks long lines at 72 characters, so the compare ignores white space and a trailing comma.
 #[test]
 fn readme_rust_blocks_match_test_bodies() {
     let source = include_str!("doc_examples.rs")
         .lines()
         .flat_map(str::split_whitespace)
-        .collect::<String>();
+        .collect::<String>()
+        .replace(",)", ")");
     let readme = include_str!("../README.md");
     let mut blocks = 0;
     for section in readme.split("```rust\n").skip(1) {
@@ -556,7 +558,8 @@ fn readme_rust_blocks_match_test_bodies() {
             .next()
             .unwrap_or_default()
             .split_whitespace()
-            .collect::<String>();
+            .collect::<String>()
+            .replace(",)", ")");
         let body = body.as_str();
         assert_ne!(body, "");
         assert!(
