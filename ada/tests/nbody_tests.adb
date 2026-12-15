@@ -381,9 +381,7 @@ package body Nbody_Tests is
          Line : String := Text;
       begin
          for C of Line loop
-            if C = ',' then
-               C := Character'Val (9);
-            end if;
+            C := (if C = ',' then Character'Val (9) else C);
          end loop;
          if Text = "-" then
             return [];
@@ -473,7 +471,7 @@ package body Nbody_Tests is
          Rate : constant Real := Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar;
          Got : Inv.Result;
          Force : G.Result;
-         Plus, Minus, Tau : Real;
+         Plus, Minus : Real;
       begin
          for Item of Pos loop
             Item := V.Add (Item, [16.0, 16.0, 16.0]);
@@ -501,8 +499,7 @@ package body Nbody_Tests is
          Got := Inv.To_Center_Of_Mass_Frame ([0.0, 0.0, 0.0, 0.0], Pos, Vel);
          Assert (Got.Kind = No_Value and then Pos = P and then Vel = W,
            "zero mass preserves state");
-         for Step in 1 .. 3 loop
-            Tau := (case Step is when 1 => 0.25, when 2 => 1.0, when 3 => 2.0);
+         for Tau of R.Real_Array'([0.25, 1.0, 2.0]) loop
             for I in P'Range loop
                Pos (I) := V.Add (P (I), V.Scale (Tau, W (I)));
                Vel (I) := V.Add (P (I), V.Scale (-Tau, W (I)));
