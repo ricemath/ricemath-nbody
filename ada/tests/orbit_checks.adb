@@ -40,6 +40,7 @@ package body Orbit_Checks is
       procedure Conics;
       procedure Radial_And_Systems;
       procedure Energy_Order;
+      procedure Extreme_Zeros;
 
       function Numbers (S : String) return R.Real_Array is
          N     : Natural := 1;
@@ -230,34 +231,12 @@ package body Orbit_Checks is
              .State;
       end Wisdom_Error;
 
-      procedure Wisdom_Row (Row : String) is
-         Mu        : constant R.Real_Array := Numbers (Field (Row, 3));
-         P         : R.Vector_Array := Vectors (Field (Row, 4));
-         W         : R.Vector_Array := Vectors (Field (Row, 5));
-         P0        : constant R.Vector_Array := P;
-         W0        : constant R.Vector_Array := W;
-         A, Jp, Jv : R.Vector_Array (P'Range) := [others => [others => 0.0]];
-         Scale     : constant Long_Float := Number (Field (Row, 10));
-         Bound     : constant Long_Float :=
-           Number (Field (Row, 11)) * Eps * Scale;
-         Dt        : constant Real := Real (Number (Field (Row, 6)));
-         Steps     : constant J.Step_Count :=
-           J.Step_Count'Value (Field (Row, 7));
-         Label     : constant String := Field (Row, 2);
-         D         : J.Drift_Result;
+      procedure Compare_Row (Row : String; P, W : R.Vector_Array);
+      procedure Compare_Row (Row : String; P, W : R.Vector_Array) is
+         Scale : constant Long_Float := Number (Field (Row, 10));
+         Bound : constant Long_Float := Number (Field (Row, 11)) * Eps * Scale;
+         Label : constant String := Field (Row, 2);
       begin
-         if Mu'Length = 2 and then Steps = 1 then
-            D :=
-              J.Kepler_Drift
-                (Mu (0) + Mu (1),
-                 V.Sub (P (1), P (0)),
-                 V.Sub (W (1), W (0)),
-                 Dt);
-            Assert (D.Kind = Ok, Label & " relative drift");
-         end if;
-         Assert
-           (J.Wisdom_Holman (Mu, P, W, A, Jp, Jv, Dt, Steps).Kind = Ok,
-            Label & " map");
          for I in P'Range loop
             for C in 1 .. 3 loop
                declare
@@ -286,6 +265,35 @@ package body Orbit_Checks is
                end;
             end loop;
          end loop;
+      end Compare_Row;
+
+      procedure Wisdom_Row (Row : String) is
+         Mu        : constant R.Real_Array := Numbers (Field (Row, 3));
+         P         : R.Vector_Array := Vectors (Field (Row, 4));
+         W         : R.Vector_Array := Vectors (Field (Row, 5));
+         P0        : constant R.Vector_Array := P;
+         W0        : constant R.Vector_Array := W;
+         A, Jp, Jv : R.Vector_Array (P'Range) := [others => [others => 0.0]];
+         Scale     : constant Long_Float := Number (Field (Row, 10));
+         Dt        : constant Real := Real (Number (Field (Row, 6)));
+         Steps     : constant J.Step_Count :=
+           J.Step_Count'Value (Field (Row, 7));
+         Label     : constant String := Field (Row, 2);
+         D         : J.Drift_Result;
+      begin
+         if Mu'Length = 2 and then Steps = 1 then
+            D :=
+              J.Kepler_Drift
+                (Mu (0) + Mu (1),
+                 V.Sub (P (1), P (0)),
+                 V.Sub (W (1), W (0)),
+                 Dt);
+            Assert (D.Kind = Ok, Label & " relative drift");
+         end if;
+         Assert
+           (J.Wisdom_Holman (Mu, P, W, A, Jp, Jv, Dt, Steps).Kind = Ok,
+            Label & " map");
+         Compare_Row (Row, P, W);
          if Mu'Length = 2 and then Steps = 1 then
             for C in 1 .. 3 loop
                Assert
@@ -489,6 +497,35 @@ package body Orbit_Checks is
          end;
       end Energy_Order;
 
+      --  Given extreme finite radii and signed zeros, when dt is zero,
+      --  then bits survive; a nonzero step reports No_Value.
+      procedure Extreme_Zeros is
+         Smallest : constant Real :=
+           Real'Scaling (1.0, Real'Machine_Emin - Real'Machine_Mantissa);
+         Radii    : constant R.Real_Array :=
+           [Real'Last, Real'Model_Small, Smallest];
+         P        : R.Vector_3 := [1.0, -0.0, 0.0];
+         W        : constant R.Vector_3 := [0.0, 1.0, -0.0];
+         D        : J.Drift_Result;
+      begin
+         D := J.Kepler_Drift (1.0, P, W, -0.0);
+         Assert
+           (D.Kind = Ok and then D.Pos (1) = P (1) and then D.Vel (2) = W (2),
+            "signed zero drift");
+         Assert
+           (Real'Copy_Sign (1.0, D.Pos (2)) = -1.0
+            and then Real'Copy_Sign (1.0, D.Vel (3)) = -1.0,
+            "signed zero bits");
+         for Radius of Radii loop
+            P := [Radius, -0.0, 0.0];
+            D := J.Kepler_Drift (1.0, P, [others => 0.0], -0.0);
+            Assert
+              (D.Kind = Ok and then D.Pos (1) = Radius, "extreme zero step");
+            D := J.Kepler_Drift (1.0, P, [others => 0.0], 1.0);
+            Assert (D.Kind = No_Value, "extreme nonzero step");
+         end loop;
+      end Extreme_Zeros;
+
       procedure Check (Suffix : String) is
       begin
          Kepler_Replay (Suffix);
@@ -496,6 +533,7 @@ package body Orbit_Checks is
          Conics;
          Radial_And_Systems;
          Energy_Order;
+         Extreme_Zeros;
       end Check;
    end Checks;
 
