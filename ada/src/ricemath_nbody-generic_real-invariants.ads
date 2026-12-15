@@ -13,8 +13,7 @@ is
       Value  : Vector_Array (1 .. 3) := [others => [others => 0.0]];
       Scalar : Real := 0.0;
    end record;
-   --  Formula: sum mu_i vel_i. Units: G momentum, L^4/t^3.
-   --  Errors: Invalid_Input for mu, then vel (length and finite parts).
+   --  sum mu_i vel_i, L^4/t^3. Errors: Invalid_Input for mu, then vel.
    function Momentum (Mu : Real_Array; Vel : Vector_Array) return Result;
    --  Formula: sum mu_i (pos_i cross vel_i). Units: G angular momentum,
    --  L^5/t^3. Errors: Invalid_Input for mu, then pos, then vel.
