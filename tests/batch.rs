@@ -40,8 +40,15 @@ fn inputs(n: usize) -> (Vec<f64>, Vec<f64>) {
 }
 
 #[test]
-fn kernel_is_scalar() {
-    assert_eq!(batch_kernel(), "scalar");
+fn kernel_matches_runtime_detection() {
+    let mut expected = "scalar";
+    if cfg!(all(feature = "simd", feature = "std", target_arch = "x86_64"))
+        && std::env::var_os("RICEMATH_NBODY_FORCE_SCALAR").is_none()
+        && std::is_x86_feature_detected!("avx2")
+    {
+        expected = "avx2";
+    }
+    assert_eq!(batch_kernel(), expected);
 }
 
 #[test]
