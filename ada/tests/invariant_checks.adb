@@ -136,3 +136,100 @@ package body Invariant_Checks is
             end loop;
          end if;
       end Replay;
+      --  Given Rust property cases, when both types run, then frame shifts,
+      --  inertia identities and kick-drift-kick conservation hold.
+      procedure Properties is
+         Mu : constant R.Real_Array := [3.0, 4.0, 5.0];
+         P : constant R.Vector_Array :=
+           [[1.0, 3.0, 0.5], [-2.0, -1.0, 0.0], [1.0, -1.0, -0.25]];
+         W : constant R.Vector_Array :=
+           [[Real (Long_Float'(0.1)), 0.0, 0.0],
+            [0.0, Real (Long_Float'(-0.2)), Real (Long_Float'(0.05))],
+            [Real (Long_Float'(0.3)), Real (Long_Float'(0.1)), 0.0]];
+         Pos : R.Vector_Array (5 .. 7) := P;
+         Vel : R.Vector_Array (9 .. 11) := W;
+         C : constant Inv.Result := Inv.Center_Of_Mass (Mu, P, W);
+         Before : constant Inv.Result := Inv.Momentum (Mu, W);
+         Got : Inv.Result;
+      begin
+         for Item of Pos loop
+            Item := V.Add (Item, [64.0, -32.0, 8.0]);
+         end loop;
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (Bits (C.Value (2) (J)) = Bits (Got.Value (2) (J)), "bulk bits");
+         end loop;
+         Got := Inv.Momentum (Mu, Vel);
+         for J in 1 .. 3 loop
+            Assert (Bits (Before.Value (1) (J)) = Bits (Got.Value (1) (J)), "momentum bits");
+         end loop;
+         Pos := P;
+         Got := Inv.To_Center_Of_Mass_Frame (Mu, Pos, Vel);
+         Assert (Got.Kind = Ok, "frame call");
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (abs Got.Value (1) (J) <= Real (64.0 * Eps)
+                    and then abs Got.Value (2) (J) <= Real (64.0 * Eps), "center");
+         end loop;
+         Got := Inv.Momentum (Mu, Vel);
+         for X of Got.Value (1) loop
+            Assert (abs X <= Real (64.0 * Eps), "frame momentum");
+         end loop;
+         for Id in 1 .. 4 loop
+            Pos := P;
+            Vel := W;
+            Got := (case Id is
+              when 1 => Inv.To_Center_Of_Mass_Frame ([0.0, 0.0, 0.0], Pos, Vel),
+              when 2 => Inv.To_Center_Of_Mass_Frame ([-1.0, 4.0, 5.0], Pos, Vel),
+              when 3 => Inv.To_Center_Of_Mass_Frame (Mu, Pos (5 .. 6), Vel),
+              when 4 => Inv.To_Center_Of_Mass_Frame (Mu, Pos, Vel (9 .. 10)));
+            Assert (Got.Kind /= Ok, "frame error");
+            for I in P'Range loop
+               for J in 1 .. 3 loop
+                  Assert (Bits (Pos (I + 5) (J)) = Bits (P (I) (J))
+                    and then Bits (Vel (I + 9) (J)) = Bits (W (I) (J)), "unchanged");
+               end loop;
+            end loop;
+         end loop;
+      end Properties;
+      procedure Check (Suffix : String) is
+         Systems, Cases : Table;
+         Res : Read_Result;
+         Seen, Bad : Natural := 0;
+      begin
+         Read ("tests/fixtures/systems.tsv", Systems, Res);
+         Assert (Res.Ok, Text (Res));
+         Read ("tests/fixtures/cases" & Suffix, Cases, Res);
+         Assert (Res.Ok, Text (Res));
+         for Row of Cases.Rows loop
+            if Field (Row, 1) in "momentum" | "angular_momentum" |
+              "center_of_mass" | "to_center_of_mass_frame" then
+               for Sys of Systems.Rows loop
+                  if Field (Sys, 1) = Field (Row, 4) then
+                     Replay (Row, Parse (Field (Sys, 3)), False);
+                     Seen := Seen + 1;
+                     Bad := Bad + (if Field (Row, 6) = "-" then 0 else 1);
+                  end if;
+               end loop;
+            end if;
+         end loop;
+         Assert (Seen = 222 and then Bad = 24, "invariant counts");
+         Read ("tests/data/inertia" & Suffix, Cases, Res);
+         Assert (Res.Ok, Text (Res));
+         Seen := 0;
+         for Row of Cases.Rows loop
+            Replay (Row, [], True);
+            Seen := Seen + 1;
+         end loop;
+         Assert (Seen = 63, "inertia counts");
+         Properties;
+      end Check;
+   end Checks;
+   package F32 is new Checks (Float);
+   package F64 is new Checks (Long_Float);
+   procedure Check is
+   begin
+      F32.Check ("_f32.tsv");
+      F64.Check (".tsv");
+   end Check;
+end Invariant_Checks;
