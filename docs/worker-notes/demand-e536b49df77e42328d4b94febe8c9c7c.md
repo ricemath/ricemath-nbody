@@ -31,3 +31,4 @@ The standalone Go archive check passed with system Git. Ada build and format che
 All 25 Ada proof checks and 10 Ada tests passed. The gate built WebAssembly and passed its type check; fixture replay is in progress.
 WebAssembly replay passed 8265 rows with equal bits, and all Node documentation checks passed. Python lint and pyo3 clippy passed; the release binding build continues.
 The Python wheel built successfully. The gate is running the existing Python binding tests; all completed checks remain green.
+All 315 Python package tests passed. The gate continues with installed-wheel replay in a fresh environment.
