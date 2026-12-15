@@ -13,3 +13,4 @@ The gate has passed fixture integrity, Rust formatting, lint checks, and C check
 Continuation requirements: port min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period; replay all their fixtures in both types. Finish compensated improvement, split-call, validation-order and zero-correction property ports.
 Review found no fixture or gate changes. The Ada formatter check passes; the full gate has reached ARM64 checks.
 The gate continues through the platform and binding checks; no new failure has appeared. I will hand off the documented continuation after GATE GREEN.
+ARM64 parity passed. The standard Rust suite is running; focused Ada replay and property tests remain green.
