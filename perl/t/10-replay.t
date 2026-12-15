@@ -11,6 +11,7 @@ use Replay ();
 
 plan skip_all => 'repository checkout required for the replay results'
     if !defined $ENV{RICEMATH_NBODY_RESULTS}
+    && !$ENV{RICEMATH_REPLAY_PROBE}
     && !-e File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
 
 my $path = $ENV{RICEMATH_NBODY_RESULTS}
@@ -19,6 +20,7 @@ my $path = $ENV{RICEMATH_NBODY_RESULTS}
 subtest 'an unset fixture variable fails and names the variable' => sub {
     my $code = q{delete $ENV{RICEMATH_NBODY_RESULTS}; do $ARGV[0];}
         . q{exit( $@ =~ /RICEMATH_NBODY_RESULTS/ ? 0 : 1 );};
+    local $ENV{RICEMATH_REPLAY_PROBE} = 1;
     is( system(
             $^X, ( map {"-I$_"} grep { !ref } @INC ), '-e', $code, "$FindBin::Bin/10-replay.t"
         ),
