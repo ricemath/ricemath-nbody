@@ -297,7 +297,7 @@ package body Jacobi_Checks is
          Empty   : constant R.Vector_Array (1 .. 0) := [];
          Short_P : R.Vector_Array (1 .. 0);
          Short_V : R.Vector_Array (1 .. 0);
-         Inf     : constant Real := Real'Last * 2.0;
+         Inf     : constant Real := Real (Number ("inf"));
          Valid   : constant R.Vector_Array (0 .. 1) :=
            [others => [0.0, 0.0, 0.0]];
          Bad     : constant R.Vector_Array (0 .. 1) :=
@@ -368,8 +368,8 @@ package body Jacobi_Checks is
          --  Check order: gm, pos, vel, dt.
          Assert (J.Kepler_Drift (0.0, Zero, Unit_Y, 1.0).State.Name = "gm", "gm");
          Assert (J.Kepler_Drift (1.0, Zero, Unit_Y, 1.0).State.Name = "pos", "pos");
-         Assert (J.Kepler_Drift (1.0, Unit_X, [0.0, Real'Last * 2.0 - Real'Last * 2.0, 0.0], 1.0).State.Name = "vel", "vel");
-         Assert (J.Kepler_Drift (1.0, Unit_X, Unit_Y, Real'Last * 2.0).State.Name = "dt", "dt");
+         Assert (J.Kepler_Drift (1.0, Unit_X, [0.0, Real (Number ("nan")), 0.0], 1.0).State.Name = "vel", "vel");
+         Assert (J.Kepler_Drift (1.0, Unit_X, Unit_Y, Real (Number ("inf"))).State.Name = "dt", "dt");
          --  Wisdom_Holman: error order, zero steps keeps the state.
          Assert (J.Wisdom_Holman (M2, P, V, Short, Jp, Jv, 0.1, 1).State.Name
                  = "acc", "acc length");
