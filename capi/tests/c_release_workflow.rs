@@ -68,7 +68,7 @@ fn guarded_release(workflow: &str) -> bool {
 
 // Given the workflow, when checked offline, then tag triggers, pins, platforms and release checks exist.
 #[test]
-fn archive_workflow_contract() -> Result<(), Box<dyn std::error::Error>> {
+fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     let workflow = read_repo(".github/workflows/c-release.yml")?;
     assert!(workflow.contains("    tags: ['v*', 'c-v*']"));
     assert!(workflow.lines().any(|line| line == "  workflow_dispatch:"));
@@ -120,7 +120,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn std::error::Error>> {
 
 // Given unsafe edits, when the checker runs, then a manual release or missing action pin is rejected.
 #[test]
-fn checker_rejects_manual_release_and_unpinned_actions() -> Result<(), Box<dyn std::error::Error>> {
+fn checker_rejects_manual_release_and_unpinned_actions() -> Result<(), Box<dyn core::error::Error>>
+{
     let workflow = read_repo(".github/workflows/c-release.yml")?;
     assert!(guarded_release(&workflow));
     for replacement in [
@@ -146,7 +147,7 @@ fn checker_rejects_manual_release_and_unpinned_actions() -> Result<(), Box<dyn s
 
 // Given the C guide, when read, then users can find platform archives and verify their checksums.
 #[test]
-fn prebuilt_archive_documentation() -> Result<(), Box<dyn std::error::Error>> {
+fn prebuilt_archive_documentation() -> Result<(), Box<dyn core::error::Error>> {
     let docs = read_repo("docs/c-api.md")?;
     for required in [
         "## Prebuilt archives",
