@@ -555,7 +555,6 @@ fn readme_rust_blocks_match_test_bodies() {
             .split("```")
             .next()
             .unwrap_or_default()
-            .trim()
             .split_whitespace()
             .collect::<String>();
         let body = body.as_str();
