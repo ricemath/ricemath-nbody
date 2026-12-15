@@ -7,3 +7,4 @@ Read the gate and existing release workflows; the gate rejects retired macOS hos
 Added the contract tests first; now implementing deterministic archives, native smoke checks and tag-only release upload.
 Focused contract tests passed after their initial expected failures; clippy and the full offline gate are running.
 Clippy found std::error instead of core::error in test signatures; corrected it. Added pinned Python setup for consistent tomllib and archive support on all runners.
+Corrected the test lint issue. Parsed all bash blocks and exercised both tar.gz and zip packers twice; archive bytes remain equal after input timestamp changes.
