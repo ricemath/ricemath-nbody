@@ -207,9 +207,11 @@ def check_unsafe_policy(root: Path, fault: list[str]) -> None:
         source = path.read_text(encoding="utf-8")
         if path == root / "src/lib.rs":
             source = source.replace(SIMD_MODULE, "", 1)
-        for body in ATTRIBUTE.findall(source):
-            if any("unsafe_code" in match.group(1) for match in EXPECT.finditer(body)):
-                fault.append(f"check_lints: {path.relative_to(root)}: extra unsafe_code expect")
+        fault.extend(
+            f"check_lints: {path.relative_to(root)}: extra unsafe_code expect"
+            for body in ATTRIBUTE.findall(source)
+            if any("unsafe_code" in match.group(1) for match in EXPECT.finditer(body))
+        )
 
 
 def check_texts(root: Path, fault: list[str]) -> None:

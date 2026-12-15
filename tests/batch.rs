@@ -12,7 +12,7 @@ fn idx(i: usize) -> f64 {
     f64::from(u32::try_from(i).unwrap())
 }
 
-const COUNTS: [usize; 6] = [0, 1, 63, 64, 65, 200];
+const COUNTS: [usize; 12] = [0, 1, 3, 4, 5, 7, 8, 9, 63, 64, 65, 200];
 
 fn same64(a: Result<f64, Error>, b: Result<f64, Error>) {
     match (a, b) {
@@ -72,6 +72,10 @@ fn changeover_lanes_match_scalar() {
         changeover_weight_batch(&r32, &c32, &mut o32).unwrap();
         for i in 0..n {
             same32(o32[i], changeover_weight(r32[i], c32[i]));
+        }
+        changeover_weight_derivative_batch(&r32, &c32, &mut o32).unwrap();
+        for i in 0..n {
+            same32(o32[i], changeover_weight_derivative(r32[i], c32[i]));
         }
     }
 }
@@ -144,4 +148,50 @@ fn wrong_length_errors_and_writes_nothing() {
         })
     );
     assert!(out.iter().all(|v| *v == sentinel));
+}
+
+#[test]
+fn extreme_lanes_match_scalar() {
+    // Given extreme inputs in mixed lanes, when batched, then values and errors match scalar bits.
+    fn check<T: Float>() {
+        let mut state = 7_u64;
+        let values: Vec<T> = (0..4096)
+            .map(|_| {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1);
+                T::from_f64(f64::from_bits(state))
+            })
+            .chain([T::ZERO, -T::ZERO, T::MIN_POSITIVE, T::MAX, T::NAN])
+            .collect();
+        let radii: Vec<T> = values.iter().copied().rev().collect();
+        let dr: Vec<_> = values.iter().map(|&v| [v, T::ZERO, T::ONE]).collect();
+        let dv: Vec<_> = radii.iter().map(|&v| [v, T::ONE, -T::ONE]).collect();
+        let mut out = vec![Ok(T::ZERO); values.len()];
+        for derivative in [false, true] {
+            let scalar = if derivative {
+                changeover_weight_derivative
+            } else {
+                changeover_weight
+            };
+            let batch = if derivative {
+                changeover_weight_derivative_batch
+            } else {
+                changeover_weight_batch
+            };
+            batch(&values, &radii, &mut out).unwrap();
+            for ((&a, &b), &result) in values.iter().zip(&radii).zip(&out) {
+                same64(result.map(Float::to_f64), scalar(a, b).map(Float::to_f64));
+            }
+        }
+        pair_semi_major_axis_batch(&values, &dr, &dv, &mut out).unwrap();
+        for (((&m, &r), &v), &result) in values.iter().zip(&dr).zip(&dv).zip(&out) {
+            same64(
+                result.map(Float::to_f64),
+                pair_semi_major_axis(m, r, v).map(Float::to_f64),
+            );
+        }
+    }
+    check::<f32>();
+    check::<f64>();
 }
