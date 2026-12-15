@@ -13,36 +13,30 @@ is
    function Measure
      (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result;
    procedure Centered
-     (Mu       : Real_Array;
-      Pos, Vel : Vector_Array;
-      Q        : Quantity;
-      R        : in out Result);
+     (M : Real_Array; P, W : Vector_Array; Q : Quantity; R : in out Result);
    procedure Centered
-     (Mu       : Real_Array;
-      Pos, Vel : Vector_Array;
-      Q        : Quantity;
-      R        : in out Result)
+     (M : Real_Array; P, W : Vector_Array; Q : Quantity; R : in out Result)
    is
       C    : constant Vector_Array := R.Value;
       D, U : Vector_3;
       D2   : Real;
    begin
       R := Failure (Good);
-      for I in 0 .. Mu'Length - 1 loop
-         D := V.Sub (Pos (Pos'First + I), C (1));
-         U := (if Q = Rate then V.Sub (Vel (Vel'First + I), C (2)) else D);
+      for I in 0 .. M'Length - 1 loop
+         D := V.Sub (P (P'First + I), C (1));
+         U := (if Q = Rate then V.Sub (W (W'First + I), C (2)) else D);
          D2 := V.Dot (D, D);
          if Q = Tensor then
             for A in 1 .. 3 loop
                for B in 1 .. 3 loop
                   R.Value (A) (B) :=
                     R.Value (A) (B)
-                    + Mu (Mu'First + I)
+                    + M (M'First + I)
                       * ((if A = B then D2 else 0.0) - D (A) * D (B));
                end loop;
             end loop;
          else
-            R.Scalar := R.Scalar + Mu (Mu'First + I) * V.Dot (D, U);
+            R.Scalar := R.Scalar + M (M'First + I) * V.Dot (D, U);
          end if;
       end loop;
       if Q = Rate then
