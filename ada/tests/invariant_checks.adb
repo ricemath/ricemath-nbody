@@ -59,7 +59,8 @@ package body Invariant_Checks is
          for Q in Quantity loop
             Got := Measure (Q, Empty, Bad, Bad);
             Assert
-              (Text (Got.State) = "invalid input mu: must hold at least one body",
+              (Text (Got.State) = "invalid input mu: "
+               & "must hold at least one body",
                "empty mass first");
             for M of R.Real_Array'
               ([-1.0, Real (Fixture_Reader.Number ("inf")),
@@ -79,17 +80,20 @@ package body Invariant_Checks is
             Assert
               (Text (Got.State) = "invalid input "
                & (if Q = Linear then "vel" else "pos")
-               & ": must have one entry for each body", "length before values");
+               & ": must have one entry for each body",
+               "length before values");
             if Q in Linear | Angular | Center | Frame | Rate then
                Got := Measure (Q, [0.0], Valid, Bad);
                Assert
-                 (Text (Got.State) = "invalid input vel: each part must be finite",
+                 (Text (Got.State) = "invalid input vel: "
+                  & "each part must be finite",
                   "velocity before zero mass");
             end if;
             Got := Measure (Q, [0.0], Valid, Valid);
             Assert
               ((if Q in Linear | Angular then Got.Kind = Ok
-                else Text (Got.State) = "no value: the total mass is zero"),
+                else Text (Got.State) =
+                  "no value: the total mass is zero"),
                "zero mass contract");
          end loop;
       end Validation;
@@ -148,7 +152,7 @@ package body Invariant_Checks is
          W  : constant R.Vector_Array (9 .. 9) := [[1.0, 2.0, 3.0]];
          Got : Inv.Result;
       begin
-         for Q in Moment | Rate | Tensor loop
+         for Q in Moment .. Tensor loop
             Got := Measure (Q, Mu, P, W);
             Assert (Got.Kind = Ok, "single body status");
             Assert (Bits (Got.Scalar) = Bits (Real'(0.0)), "scalar zero");
