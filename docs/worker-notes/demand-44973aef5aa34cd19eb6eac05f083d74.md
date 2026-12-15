@@ -24,3 +24,4 @@ Python binding lint and native build passed. The gate continues with wheel and p
 Python wheel built; 315 package tests and 123 installed-wheel tests passed. Full gate is checking Perl next.
 All 197 Perl tests and MATLAB lint checks passed. Gate is running the compiled MATLAB/Octave gateway tests.
 MATLAB/Octave documentation, error, basic API, and package-install checks passed. Waiting for its fixture replay and the final gate steps.
+MATLAB/Octave replay passed 8,265 rows with zero differences and all shape tests passed. Excel type, formatting, and manifest checks pass; runtime tests are running.
