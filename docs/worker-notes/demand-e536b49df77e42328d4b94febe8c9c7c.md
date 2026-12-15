@@ -22,3 +22,5 @@ Both documented benchmark commands completed successfully. The gate retry is sti
 The retry has reached Go staticcheck and golangci-lint with the writable cache. All earlier gate steps passed again.
 Go staticcheck and golangci-lint passed with zero issues after the cache redirect. The gate is running Go race tests and the remaining bindings.
 Go race tests and benchmarks passed. The gate is checking Go cross builds; no repository changes were needed for the cache workaround.
+The gate continues through Go cross-platform compilation. All completed test and lint steps are green.
+The retry passed Go lint, race tests, and cross builds, then the launcher git shim produced an invalid archive. System Git produces a valid read-only archive; rerunning with system Git on PATH.
