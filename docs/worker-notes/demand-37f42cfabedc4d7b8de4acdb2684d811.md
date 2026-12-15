@@ -19,3 +19,4 @@ ARM64 clippy and QEMU parity tests passed. The gate is now building the workspac
 - 2026-12-15T10:01:24Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-37f42cfabedc4d7b8de4acdb2684d811.md.
 The workspace run passed all three new workflow tests and the C library unit tests. Existing C documentation example checks are running.
 Workspace tests, C fixture replay, concurrent calls and all C documentation examples passed. The gate is running no_std checks before the language bindings.
+no_std host tests, rustdoc, the microcontroller build and the C99 smoke test passed. The gate continues through C packaging and language bindings.
