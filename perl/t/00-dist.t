@@ -20,7 +20,7 @@ File::Find::find(
             $rel =~ s{\\}{/}gmsx;
             return if $rel =~ m{\A (?: META[.](?:yml|json) | MYMETA[.].* ) \z}msx;
             return if $rel =~ m{\A (?: Makefile | Makefile[.]old | pm_to_blib ) \z}msx;
-            return if $rel =~ m{\A (?: blib | _eumm ) /}msx;
+            return if $rel =~ m{\A (?: blib | _eumm | Math-RiceMath-Nbody-v[\d.]+ ) /}msx;
             return if $rel =~ m{[.]tar[.]gz \z}msx;
             $on_disk{$rel} = 1;
         },
@@ -32,6 +32,7 @@ open my $fh, '<', File::Spec->catfile( $root, 'MANIFEST' ) or croak "MANIFEST: $
 my %listed;
 while ( my $line = <$fh> ) {
     chomp $line;
+    $line =~ s{\s{2,}.*\z}{}msx;
     next if $line eq q{};
     $listed{$line} = 1;
 }
