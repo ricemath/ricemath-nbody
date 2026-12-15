@@ -12,7 +12,9 @@ is
    type Weights is array (Positive range <>) of Long_Float;
 
    W4 : constant Weights :=
-     [1.351_207_191_959_657_5, -1.702_414_383_919_315_3, 1.351_207_191_959_657_5];
+     [1.351_207_191_959_657_5,
+      -1.702_414_383_919_315_3,
+      1.351_207_191_959_657_5];
    W6 : constant Weights :=
      [1.587_224_927_722_243,
       -1.999_778_097_355_122_5,
@@ -67,8 +69,16 @@ is
    is ((Kind          => E.Kind,
         Name_Length   => E.Name_Length,
         Reason_Length => E.Reason_Length,
-        State         => E,
-        others        => <>));
+        State         => E));
+
+   function Compose
+     (Mu        : Real_Array;
+      Pos, Vel  : in out Vector_Array;
+      Acc       : in out Vector_Array;
+      Softening : Real;
+      Dt        : Real;
+      Steps     : Step_Count;
+      W         : Weights) return Result;
 
    --  Checks the inputs in the order of the module doc, then runs the steps.
    function Compose
@@ -102,7 +112,7 @@ is
          return Failure (E);
       end if;
       if Dt = 0.0 or else Steps = 0 then
-         return (State => (Ok, 0, 0), others => <>);
+         return (State => (Ok, 0, 0));
       end if;
       for Step in 1 .. Steps loop
          S.Drift (Pos, Vel, (Real (W (W'First)) * 0.5) * Dt);
@@ -125,7 +135,7 @@ is
             end;
          end loop;
       end loop;
-      return (State => (Ok, 0, 0), others => <>);
+      return (State => (Ok, 0, 0));
    end Compose;
 
    function Yoshida4

@@ -21,6 +21,7 @@ package body Gravity_Checks is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package G is new R.Gravity;
       package C is new R.Composition;
+      use type R.Vector_Array;
 
       Systems : Table;
       Res     : Read_Result;
@@ -117,10 +118,12 @@ package body Gravity_Checks is
                Mu (I) := Vals (7 * I);
             end loop;
             for I in Pos'Range loop
-               Pos (I) := [Vals (7 * I + 1), Vals (7 * I + 2), Vals (7 * I + 3)];
+               Pos (I) :=
+                 [Vals (7 * I + 1), Vals (7 * I + 2), Vals (7 * I + 3)];
             end loop;
             for I in Vel'Range loop
-               Vel (I) := [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
+               Vel (I) :=
+                 [Vals (7 * I + 4), Vals (7 * I + 5), Vals (7 * I + 6)];
             end loop;
             if Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
