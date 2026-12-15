@@ -32,3 +32,4 @@ All 25 Ada proof checks and 10 Ada tests passed. The gate built WebAssembly and 
 WebAssembly replay passed 8265 rows with equal bits, and all Node documentation checks passed. Python lint and pyo3 clippy passed; the release binding build continues.
 The Python wheel built successfully. The gate is running the existing Python binding tests; all completed checks remain green.
 All 315 Python package tests passed. The gate continues with installed-wheel replay in a fresh environment.
+Installed-wheel replay passed 123 tests; Perl passed 197 tests. MATLAB style, lint, and metrics passed, and MEX gateway checks are running.
