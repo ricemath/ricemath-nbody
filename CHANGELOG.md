@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The optional `simd` feature selects AVX2 batch kernels at run time. Results keep scalar bits.
+- The optional `simd` feature selects AVX2 batch kernels at run time. Results keep scalar bits. ARM64 uses NEON kernels.
 
 - Python package `pyrmathnbody`, JavaScript package `@ricemath/nbody`, a C library, and Go, Perl, MATLAB and Octave, and Excel bindings are in this repository.
 - New plain-language pages in `docs/pages/` that explain every function.
