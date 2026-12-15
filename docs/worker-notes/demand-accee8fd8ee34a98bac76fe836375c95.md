@@ -39,3 +39,4 @@ The final-environment gate run has passed Rust, no_std, C, Go, Ada, and WebAssem
 Python package and installed-wheel tests pass again. Perl is running before the remaining MATLAB, Excel, and Wine checks with the corrected environment.
 - 2026-12-15T03:20:39Z launcher: no commit for 60 s; 1856 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, Cargo.toml, docs/worker-notes/demand-accee8fd8ee34a98bac76fe836375c95.md, src/batch.rs, src/batch/kernel.rs, src/lib.rs, src/simd/mod.rs, src/simd/x86_64.rs, tests/batch.rs, tools/gate.sh, tools/lint/baseline.txt.
 Perl passed again, and MATLAB/Octave package checks pass. Replay is running before Excel and the final Wine harness; the corrected runtime directory is in place.
+Consolidated identical vector loads with array mapping to keep the complete change under 400 added lines. The gate is at final XLL checks; final SIMD clippy and release parity will verify the compact form.
