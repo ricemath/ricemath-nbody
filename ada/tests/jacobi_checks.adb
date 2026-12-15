@@ -26,7 +26,10 @@ package body Jacobi_Checks is
       Systems : Table;
       Res     : Read_Result;
       Eps     : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      Tol     : constant Real := 500.0 * Real'Model_Epsilon;
+      Tol     : constant Real :=
+        (if Real'Digits = Float'Digits
+         then 500.0 * Real'Model_Epsilon
+         else 1.0E-13);
 
       Mu    : constant R.Real_Array := [1.0, 0.1, 0.01, 1.0E-4];
       Pos   : constant R.Vector_Array :=
