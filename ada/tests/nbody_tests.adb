@@ -449,6 +449,80 @@ package body Nbody_Tests is
          end loop;
          Assert (Integer (Rows.Rows.Length) = 63, "inertia rows");
       end Inertia_Replay;
+      --  Given Rust property cases, when both precisions run, then shifts,
+      --  centered derivatives, error atomicity and conservation hold.
+      procedure Invariant_Properties is
+         Mu : constant R.Real_Array := [1.0, 2.0, 1.0, 0.0];
+         P : constant R.Vector_Array := [[-2.0, 1.0, 0.5], [1.0, -1.0, 2.0],
+           [0.0, 3.0, -1.0], [8.0, 8.0, 8.0]];
+         W : constant R.Vector_Array := [[0.5, -1.0, 0.0], [1.0, 0.5, -0.5],
+           [-1.0, 0.0, 1.0], [4.0, 4.0, 4.0]];
+         Pos : R.Vector_Array := P;
+         Vel : R.Vector_Array := W;
+         Acc : R.Vector_Array (P'Range);
+         C : constant Inv.Result := Inv.Center_Of_Mass (Mu, P, W);
+         Lin : constant Inv.Result := Inv.Momentum (Mu, W);
+         Ang : constant Inv.Result := Inv.Angular_Momentum (Mu, P, W);
+         Moment : constant Real := Inv.Moment_Of_Inertia (Mu, P).Scalar;
+         Rate : constant Real := Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar;
+         Got : Inv.Result;
+         Force : G.Result;
+         Plus, Minus, Tau : Real;
+      begin
+         for Item of Pos loop
+            Item := V.Add (Item, [16.0, 16.0, 16.0]);
+         end loop;
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (Same_Real (Got.Value (2) (J), C.Value (2) (J)), "bulk bits");
+            Assert (Same_Real (Inv.Momentum (Mu, Vel).Value (1) (J),
+              Lin.Value (1) (J)), "momentum bits");
+         end loop;
+         Assert (abs (Inv.Moment_Of_Inertia (Mu, Pos).Scalar - Moment)
+           <= Real (16.0 * Eps) * Moment, "translated inertia");
+         Got := Inv.To_Center_Of_Mass_Frame (Mu, Pos, Vel);
+         Assert (Got.Kind = Ok, "frame");
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (abs Got.Value (1) (J) <= Real (64.0 * Eps) and then
+              abs Got.Value (2) (J) <= Real (64.0 * Eps) and then
+              abs Inv.Momentum (Mu, Vel).Value (1) (J) <= Real (64.0 * Eps),
+              "frame residuals");
+         end loop;
+         Pos := P;
+         Vel := W;
+         Got := Inv.To_Center_Of_Mass_Frame ([0.0, 0.0, 0.0, 0.0], Pos, Vel);
+         Assert (Got.Kind = No_Value and then Pos = P and then Vel = W,
+           "zero mass preserves state");
+         for Step in 1 .. 3 loop
+            Tau := (case Step is when 1 => 0.25, when 2 => 1.0, when 3 => 2.0);
+            for I in P'Range loop
+               Pos (I) := V.Add (P (I), V.Scale (Tau, W (I)));
+               Vel (I) := V.Add (P (I), V.Scale (-Tau, W (I)));
+            end loop;
+            Plus := Inv.Moment_Of_Inertia (Mu, Pos).Scalar;
+            Minus := Inv.Moment_Of_Inertia (Mu, Vel).Scalar;
+            Assert (abs ((Plus - Minus) / (2.0 * Tau) - Rate) <=
+              Real (64.0 * Eps) * (abs Plus + abs Minus + abs Rate), "rate");
+         end loop;
+         Pos := P;
+         Vel := W;
+         for Step in 1 .. 2 loop
+            Force := G.Accelerations (Mu, Pos, 0.0, Acc);
+            Assert (Force.State.Kind = Ok, "force");
+            S.Kick (Vel, Acc, Real (Long_Float'(0.005)));
+            if Step = 1 then
+               S.Drift (Pos, Vel, Real (Long_Float'(0.01)));
+            end if;
+         end loop;
+         Got := Inv.Angular_Momentum (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (abs (Inv.Momentum (Mu, Vel).Value (1) (J) -
+              Lin.Value (1) (J)) <= Real (512.0 * Eps), "linear conservation");
+            Assert (abs (Got.Value (1) (J) - Ang.Value (1) (J)) <=
+              Real (512.0 * Eps) * Moment, "angular conservation");
+         end loop;
+      end Invariant_Properties;
       procedure Rounding is
          E      : constant Real := Real'Model_Epsilon;
          X, Y   : Real;
