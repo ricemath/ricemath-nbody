@@ -19,3 +19,4 @@ Go cross builds passed. Gate stopped at its git archive/tar module-copy step wit
 Confirmed the Git shim corrupts streamed archive bytes: archive-to-file and native Git streaming both produce 54 valid entries. Rerunning the unchanged gate with native Git only for its read-only archive call and the writable cache.
 The gate rerun with both environment workarounds is progressing; Rust and C replay checks pass. No further source changes were required.
 Native Git fixed the archive step. Ada build and formatting pass; GNATprove proved all 25 checks. Gate skips unavailable gnatcheck and is running AUnit.
+Full gate confirms all 10 AUnit tests pass. WebAssembly replay and examples also pass; Python binding build is next.
