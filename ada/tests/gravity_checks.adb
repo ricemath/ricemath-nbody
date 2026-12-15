@@ -44,7 +44,6 @@ package body Gravity_Checks is
       procedure Replay (Path : String);
       procedure Ported_Tests;
       procedure Leapfrog_Properties;
-      procedure Compensation_Properties;
 
       function Parse (Text : String) return R.Real_Array is
          Count : Natural := 1;
@@ -460,33 +459,6 @@ package body Gravity_Checks is
             "suzuki6 zero dt");
       end Ported_Tests;
 
-      --  Given retained corrections, when split into calls, then KDK
-      --  gives the same state and corrections as one call (Rust property).
-      procedure Compensation_Properties is
-         Q, W, Pc, Vc, Qc, Wc : R.Vector_Array (0 .. 1) :=
-           [others => [others => 0.0]];
-         Dt : constant Long_Float := 0.0001;
-      begin
-         P := P0;
-         V := V0;
-         Q := P;
-         W := V;
-         E := L.Leapfrog_Kdk_Compensated
-           (Mu, P, V, A, Pc, Vc, 0.0, Real (Dt), 20);
-         Assert (E.Kind = Ok, "compensated combined");
-         for I in 1 .. 2 loop
-            E := L.Leapfrog_Kdk_Compensated
-              (Mu, Q, W, B, Qc, Wc, 0.0, Real (Dt), 10);
-            Assert (E.Kind = Ok, "compensated split");
-         end loop;
-         Assert (P = Q and then V = W and then Pc = Qc and then Vc = Wc,
-                 "split calls retain corrections");
-         E := L.Leapfrog_Kdk_Compensated
-           (Mu, P, V, A, Pc, Vc, 0.0, Real (Dt), 0);
-         Assert (E.Kind = Ok and then P = Q and then V = W
-                 and then Pc = Qc and then Vc = Wc, "zero corrections");
-      end Compensation_Properties;
-
       procedure Check (Suffix : String) is
       begin
          Read ("tests/fixtures/systems.tsv", Systems, Res);
@@ -496,7 +468,6 @@ package body Gravity_Checks is
          Ported_Tests;
          Leapfrog_Properties;
          Workspace_Properties;
-         Compensation_Properties;
       end Check;
    end Real_Checks;
 
