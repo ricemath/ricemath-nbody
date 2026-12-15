@@ -14,12 +14,6 @@ is
       Rate   : Vector_Array;
       C      : in out Vector_Array;
       H      : Real;
-      Method : Mode);
-   procedure Update
-     (X      : in out Vector_Array;
-      Rate   : Vector_Array;
-      C      : in out Vector_Array;
-      H      : Real;
       Method : Mode)
    is
       Y, Sum : Real;
@@ -37,12 +31,6 @@ is
          end loop;
       end loop;
    end Update;
-   function Run
-     (Mu                    : Real_Array;
-      Pos, Vel, Acc, Pc, Vc : in out Vector_Array;
-      Softening, Dt         : Real;
-      Steps                 : Step_Count;
-      Method                : Mode) return Result;
    function Run
      (Mu                    : Real_Array;
       Pos, Vel, Acc, Pc, Vc : in out Vector_Array;

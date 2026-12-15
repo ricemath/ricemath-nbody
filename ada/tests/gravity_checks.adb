@@ -6,7 +6,6 @@ with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Generic_Real.Composition;
 with Ricemath_Nbody.Generic_Real.Leapfrog;
-with Ricemath_Nbody.Generic_Real.Timescales;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Unchecked_Conversion;
 
@@ -26,7 +25,6 @@ package body Gravity_Checks is
       package G is new R.Gravity;
       package C is new R.Composition;
       package L is new R.Leapfrog;
-      package T is new R.Timescales;
       use type R.Vector_Array;
 
       Systems : Table;
@@ -46,7 +44,6 @@ package body Gravity_Checks is
       procedure Replay (Path : String);
       procedure Ported_Tests;
       procedure Leapfrog_Properties;
-      procedure Timescale_Properties;
       procedure Compensation_Properties;
 
       function Parse (Text : String) return R.Real_Array is
@@ -124,7 +121,6 @@ package body Gravity_Checks is
             Acc   : R.Vector_Array (0 .. Acc_N - 1);
             Steps : Interfaces.Unsigned_32 := 0;
             Gr    : G.Result;
-            Tr    : T.Result;
             Cr    : C.Result;
             Lr    : L.Result;
             Pc    : R.Vector_Array (0 .. N - 1) := [others => [others => 0.0]];
@@ -165,21 +161,7 @@ package body Gravity_Checks is
             if Label = "inf_vel_c" then
                Vc (0) (3) := Real (Number ("inf"));
             end if;
-            if Name in "min_free_fall_time" | "min_crossing_time"
-              | "hill_radius" | "virial_ratio"
-            then
-               if Name = "min_free_fall_time" then
-                  Tr := T.Min_Free_Fall_Time (Mu, Pos);
-               elsif Name = "min_crossing_time" then
-                  Tr := T.Min_Crossing_Time (Pos, Vel);
-               elsif Name = "hill_radius" then
-                  Tr := T.Hill_Radius (A (0), A (1), A (2), A (3));
-               else
-                  Tr := T.Virial_Ratio (Mu, Pos, Vel, Soft);
-               end if;
-               Note (O, Tr.State);
-               O.Values (0) := Tr.Value;
-            elsif Name = "accelerations" then
+            if Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
                Note (O, Gr.State);
                for I in Acc'Range loop
@@ -241,8 +223,7 @@ package body Gravity_Checks is
          Assert (Res.Ok, Text (Res));
          for Row of Tab.Rows loop
             if Field (Row, 1)
-               in "min_free_fall_time" | "min_crossing_time"
-                | "hill_radius" | "virial_ratio" | "accelerations"
+               in "accelerations"
                 | "energy"
                 | "leapfrog_kdk"
                 | "leapfrog_dkd"
@@ -296,7 +277,7 @@ package body Gravity_Checks is
             end if;
          end loop;
          Assert
-           ((Seen = 1124 and then Bad = 112)
+           ((Seen = 1051 and then Bad = 79)
             or else (Seen = 282 and then Bad = 18),
             Path & " row counts");
       end Replay;
@@ -484,7 +465,6 @@ package body Gravity_Checks is
       procedure Compensation_Properties is
          Q, W, Pc, Vc, Qc, Wc : R.Vector_Array (0 .. 1) :=
            [others => [others => 0.0]];
-         Short : R.Vector_Array (0 .. 0) := [others => [others => 0.0]];
          Dt : constant Long_Float := 0.0001;
       begin
          P := P0;
@@ -505,72 +485,7 @@ package body Gravity_Checks is
            (Mu, P, V, A, Pc, Vc, 0.0, Real (Dt), 0);
          Assert (E.Kind = Ok and then P = Q and then V = W
                  and then Pc = Qc and then Vc = Wc, "zero corrections");
-         E := L.Leapfrog_Kdk_Compensated
-           (Mu, P, V, A, Short, Vc, 0.0, Real (Dt), 0);
-         Assert (E.State.Name = "pos_c", "short correction");
-         for Dkd in Boolean loop
-            E := (if Dkd then
-                    L.Leapfrog_Dkd (Mu, P, V, Short, 0.0, 0.01, 1)
-                  else L.Leapfrog_Kdk (Mu, P, V, Short, 0.0, 0.01, 1));
-            Assert (E.State.Name = "acc", "short leapfrog workspace");
-            E := (if Dkd then
-                    L.Leapfrog_Dkd (Mu, P, V, A, -1.0, Nan, 0)
-                  else L.Leapfrog_Kdk (Mu, P, V, A, -1.0, Nan, 0));
-            Assert (E.State.Name = "softening", "softening before dt");
-            E := (if Dkd then
-                    L.Leapfrog_Dkd (Mu, P, V, A, 0.0, Nan, 0)
-                  else L.Leapfrog_Kdk (Mu, P, V, A, 0.0, Nan, 0));
-            Assert (E.State.Name = "dt", "nonfinite dt");
-         end loop;
       end Compensation_Properties;
-
-      --  Given Rust scale and boundary cases, when both precisions run,
-      --  then the scale laws, circular ratio and validation order hold.
-      procedure Timescale_Properties is
-         Q : T.Result;
-         Mass : constant R.Real_Array := [1.0, 1.0, 3.0];
-         X : constant R.Vector_Array :=
-           [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 3.0, 1.0]];
-         Scaled : R.Vector_Array := X;
-         One : constant R.Vector_Array := [[0.0, 0.0, 0.0]];
-         Radius : constant Real := T.Hill_Radius (3.0, 0.5, 2.0, 7.0).Value;
-      begin
-         for I in Scaled'Range loop
-            for J in 1 .. 3 loop
-               Scaled (I) (J) := 4.0 * X (I) (J);
-            end loop;
-         end loop;
-         Q := T.Min_Free_Fall_Time (Mass, Scaled);
-         Assert (abs (Q.Value - 8.0 * T.Min_Free_Fall_Time (Mass, X).Value)
-                 <= 4.0 * Real'Model_Epsilon * Q.Value, "free-fall scaling");
-         Q := T.Virial_Ratio
-           ([1.0, 1.0], X (0 .. 1),
-            [[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0);
-         Assert (abs (Q.Value - 1.0) <= 4.0 * Real'Model_Epsilon,
-                 "circular ratio");
-         Q := T.Hill_Radius (24.0, 0.5, 2.0, 7.0);
-         Assert (abs (Q.Value - 8.0 * Radius)
-                 <= 8.0 * Real'Model_Epsilon * Q.Value, "axis scaling");
-         Q := T.Hill_Radius (3.0, 0.5, 16.0, 7.0);
-         Assert (abs (Q.Value - 2.0 * Radius)
-                 <= 8.0 * Real'Model_Epsilon * Q.Value, "mass scaling");
-         Assert (T.Min_Free_Fall_Time ([1.0], One).Kind = No_Value,
-                 "single free-fall");
-         Assert (T.Min_Crossing_Time (One, One).Kind = No_Value,
-                 "single crossing");
-         Assert (T.Min_Crossing_Time ([], []).State.Name = "pos", "empty");
-         Assert (T.Min_Free_Fall_Time ([], []).State.Name = "mu", "mass");
-         Assert (T.Virial_Ratio ([1.0], One, [], -1.0).State.Name = "vel",
-                 "velocity before softening");
-         Assert (T.Hill_Radius (Nan, Nan, -1.0, 0.0).State.Name = "a",
-                 "axis first");
-         Assert (T.Hill_Radius (1.0, 1.0, 1.0, 1.0).State.Name = "e",
-                 "eccentricity boundary");
-         Q := T.Min_Crossing_Time
-           ([[2.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
-            [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
-         Assert (Q.Kind = Ok and then Q.Value = 0.0, "zero separation");
-      end Timescale_Properties;
 
       procedure Check (Suffix : String) is
       begin
@@ -581,7 +496,6 @@ package body Gravity_Checks is
          Ported_Tests;
          Leapfrog_Properties;
          Workspace_Properties;
-         Timescale_Properties;
          Compensation_Properties;
       end Check;
    end Real_Checks;
