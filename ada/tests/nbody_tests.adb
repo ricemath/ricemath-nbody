@@ -183,13 +183,10 @@ package body Nbody_Tests is
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
-      function Same_Real (A, B : Real) return Boolean;
-      function Same_Real (A, B : Real) return Boolean is
-         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
-         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
-      begin
-         return Bits (A) = Bits (B) or else (A /= A and then B /= B);
-      end Same_Real;
+      type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+      function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
+      function Same_Real (A, B : Real) return Boolean
+      is (Bits (A) = Bits (B) or else (A /= A and then B /= B));
       function Values (Row : String) return System_Data is
          N      : constant Natural := Natural'Value (Field (Row, 2));
          Text   : constant String := Field (Row, 3);
