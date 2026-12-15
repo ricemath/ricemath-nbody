@@ -15,3 +15,4 @@ Review found no fixture or gate changes. The Ada formatter check passes; the ful
 The gate continues through the platform and binding checks; no new failure has appeared. I will hand off the documented continuation after GATE GREEN.
 ARM64 parity passed. The standard Rust suite is running; focused Ada replay and property tests remain green.
 The full gate is still compiling the standard Rust suite. No change is needed from its output so far.
+Compilation continues without a reported failure. I am waiting for the mandatory full gate before stopping.
