@@ -4,7 +4,6 @@ generic
 package Ricemath_Nbody.Generic_Real.Invariants with
     SPARK_Mode => Off  --  Floating arithmetic is not proved.
 is
-   --  Value holds vectors; Scalar holds inertia or its rate.
    type Result
      (Kind          : Status_Kind := Ok;
       Name_Length   : Text_Length := 0;
@@ -21,8 +20,7 @@ is
    --  L^5/t^3. Errors: Invalid_Input for mu, then pos, then vel.
    function Angular_Momentum
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
-   --  Formula: [sum mu_i pos_i / M, sum mu_i vel_i / M], M = sum mu_i.
-   --  Units: [L, L/t]. Divide once at the end.
+   --  Formula: sum mu_i [pos_i,vel_i]/M, M=sum mu_i. Units: [L,L/t].
    --  Errors: Invalid_Input for mu, pos, vel, in order; No_Value for M = 0.
    function Center_Of_Mass
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
