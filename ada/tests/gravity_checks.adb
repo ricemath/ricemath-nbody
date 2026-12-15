@@ -6,6 +6,7 @@ with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Generic_Real.Composition;
 with Ricemath_Nbody.Generic_Real.Leapfrog;
+with Ricemath_Nbody.Generic_Real.Timescales;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Unchecked_Conversion;
 
@@ -25,6 +26,7 @@ package body Gravity_Checks is
       package G is new R.Gravity;
       package C is new R.Composition;
       package L is new R.Leapfrog;
+      package T is new R.Timescales;
       use type R.Vector_Array;
 
       Systems : Table;
@@ -91,7 +93,7 @@ package body Gravity_Checks is
          Vals  : R.Real_Array (0 .. 255) := [others => 0.0];
          Count : Natural := 0;
          N     : Natural := 0;
-         Soft  : constant Real := A (0);
+         Soft  : constant Real := (if A'Length = 0 then 0.0 else A (0));
       begin
          for Sys of Systems.Rows loop
             if Field (Sys, 1) = Field (Row, 4)
@@ -120,6 +122,7 @@ package body Gravity_Checks is
             Acc   : R.Vector_Array (0 .. Acc_N - 1);
             Steps : Interfaces.Unsigned_32 := 0;
             Gr    : G.Result;
+            Tr    : T.Result;
             Cr    : C.Result;
             Lr    : L.Result;
             Pc    : R.Vector_Array (0 .. N - 1) := [others => [others => 0.0]];
@@ -160,7 +163,21 @@ package body Gravity_Checks is
             if Label = "inf_vel_c" then
                Vc (0) (3) := Real (Number ("inf"));
             end if;
-            if Name = "accelerations" then
+            if Name in "min_free_fall_time" | "min_crossing_time"
+              | "hill_radius" | "virial_ratio"
+            then
+               if Name = "min_free_fall_time" then
+                  Tr := T.Min_Free_Fall_Time (Mu, Pos);
+               elsif Name = "min_crossing_time" then
+                  Tr := T.Min_Crossing_Time (Pos, Vel);
+               elsif Name = "hill_radius" then
+                  Tr := T.Hill_Radius (A (0), A (1), A (2), A (3));
+               else
+                  Tr := T.Virial_Ratio (Mu, Pos, Vel, Soft);
+               end if;
+               Note (O, Tr.State);
+               O.Values (0) := Tr.Value;
+            elsif Name = "accelerations" then
                Gr := G.Accelerations (Mu, Pos, Soft, Acc);
                Note (O, Gr.State);
                for I in Acc'Range loop
@@ -222,7 +239,8 @@ package body Gravity_Checks is
          Assert (Res.Ok, Text (Res));
          for Row of Tab.Rows loop
             if Field (Row, 1)
-               in "accelerations"
+               in "min_free_fall_time" | "min_crossing_time"
+                | "hill_radius" | "virial_ratio" | "accelerations"
                 | "energy"
                 | "leapfrog_kdk"
                 | "leapfrog_dkd"
@@ -276,7 +294,7 @@ package body Gravity_Checks is
             end if;
          end loop;
          Assert
-           ((Seen = 1051 and then Bad = 79)
+           ((Seen = 1124 and then Bad = 112)
             or else (Seen = 282 and then Bad = 18),
             Path & " row counts");
       end Replay;
