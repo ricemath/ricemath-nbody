@@ -10,3 +10,4 @@ Post-format library check and whitespace check pass. The full gate has completed
 Full gate Rust gravity/composition tests passed, including order, reversal, and both-precision fixture replay; C API replay also passed. Waiting for the remaining gate steps.
 The full default-feature Rust suite, C threading replay, and documentation tests pass. The gate is building and testing no_std next.
 The no_std tests, rustdoc checks, and microcontroller build passed. Full gate continues through the language binding checks.
+Full gate stopped at staticcheck because its default cache is outside the writable sandbox. Rerunning with XDG_CACHE_HOME under target/; no gate or source change is needed for that environment issue.
