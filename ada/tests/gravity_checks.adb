@@ -47,6 +47,7 @@ package body Gravity_Checks is
       procedure Ported_Tests;
       procedure Leapfrog_Properties;
       procedure Timescale_Properties;
+      procedure Compensation_Properties;
 
       function Parse (Text : String) return R.Real_Array is
          Count : Natural := 1;
@@ -478,6 +479,51 @@ package body Gravity_Checks is
             "suzuki6 zero dt");
       end Ported_Tests;
 
+      --  Given retained corrections, when split into calls, then KDK
+      --  gives the same state and corrections as one call (Rust property).
+      procedure Compensation_Properties is
+         Q, W, Pc, Vc, Qc, Wc : R.Vector_Array (0 .. 1) :=
+           [others => [others => 0.0]];
+         Short : R.Vector_Array (0 .. 0) := [others => [others => 0.0]];
+         Dt : constant Long_Float := 0.0001;
+      begin
+         P := P0;
+         V := V0;
+         Q := P;
+         W := V;
+         E := L.Leapfrog_Kdk_Compensated
+           (Mu, P, V, A, Pc, Vc, 0.0, Real (Dt), 20);
+         Assert (E.Kind = Ok, "compensated combined");
+         for I in 1 .. 2 loop
+            E := L.Leapfrog_Kdk_Compensated
+              (Mu, Q, W, B, Qc, Wc, 0.0, Real (Dt), 10);
+            Assert (E.Kind = Ok, "compensated split");
+         end loop;
+         Assert (P = Q and then V = W and then Pc = Qc and then Vc = Wc,
+                 "split calls retain corrections");
+         E := L.Leapfrog_Kdk_Compensated
+           (Mu, P, V, A, Pc, Vc, 0.0, Real (Dt), 0);
+         Assert (E.Kind = Ok and then P = Q and then V = W
+                 and then Pc = Qc and then Vc = Wc, "zero corrections");
+         E := L.Leapfrog_Kdk_Compensated
+           (Mu, P, V, A, Short, Vc, 0.0, Real (Dt), 0);
+         Assert (E.State.Name = "pos_c", "short correction");
+         for Dkd in Boolean loop
+            E := (if Dkd then
+                    L.Leapfrog_Dkd (Mu, P, V, Short, 0.0, 0.01, 1)
+                  else L.Leapfrog_Kdk (Mu, P, V, Short, 0.0, 0.01, 1));
+            Assert (E.State.Name = "acc", "short leapfrog workspace");
+            E := (if Dkd then
+                    L.Leapfrog_Dkd (Mu, P, V, A, -1.0, Nan, 0)
+                  else L.Leapfrog_Kdk (Mu, P, V, A, -1.0, Nan, 0));
+            Assert (E.State.Name = "softening", "softening before dt");
+            E := (if Dkd then
+                    L.Leapfrog_Dkd (Mu, P, V, A, 0.0, Nan, 0)
+                  else L.Leapfrog_Kdk (Mu, P, V, A, 0.0, Nan, 0));
+            Assert (E.State.Name = "dt", "nonfinite dt");
+         end loop;
+      end Compensation_Properties;
+
       --  Given Rust scale and boundary cases, when both precisions run,
       --  then the scale laws, circular ratio and validation order hold.
       procedure Timescale_Properties is
@@ -536,6 +582,7 @@ package body Gravity_Checks is
          Leapfrog_Properties;
          Workspace_Properties;
          Timescale_Properties;
+         Compensation_Properties;
       end Check;
    end Real_Checks;
 
