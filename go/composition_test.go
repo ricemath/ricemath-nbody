@@ -85,11 +85,11 @@ func TestYoshida4TripleJump6TripleJump8Suzuki4Suzuki6FreeBodyAndZeroState(t *tes
 			steps    uint32
 			want     string
 		}{{0, 0, 5, ""}, {0, math.Copysign(0, -1), 5, ""}, {0, 0.1, 0, ""}, {-1, math.NaN(), 0, "InvalidInput:softening"}, {0, math.NaN(), 0, "InvalidInput:dt"}} {
-			p, v, a := [][3]float64{{0.25, -0.5, math.Copysign(0, -1)}}, [][3]float64{{1, 0, -0.25}}, [][3]float64{{7, 7, 7}}
-			before := append(flat(p, v), a[0][:]...)
-			err := step([]float64{1}, p, v, a, c.soft, c.dt, c.steps)
+			p2, v2, a2 := [][3]float64{{0.25, -0.5, math.Copysign(0, -1)}}, [][3]float64{{1, 0, -0.25}}, [][3]float64{{7, 7, 7}}
+			before := append(flat(p2, v2), a2[0][:]...)
+			err := step([]float64{1}, p2, v2, a2, c.soft, c.dt, c.steps)
 			require(t, (c.want == "" && err == nil) || errorMatches(c.want, err), err)
-			for i, x := range append(flat(p, v), a[0][:]...) {
+			for i, x := range append(flat(p2, v2), a2[0][:]...) {
 				require(t, math.Float64bits(x) == math.Float64bits(before[i]), name)
 			}
 		}

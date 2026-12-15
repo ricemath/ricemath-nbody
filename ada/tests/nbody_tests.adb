@@ -1,0 +1,503 @@
+with Encounter_Checks;
+with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+with Interfaces;
+with AUnit.Assertions;
+with Fixture_Reader;
+with Ricemath_Nbody;
+with Ricemath_Nbody.Generic_Real;
+with Ricemath_Nbody.Generic_Real.Vector;
+with Ricemath_Nbody.Generic_Real.Stages;
+with Ricemath_Nbody.Float_Instance;
+with Ricemath_Nbody.Long_Float_Instance;
+
+package body Nbody_Tests is
+   use AUnit.Assertions;
+   use Ricemath_Nbody;
+   --  Compare at run time, so that the compiler cannot fold the test.
+   function Same (A, B : String) return Boolean
+   is (A = B);
+   pragma No_Inline (Same);
+   function Same_Int (A, B : Integer) return Boolean
+   is (A = B);
+   pragma No_Inline (Same_Int);
+   function Version_Of (Path : String) return String;
+   --  Returns the value of the first line "version = ""x""" of a file.
+   function Version_Of (Path : String) return String is
+      File : Ada.Text_IO.File_Type;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line   : constant String := Ada.Text_IO.Get_Line (File);
+            Prefix : constant String := "version = """;
+         begin
+            if Line'Length > Prefix'Length
+              and then Line (Line'First .. Line'First + Prefix'Length - 1)
+                       = Prefix
+            then
+               Ada.Text_IO.Close (File);
+               return Line (Line'First + Prefix'Length .. Line'Last - 1);
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      return "";
+   end Version_Of;
+   procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Version = Version_Of ("Cargo.toml"),
+         "Version differs from Cargo.toml");
+      Assert
+        (Version = Version_Of ("ada/alire.toml"),
+         "Version differs from alire.toml");
+   end Test_Version;
+   procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Text (Invalid ("mu", "must be finite"))
+         = "invalid input mu: must be finite",
+         "InvalidInput text");
+      Assert
+        (Text (Invalid ("pos", "wrong length"))
+         = "invalid input pos: wrong length",
+         "InvalidInput text, other values");
+      Assert
+        (Text (No_Value_Error ("result above the largest value"))
+         = "no value: result above the largest value",
+         "NoValue text");
+      Assert (Text (No_Value_Error ("")) = "no value: ", "empty reason");
+   end Test_Texts;
+   procedure Test_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Invalid ("a", "b").Kind = Invalid_Input, "kind of Invalid");
+      Assert (No_Value_Error ("b").Kind = No_Value, "kind of No_Value");
+      Assert
+        (Text ((Kind => Ok, Name_Length => 0, Reason_Length => 0)) = "",
+         "Ok has no text");
+   end Test_Kinds;
+   procedure Test_Instances (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Same (Ricemath_Nbody.Float_Instance.Version, Version),
+         "Float instance version");
+      Assert
+        (Same (Ricemath_Nbody.Long_Float_Instance.Version, Version),
+         "Long_Float instance version");
+      Assert
+        (Same_Int (Ricemath_Nbody.Float_Instance.Real_Digits, Float'Digits),
+         "Float digits");
+      Assert
+        (Same_Int
+           (Ricemath_Nbody.Long_Float_Instance.Real_Digits, Long_Float'Digits),
+         "Long_Float digits");
+   end Test_Instances;
+   --  Row counts of the Go reader: non-comment lines, minus the header.
+   procedure Test_Row_Counts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Tab : Fixture_Reader.Table;
+      Res : Fixture_Reader.Read_Result;
+   begin
+      Fixture_Reader.Read ("tests/fixtures/cases.tsv", Tab, Res);
+      Assert (Res.Ok, "cases.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 1638), "cases rows");
+      Assert (Fixture_Reader.Column (Tab, "scale") = 8, "column scale");
+      Fixture_Reader.Read ("tests/fixtures/cases_f32.tsv", Tab, Res);
+      Assert (Res.Ok, "cases_f32.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 1638), "cases_f32 rows");
+      Fixture_Reader.Read ("tests/fixtures/systems.tsv", Tab, Res);
+      Assert (Res.Ok, "systems.tsv: " & Fixture_Reader.Text (Res));
+      Assert (Same_Int (Integer (Tab.Rows.Length), 17), "systems rows");
+   end Test_Row_Counts;
+   --  A row of the wrong width gives an error that names the line.
+   procedure Test_Bad_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Path : constant String := "target/ada/bad_fixture.tsv";
+      File : Ada.Text_IO.File_Type;
+      Tab  : Fixture_Reader.Table;
+      Res  : Fixture_Reader.Read_Result;
+      HT   : constant Character := Character'Val (9);
+   begin
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path);
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & HT & "b");
+      Ada.Text_IO.Put_Line (File, "1" & HT & "2");
+      Ada.Text_IO.Put_Line (File, "3");
+      Ada.Text_IO.Close (File);
+      Fixture_Reader.Read (Path, Tab, Res);
+      Assert (not Res.Ok, "bad row must fail");
+      Assert (Same_Int (Res.Line, 4), "line of the bad row");
+      Assert
+        (Same
+           (Fixture_Reader.Text (Res), "fixture line 4: got 1 fields, want 2"),
+         "text of the bad row: " & Fixture_Reader.Text (Res));
+      Fixture_Reader.Read ("tests/fixtures/none.tsv", Tab, Res);
+      Assert (not Res.Ok, "missing file must fail");
+   end Test_Bad_Row;
+   procedure Test_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Fixture_Reader;
+      Eps : constant Long_Float := 2.0**(-52);
+   begin
+      Assert (Is_Nan (Number ("-")), "dash is NaN");
+      Assert (Is_Nan (Number ("nan")), "nan");
+      Assert (Number ("inf") > Long_Float'Last, "inf");
+      Assert (Number ("-inf") < -Long_Float'Last, "-inf");
+      Assert (Number ("0.001") = 0.001, "decimal");
+      Assert (Within (1.0 + Eps, 1.0, 1.0, 1.0, Eps), "within the bound");
+      Assert (not Within (1.0 + 4.0 * Eps, 1.0, 1.0, 1.0, Eps), "outside");
+      Assert (not Within (Number ("nan"), 1.0, 1.0, 1.0, Eps), "NaN fails");
+      Assert (Within (0.0, 0.0, 0.0, 16.0, Eps), "scale 0 is exact");
+   end Test_Numbers;
+   --  Given Rust unit cases and generated systems, when both real types run,
+   --  then the vector and stage results keep the Rust operation order.
+   generic
+      type Real is digits <>;
+   package Real_Tests is
+      procedure Check (Path : String);
+   end Real_Tests;
+   package body Real_Tests is
+      package R is new Ricemath_Nbody.Generic_Real (Real);
+      package V is new R.Vector;
+      package S is new R.Stages;
+      use type R.Vector_3;
+      use type R.Vector_Array;
+      use Fixture_Reader;
+      Systems, Cases : Table;
+      Res            : Read_Result;
+      Eps            : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      type Body_Data is record
+         Mu       : Real := 0.0;
+         Pos, Vel : R.Vector_3 := [others => 0.0];
+      end record;
+      type System_Data is array (Positive range <>) of Body_Data;
+      function Values (Row : String) return System_Data;
+      procedure Units;
+      procedure Stage_Replay;
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
+      procedure Vector_Replay;
+      procedure Nonfinite;
+      procedure Rounding;
+      type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+      function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
+      function Same_Real (A, B : Real) return Boolean
+      is (Bits (A) = Bits (B) or else (A /= A and then B /= B));
+      function Values (Row : String) return System_Data is
+         N      : constant Natural := Natural'Value (Field (Row, 2));
+         Text   : constant String := Field (Row, 3);
+         Result : System_Data (1 .. N);
+         Start  : Positive := Text'First;
+         Part   : Natural := 0;
+      begin
+         if N = 0 then
+            return Result;
+         end if;
+         for I in Text'Range loop
+            if Text (I) = ',' or else I = Text'Last then
+               declare
+                  Item       : constant Real :=
+                    Real
+                      (Number
+                         (Text
+                            (Start .. (if Text (I) = ',' then I - 1 else I))));
+                  Body_Index : constant Positive := Part / 7 + 1;
+                  Component  : constant Natural := Part mod 7;
+               begin
+                  if Component = 0 then
+                     Result (Body_Index).Mu := Item;
+                  elsif Component in 1 .. 3 then
+                     Result (Body_Index).Pos (Component) := Item;
+                  else
+                     Result (Body_Index).Vel (Component - 3) := Item;
+                  end if;
+                  Part := Part + 1;
+                  Start := I + 1;
+               end;
+            end if;
+         end loop;
+         return Result;
+      end Values;
+      procedure Units is
+         A     : constant R.Vector_3 := [1.0, 2.0, 3.0];
+         B     : constant R.Vector_3 := [-2.0, 0.5, 4.0];
+         Vel   : R.Vector_Array (3 .. 4) := [A, [others => 0.0]];
+         Pos   : R.Vector_Array (7 .. 7) := [[0.0, 1.0, 2.0]];
+         Empty : R.Vector_Array (1 .. 0);
+         Last  : R.Vector_Array (Natural'Last .. Natural'Last) := [A];
+      begin
+         Assert (V.Add (A, B) = [-1.0, 2.5, 7.0], "add");
+         Assert (V.Sub (A, B) = [3.0, 1.5, -1.0], "sub");
+         Assert (V.Scale (2.0, A) = [2.0, 4.0, 6.0], "scale");
+         Assert (V.Dot (A, B) = 11.0, "dot");
+         Assert (V.Cross (A, B) = [6.5, -10.0, 4.5], "cross");
+         Assert (V.Norm ([3.0, 4.0, 0.0]) = 5.0, "norm");
+         S.Kick (Vel, [[2.0, 0.0, -2.0], [1.0, 1.0, 1.0]], 0.5);
+         Assert (Vel = [[2.0, 2.0, 2.0], [0.5, 0.5, 0.5]], "kick");
+         S.Drift (Pos, [[4.0, 4.0, -4.0]], 0.25);
+         Assert (Pos = [[1.0, 2.0, 1.0]], "drift");
+         S.Kick (Vel, Empty, 1.0);
+         S.Drift (Empty, Vel, 1.0);
+         S.Kick (Vel, [[-2.0, -2.0, -2.0]], 1.0);
+         Assert (Vel = [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]], "short kick");
+         S.Drift (Pos, [[1.0, 2.0, 1.0], [9.0, 9.0, 9.0]], -1.0);
+         Assert (Pos = [[0.0, 0.0, 0.0]], "short drift, negative step");
+         S.Kick (Last, [A], 0.0);
+         Assert (Last (Natural'Last) = A, "last array bound");
+      end Units;
+      procedure Stage_Replay is
+         H : constant Real := -0.25;
+      begin
+         for Row of Systems.Rows loop
+            declare
+               Old : constant System_Data := Values (Row);
+               Acc : constant R.Vector_Array (Old'Range) :=
+                 [for I in Old'Range => Old (I).Pos];
+               Pos : R.Vector_Array := Acc;
+               Vel : R.Vector_Array (Old'Range) :=
+                 [for I in Old'Range => Old (I).Vel];
+            begin
+               S.Drift (Pos, Vel, H);
+               S.Kick (Vel, Acc, H);
+               for I in Old'Range loop
+                  for J in 1 .. 3 loop
+                     Assert
+                       (Same_Real
+                          (Vel (I) (J),
+                           Old (I).Vel (J) + Real (H * Old (I).Pos (J))),
+                        "system kick");
+                     Assert
+                       (Same_Real
+                          (Pos (I) (J),
+                           Old (I).Pos (J) + Real (H * Old (I).Vel (J))),
+                        "system drift");
+                  end loop;
+               end loop;
+            end;
+         end loop;
+      end Stage_Replay;
+      function Momentum
+        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error
+      is
+         Data : constant System_Data := Values (Row);
+      begin
+         Sum := [others => 0.0];
+         if Data'Length = 0 then
+            return Invalid ("mu", "must hold at least one body");
+         end if;
+         for B of Data loop
+            if B.Mu < 0.0 or else B.Mu /= B.Mu or else abs B.Mu > Real'Last
+            then
+               return
+                 Invalid ("mu", "each value must be finite and at least 0");
+            end if;
+         end loop;
+         if Short then
+            return Invalid ("vel", "must have one entry for each body");
+         end if;
+         for Body_Item of Data loop
+            for X of Body_Item.Vel loop
+               if X /= X or else abs X > Real'Last then
+                  return Invalid ("vel", "each part must be finite");
+               end if;
+            end loop;
+         end loop;
+         for Body_Item of Data loop
+            Sum := V.Add (Sum, V.Scale (Body_Item.Mu, Body_Item.Vel));
+         end loop;
+         return (Kind => Ok, Name_Length => 0, Reason_Length => 0);
+      end Momentum;
+      procedure Vector_Replay is
+         Rows, Errors, X_Rows : Natural := 0;
+      begin
+         for Sys of Systems.Rows loop
+            for Row of Cases.Rows loop
+               if Field (Row, 1) = "momentum"
+                 and then Field (Sys, 1) = Field (Row, 4)
+               then
+                  declare
+                     Sum      : R.Vector_3 := [others => 0.0];
+                     E        : constant Error :=
+                       Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
+                     Expected : constant String := Field (Row, 6);
+                     O        : constant Long_Float := Number (Field (Row, 7));
+                     Scale    : constant Long_Float := Number (Field (Row, 8));
+                     K        : constant Long_Float := Number (Field (Row, 9));
+                     X        : constant Long_Float :=
+                       Number (Field (Row, 10));
+                  begin
+                     if Expected /= "-" then
+                        Assert (E.Kind = Invalid_Input, "fixture error kind");
+                        Assert
+                          ("InvalidInput:" & E.Name = Expected,
+                           "fixture error input");
+                        Errors := Errors + 1;
+                     else
+                        Assert (E.Kind = Ok, "fixture success");
+                        declare
+                           Y : constant Long_Float :=
+                             Long_Float
+                               (Sum (Natural'Value (Field (Row, 5)) + 1));
+                        begin
+                           Assert
+                             (Within (Y, O, Scale, K, Eps), "vector route O");
+                           if not Is_Nan (X) then
+                              Assert
+                                (abs (Y - X) <= K * Eps * Scale + abs (X - O),
+                                 "vector route X");
+                              X_Rows := X_Rows + 1;
+                           end if;
+                        end;
+                     end if;
+                     Rows := Rows + 1;
+                  end;
+               end if;
+            end loop;
+         end loop;
+         Assert
+           (Rows = 28 and Errors = 4 and X_Rows = 24,
+            "all momentum fixture rows");
+      end Vector_Replay;
+      procedure Rounding is
+         E      : constant Real := Real'Model_Epsilon;
+         X, Y   : Real;
+         pragma Volatile (X);
+         pragma Volatile (Y);
+         State  : R.Vector_Array (0 .. 0) := [[-1.0, -1.0, -1.0]];
+         Zero   : constant Real := Real (Number ("0"));
+         Tiny   : constant Real := Real'Model_Small;
+         Neg    : constant Real := -Zero;
+         A      : constant R.Vector_3 := [Neg, Neg, Neg];
+         Tail   : R.Vector_Array (5 .. 6) := [A, [1.0, 2.0, 3.0]];
+         Source : constant R.Vector_Array (0 .. 0) := [A];
+      begin
+         X := 1.0 + E;
+         Y := 1.0 - E;
+         Assert
+           (V.Dot ([X, -1.0, 0.0], [Y, 1.0, 0.0]) = 0.0,
+            "dot rounds products before sums");
+         Assert
+           (V.Cross ([X, 1.0, 0.0], [1.0, Y, 0.0]) (3) = 0.0,
+            "cross rounds products before subtraction");
+         Assert
+           (V.Dot ([1.0, 1.0, 1.0], [1.0 / E, -1.0 / E, E]) = E,
+            "dot sums from the left");
+         S.Kick (State, [[X, X, X]], Y);
+         Assert (State (0) = [0.0, 0.0, 0.0], "kick rounds product");
+         State := [[-1.0, -1.0, -1.0]];
+         S.Drift (State, [[X, X, X]], Y);
+         Assert (State (0) = [0.0, 0.0, 0.0], "drift rounds product");
+         Assert (not Same_Real (Zero, Neg), "zero sign test control");
+         Assert (Same_Real (V.Add (A, A) (1), Neg), "add negative zero");
+         Assert
+           (Same_Real (V.Sub (A, [others => Zero]) (1), Neg),
+            "sub negative zero");
+         Assert
+           (Same_Real (V.Scale (-1.0, [others => Zero]) (1), Neg),
+            "scale negative zero");
+         Assert
+           (Same_Real (V.Dot (A, [1.0, 1.0, 1.0]), Neg), "dot negative zero");
+         Assert (Same_Real (V.Norm (A), Zero), "norm positive zero");
+         Assert
+           (Same_Real (V.Norm ([Tiny, Zero, Zero]), Zero),
+            "norm squares underflow before sqrt");
+         S.Kick (Tail, Source, 1.0);
+         Assert (Same_Real (Tail (5) (1), Neg), "kick negative zero");
+         S.Drift (Tail, Source, 1.0);
+         Assert (Same_Real (Tail (5) (1), Neg), "drift negative zero");
+         Assert (Tail (6) = [1.0, 2.0, 3.0], "drift keeps unpaired tail");
+      end Rounding;
+      --  Unchecked helpers must return IEEE values rather than errors.
+      procedure Nonfinite is
+         Inf   : constant Real := Real (Number ("inf"));
+         Nan   : constant Real := Real (Number ("nan"));
+         A     : constant R.Vector_3 := [Inf, Nan, 0.0];
+         Z     : constant R.Vector_3 := [others => 0.0];
+         B     : R.Vector_3;
+         State : R.Vector_Array (1 .. 1) := [Z];
+         Large : Real;
+         pragma Volatile (Large);
+      begin
+         Large := Real'Last;
+         B := V.Add (A, Z);
+         Assert (B (1) > Real'Last and B (2) /= B (2), "add IEEE");
+         B := V.Sub (A, A);
+         Assert (B (1) /= B (1) and B (2) /= B (2), "sub IEEE");
+         B := V.Scale (0.0, A);
+         Assert (B (1) /= B (1), "scale IEEE");
+         B := V.Cross (A, Z);
+         Assert (B (1) /= B (1), "cross IEEE");
+         B := [V.Dot (A, Z), V.Norm (A), 0.0];
+         Assert (B (1) /= B (1) and B (2) /= B (2), "dot and norm IEEE");
+         Assert (V.Norm ([Inf, 0.0, 0.0]) > Real'Last, "norm infinity");
+         Assert (V.Norm ([Large, 0.0, 0.0]) > Real'Last, "norm overflow");
+         S.Kick (State, [A], 1.0);
+         Assert
+           (State (1) (1) > Real'Last and State (1) (2) /= State (1) (2),
+            "kick IEEE");
+         State := [Z];
+         S.Drift (State, [A], 1.0);
+         Assert
+           (State (1) (1) > Real'Last and State (1) (2) /= State (1) (2),
+            "drift IEEE");
+         State := [[Large, 0.0, 0.0]];
+         S.Kick (State, [[Large, 0.0, 0.0]], 2.0);
+         Assert (State (1) (1) > Real'Last, "stage overflow");
+      end Nonfinite;
+      procedure Check (Path : String) is
+      begin
+         Units;
+         Rounding;
+         Nonfinite;
+         Read ("tests/fixtures/systems.tsv", Systems, Res);
+         Assert (Res.Ok, "systems: " & Fixture_Reader.Text (Res));
+         Read (Path, Cases, Res);
+         Assert (Res.Ok, "cases: " & Fixture_Reader.Text (Res));
+         Stage_Replay;
+         Vector_Replay;
+      end Check;
+   end Real_Tests;
+   procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      package Check_32 is new Real_Tests (Float);
+      package Check_64 is new Real_Tests (Long_Float);
+   begin
+      Check_32.Check ("tests/fixtures/cases_f32.tsv");
+      Check_64.Check ("tests/fixtures/cases.tsv");
+   end Test_Stages_Vector;
+   procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Encounter_Checks.Check;
+   end Test_Encounter;
+   overriding
+   procedure Register_Tests (T : in out Test_Case) is
+      use AUnit.Test_Cases.Registration;
+   begin
+      Register_Routine
+        (T, Test_Encounter'Access, "Encounter replay and properties");
+      Register_Routine
+        (T, Test_Stages_Vector'Access, "Stages and vector replay");
+      Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
+      Register_Routine (T, Test_Bad_Row'Access, "Bad row names the line");
+      Register_Routine (T, Test_Numbers'Access, "Fixture numbers, replay");
+      Register_Routine (T, Test_Version'Access, "Version equals Cargo.toml");
+      Register_Routine (T, Test_Texts'Access, "Error texts equal Rust");
+      Register_Routine (T, Test_Kinds'Access, "Error kinds");
+      Register_Routine
+        (T, Test_Instances'Access, "Float and Long_Float instances");
+   end Register_Tests;
+   overriding
+   function Name (T : Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Ricemath_Nbody");
+   end Name;
+
+end Nbody_Tests;

@@ -14,7 +14,7 @@ go get ricemath.com/nbody@latest
 To fix a version, use `@v<version>`, for example:
 
 ```sh
-go get ricemath.com/nbody@v0.1.1
+go get ricemath.com/nbody@v0.1.2
 ```
 
 Import the package with this line:

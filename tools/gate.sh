@@ -295,6 +295,10 @@ if size > LIMIT:
 print("crates.io package: " + str(len(paths)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
 
+step "user pages: plain words, Languages line, footer, banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -420,6 +424,39 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$go_tmp"
 
+# The Ada steps. A step prints one SKIPPED line when its tool is missing.
+ada_have() { command -v "$1" >/dev/null 2>&1; }
+ada_aunit() { gprls -P ada/tests/ricemath_nbody_tests.gpr >/dev/null 2>&1; }
+export RICEMATH_ADA_OBJ="$PWD/target/ada"
+
+step "Ada: build with warnings as errors"
+if ada_have gprbuild; then
+  gprbuild -q -P ada/ricemath_nbody.gpr
+else echo "SKIPPED: gprbuild is missing"; fi
+
+step "Ada: gnatformat --check"
+if ada_have gnatformat; then
+  gnatformat --check -P ada/ricemath_nbody.gpr
+else echo "SKIPPED: gnatformat is missing"; fi
+
+step "Ada: gnatcheck"
+if ada_have gnatcheck; then
+  (cd ada && gnatcheck -q -P ricemath_nbody.gpr -rules -from=gnatcheck.rules)
+else echo "SKIPPED: gnatcheck is missing"; fi
+
+step "Ada: gnatprove level 2 on the SPARK units"
+if ada_have gnatprove; then
+  gnatprove -P ada/ricemath_nbody.gpr --level=2 --mode=all --warnings=error \
+    -j2 -u ricemath_nbody.adb
+else echo "SKIPPED: gnatprove is missing"; fi
+
+step "Ada: AUnit tests (Float and Long_Float)"
+if ada_have gprbuild && ada_aunit; then
+  gprbuild -q -P ada/tests/ricemath_nbody_tests.gpr
+  "$RICEMATH_ADA_OBJ/bin/run_tests"
+else echo "SKIPPED: gprbuild with AUnit is missing"; fi
+unset RICEMATH_ADA_OBJ
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm
 mkdir -p target/wasm
@@ -462,7 +499,7 @@ mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' |
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathnbody-0.1.1-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.2-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 

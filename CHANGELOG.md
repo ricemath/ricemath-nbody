@@ -2,11 +2,25 @@
 
 ## Unreleased
 
-- Python package `python/` (ctypes over the C library, f64 and f32, fixture replay, thread test and checked example in `docs/python.md`; not published).
-- WebAssembly module and private JavaScript wrapper, f64 and f32 calls, fixture replay and checked Node example in `docs/wasm.md` (not published).
-- C library `capi/` (static and shared library, no_std static library, generated header `capi/include/ricemath_nbody.h`, every function in f64 and f32, not published).
+- Python package `pyrmathnbody`, JavaScript package `@ricemath/nbody`, a C library, and Go, Perl, MATLAB and Octave, and Excel bindings are in this repository.
 
-## 0.1.0 (not yet published)
+## 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. They are in `docs/pages/` too.
+- Rust crate: new module `batch` with `changeover_weight_batch`, `changeover_weight_derivative_batch` and `pair_semi_major_axis_batch`. Each one computes its function for many inputs in one call. Each result has the same bits as the function for one input, or its error.
+- Rust crate: if a slice has the wrong length, a batch call gives `BatchError` and writes nothing. `batch::batch_kernel` gives the name of the code that the batch functions use.
+- No change to the other functions or their results.
+- Python package `pyrmathnbody` 0.1.2: no change to its functions or their results.
+
+## 0.1.1 (2026-12-08)
+
+- Rust crate `ricemath-nbody` on crates.io.
+- Python package `pyrmathnbody` 0.1.1 (2026-12-11) and JavaScript package `@ricemath/nbody` 0.1.1 (2026-12-11) use this version of the library.
+- Fixes to the package files and the documentation.
+
+## 0.1.0 (2026-12-08)
+
+First release of the Rust crate `ricemath-nbody` on crates.io.
 
 - Direct-sum accelerations with Plummer softening and total energy: `accelerations`, `energy`.
 - Invariants and center-of-mass frame: `momentum`, `angular_momentum`, `center_of_mass`,
@@ -16,11 +30,6 @@
 - Jacobi coordinates and their inverse: `to_jacobi`, `from_jacobi`.
 - Close-encounter detection: `closest_pair`, `linear_closest_approach`.
 - Time and length scales: `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`.
-- Root re-exports for all 19 release functions; generic `f32` and `f64`, `no_std`, no allocation,
-  no unsafe code, and `libm` as the only dependency.
-- Generated oracle fixtures (60-digit mpmath and an independent mpmath route), numpy/scipy checks,
-  and property tests; [validation report](docs/validation-report.json) with route O errors for both
-  precisions, reproduced and compared by the gate. The README lists its measured maxima.
-- Lint standard v1, fixture integrity and spec checks in `tools/gate.sh`.
-- Version and citation metadata set to 0.1.0; the owner performs the first publish following
-  [the release checklist](docs/release-checklist-0.1.md). `publish = false` remains set.
+- All functions work with `f32` and `f64`. The library needs no allocation and no unsafe code, works
+  with `no_std`, and its only dependency is `libm`.
+- Accuracy is checked against high-precision reference values. The README lists the measured errors.

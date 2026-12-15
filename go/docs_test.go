@@ -50,10 +50,18 @@ func readLocal(t *testing.T, name string) string {
 	t.Helper()
 	root, err := os.OpenRoot(".")
 	require(t, err == nil, "cannot open the folder")
-	defer func() { _ = root.Close() }()
+	defer func() {
+		if cerr := root.Close(); cerr != nil {
+			t.Errorf("cannot close the folder: %v", cerr)
+		}
+	}()
 	f, err := root.Open(name)
 	require(t, err == nil, "cannot read "+name)
-	defer func() { _ = f.Close() }()
+	defer func() {
+		if cerr := f.Close(); cerr != nil {
+			t.Errorf("cannot close %s: %v", name, cerr)
+		}
+	}()
 	data, err := io.ReadAll(f)
 	require(t, err == nil, "cannot read "+name)
 	return string(data)
@@ -93,8 +101,8 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 	doc := readLocal(t, "README.md")
 	pos := 0
 	for _, h := range []string{
-		"# nbody\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/nbody.svg)](https://pkg.go.dev/ricemath.com/nbody)",
-		"## Install\n", "## Example\n", "## Functions\n", "## Errors\n", "## Accuracy\n", "## Versions\n", "## Documentation\n", "## Licence\n",
+		"# nbody, for Go\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/nbody.svg)](https://pkg.go.dev/ricemath.com/nbody)",
+		"## Install\n", "## Quick start\n", "## Functions\n", "## Errors\n", "## Number types\n", "## Accuracy\n", "## Release notes\n", "## Help\n", "## Technical notes\n", "## License\n",
 	} {
 		i := strings.Index(doc[pos:], h)
 		require(t, i >= 0, "README.md lacks or misorders "+strings.TrimSpace(h))
@@ -106,7 +114,13 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 func TestReadmeHoldsTheExample(t *testing.T) {
 	doc := readLocal(t, "README.md")
 	code, out := firstExample(t)
-	prog := fenced(t, doc, "go")
+	prog := ""
+	for _, ex := range pageExamples(t, doc, "go") {
+		if strings.HasPrefix(ex.code, "package main") {
+			prog = ex.code
+			break
+		}
+	}
 	codeLines := strings.Split(code, "\n")
 	indented := make([]string, 0, len(codeLines))
 	for _, l := range codeLines {
@@ -124,9 +138,10 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 func TestDocLinksResolve(t *testing.T) {
 	link := regexp.MustCompile(`\]\(([^)]*)\)`)
 	for _, f := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range link.FindAllStringSubmatch(readLocal(t, f), -1) {
+		text := regexp.MustCompile("`[^`\n]*`").ReplaceAllString(readLocal(t, f), "")
+		for _, m := range link.FindAllStringSubmatch(text, -1) {
 			target, _, _ := strings.Cut(m[1], "#")
-			if strings.HasPrefix(target, "https://") {
+			if target == "" || strings.HasPrefix(target, "https://") {
 				continue
 			}
 			_, err := os.Stat(target)

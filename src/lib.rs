@@ -52,6 +52,7 @@
 mod error;
 mod float;
 
+pub mod batch;
 pub mod composition;
 pub mod encounter;
 pub mod gravity;

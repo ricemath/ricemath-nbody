@@ -6,11 +6,13 @@ The XLL supports **64-bit Excel for Windows desktop only**. It is not signed and
 
 ## Which route
 
-Use the [Office.js add-in](excel.md) where available on Excel web, Mac and Windows. Use the XLL for Windows desktop without a web server. Its native C interface avoids the browser runtime and is intended to be faster on large sheets; no comparative speed measurement is supplied. Both routes register the same `NBODY.<ID>` names: **load only one route** in an Excel session.
+The [main Excel page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md#functions) explains every function, its inputs and examples.
+
+Use the [Office.js add-in](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) where available on Excel web, Mac and Windows. Use the XLL for Windows desktop without a web server. Its native C interface avoids the browser runtime and is intended to be faster on large sheets; no comparative speed measurement is supplied. Both routes register the same `NBODY.<ID>` names: **load only one route** in an Excel session.
 
 ## Functions
 
-Every call uses double precision (f64), with no f32 suffix. The table gives the Excel argument order and corresponding C function. C length, output and error-detail arguments are supplied by the XLL; see the [C API](c-api.md) for that interface.
+Every call uses double precision (f64), with no f32 suffix. The table gives the Excel argument order and corresponding C function. C length, output and error-detail arguments are supplied by the XLL; see the [C API](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) for that interface.
 
 Choose consistent length `L` and time `t` units. `mu = G m` has units `L^3/t^2`. Ranges flatten in row-major order; body vectors have three consecutive components per body, and mass ranges have one value per body. System ranges must have matching, nonzero body counts. Fixed vectors have exactly three numeric cells. Ranges must contain finite numeric cells, including work ranges: supply zeros for work storage. The XLL copies ranges, so formulas do not change their input cells.
 
@@ -72,7 +74,7 @@ The output groups are:
 - CLOSEST_PAIR returns zero-based body indices `i`, `j`, then distance (`L`). LINEAR_CLOSEST_APPROACH returns time (`t`) then distance (`L`). LINEAR_COLLISION_TIME returns time (`t`); no collision within `dt` gives `#NUM!`. MERGE_PAIR returns merged mu, three position components and three velocity components.
 - Time scales and MIN_PAIR_PERIOD return `t`; Hill radii and PAIR_SEMI_MAJOR_AXIS return `L`; PAIR_ECCENTRICITY, VIRIAL_RATIO and CHANGEOVER_WEIGHT are dimensionless. CHANGEOVER_WEIGHT_DERIVATIVE has units `1/L`.
 
-Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, with zero representing a test particle. HILL_RADIUS requires `a > 0`, `0 <= e < 1`, `mu_central > 0`. See the [function guide](guide/index.md) and module documentation for the remaining domains and methods.
+Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, with zero representing a test particle. HILL_RADIUS requires `a > 0`, `0 <= e < 1`, `mu_central > 0`. See the [function guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/index.md) and module documentation for the remaining domains and methods.
 
 ## Errors
 

@@ -1,0 +1,5 @@
+name = "ricemath_nbody"
+description = "N-body gravity functions in Ada 2022, a port of the ricemath-nbody crate"
+version = "0.1.2"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_nbody.gpr"]
