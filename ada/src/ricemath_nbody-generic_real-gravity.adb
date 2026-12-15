@@ -133,7 +133,8 @@ is
                return
                  Failure
                    (No_Value_Error
-                      ("an acceleration is above the largest value of the type"));
+                      ("an acceleration is above the largest value "
+                       & "of the type"));
             end if;
          end loop;
       end loop;

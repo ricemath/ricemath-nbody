@@ -112,7 +112,7 @@ is
          return Failure (E);
       end if;
       if Dt = 0.0 or else Steps = 0 then
-         return (State => (Ok, 0, 0));
+         return Failure ((Ok, 0, 0));
       end if;
       for Step in 1 .. Steps loop
          S.Drift (Pos, Vel, (Real (W (W'First)) * 0.5) * Dt);
@@ -135,7 +135,7 @@ is
             end;
          end loop;
       end loop;
-      return (State => (Ok, 0, 0));
+      return Failure ((Ok, 0, 0));
    end Compose;
 
    function Yoshida4
