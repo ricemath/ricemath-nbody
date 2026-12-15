@@ -12,3 +12,4 @@ Zero-step and zero-dt tests now compare state bytes. The half-step is computed a
 The gate has passed fixture integrity, Rust formatting, lint checks, and C checks so far. The new library subprograms are each below 80 lines.
 Continuation requirements: port min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period; replay all their fixtures in both types. Finish compensated improvement, split-call, validation-order and zero-correction property ports.
 Review found no fixture or gate changes. The Ada formatter check passes; the full gate has reached ARM64 checks.
+The gate continues through the platform and binding checks; no new failure has appeared. I will hand off the documented continuation after GATE GREEN.
