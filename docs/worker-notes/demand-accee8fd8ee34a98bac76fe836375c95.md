@@ -33,3 +33,4 @@ MATLAB replay matched all 8,265 rows with zero differences. Excel TypeScript che
 Excel checks and equal-bit replay pass. XLL built successfully and is running the final lint and harness checks; no additional code change is needed.
 The final Wine harness was blocked by the read-only XDG runtime directory. Rerun the complete gate with a writable temporary XDG_RUNTIME_DIR, keeping the native Git and cache environment fixes.
 - 2026-12-15T03:16:06Z launcher: no commit for 60 s; 1583 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, Cargo.toml, docs/worker-notes/demand-accee8fd8ee34a98bac76fe836375c95.md, src/batch.rs, src/batch/kernel.rs, src/lib.rs, src/simd/mod.rs, src/simd/x86_64.rs, tests/batch.rs, tools/gate.sh, tools/lint/baseline.txt.
+The fourth gate run uses writable cache and runtime directories and native Git. SIMD lint, parity, and the workspace checks reached so far pass again.
