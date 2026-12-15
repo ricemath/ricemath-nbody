@@ -22,3 +22,4 @@ Workspace tests, C fixture replay, concurrent calls and all C documentation exam
 no_std host tests, rustdoc, the microcontroller build and the C99 smoke test passed. The gate continues through C packaging and language bindings.
 The gate stopped at staticcheck because its default cache is read-only. Rust and C checks passed. Rerunning with XDG and golangci-lint caches under target/.
 Restarted the unchanged gate with writable cache environment variables. Workflow and lint checks passed again; the rerun is using the existing build outputs.
+The cache-adjusted gate rerun passed the Rust and workflow regression checks again. It is finishing the C checks before Go static analysis.
