@@ -16,3 +16,4 @@ The gate continues through the platform and binding checks; no new failure has a
 ARM64 parity passed. The standard Rust suite is running; focused Ada replay and property tests remain green.
 The full gate is still compiling the standard Rust suite. No change is needed from its output so far.
 Compilation continues without a reported failure. I am waiting for the mandatory full gate before stopping.
+The standard Rust suite and validation report passed. The full gate is now checking no_std builds.
