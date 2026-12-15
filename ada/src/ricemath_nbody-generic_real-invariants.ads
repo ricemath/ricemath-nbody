@@ -15,8 +15,7 @@ is
    end record;
    --  sum mu_i vel_i, L^4/t^3. Errors: Invalid_Input for mu, then vel.
    function Momentum (Mu : Real_Array; Vel : Vector_Array) return Result;
-   --  Formula: sum mu_i (pos_i cross vel_i). Units: G angular momentum,
-   --  L^5/t^3. Errors: Invalid_Input for mu, then pos, then vel.
+   --  sum mu_i(pos_i x vel_i), L^5/t^3; Invalid_Input for mu, pos, vel.
    function Angular_Momentum
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
    --  Formula: sum mu_i [pos_i,vel_i]/M, M=sum mu_i. Units: [L,L/t].
