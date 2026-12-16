@@ -6,6 +6,7 @@ the file in RICEMATH_NBODY_HYBRID.
 
 import os
 import struct
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 
@@ -60,12 +61,13 @@ def test_bits_agree_with_rust(form: str) -> None:
         assert all(isinstance(flag, bool) for flag in args[4][2])
 
 
-def outcome(func: object, args: list, base: type[Exception]) -> tuple:
+def outcome(func: Callable[..., object], args: list, base: type[Exception]) -> tuple:
     """Return the error class and fields of a failing call."""
     try:
         func(*args)
     except base as exc:
-        return (type(exc).__name__, exc.status, exc.position, exc.name, exc.reason)
+        fields = ("status", "position", "name", "reason")
+        return (type(exc).__name__, *(getattr(exc, field) for field in fields))
     except ValueError as exc:
         return (type(exc).__name__, str(exc))
     return ("ok",)
