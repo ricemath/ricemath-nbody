@@ -34,6 +34,7 @@ pub const MAX_LEVELS: u8 = 8;
 /// Work memory of the hybrid integrators, each slice with one entry per body.
 ///
 /// The contents before a call are ignored; after a call they are unspecified.
+#[derive(Debug)]
 pub struct HybridWork<'a, T> {
     /// Heliocentric positions (entry 0: center of mass), in `L`.
     pub q: &'a mut [[T; 3]],
