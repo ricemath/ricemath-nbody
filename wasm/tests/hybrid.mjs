@@ -14,14 +14,9 @@ assert.equal(rows.length, 4);
 for (const row of rows) {
   const [method, type, args, results] = row.split("\t").map((field, i) => i < 2 ? field : field.split(",").map(valueOf));
   const [n, dt, steps] = args;
-  const settings = method === "c99" ? 1 : 3;
-  let at = 3 + settings;
-  const take = (k) => args.slice(at, at += k);
-  const mu = take(n), pos = take(3 * n), vel = take(3 * n), rCrit = take(n);
-  const api = m.hybrid[type];
-  const got = method === "c99"
-    ? api.c99(n, dt, steps, args[3], mu, pos, vel, rCrit)
-    : api.dll98(n, dt, steps, args[3], args[4], args[5], mu, pos, vel, rCrit);
+  let at = method === "c99" ? 4 : 6;
+  const settings = args.slice(3, at), take = (k) => args.slice(at, at += k);
+  const got = m.hybrid[type][method](n, dt, steps, ...settings, take(n), take(3 * n), take(3 * n), take(n));
   const flat = [...got.pos, ...got.vel];
   assert.equal(flat.length, results.length, `${method} ${type}`);
   flat.forEach((x, i) => assert.ok(Object.is(x, results[i]), `${method} ${type} value ${i}: ${x} != ${results[i]}`));

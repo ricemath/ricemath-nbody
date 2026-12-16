@@ -59,20 +59,10 @@ Both papers: `read: none`, locators missing (not on this machine; the run was of
 
 ## C, wasm, JavaScript and TypeScript
 
-Both functions are built for f64 and f32.
-
-* C: `rm_nbody_hybrid_c99`, `rm_nbody_hybrid_dll98` and their `_f32` forms, declared in
-  `capi/include/ricemath_nbody_hybrid.h`. The caller gives the work arrays `q`, `v` and
-  `close` (one `uint8_t` per body).
-* JavaScript and TypeScript: `m.hybrid.f64.c99(n, dt, steps, substeps, mu, pos, vel, rCrit)` and
-  `m.hybrid.f64.dll98(n, dt, steps, levels, substeps, ratio, mu, pos, vel, rCrit)`, also under
-  `m.hybrid.f32`. The result is `{ pos, vel }`.
-* Tests: `capi/tests/hybrid.rs` and `wasm/tests/hybrid.mjs` compare the result bits with Rust.
-
-The C declarations and the module calls are separate from `ricemath_nbody.h` and from the
-numbered function list. Those two lists drive the MATLAB, Excel and other bindings and their
-user pages, which this part does not change. So `docs/c-api.md` and `wasm/js/README.md` have no
-section for these functions yet.
+Both functions are built for f64 and f32, and tests compare the result bits with Rust.
+C: `rm_nbody_hybrid_c99`, `rm_nbody_hybrid_dll98` and `_f32` forms (`ricemath_nbody_hybrid.h`).
+JavaScript and TypeScript: `m.hybrid.f64.c99` and `.dll98`, also under `m.hybrid.f32`.
+They are outside the numbered function list, so `docs/c-api.md` and the wasm README omit them.
 
 ## Reference values
 
