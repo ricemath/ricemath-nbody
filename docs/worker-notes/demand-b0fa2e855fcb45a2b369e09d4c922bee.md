@@ -3,3 +3,4 @@ Plan: read AGENTS.md/PLAN.md, search src/ and docs/, classify tree, GPU and unit
 - started; reading rules and plan.
 - 2026-12-16T05:52:43Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
 - 2026-12-16T05:53:43Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
+- 2026-12-16T05:54:44Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
