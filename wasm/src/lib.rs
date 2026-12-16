@@ -6,6 +6,8 @@
 //! reads the results. Argument list: the body count `n` first (only for slice functions), then the
 //! scalars and vectors in the order of the Rust parameters, then the slices (3 values per body, except
 //! `mu`). Results are in field order, f64 each.
+pub mod hybrid;
+
 use core::cell::RefCell;
 use core::ffi::{CStr, c_char};
 use ricemath_nbody as nb;

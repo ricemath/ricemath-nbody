@@ -6,6 +6,8 @@
  * @property {(count: number) => number} rm_nbody_wasm_args
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call_f32
+ * @property {(single: number) => number} rm_nbody_wasm_hybrid_c99
+ * @property {(single: number) => number} rm_nbody_wasm_hybrid_dll98
  * @property {() => number} rm_nbody_wasm_result_ptr
  * @property {() => number} rm_nbody_wasm_result_len
  * @property {() => number} rm_nbody_wasm_error_ptr
@@ -148,12 +150,16 @@ export async function load(source) {
     function call(name, args) {
       const number = functionNames.indexOf(name);
       if (number < 0) bad(`unknown function: ${name}`);
+      return send(args, () => exports[entry](number));
+    }
+    /** @param {Values} args @param {() => number} invoke @returns {number[]} */
+    function send(args, invoke) {
       if (args.length > 16777216) bad("argument list too long");
       const ptr = exports.rm_nbody_wasm_args(args.length);
       if (!ptr) bad("argument allocation failed");
       const input = new DataView(exports.memory.buffer);
       args.forEach((value, i) => input.setFloat64(ptr + i * 8, value, true));
-      const status = exports[entry](number);
+      const status = invoke();
       if (status !== STATUS.OK) {
         const detail = exports.rm_nbody_wasm_error_ptr();
         const field = text(detail + 48);
@@ -175,7 +181,20 @@ export async function load(source) {
         return result(layout, call(name, flat));
       };
     }
-    return Object.freeze({...members, call});
+    const single = entry === "rm_nbody_wasm_call" ? 0 : 1;
+    /** @param {"rm_nbody_wasm_hybrid_c99" | "rm_nbody_wasm_hybrid_dll98"} method @param {Input[]} args */
+    function hybridCall(method, args) {
+      const flat = args.flatMap(arg => typeof arg === "number" ? [arg] : Array.from(arg));
+      return result("pos vel", send(flat, () => exports[method](single)));
+    }
+    /** @type {Record<string, (...args: Input[]) => Result>} */
+    const hybrid = {
+      c99: (...args) => args.length === 8 ? hybridCall("rm_nbody_wasm_hybrid_c99", args) : bad("wrong argument count for hybrid c99"),
+      dll98: (...args) => args.length === 10 ? hybridCall("rm_nbody_wasm_hybrid_dll98", args) : bad("wrong argument count for hybrid dll98"),
+    };
+    return {members: Object.freeze({...members, call}), hybrid: Object.freeze(hybrid)};
   }
-  return Object.freeze({version, exports, functionNames, f64: precision("rm_nbody_wasm_call"), f32: precision("rm_nbody_wasm_call_f32")});
+  const f64 = precision("rm_nbody_wasm_call"), f32 = precision("rm_nbody_wasm_call_f32");
+  return Object.freeze({version, exports, functionNames, f64: f64.members, f32: f32.members,
+    hybrid: Object.freeze({f64: f64.hybrid, f32: f32.hybrid})});
 }
