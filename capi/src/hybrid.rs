@@ -14,11 +14,11 @@ fn check(list: [(*const u8, usize); 7]) -> R {
     const NAMES: [&str; 7] = ["mu", "pos", "vel", "r_crit", "q", "v", "close"];
     // `mu` and `r_crit` are inputs; the call changes the other arrays.
     let changed = |i: usize| i != 0 && i != 3;
-    for ((k, &(p, _)), name) in (0..).step_by(2).zip(&list).zip(NAMES) {
+    let args = || (0..).step_by(2).zip(list).zip(NAMES).enumerate();
+    for (_, ((k, (p, _)), name)) in args() {
         nn(p, k, name)?;
     }
-    for (i, (&(p, n), name)) in list.iter().zip(NAMES).enumerate() {
-        let k = [0, 2, 4, 6, 8, 10, 12].into_iter().nth(i).unwrap_or(0);
+    for (i, ((k, (p, n)), name)) in args() {
         for (j, &(other, m)) in list.iter().take(i).enumerate() {
             if changed(i) || changed(j) {
                 ov(other, m, p, n, k, name)?;

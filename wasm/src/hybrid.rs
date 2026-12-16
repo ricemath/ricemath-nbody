@@ -5,7 +5,7 @@
 //! `rm_nbody_wasm_hybrid_dll98` reads `n dt steps levels substeps ratio mu pos vel r_crit`.
 //! The result list is `pos` then `vel`.
 
-use super::{Cur, Fault, MAX_VALUES, STATE, bad, bad_detail, blank, core_fault, put3};
+use super::{Cur, Fault, MAX_VALUES, bad, core_fault, put3, run};
 use ricemath_nbody::Float;
 use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
 
@@ -59,31 +59,22 @@ pub fn call_hybrid<T: Float>(nested: bool, args: &[f64], out: &mut Vec<f64>) -> 
     Ok(())
 }
 
-fn run(nested: bool, single: u32) -> i32 {
-    STATE.with_borrow_mut(|s| {
-        let super::State { args, out, detail } = s;
-        let result = if single == 0 {
-            call_hybrid::<f64>(nested, args, out)
-        } else {
-            call_hybrid::<f32>(nested, args, out)
-        };
-        *detail = match result {
-            Ok(()) => blank(),
-            Err(Fault::BadCall(why)) => bad_detail(why),
-            Err(Fault::Core(f)) => f.detail(),
-        };
-        detail.code
-    })
+fn status(nested: bool, single: u32) -> i32 {
+    if single == 0 {
+        run(|args, out| call_hybrid::<f64>(nested, args, out))
+    } else {
+        run(|args, out| call_hybrid::<f32>(nested, args, out))
+    }
 }
 
 /// The changeover method; `single` not 0 rounds each float argument to f32. Gives the status.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_wasm_hybrid_c99(single: u32) -> i32 {
-    run(false, single)
+    status(false, single)
 }
 
 /// The nested time-step method; arguments and status as for [`rm_nbody_wasm_hybrid_c99`].
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_wasm_hybrid_dll98(single: u32) -> i32 {
-    run(true, single)
+    status(true, single)
 }

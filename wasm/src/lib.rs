@@ -572,10 +572,10 @@ fn addr<T>(p: *const T) -> u32 {
     u32::try_from(p.addr()).unwrap_or(0)
 }
 
-fn run<T: Float>(function: u32) -> i32 {
+fn run(call: impl FnOnce(&[f64], &mut Vec<f64>) -> Result<(), Fault>) -> i32 {
     STATE.with_borrow_mut(|s| {
         let State { args, out, detail } = s;
-        *detail = match call::<T>(function, args, out) {
+        *detail = match call(args, out) {
             Ok(()) => blank(),
             Err(Fault::BadCall(why)) => bad_detail(why),
             Err(Fault::Core(f)) => f.detail(),
@@ -600,13 +600,13 @@ pub extern "C" fn rm_nbody_wasm_args(count: u32) -> u32 {
 /// Calls function `function` in f64; gives the status (0, a C code or 100).
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_wasm_call(function: u32) -> i32 {
-    run::<f64>(function)
+    run(|args, out| call::<f64>(function, args, out))
 }
 
 /// Calls function `function` with each float argument rounded to f32; the status as for f64.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_nbody_wasm_call_f32(function: u32) -> i32 {
-    run::<f32>(function)
+    run(|args, out| call::<f32>(function, args, out))
 }
 
 /// The address of the result list (f64 values).
