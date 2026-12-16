@@ -758,6 +758,12 @@ println!("{:?}", radius);
 
 - **Method:** Takes the mean orbit size times the cube root of the summed masses over three times the central mass.
 
+### `accelerations_tiled_nhp07`
+
+**In plain words:** Gives the same pull of gravity on each body as `accelerations`, but works through the bodies in small blocks. You choose the size of a block.
+
+- **Call:** `accelerations_tiled_nhp07(mu, pos, softening, tile, acc)`; `tile` is at least 1. This function is in the Rust crate only.
+
 ### `accelerations`
 
 - **In plain words:** Tells you how hard gravity pulls on each body, when you know where all the bodies are and how heavy they are. You need it to see the force before you move anything.

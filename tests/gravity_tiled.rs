@@ -27,7 +27,10 @@ fn matches_reference<T: Float + Into<f64>>(of: fn(f64) -> T, eps: f64) {
         let n = rows.len();
         let softening = of(rows[0][1]);
         let mu: Vec<T> = rows.iter().map(|r| of(r[2])).collect();
-        let pos: Vec<[T; 3]> = rows.iter().map(|r| [of(r[3]), of(r[4]), of(r[5])]).collect();
+        let pos: Vec<[T; 3]> = rows
+            .iter()
+            .map(|r| [of(r[3]), of(r[4]), of(r[5])])
+            .collect();
         let mut first = vec![[T::ZERO; 3]; n];
         accelerations_tiled_nhp07(&mu, &pos, softening, 1, &mut first).unwrap();
         for tile in [1, 2, 3, n, usize::MAX] {

@@ -15,9 +15,7 @@
 //! Each body meets its sources in ascending order, so the tile size changes only the order of
 //! memory access, not the result.
 
-use crate::error::{
-    Error, check_len, check_mu, check_softening, check_vectors, invalid, no_value,
-};
+use crate::error::{Error, check_len, check_mu, check_softening, check_vectors, invalid, no_value};
 use crate::float::Float;
 use crate::vector::{dot, sub};
 
