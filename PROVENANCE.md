@@ -10,6 +10,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | scipy (`scipy.integrate.solve_ivp`) | 1.18.1 | BSD-3-Clause | documentation | route X values of the integrators; source not read |
 | Yoshida, H., Construction of higher order symplectic integrators (1990) | as published | paper (cite, no text copied) | text | the triple-jump construction; not read for the seed (`read: none`); the weights are computed from their closed form and the order is checked by the generator |
 | Rein, H. and Spiegel, D. S., IAS15 (2015) | as published | paper (cite, no text copied) | text | named by the plan row ASTRO-4; not read; its method is not in release 0.1 |
+| Nyland, L., Harris, M. and Prins, J., Fast N-Body Simulation with CUDA, GPU Gems 3 (2007) | as published | book chapter (cite, no text or code copied) | text | named by `accelerations_tiled_nhp07`; not read (`read: none`); the block order is written from the pair sum |
 
 The oracle packages live in a separate Python environment (owner approval 2026-11-30). The seed session
 CALLED mpmath, numpy and scipy for values only; it did not READ their source to write the Rust code. The
