@@ -55,7 +55,12 @@ macro_rules! agrees {
 }
 
 agrees!(f64_bits, f64, rm_nbody_hybrid_c99, rm_nbody_hybrid_dll98);
-agrees!(f32_bits, f32, rm_nbody_hybrid_c99_f32, rm_nbody_hybrid_dll98_f32);
+agrees!(
+    f32_bits,
+    f32,
+    rm_nbody_hybrid_c99_f32,
+    rm_nbody_hybrid_dll98_f32
+);
 
 #[test]
 fn errors_name_the_argument() {
