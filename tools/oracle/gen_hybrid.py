@@ -66,11 +66,12 @@ def main() -> None:
     start = [[mpf(x) for x in b] for b in initial()]
     coarse, _ = rk4(mu, start, 3000)
     fine, closest = rk4(mu, start, 6000)
-    gap = max(abs(a - b) for x, y in zip(coarse, fine, strict=True) for a, b in zip(x, y, strict=True))
+    bodies = zip(coarse, fine, strict=True)
+    gap = max(abs(a - b) for x, y in bodies for a, b in zip(x, y, strict=True))
     assert gap < mpf("1e-11"), gap
     lines = [
         "# gen_hybrid.py: RK4 of Newton's equations in mpmath, 25 digits, 6000 steps.",
-        f"# agreement with 3000 steps: {float(gap):.1e}; closest distance 1-2: {float(closest):.4f}",
+        f"# agreement with 3000 steps: {float(gap):.1e}; closest 1-2: {float(closest):.4f}",
         "# body mu x0 y0 vx0 vy0 x y vx vy (at t = 6)",
     ]
     for i, (m, a, b) in enumerate(zip(MASSES, initial(), fine, strict=True)):
