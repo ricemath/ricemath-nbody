@@ -6,8 +6,7 @@
  * @property {(count: number) => number} rm_nbody_wasm_args
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call_f32
- * @property {(single: number) => number} rm_nbody_wasm_hybrid_c99
- * @property {(single: number) => number} rm_nbody_wasm_hybrid_dll98
+ * @property {(nested: number, single: number) => number} rm_nbody_wasm_hybrid
  * @property {() => number} rm_nbody_wasm_result_ptr
  * @property {() => number} rm_nbody_wasm_result_len
  * @property {() => number} rm_nbody_wasm_error_ptr
@@ -172,27 +171,22 @@ export async function load(source) {
       const view = new DataView(exports.memory.buffer);
       return Array.from({length}, (_, i) => view.getFloat64(out + i * 8, true));
     }
+    const flatten = (/** @type {Input[]} */ args) => args.flatMap(arg => typeof arg === "number" ? [arg] : Array.from(arg));
     /** @type {Record<string, (...args: Input[]) => Result>} */
     const members = {};
     for (const [member, name, arguments_, layout] of table) {
       members[member] = (...args) => {
         if (args.length !== arguments_.split(" ").length) bad(`wrong argument count for ${member}`);
-        const flat = args.flatMap(arg => typeof arg === "number" ? [arg] : Array.from(arg));
-        return result(layout, call(name, flat));
+        return result(layout, call(name, flatten(args)));
       };
     }
     const single = entry === "rm_nbody_wasm_call" ? 0 : 1;
-    /** @param {"rm_nbody_wasm_hybrid_c99" | "rm_nbody_wasm_hybrid_dll98"} method @param {Input[]} args */
-    function hybridCall(method, args) {
-      const flat = args.flatMap(arg => typeof arg === "number" ? [arg] : Array.from(arg));
-      return result("pos vel", send(flat, () => exports[method](single)));
-    }
-    /** @type {Record<string, (...args: Input[]) => Result>} */
-    const hybrid = {
-      c99: (...args) => args.length === 8 ? hybridCall("rm_nbody_wasm_hybrid_c99", args) : bad("wrong argument count for hybrid c99"),
-      dll98: (...args) => args.length === 10 ? hybridCall("rm_nbody_wasm_hybrid_dll98", args) : bad("wrong argument count for hybrid dll98"),
+    /** @param {number} nested @param {number} count @returns {(...args: Input[]) => Result} */
+    const hybrid = (nested, count) => (...args) => {
+      if (args.length !== count) bad("wrong argument count for a hybrid method");
+      return result("pos vel", send(flatten(args), () => exports.rm_nbody_wasm_hybrid(nested, single)));
     };
-    return {members: Object.freeze({...members, call}), hybrid: Object.freeze(hybrid)};
+    return {members: Object.freeze({...members, call}), hybrid: Object.freeze({c99: hybrid(0, 8), dll98: hybrid(1, 10)})};
   }
   const f64 = precision("rm_nbody_wasm_call"), f32 = precision("rm_nbody_wasm_call_f32");
   return Object.freeze({version, exports, functionNames, f64: f64.members, f32: f32.members,

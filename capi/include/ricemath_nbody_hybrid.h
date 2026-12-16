@@ -1,10 +1,6 @@
-/* Hybrid encounter-switching integrators. Written by hand; capi/src/hybrid.rs has the code.
- * Codes, detail record, array lengths (bodies) and pointer rules: see ricemath_nbody.h.
- * pos, vel, q and v have three values per body; mu, r_crit and close have one.
- * pos and vel change in place. q, v and close are work arrays; their content is not defined
- * after the call. No changed array may overlap another array.
- * Units: one consistent set per call, mu = G m. Body 0 is the central body.
- * Error inputs: mu, pos, vel, r_crit, q, v, close, dt, substeps, levels, ratio. */
+/* Hybrid integrators (capi/src/hybrid.rs); codes and rules as in ricemath_nbody.h. Body 0 is central.
+ * pos, vel (changed in place), q, v (work) have 3 values per body; mu, r_crit, close (work) 1.
+ * No changed array may overlap another array. */
 #ifndef RICEMATH_NBODY_HYBRID_H
 #define RICEMATH_NBODY_HYBRID_H
 #include "ricemath_nbody.h"

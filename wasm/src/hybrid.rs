@@ -1,9 +1,5 @@
-//! Entry points of the hybrid integrators. They are separate from the numbered calls.
-//!
-//! The host writes the argument list with `rm_nbody_wasm_args`, as for a numbered call.
-//! `rm_nbody_wasm_hybrid_c99` reads `n dt steps substeps mu pos vel r_crit`;
-//! `rm_nbody_wasm_hybrid_dll98` reads `n dt steps levels substeps ratio mu pos vel r_crit`.
-//! The result list is `pos` then `vel`.
+//! `rm_nbody_wasm_hybrid` reads the list of `rm_nbody_wasm_args`: `n dt steps`, then `substeps`
+//! (c99) or `levels substeps ratio` (dll98), then `mu pos vel r_crit`. Result: `pos vel`.
 
 use super::{Cur, Fault, MAX_VALUES, bad, core_fault, put3, run};
 use ricemath_nbody::Float;
@@ -59,22 +55,13 @@ pub fn call_hybrid<T: Float>(nested: bool, args: &[f64], out: &mut Vec<f64>) -> 
     Ok(())
 }
 
-fn status(nested: bool, single: u32) -> i32 {
+/// `nested` 0 is the changeover method, else the nested time-step method; `single` not 0
+/// rounds each float argument to f32. Gives the status.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_nbody_wasm_hybrid(nested: u32, single: u32) -> i32 {
     if single == 0 {
-        run(|args, out| call_hybrid::<f64>(nested, args, out))
+        run(|args, out| call_hybrid::<f64>(nested != 0, args, out))
     } else {
-        run(|args, out| call_hybrid::<f32>(nested, args, out))
+        run(|args, out| call_hybrid::<f32>(nested != 0, args, out))
     }
-}
-
-/// The changeover method; `single` not 0 rounds each float argument to f32. Gives the status.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_nbody_wasm_hybrid_c99(single: u32) -> i32 {
-    status(false, single)
-}
-
-/// The nested time-step method; arguments and status as for [`rm_nbody_wasm_hybrid_c99`].
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_nbody_wasm_hybrid_dll98(single: u32) -> i32 {
-    status(true, single)
 }

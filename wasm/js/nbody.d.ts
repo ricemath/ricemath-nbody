@@ -72,8 +72,7 @@ export interface ModuleExports extends WebAssembly.Exports {
   rm_nbody_wasm_args(count: number): number;
   rm_nbody_wasm_call(functionNumber: number): number;
   rm_nbody_wasm_call_f32(functionNumber: number): number;
-  rm_nbody_wasm_hybrid_c99(single: number): number;
-  rm_nbody_wasm_hybrid_dll98(single: number): number;
+  rm_nbody_wasm_hybrid(nested: number, single: number): number;
   rm_nbody_wasm_result_ptr(): number;
   rm_nbody_wasm_result_len(): number;
   rm_nbody_wasm_error_ptr(): number;
@@ -92,9 +91,7 @@ export type Nbody = Readonly<{
   hybrid: Readonly<{ f64: Readonly<HybridFunctions>; f32: Readonly<HybridFunctions> }>;
 }>;
 export interface HybridFunctions {
-  /** Changeover method. n bodies; pos and vel have 3n values; mu and rCrit have n. */
   c99(n: number, dt: number, steps: number, substeps: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
-  /** Nested time-step method: levels at most 8, substeps 1 to 255, ratio in (0, 1). */
   dll98(n: number, dt: number, steps: number, levels: number, substeps: number, ratio: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
 }
 export type HybridResult = Readonly<{ pos: readonly number[]; vel: readonly number[] }>;
