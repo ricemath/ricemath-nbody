@@ -6,7 +6,34 @@ use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
 use ricemath_nbody_capi as c;
 
 macro_rules! agrees {
-    ($test:ident, $t:ty, $c99:ident, $dll:ident) => {
+    ($test:ident, $rust:ident, $t:ty, $c99:ident, $dll:ident) => {
+        /// The result of the core function.
+        fn $rust(
+            nested: bool,
+            mu: &[$t],
+            rc: &[$t],
+            mut p: [[$t; 3]; 3],
+            mut u: [[$t; 3]; 3],
+        ) -> [[[$t; 3]; 3]; 2] {
+            let (mut q, mut w, mut close) = (p, u, [false; 3]);
+            let work = HybridWork {
+                q: &mut q,
+                v: &mut w,
+                close: &mut close,
+            };
+            if nested {
+                let shells = Shells {
+                    levels: 3,
+                    substeps: 3,
+                    ratio: <$t>::HALF,
+                };
+                hybrid_dll98(mu, &mut p, &mut u, rc, work, 0.1, 20, shells).unwrap();
+            } else {
+                hybrid_c99(mu, &mut p, &mut u, rc, work, 0.1, 20, 8).unwrap();
+            }
+            [p, u]
+        }
+
         #[test]
         fn $test() {
             // Given an encounter, when C and Rust integrate it, then the bits are equal.
@@ -15,22 +42,7 @@ macro_rules! agrees {
             let pos: [[$t; 3]; 3] = [[0.0; 3], [1.0, 0.0, 0.0], [1.02, 0.03, 0.0]];
             let vel: [[$t; 3]; 3] = [[0.0; 3], [0.0, 1.0, 0.0], [-0.03, 0.99, 0.0]];
             for nested in [false, true] {
-                let (mut p, mut u, mut q, mut w, mut close) = (pos, vel, pos, vel, [false; 3]);
-                let work = HybridWork {
-                    q: &mut q,
-                    v: &mut w,
-                    close: &mut close,
-                };
-                if nested {
-                    let shells = Shells {
-                        levels: 3,
-                        substeps: 3,
-                        ratio: <$t>::HALF,
-                    };
-                    hybrid_dll98(&mu, &mut p, &mut u, &rc, work, 0.1, 20, shells).unwrap();
-                } else {
-                    hybrid_c99(&mu, &mut p, &mut u, &rc, work, 0.1, 20, 8).unwrap();
-                }
+                let [p, u] = $rust(nested, &mu, &rc, pos, vel);
                 let (mut cp, mut cu, mut cq, mut cw) = (pos, vel, pos, vel);
                 // Bytes that are not a `bool`: the work array may hold any value.
                 let mut flags = [7_u8; 3];
@@ -99,9 +111,16 @@ macro_rules! agrees {
     };
 }
 
-agrees!(f64_bits, f64, rm_nbody_hybrid_c99, rm_nbody_hybrid_dll98);
+agrees!(
+    f64_bits,
+    rust_f64,
+    f64,
+    rm_nbody_hybrid_c99,
+    rm_nbody_hybrid_dll98
+);
 agrees!(
     f32_bits,
+    rust_f32,
     f32,
     rm_nbody_hybrid_c99_f32,
     rm_nbody_hybrid_dll98_f32
