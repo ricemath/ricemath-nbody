@@ -54,9 +54,15 @@ Both papers: `read: none`, locators missing (not on this machine; the run was of
   `r_crit`; `hill_radius` and `mutual_hill_radius` can make it.
 * Collisions, softening, compensated sums: not part of this task.
 * Re-export at the crate root, `spec/` entry and `tests/fixtures` rows: a root export
-  requires the C library, other bindings and user pages, which this Rust-only task does not
-  edit. Call the functions through `ricemath_nbody::hybrid`. A later task adds these together
-  with the other languages.
+  requires all the other bindings and user pages. Call the functions through
+  `ricemath_nbody::hybrid`.
+
+## C, wasm, JavaScript and TypeScript
+
+Both functions are built for f64 and f32, and tests compare the result bits with Rust.
+C: `rm_nbody_hybrid_c99`, `rm_nbody_hybrid_dll98` and `_f32` forms (`ricemath_nbody_hybrid.h`).
+JavaScript and TypeScript: `m.hybrid.f64.c99` and `.dll98`, also under `m.hybrid.f32`.
+They are outside the numbered function list, so `docs/c-api.md` and the wasm README omit them.
 
 ## Reference values
 
