@@ -10,7 +10,7 @@ fn cases() -> Vec<Vec<Vec<f64>>> {
     let mut out: Vec<Vec<Vec<f64>>> = Vec::new();
     for line in DATA.lines().filter(|l| !l.starts_with('#')) {
         let v: Vec<f64> = line.split('\t').map(|x| x.parse().unwrap()).collect();
-        if v[0] as usize == out.len() {
+        if line.split('\t').next() == Some(out.len().to_string().as_str()) {
             out.push(Vec::new());
         }
         out.last_mut().unwrap().push(v[1..].to_vec());
@@ -39,7 +39,7 @@ fn matches_reference<T: Float + Into<f64>>(of: fn(f64) -> T, eps: f64) {
             assert_eq!(acc, first, "tile {tile}");
         }
         for (a, r) in first.iter().zip(&rows) {
-            let bound = (n as f64 + 8.0) * eps * r[9];
+            let bound = f64::from(u32::try_from(n).unwrap() + 8) * eps * r[9];
             for c in 0..3 {
                 let err = (a[c].into() - r[6 + c]).abs();
                 assert!(err <= bound, "n {n}: error {err} above {bound}");
@@ -55,7 +55,9 @@ fn matches_mpmath_direct_sum_f64() {
 
 #[test]
 fn matches_mpmath_direct_sum_f32() {
-    matches_reference::<f32>(|x| x as f32, f64::from(f32::EPSILON));
+    // The inputs are dyadic values with few digits: their decimal text is exact in `f32`.
+    let of = |x: f64| x.to_string().parse::<f32>().unwrap();
+    matches_reference::<f32>(of, f64::from(f32::EPSILON));
 }
 
 #[test]
