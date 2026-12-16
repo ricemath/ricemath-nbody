@@ -9,3 +9,4 @@ Cause: `HYBRID(double, )` expands to several declarations per statement. Will sp
 - 2026-12-16T06:29:19Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-cc7589fac49542f69f7a7ddcd8100b4c.md.
 - 2026-12-16T06:30:20Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-cc7589fac49542f69f7a7ddcd8100b4c.md.
 - 2026-12-16T06:31:21Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-cc7589fac49542f69f7a7ddcd8100b4c.md.
+- 2026-12-16T06:32:21Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-cc7589fac49542f69f7a7ddcd8100b4c.md.
