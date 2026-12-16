@@ -126,13 +126,8 @@ impl<T: Float> Planets<'_, T> {
         let mut any = false;
         for (i, ((&qi, &vi), &ci)) in bodies.clone().enumerate() {
             for (j, ((&qj, &vj), &cj)) in bodies.clone().enumerate().skip(i + 1) {
-                let [_, d] = linear_closest_approach(
-                    qi,
-                    scale(sign, vi),
-                    qj,
-                    scale(sign, vj),
-                    h.abs(),
-                )?;
+                let [_, d] =
+                    linear_closest_approach(qi, scale(sign, vi), qj, scale(sign, vj), h.abs())?;
                 if d < shrink * if ci > cj { ci } else { cj } {
                     any = true;
                     for k in [i, j] {
@@ -319,7 +314,12 @@ fn run<T: Float>(
     else {
         return Err(overflow());
     };
-    for (((q, v), &r), &u) in q.iter_mut().zip(v.iter_mut()).zip(pos_rest).zip(vel.iter().skip(1)) {
+    for (((q, v), &r), &u) in q
+        .iter_mut()
+        .zip(v.iter_mut())
+        .zip(pos_rest)
+        .zip(vel.iter().skip(1))
+    {
         *q = sub(r, r0);
         *v = sub(u, com_v);
     }
@@ -354,7 +354,12 @@ fn run<T: Float>(
             *u = add(*v0, v);
         }
     }
-    if pos.iter().chain(vel.iter()).flatten().all(|x| x.is_finite()) {
+    if pos
+        .iter()
+        .chain(vel.iter())
+        .flatten()
+        .all(|x| x.is_finite())
+    {
         Ok(())
     } else {
         Err(overflow())

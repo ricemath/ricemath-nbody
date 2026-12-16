@@ -109,10 +109,7 @@ fn f32_follows_the_reference() {
 #[test]
 fn bad_arguments_are_rejected_and_zero_steps_keep_the_state() {
     let mu = [1.0_f64, 1e-5];
-    let (mut p, mut v) = (
-        [[0.0; 3], [1.0, 0.0, 0.0]],
-        [[0.0; 3], [0.0, 1.0, 0.0]],
-    );
+    let (mut p, mut v) = ([[0.0; 3], [1.0, 0.0, 0.0]], [[0.0; 3], [0.0, 1.0, 0.0]]);
     let start = p;
     let (mut q, mut w, mut close) = (p, v, [false; 2]);
     macro_rules! work {
