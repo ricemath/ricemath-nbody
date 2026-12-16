@@ -64,6 +64,14 @@ C: `rm_nbody_hybrid_c99`, `rm_nbody_hybrid_dll98` and `_f32` forms (`ricemath_nb
 JavaScript and TypeScript: `m.hybrid.f64.c99` and `.dll98`, also under `m.hybrid.f32`.
 They are outside the numbered function list, so `docs/c-api.md` and the wasm README omit them.
 
+## Python
+
+`from pyrmathnbody import hybrid`: `c99`, `dll98` and `_f32` forms, over ctypes and pyo3.
+`c99(mu, pos, vel, r_crit, work, dt, steps, substeps)` and
+`dll98(mu, pos, vel, r_crit, work, dt, steps, shells)`, with `work = (q, v, close)` and
+`shells = (levels, substeps, ratio)`. `python/tests/test_hybrid.py` compares the result bits
+with Rust. As above, they are outside the flat function list and the Python README.
+
 ## Reference values
 
 `tests/data/hybrid.tsv`, made by `tools/oracle/gen_hybrid.py`: Newton's equations integrated

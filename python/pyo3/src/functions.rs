@@ -12,6 +12,7 @@ use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyInt, PySlice};
+use ricemath_nbody::hybrid::Shells;
 use ricemath_nbody::{Error, Float};
 
 /// A failure of the core call: the C status, the core field and the reason.
@@ -111,6 +112,13 @@ fn steps(obj: &Bound<'_, PyAny>) -> PyResult<u32> {
     obj.extract::<u32>().map_err(|_| PyValueError::new_err(msg))
 }
 
+/// The work arrays `(q, v, close)`. Fails with `ValueError` when there are not three items.
+fn triple<'py>(obj: &Bound<'py, PyAny>) -> PyResult<[Bound<'py, PyAny>; 3]> {
+    let items: Vec<Bound<'py, PyAny>> = obj.try_iter()?.collect::<PyResult<_>>()?;
+    <[Bound<'py, PyAny>; 3]>::try_from(items)
+        .map_err(|_| PyValueError::new_err("work must hold q, v and close"))
+}
+
 /// A level or sub-step count: an int in `0..=255`. Fails with `ValueError` otherwise.
 fn small(obj: &Bound<'_, PyAny>) -> PyResult<u8> {
     let msg = "levels and substeps must be integers in 0..255";
@@ -118,6 +126,13 @@ fn small(obj: &Bound<'_, PyAny>) -> PyResult<u8> {
         return Err(PyValueError::new_err(msg));
     }
     obj.extract::<u8>().map_err(|_| PyValueError::new_err(msg))
+}
+
+/// The settings `(levels, substeps, ratio)`. Fails with `ValueError` for another form.
+fn shells<T: Float>(obj: &Bound<'_, PyAny>) -> PyResult<Shells<T>> {
+    let [levels, substeps, ratio] = triple(obj)?;
+    let ratio = T::from_f64(ratio.extract::<f64>()?);
+    Ok(Shells { levels: small(&levels)?, substeps: small(&substeps)?, ratio })
 }
 
 /// The pair `(pos_c, vel_c)` of `corr`. Fails with `ValueError` when it has not two items.
@@ -200,7 +215,12 @@ macro_rules! cname {
     ($names:ident, s, $p:ident) => { $names.push(stringify!($p)); };
     ($names:ident, x, $p:ident) => { $names.push(stringify!($p)); };
     ($names:ident, i, $p:ident) => { $names.push(stringify!($p)); };
-    ($names:ident, u, $p:ident) => { $names.push(stringify!($p)); };
+    ($names:ident, h, $p:ident) => {
+        $names.extend(["q", "q_len", "v", "v_len", "close", "close_len"]);
+    };
+    ($names:ident, g, $p:ident) => {
+        $names.extend(["levels", "substeps", "ratio"]);
+    };
     ($names:ident, c, $p:ident) => {
         $names.extend(["pos_c", "pos_c_len", "vel_c", "vel_c_len"]);
     };
@@ -216,10 +236,12 @@ macro_rules! conv {
     ($t:ty, $objs:ident, v, $p:ident) => { bodies::<$t>($p, false)? };
     ($t:ty, $objs:ident, x, $p:ident) => { fixed::<$t>($p)? };
     ($t:ty, $objs:ident, i, $p:ident) => { steps($p)? };
-    ($t:ty, $objs:ident, u, $p:ident) => { small($p)? };
-    ($t:ty, $objs:ident, b, $p:ident) => {{
-        $objs.push($p.clone());
-        vec![false; $p.len()?]
+    ($t:ty, $objs:ident, g, $p:ident) => { shells::<$t>($p)? };
+    ($t:ty, $objs:ident, h, $p:ident) => {{
+        let [q, v, close] = triple($p)?;
+        let data = (bodies::<$t>(&q, true)?, bodies::<$t>(&v, true)?, vec![false; close.len()?]);
+        $objs.extend([q, v, close]);
+        data
     }};
     ($t:ty, $objs:ident, w, $p:ident) => {{
         $objs.push($p.clone());
@@ -237,7 +259,7 @@ macro_rules! conv {
 macro_rules! bind {
     ($t:ty, $objs:ident, w, $p:ident) => { let mut $p = conv!($t, $objs, w, $p); };
     ($t:ty, $objs:ident, c, $p:ident) => { let mut $p = conv!($t, $objs, c, $p); };
-    ($t:ty, $objs:ident, b, $p:ident) => { let mut $p = conv!($t, $objs, b, $p); };
+    ($t:ty, $objs:ident, h, $p:ident) => { let mut $p = conv!($t, $objs, h, $p); };
     ($t:ty, $objs:ident, $k:ident, $p:ident) => { let $p = conv!($t, $objs, $k, $p); };
 }
 
@@ -248,9 +270,15 @@ macro_rules! back {
             write_back(obj, &$p)?;
         }
     };
-    ($it:ident, b, $p:ident) => {
+    ($it:ident, h, $p:ident) => {
         if let Some(obj) = $it.next() {
-            obj.set_item(PySlice::full(obj.py()), &$p)?;
+            write_back(obj, &$p.0)?;
+        }
+        if let Some(obj) = $it.next() {
+            write_back(obj, &$p.1)?;
+        }
+        if let Some(obj) = $it.next() {
+            obj.set_item(PySlice::full(obj.py()), &$p.2)?;
         }
     };
     ($it:ident, c, $p:ident) => {
