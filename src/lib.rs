@@ -67,6 +67,7 @@ pub mod batch;
 pub mod composition;
 pub mod encounter;
 pub mod gravity;
+pub mod gravity_tiled;
 pub mod hybrid;
 pub mod invariants;
 pub mod jacobi;
@@ -85,6 +86,7 @@ pub use encounter::{
     linear_collision_time, merge_pair, mutual_hill_radius,
 };
 pub use gravity::{accelerations, energy};
+pub use gravity_tiled::accelerations_tiled_nhp07;
 pub use invariants::{
     angular_momentum, center_of_mass, inertia_tensor, moment_of_inertia, moment_of_inertia_rate,
     momentum, to_center_of_mass_frame,
