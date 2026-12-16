@@ -67,6 +67,7 @@ pub mod batch;
 pub mod composition;
 pub mod encounter;
 pub mod gravity;
+pub mod hybrid;
 pub mod invariants;
 pub mod jacobi;
 pub mod leapfrog;

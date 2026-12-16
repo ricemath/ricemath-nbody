@@ -1,0 +1,67 @@
+# X12: hybrid encounter-switching integrator
+
+## Search result (2026-12-15)
+
+`src/` held the parts (`changeover_weight`, `changeover_weight_derivative`, `kepler_drift`,
+`wisdom_holman`, `linear_closest_approach`) but no integrator that switches at an encounter.
+`PLAN.md` lists "hybrid encounter switching" as later work. No decision forbids it.
+
+## Functions in the task text
+
+| Function in the task text | State |
+|---|---|
+| Hybrid encounter-switching integrator, changeover-function method | Built: `hybrid::hybrid_c99` |
+| Hybrid encounter-switching integrator, nested time-step method | Built: `hybrid::hybrid_dll98` |
+
+## New public items (`ricemath_nbody::hybrid`)
+
+```rust
+pub const MAX_LEVELS: u8 = 8;
+pub struct HybridWork<'a, T> { pub q: &'a mut [[T; 3]], pub v: &'a mut [[T; 3]], pub close: &'a mut [bool] }
+pub struct Shells<T> { pub levels: u8, pub substeps: u8, pub ratio: T }
+
+pub fn hybrid_c99<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], r_crit: &[T],
+    work: HybridWork<'_, T>, dt: T, steps: u32, substeps: u32) -> Result<(), Error>;
+pub fn hybrid_dll98<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], r_crit: &[T],
+    work: HybridWork<'_, T>, dt: T, steps: u32, shells: Shells<T>) -> Result<(), Error>;
+```
+
+Units, valid ranges, errors and examples are in the rustdoc of `src/hybrid.rs`.
+
+## Method
+
+Democratic heliocentric variables with body 0 as the central body; see the module doc.
+
+* `c99`: after J. E. Chambers (1999). One changeover per pair. Bodies in an encounter get
+  `substeps` fixed triple-jump steps of order 4.
+* `dll98`: after M. J. Duncan, H. F. Levison and M. H. Lee (1998). Nested shells
+  `r_crit ratio^k`, each with a step `substeps` times shorter.
+
+Both papers: `read: none`, locators missing (not on this machine; the run was offline).
+
+## Differences from the papers (chosen here, not copied)
+
+* The changeover is the fifth-degree weight already in the crate (`0.1 r_crit` to `r_crit`),
+  in both methods. No other changeover form is added.
+* The encounter integrator of `c99` has fixed sub-steps, not an adaptive integrator.
+* `dll98` takes shell ratio and sub-step count from the caller, and it divides the step for
+  all bodies together, not for each encounter group.
+
+## Left out, with the reason
+
+* Close approaches to the central body: democratic heliocentric switching does not resolve them.
+* Critical-radius rules (multiple of the Hill radius, velocity term): the caller gives
+  `r_crit`; `hill_radius` and `mutual_hill_radius` can make it.
+* Collisions, softening, compensated sums: not part of this task.
+* Re-export at the crate root, `spec/` entry and `tests/fixtures` rows: a root export
+  requires the C library, other bindings and user pages, which this Rust-only task does not
+  edit. Call the functions through `ricemath_nbody::hybrid`. A later task adds these together
+  with the other languages.
+
+## Reference values
+
+`tests/data/hybrid.tsv`, made by `tools/oracle/gen_hybrid.py`: Newton's equations integrated
+with RK4 in mpmath at 25 digits (6000 steps, compared with 3000 steps). No Rust code is called.
+The case is two planets of `mu = 1e-5` on circular orbits at radii 1 and 1.02 around
+`mu = 1`, to `t = 6`. The test bounds come from the errors measured with the crate: about
+4e-5 at `dt = 0.1` (1.8e-4 without switching) and about 2e-6 at `dt = 0.025`.
