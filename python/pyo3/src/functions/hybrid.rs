@@ -2,9 +2,8 @@
 //! names and parameters of `python/pyrmathnbody/_hybrid.py`.
 
 use super::{
-    Bound, Error, Float, Fault, Py, PyAny, PyAnyMethods, PyBytes, PyInt, PyModule, PyResult,
-    PySlice, PyTypeError, PyValueError, Python, bodies, guarded, masses, pair, raise, steps,
-    write_back,
+    Bound, Float, Py, PyAny, PyResult, PySlice, PyValueError, Python, bodies, guarded, masses,
+    none, raise, small, steps, write_back,
 };
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
