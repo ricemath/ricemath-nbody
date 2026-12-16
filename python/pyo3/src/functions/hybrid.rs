@@ -2,24 +2,22 @@
 //! names and parameters of `python/pyrmathnbody/_hybrid.py`.
 
 use super::{
-    Bound, Float, Py, PyAny, PyResult, PySlice, PyValueError, Python, bodies, guarded, masses,
-    none, raise, small, steps, write_back,
+    Bound, Float, Py, PyAny, PyResult, PySlice, Python, bodies, guarded, masses, none, raise,
+    shells, steps, triple, write_back,
 };
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
-use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
+use ricemath_nbody::hybrid::{HybridWork, hybrid_c99, hybrid_dll98};
 
 export!(c99, c99_f32,
-    (mu: m, pos: w, vel: w, r_crit: m, q: w, v: w, close: b, dt: s, steps: i, substeps: i),
+    (mu: m, pos: w, vel: w, r_crit: m, work: h, dt: s, steps: i, substeps: i),
     hybrid_c99(&mu, &mut pos, &mut vel, &r_crit,
-        HybridWork { q: &mut q, v: &mut v, close: &mut close }, dt, steps, substeps),
+        HybridWork { q: &mut work.0, v: &mut work.1, close: &mut work.2 }, dt, steps, substeps),
     |r| none(r));
 export!(dll98, dll98_f32,
-    (mu: m, pos: w, vel: w, r_crit: m, q: w, v: w, close: b, dt: s, steps: i,
-        levels: u, substeps: u, ratio: s),
+    (mu: m, pos: w, vel: w, r_crit: m, work: h, dt: s, steps: i, shells: g),
     hybrid_dll98(&mu, &mut pos, &mut vel, &r_crit,
-        HybridWork { q: &mut q, v: &mut v, close: &mut close }, dt, steps,
-        Shells { levels, substeps, ratio }),
+        HybridWork { q: &mut work.0, v: &mut work.1, close: &mut work.2 }, dt, steps, shells),
     |r| none(r));
 
 /// Adds the submodule `hybrid` to the module.
