@@ -6,6 +6,7 @@ place: `q` and `v` hold one three-value row per body, `close` one flag per body.
 """
 
 import ctypes as ct
+import inspect
 from collections.abc import Callable, MutableSequence, Sequence
 
 from ._functions import (
@@ -83,50 +84,35 @@ def _bind(name: str, scalar: Scalar, extra: list[tuple[str, type]]) -> Callable[
     return run
 
 
-def _c99_form(name: str, scalar: Scalar) -> Callable[..., None]:
-    """Make the changeover method of one precision."""
-    run = _bind(name, scalar, [("substeps", ct.c_uint32)])
-
-    def c99(
-        mu: Sequence[float],
-        pos: Rows,
-        vel: Rows,
-        r_crit: Sequence[float],
-        work: Work,
-        dt: float,
-        steps: int,
-        substeps: int,
-    ) -> None:
-        """Advance `steps` steps of `dt` with the changeover method."""
-        run((mu, pos, vel, r_crit), work, dt, steps, [_steps(substeps)])
-
-    return c99
-
-
-def _dll98_form(name: str, scalar: Scalar) -> Callable[..., None]:
-    """Make the nested time-step method of one precision."""
-    extra = [("levels", ct.c_uint8), ("substeps", ct.c_uint8), ("ratio", scalar)]
+def _form(name: str, scalar: Scalar) -> Callable[..., None]:
+    """Make one method of one precision, with a signature like the functions of `_functions`."""
+    nested = "dll98" in name
+    extra = [("substeps", ct.c_uint32)]
+    if nested:
+        extra = [("levels", ct.c_uint8), ("substeps", ct.c_uint8), ("ratio", scalar)]
     run = _bind(name, scalar, extra)
+    params = ["mu", "pos", "vel", "r_crit", "work", "dt", "steps"]
+    params.append("shells" if nested else "substeps")
+    signature = inspect.Signature(
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params]
+    )
 
-    def dll98(
-        mu: Sequence[float],
-        pos: Rows,
-        vel: Rows,
-        r_crit: Sequence[float],
-        work: Work,
-        dt: float,
-        steps: int,
-        shells: tuple[int, int, float],
-    ) -> None:
-        """Advance `steps` steps of `dt` with the nested time-step method."""
-        levels, substeps, ratio = shells
-        tail = [_small(levels), _small(substeps), ratio]
-        run((mu, pos, vel, r_crit), work, dt, steps, tail)
+    def call(*args: object, **kwargs: object) -> None:
+        """Advance `steps` steps of `dt`; the body arrays update in place."""
+        *arrays, work, dt, steps, last = signature.bind(*args, **kwargs).args
+        if nested:
+            levels, substeps, ratio = last
+            tail = [_small(levels), _small(substeps), ratio]
+        else:
+            tail = [_steps(last)]
+        run(arrays, work, dt, steps, tail)
 
-    return dll98
+    short = name.removeprefix("hybrid_")
+    declare(call, __name__=short, __signature__=signature)
+    return call
 
 
-c99 = _c99_form("hybrid_c99", ct.c_double)
-c99_f32 = _c99_form("hybrid_c99_f32", ct.c_float)
-dll98 = _dll98_form("hybrid_dll98", ct.c_double)
-dll98_f32 = _dll98_form("hybrid_dll98_f32", ct.c_float)
+c99 = _form("hybrid_c99", ct.c_double)
+c99_f32 = _form("hybrid_c99_f32", ct.c_float)
+dll98 = _form("hybrid_dll98", ct.c_double)
+dll98_f32 = _form("hybrid_dll98_f32", ct.c_float)

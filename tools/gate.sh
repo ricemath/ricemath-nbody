@@ -523,7 +523,7 @@ esac
 
 step "Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)"
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_HYBRID="$PWD/target/wasm/hybrid_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel install in a fresh virtual environment, pyo3 module in use, replay"
 python3 -m venv --clear --system-site-packages target/wheel-venv
