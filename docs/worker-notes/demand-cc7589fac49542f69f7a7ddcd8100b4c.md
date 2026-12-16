@@ -1,3 +1,4 @@
 Run demand-cc7589: fix review finding, gate fails on capi/tests/smoke.c:161-162 (clang-tidy, multiple declarations).
 Cause: `HYBRID(double, )` expands to several declarations per statement. Will split them and run tools/gate.sh.
 - min 1: reading smoke.c lines 135-170.
+- 2026-12-16T06:24:16Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-cc7589fac49542f69f7a7ddcd8100b4c.md.
