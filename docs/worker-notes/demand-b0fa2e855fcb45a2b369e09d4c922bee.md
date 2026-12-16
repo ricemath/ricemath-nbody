@@ -16,3 +16,4 @@ Plan: read AGENTS.md/PLAN.md, search src/ and docs/, classify tree, GPU and unit
 - 2026-12-16T06:04:54Z launcher: no commit for 61 s; 852 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
 - 2026-12-16T06:05:55Z launcher: no commit for 60 s; 913 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
 - 2026-12-16T06:06:56Z launcher: no commit for 60 s; 974 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-b0fa2e855fcb45a2b369e09d4c922bee.md.
+- done: survey written; tools/gate.sh ended GATE GREEN (the long gate run caused the gaps); no src/ change.
