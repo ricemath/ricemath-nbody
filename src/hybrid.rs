@@ -305,12 +305,16 @@ fn run<T: Float>(
     else {
         return Err(overflow());
     };
-    let (Some((&r0, pos_rest)), Some((q0, q))) = (pos.split_first(), work.q.split_first_mut())
+    let HybridWork {
+        q: work_q,
+        v: work_v,
+        close: flags,
+    } = work;
+    let (Some((&r0, pos_rest)), Some((q0, q))) = (pos.split_first(), work_q.split_first_mut())
     else {
         return Err(overflow());
     };
-    let (Some((v0, v)), Some((_, close))) =
-        (work.v.split_first_mut(), work.close.split_first_mut())
+    let (Some((v0, v)), Some((_, close))) = (work_v.split_first_mut(), flags.split_first_mut())
     else {
         return Err(overflow());
     };
