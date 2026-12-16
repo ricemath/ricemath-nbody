@@ -1618,6 +1618,8 @@ The binding preserves the bits of the core calculation. Tests compare the result
 
 The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) gives the measured values. These checks do not measure long-run energy conservation or speed.
 
+Not in this language: accelerations_tiled_nhp07
+
 ## Release notes
 
 - Unreleased: MATLAB, Octave and Excel bindings are available in this repository. No package archive or store listing is released for these bindings.

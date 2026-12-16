@@ -232,6 +232,9 @@ energy: OK
 step: OK
 invalid input softening: must be at least 0
 ```
+
+Not in this language: accelerations_tiled_nhp07
+
 ## Release notes
 
 0.1.1: Native Ada 2022 vectors, stages, gravity, invariants, compositions,

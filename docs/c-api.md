@@ -2788,6 +2788,8 @@ The `double` functions use 64-bit floats. The `_f32` functions use `float` (32-b
 
 The Rust core was compared with reference values that were worked out with 60 digits of precision, and with numpy and SciPy results for the trajectory checks. The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) lists 3,276 compared cases. The largest error in it is 4.607e6, in units of `eps * scale` (`eps` is the rounding step of the number type, `scale` is the size of the result), for `triple_jump8` in `f64`. High-order steps can have large rounding errors in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. Each C result has the bits of the Rust result for the same inputs and precision.
 
+Not in this language: accelerations_tiled_nhp07
+
 ## Release notes
 
 - Unreleased: the C library is in this repository. It is in no package registry. The page of each function in this document is new.

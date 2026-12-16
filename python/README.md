@@ -1738,6 +1738,8 @@ These classes exist:
 - The checks measure agreement with the specified operations. They do not measure long-run energy conservation or speed.
 - Read the [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) for every number.
 
+Not in this language: accelerations_tiled_nhp07
+
 ## Release notes
 
 Newest first.

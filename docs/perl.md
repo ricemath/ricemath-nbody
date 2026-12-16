@@ -1717,6 +1717,8 @@ buffers and detail record; no global error state is used.
 
 The tests compare each result with reference values that high-precision tools made: mpmath at 60 digits, and numpy and scipy in double precision. Each test row accepts an error of `k * eps * scale`: `eps` is the smallest step of the number type, `scale` is the size of the values in that row, and `k` is a factor for that row. The report counts the error in units of `eps * scale`. The largest error in the Rust validation report is 4.607e6 for `triple_jump8` in double precision (`f64`) and 4.707e5 for `triple_jump8` in single precision (`f32`). Both belong to the high-order steps, which can lose digits in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. The Perl module has no formulas of its own: it passes the numbers to the C library, which calls the Rust core. The replay test compares the Perl results with the results of the native C run, in the same number type.
 
+Not in this language: accelerations_tiled_nhp07
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
