@@ -38,23 +38,60 @@ macro_rules! agrees {
                     // SAFETY: separate arrays of three bodies.
                     unsafe {
                         c::$dll(
-                            mu.as_ptr(), 3, cp.as_mut_ptr(), 3, cu.as_mut_ptr(), 3, rc.as_ptr(), 3,
-                            cq.as_mut_ptr(), 3, cw.as_mut_ptr(), 3, flags.as_mut_ptr(), 3, 0.1, 20,
-                            3, 3, 0.5, null_mut(),
+                            mu.as_ptr(),
+                            3,
+                            cp.as_mut_ptr(),
+                            3,
+                            cu.as_mut_ptr(),
+                            3,
+                            rc.as_ptr(),
+                            3,
+                            cq.as_mut_ptr(),
+                            3,
+                            cw.as_mut_ptr(),
+                            3,
+                            flags.as_mut_ptr(),
+                            3,
+                            0.1,
+                            20,
+                            3,
+                            3,
+                            0.5,
+                            null_mut(),
                         )
                     }
                 } else {
                     // SAFETY: separate arrays of three bodies.
                     unsafe {
                         c::$c99(
-                            mu.as_ptr(), 3, cp.as_mut_ptr(), 3, cu.as_mut_ptr(), 3, rc.as_ptr(), 3,
-                            cq.as_mut_ptr(), 3, cw.as_mut_ptr(), 3, flags.as_mut_ptr(), 3, 0.1, 20,
-                            8, null_mut(),
+                            mu.as_ptr(),
+                            3,
+                            cp.as_mut_ptr(),
+                            3,
+                            cu.as_mut_ptr(),
+                            3,
+                            rc.as_ptr(),
+                            3,
+                            cq.as_mut_ptr(),
+                            3,
+                            cw.as_mut_ptr(),
+                            3,
+                            flags.as_mut_ptr(),
+                            3,
+                            0.1,
+                            20,
+                            8,
+                            null_mut(),
                         )
                     }
                 };
                 assert_eq!(code, c::RM_NBODY_OK);
-                for (a, b) in p.iter().chain(&u).flatten().zip(cp.iter().chain(&cu).flatten()) {
+                for (a, b) in p
+                    .iter()
+                    .chain(&u)
+                    .flatten()
+                    .zip(cp.iter().chain(&cu).flatten())
+                {
                     assert_eq!(a.to_bits(), b.to_bits());
                 }
             }
@@ -63,7 +100,12 @@ macro_rules! agrees {
 }
 
 agrees!(f64_bits, f64, rm_nbody_hybrid_c99, rm_nbody_hybrid_dll98);
-agrees!(f32_bits, f32, rm_nbody_hybrid_c99_f32, rm_nbody_hybrid_dll98_f32);
+agrees!(
+    f32_bits,
+    f32,
+    rm_nbody_hybrid_c99_f32,
+    rm_nbody_hybrid_dll98_f32
+);
 
 #[test]
 fn errors_name_the_argument() {
@@ -78,8 +120,24 @@ fn errors_name_the_argument() {
         // SAFETY: each pointer is null or an array of two bodies.
         unsafe {
             c::rm_nbody_hybrid_c99(
-                mu.as_ptr(), 2, p.as_mut_ptr(), 2, u.as_mut_ptr(), 2, rc_ptr, 2, q_ptr, 2,
-                w.as_mut_ptr(), 2, close.as_mut_ptr(), 2, 0.1, 1, substeps, null_mut(),
+                mu.as_ptr(),
+                2,
+                p.as_mut_ptr(),
+                2,
+                u.as_mut_ptr(),
+                2,
+                rc_ptr,
+                2,
+                q_ptr,
+                2,
+                w.as_mut_ptr(),
+                2,
+                close.as_mut_ptr(),
+                2,
+                0.1,
+                1,
+                substeps,
+                null_mut(),
             )
         }
     };

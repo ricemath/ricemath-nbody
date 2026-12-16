@@ -24,8 +24,7 @@ extern crate std;
 
 mod hybrid;
 pub use hybrid::{
-    rm_nbody_hybrid_c99, rm_nbody_hybrid_c99_f32, rm_nbody_hybrid_dll98,
-    rm_nbody_hybrid_dll98_f32,
+    rm_nbody_hybrid_c99, rm_nbody_hybrid_c99_f32, rm_nbody_hybrid_dll98, rm_nbody_hybrid_dll98_f32,
 };
 
 use core::ffi::c_char;

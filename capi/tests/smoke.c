@@ -1,4 +1,5 @@
 #include "ricemath_nbody.h"
+#include "ricemath_nbody_hybrid.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -151,7 +152,18 @@ static void part2##S(void) { \
 }
 PART2(double, )
 PART2(float, _f32)
+#define HYBRID(T, S) \
+static void hybrid##S(void) { \
+    const T mu[2] = {1, 0}; const T rc[2] = {1, 1}; \
+    T pos[6] = {0,0,0,1,0,0}; T vel[6] = {0,0,0,0,1,0}; T q[6] = {0}; T v[6] = {0}; \
+    uint8_t close[2] = {0}; \
+    CHECK(FN(hybrid_c99,S)(mu,2,pos,2,vel,2,rc,2,q,2,v,2,close,2,0,0,8,NULL) == 0 && pos[3] == 1); \
+    CHECK(FN(hybrid_dll98,S)(mu,2,pos,2,vel,2,rc,2,q,2,v,2,close,2,0,0,3,3,(T)0.5,NULL) == 0 && vel[4] == 1); \
+}
+HYBRID(double, )
+HYBRID(float, _f32)
 int main(void) {
+    hybrid(); hybrid_f32();
     added(); added_f32(); part2(); part2_f32();
     error_detail_checks();
     integrate(); integrate_f32(); system_checks(); system_checks_f32(); examples(); examples_f32();
