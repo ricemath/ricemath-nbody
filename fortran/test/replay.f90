@@ -141,12 +141,18 @@ contains
     fs = field(line, 5)
     read (fs, *) idx
     want = field(line, 6)
-    fs = field(line, 7)
-    read (fs, *) o
-    fs = field(line, 8)
-    read (fs, *) scale
-    fs = field(line, 9)
-    read (fs, *) k
+    ! An error row has '-' for o, scale and k: they are read only for a value row.
+    o = 0
+    scale = 0
+    k = 0
+    if (want == '-') then
+      fs = field(line, 7)
+      read (fs, *) o
+      fs = field(line, 8)
+      read (fs, *) scale
+      fs = field(line, 9)
+      read (fs, *) k
+    end if
     n = 0
     si = 0
     if (sysid /= '-') then
