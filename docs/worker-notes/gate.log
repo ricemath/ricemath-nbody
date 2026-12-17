@@ -2702,3 +2702,100 @@ ok  	ricemath.com/nbody	1.634s
 == Ada: build with warnings as errors
 
 == Ada: gnatformat --check
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck is missing
+
+== Ada: gnatprove level 2 on the SPARK units
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (25 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/ada/lib/gnatprove/gnatprove.out
+
+== Ada: AUnit tests (Float and Long_Float)
+
+OK Ricemath_Nbody : Document example
+OK Ricemath_Nbody : Encounter replay and properties
+OK Ricemath_Nbody : Gravity and composition replay
+OK Ricemath_Nbody : Stages, vectors and invariants
+OK Ricemath_Nbody : Jacobi replay and properties
+OK Ricemath_Nbody : Fixture row counts
+OK Ricemath_Nbody : Bad row names the line
+OK Ricemath_Nbody : Fixture numbers, replay
+OK Ricemath_Nbody : Version equals Cargo.toml
+OK Ricemath_Nbody : Error texts equal Rust
+OK Ricemath_Nbody : Error kinds
+OK Ricemath_Nbody : Float and Long_Float instances
+
+Total Tests Run:   12
+Successful Tests:  12
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 3 value exports and 44 members agree
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+wasm fresh replay: 2504 values in bound over 35 families; 0 kepler_drift library errors
+wasm replay: 8265 fixture rows with equal bits (43 of 43 functions)
+TAP version 13
+# Subtest: sections are in the order of the row
+ok 1 - sections are in the order of the row
+  ---
+  duration_ms: 5.673673
+  type: 'test'
+  ...
+# Subtest: every link starts with https:// or \#
+ok 2 - every link starts with https:// or \#
+  ---
+  duration_ms: 5.850322
+  type: 'test'
+  ...
+# Subtest: no line names ricemath-nbody-rust
+ok 3 - no line names ricemath-nbody-rust
+  ---
+  duration_ms: 0.781955
+  type: 'test'
+  ...
+# Subtest: every function of nbody.d.ts has its own section with all parts
+ok 4 - every function of nbody.d.ts has its own section with all parts
+  ---
+  duration_ms: 2.459439
+  type: 'test'
+  ...
+# Subtest: every js example prints the text block after it
+ok 5 - every js example prints the text block after it
+  ---
+  duration_ms: 3195.398797
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3308.051378
+hybrid: 4 native rows with equal bits
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+23 files already formatted
+
+== Python: pyo3 package python/pyo3 (clippy -D warnings, cdylib build, workspace metadata)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+
+== Python: wheel build with maturin (abi3 pyo3 module and the ctypes layer)
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/wheels/pyrmathnbody-0.1.2-cp311-abi3-linux_x86_64.whl
+
+== Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)
