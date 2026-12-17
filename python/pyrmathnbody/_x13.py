@@ -56,13 +56,15 @@ def _declare(name: str, types: list[type]) -> Callable[..., int]:
 def _tiled(scalar: Scalar, suffix: str) -> Callable[..., None]:
     """Make `tiled_nhp07` of one precision."""
     one, three = ct.POINTER(scalar), ct.POINTER(scalar * 3)
-    names = "mu mu_len pos pos_len softening tile acc acc_len".split()
+    names = ["mu", "mu_len", "pos", "pos_len", "softening", "tile", "acc", "acc_len"]
     cfunc = _declare(
         "accelerations_tiled_nhp07" + suffix,
         [one, ct.c_size_t, three, ct.c_size_t, scalar, ct.c_size_t, three, ct.c_size_t],
     )
 
-    def tiled(mu: Sequence[float], pos: Sequence, softening: float, tile: int, acc: Rows) -> None:
+    def tiled(
+        mu: Sequence[float], pos: Sequence, softening: float, tile: int, acc: Rows
+    ) -> None:
         """Write the tiled all-pairs accelerations of every body into `acc`."""
         mu_b, pos_b = _array(mu, "m", scalar), _array(pos, "v", scalar)
         acc_b = _array(acc, "w", scalar)
@@ -123,19 +125,24 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., object]]:
     one, three = ct.POINTER(scalar), ct.POINTER(scalar * 3)
     henon_c = _declare("henon_units_hm86" + suffix, [scalar, scalar, scalar, one])
     to_c = _declare(
-        "to_henon_hm86" + suffix, [one, ct.c_size_t, three, ct.c_size_t, three, ct.c_size_t, one]
+        "to_henon_hm86" + suffix,
+        [one, ct.c_size_t, three, ct.c_size_t, three, ct.c_size_t, one],
     )
     phys = {
-        n: _declare(n + suffix, [scalar, scalar, scalar, three, ct.c_size_t, three, ct.c_size_t])
+        n: _declare(
+            n + suffix, [scalar, scalar, scalar, three, ct.c_size_t, three, ct.c_size_t]
+        )
         for n in ("to_physical", "from_physical")
     }
 
-    def henon_units(total_mass: float, virial_radius: float, g: float) -> tuple[float, ...]:
+    def henon_units(
+        total_mass: float, virial_radius: float, g: float
+    ) -> tuple[float, ...]:
         """Return `(length, mass, time)` of the Henon system for the given `G`."""
         out, detail = (scalar * 3)(), ErrorDetail()
         status = henon_c(total_mass, virial_radius, g, out, ct.byref(detail))
         if status:
-            _fail(status, detail, "total_mass virial_radius g out".split())
+            _fail(status, detail, ["total_mass", "virial_radius", "g", "out"])
         return tuple(out)
 
     def to_henon(mu: MutableSequence[float], pos: Rows, vel: Rows) -> tuple[float, ...]:
@@ -143,11 +150,17 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., object]]:
         mu_b, pos_b = _array(mu, "m", scalar), _array(pos, "w", scalar)
         vel_b = _array(vel, "w", scalar)
         out, detail = (scalar * 3)(), ErrorDetail()
-        status = to_c(mu_b, len(mu), pos_b, len(pos), vel_b, len(vel), out, ct.byref(detail))
+        status = to_c(
+            mu_b, len(mu), pos_b, len(pos), vel_b, len(vel), out, ct.byref(detail)
+        )
         mu[:] = list(mu_b)
         _write_back([(pos, pos_b), (vel, vel_b)])
         if status:
-            _fail(status, detail, "mu mu_len pos pos_len vel vel_len out".split())
+            _fail(
+                status,
+                detail,
+                ["mu", "mu_len", "pos", "pos_len", "vel", "vel_len", "out"],
+            )
         return tuple(out)
 
     def convert(cfunc: Callable[..., int]) -> Callable[..., None]:
@@ -158,10 +171,16 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., object]]:
             length, mass, time = units
             pos_b, vel_b = _array(pos, "w", scalar), _array(vel, "w", scalar)
             detail = ErrorDetail()
-            status = cfunc(length, mass, time, pos_b, len(pos), vel_b, len(vel), ct.byref(detail))
+            status = cfunc(
+                length, mass, time, pos_b, len(pos), vel_b, len(vel), ct.byref(detail)
+            )
             _write_back([(pos, pos_b), (vel, vel_b)])
             if status:
-                _fail(status, detail, "length mass time pos pos_len vel vel_len".split())
+                _fail(
+                    status,
+                    detail,
+                    ["length", "mass", "time", "pos", "pos_len", "vel", "vel_len"],
+                )
 
         return call
 

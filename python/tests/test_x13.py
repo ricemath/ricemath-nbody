@@ -8,7 +8,6 @@ import math
 from pathlib import Path
 
 import pytest
-import pyrmathnbody
 from pyrmathnbody import _functions, _x13, x13
 
 DATA = Path(__file__).resolve().parents[2] / "tests" / "data"
@@ -17,7 +16,11 @@ DATA = Path(__file__).resolve().parents[2] / "tests" / "data"
 def table(name: str) -> list[list[float]]:
     """Read a tab-separated oracle file without its comment lines."""
     lines = (DATA / name).read_text().splitlines()
-    return [[float(x) for x in line.split("\t")] for line in lines if not line.startswith("#")]
+    return [
+        [float(x) for x in line.split("\t")]
+        for line in lines
+        if not line.startswith("#")
+    ]
 
 
 def tree_system() -> tuple[list[float], list[list[float]], list[list[float]]]:
@@ -106,7 +109,11 @@ def test_henon_matches_reference_and_round_trips() -> None:
     """Given the oracle system, when scaled, then it matches; physical conversion inverts it."""
     rows = table("units.tsv")
     body, last = rows[:-1], rows[-1]
-    mu, pos, vel = ([r[0] for r in body], [r[1:4] for r in body], [r[4:7] for r in body])
+    mu, pos, vel = (
+        [r[0] for r in body],
+        [r[1:4] for r in body],
+        [r[4:7] for r in body],
+    )
     length, mass, time = x13.to_henon_hm86(mu, pos, vel)
     assert close(mass, last[0]) and close(length, last[1]) and close(time, last[2])
     for i, row in enumerate(body):
@@ -115,7 +122,9 @@ def test_henon_matches_reference_and_round_trips() -> None:
     before = [list(p) for p in pos]
     x13.to_physical((length, mass, time), pos, vel)
     x13.from_physical((length, mass, time), pos, vel)
-    assert all(close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q))
+    assert all(
+        close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q)
+    )
 
 
 def test_units_functions_and_errors() -> None:
