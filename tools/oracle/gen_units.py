@@ -31,7 +31,7 @@ def main() -> None:
     )
     length = -(total**2) / (4 * (kin - pot))
     time = mpmath.sqrt(length**3 / total)
-    lines = [f"# gen_units.py, mpmath {mpmath.__version__}; cols mu x y z vx vy vz, scaled; last row: mass length time"]
+    lines = [f"# gen_units.py, mpmath {mpmath.__version__}; mu pos vel, scaled; last: M L T"]
     for i in range(N):
         out = [m[i] / total, *(x / length for x in r[i]), *(x * time / length for x in v[i])]
         lines.append("\t".join(repr(x) for x in (mu[i], *pos[i], *vel[i], *map(float, out))))
