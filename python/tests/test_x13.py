@@ -5,6 +5,7 @@ made by `tools/oracle`), with the tolerances of `tests/gravity_tree_bh86.rs` and
 """
 
 import math
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -19,10 +20,7 @@ def table(name: str) -> list[list[float]]:
     return [[float(x) for x in line.split("\t")] for line in lines if not line.startswith("#")]
 
 
-def tree_system() -> tuple[list[float], list[list[float]], list[list[float]]]:
-    """Return mu, pos and the reference accelerations (softening 0.05)."""
-    rows = table("tree.tsv")
-    return [r[0] for r in rows], [r[1:4] for r in rows], [r[4:7] for r in rows]
+TREE = table("tree.tsv")  # mu, pos and reference accelerations (softening 0.05)
 
 
 def worst(got: list[list[float]], ref: list[list[float]]) -> float:
@@ -38,7 +36,7 @@ def test_public_names_are_the_ctypes_functions() -> None:
 
 def test_tiled_matches_reference() -> None:
     """Given the oracle system, when tiled runs for tiles 1 to n+3, then it agrees to 1e-12."""
-    mu, pos, ref = tree_system()
+    mu, pos, ref = ([r[0] for r in TREE], [r[1:4] for r in TREE], [r[4:7] for r in TREE])
     for tile in (1, 4, len(mu), len(mu) + 3):
         acc = [[math.nan] * 3 for _ in mu]
         x13.tiled_nhp07(mu, pos, 0.05, tile, acc)
@@ -47,7 +45,7 @@ def test_tiled_matches_reference() -> None:
 
 def test_tiled_agrees_with_direct_sum() -> None:
     """Given the oracle system, when tiled and the direct sum run, then they agree to 1e-12."""
-    mu, pos, _ = tree_system()
+    mu, pos = [r[0] for r in TREE], [r[1:4] for r in TREE]
     direct = [[0.0] * 3 for _ in mu]
     _functions.FUNCTIONS["accelerations"](mu, pos, 0.05, direct)
     acc = [[0.0] * 3 for _ in mu]
@@ -69,7 +67,7 @@ def test_tiled_errors() -> None:
 
 def test_tree_matches_reference() -> None:
     """Given the oracle system, when theta is 0, then the tree is exact; 0.3 within 1e-2."""
-    mu, pos, ref = tree_system()
+    mu, pos, ref = ([r[0] for r in TREE], [r[1:4] for r in TREE], [r[4:7] for r in TREE])
     for theta, limit in ((0.0, 1e-12), (0.3, 1e-2)):
         acc, order = [[0.0] * 3 for _ in mu], [0] * len(mu)
         x13.tree_bh86(mu, pos, (0.05, theta, 512), order, acc)
@@ -79,7 +77,7 @@ def test_tree_matches_reference() -> None:
 
 def test_tree_f32_and_errors() -> None:
     """Given bad input, when called, then the errors name the argument."""
-    mu, pos, ref = tree_system()
+    mu, pos, ref = ([r[0] for r in TREE], [r[1:4] for r in TREE], [r[4:7] for r in TREE])
     acc, order = [[0.0] * 3 for _ in mu], [0] * len(mu)
     x13.tree_bh86_f32(mu, pos, (0.05, 0.0, 512), order, acc)
     assert worst(acc, ref) < 1e-4
@@ -96,9 +94,7 @@ def test_tree_f32_and_errors() -> None:
         x13.tree_bh86(mu, pos, (0.05, 0.5, -1), order, acc)
 
 
-def close(a: float, b: float) -> bool:
-    """Compare with the relative tolerance 1e-12 of tests/units.rs."""
-    return abs(a - b) <= 1e-12 * max(abs(b), 1e-3)
+close = partial(pytest.approx, rel=1e-12, abs=1e-15)  # the 1e-12 rule of tests/units.rs
 
 
 def test_henon_matches_reference_and_round_trips() -> None:
@@ -109,25 +105,23 @@ def test_henon_matches_reference_and_round_trips() -> None:
     pos: list[list[float]] = [r[1:4] for r in body]
     vel: list[list[float]] = [r[4:7] for r in body]
     length, mass, time = x13.to_henon_hm86(mu, pos, vel)
-    assert close(mass, last[0])
-    assert close(length, last[1])
-    assert close(time, last[2])
+    assert mass == close(last[0])
+    assert length == close(last[1])
+    assert time == close(last[2])
     for i, row in enumerate(body):
-        assert close(mu[i], row[7])
-        assert all(close(a, b) for a, b in zip([*pos[i], *vel[i]], row[8:14], strict=True))
+        assert mu[i] == close(row[7])
+        assert [*pos[i], *vel[i]] == close(row[8:14])
     before = [p.copy() for p in pos]
     x13.to_physical((length, mass, time), pos, vel)
     x13.from_physical((length, mass, time), pos, vel)
-    assert all(
-        close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q, strict=True)
-    )
+    assert sum(pos, []) == close(sum(before, []))
 
 
 def test_units_functions_and_errors() -> None:
     """Given G, mass and radius, when units are made, then time is sqrt(L^3/(G M))."""
     length, mass, time = x13.henon_units_hm86(4.0, 2.0, 0.5)
     assert (length, mass) == (2.0, 4.0)
-    assert close(time, math.sqrt(8.0 / 2.0))
+    assert time == close(math.sqrt(8.0 / 2.0))
     assert x13.henon_units_hm86_f32(4.0, 2.0, 0.5)[2] == pytest.approx(2.0, rel=1e-6)
     with pytest.raises(_functions.InvalidInputError) as info:
         x13.henon_units_hm86(0.0, 1.0, 1.0)
