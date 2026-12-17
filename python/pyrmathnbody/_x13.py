@@ -12,7 +12,7 @@ writable list of `n` ints, `acc` holds one three-value row per body and is updat
 import ctypes as ct
 from collections.abc import Callable, MutableSequence, Sequence
 from functools import partial
-from typing import Any
+from typing import Any, cast
 
 from ._functions import (
     ErrorDetail,
@@ -56,9 +56,9 @@ def _declare(name: str, types: list[type]) -> Callable[..., int]:
     return cfunc
 
 
-def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> None:
+def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> None:
     """Write the tiled all-pairs accelerations of every body into `acc` (`tiled_nhp07`)."""
-    mu, pos, softening, tile, acc = args
+    mu, pos, softening, tile, acc = cast("tuple[Rows, Rows, float, int, Rows]", args)
     names = ["mu", "mu_len", "pos", "pos_len", "softening", "tile", "acc", "acc_len"]
     mu_b, pos_b, acc_b = _array(mu, "m", scalar), _array(pos, "v", scalar), _array(acc, "w", scalar)
     detail = ErrorDetail()
@@ -72,12 +72,14 @@ def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> None:
 
 
 def _tree(
-    cfunc: Callable[..., int], scalar: Scalar, sizes: tuple[Callable[..., int], ...], *args: Any
+    cfunc: Callable[..., int], scalar: Scalar, sizes: tuple[Callable[..., int], ...], *args: object
 ) -> None:
     """Write the Barnes-Hut accelerations into `acc`; `order` and the cells are work."""
     names = "mu mu_len pos pos_len softening theta nodes nodes_len order order_len acc acc_len"
     node_size, node_align = sizes
-    mu, pos, params, order, acc = args
+    mu, pos, params, order, acc = cast(
+        "tuple[Rows, Rows, tuple[float, float, int], list[int], Rows]", args
+    )
     softening, theta, nodes = params
     count = _size(nodes, "nodes")
     width, align = node_size(), node_align()
@@ -97,14 +99,14 @@ def _tree(
         _fail(status, detail, names.split())
 
 
-def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> tuple[float, ...]:
+def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> tuple[float, ...]:
     """Run one Henon-unit C function: `henon_units_hm86` or `to_henon_hm86`."""
     out, detail = (scalar * 3)(), ErrorDetail()
     if len(args) == 3:
         status = cfunc(*args, out, ct.byref(detail))
         names = ["total_mass", "virial_radius", "g", "out"]
     else:
-        mu, pos, vel = args
+        mu, pos, vel = cast("tuple[Rows, Rows, Rows]", args)
         mu_b, pos_b = _array(mu, "m", scalar), _array(pos, "w", scalar)
         vel_b = _array(vel, "w", scalar)
         status = cfunc(mu_b, len(mu), pos_b, len(pos), vel_b, len(vel), out, ct.byref(detail))
@@ -117,10 +119,10 @@ def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> tuple[float
 
 
 def _convert(
-    cfunc: Callable[..., int], scalar: Scalar, units: Sequence[float], *rows: Any
+    cfunc: Callable[..., int], scalar: Scalar, units: Sequence[float], *rows: object
 ) -> None:
     """Convert `pos` and `vel` in place with `units = (length, mass, time)`."""
-    pos, vel = rows
+    pos, vel = cast("tuple[Rows, Rows]", rows)
     length, mass, time = units
     pos_b, vel_b = _array(pos, "w", scalar), _array(vel, "w", scalar)
     detail = ErrorDetail()
