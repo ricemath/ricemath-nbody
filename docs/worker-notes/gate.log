@@ -2832,4 +2832,52 @@ installing to /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6
 * DONE (nbody)
 errors: ......................
 readme: .
-replay: .
+replay: ...
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Nbody/Error.pm syntax OK
+perl/lib/Math/RiceMath/Nbody/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Nbody/Hybrid.pm syntax OK
+perl/lib/Math/RiceMath/Nbody.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/04-hybrid.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Guard.pm syntax OK
+perl/t/lib/Replay.pm syntax OK
+perl/lib/Math/RiceMath/Nbody/Error.pm pod syntax OK.
+perl/lib/Math/RiceMath/Nbody/FFI.pm pod syntax OK.
+perl/lib/Math/RiceMath/Nbody/Hybrid.pm pod syntax OK.
+perl/lib/Math/RiceMath/Nbody.pm pod syntax OK.
+perl/t/lib/Guard.pm pod syntax OK.
+perl/t/lib/Replay.pm pod syntax OK.
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Nbody/Error.pm source OK
+perl/lib/Math/RiceMath/Nbody/FFI.pm source OK
+perl/lib/Math/RiceMath/Nbody/Hybrid.pm source OK
+perl/lib/Math/RiceMath/Nbody.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/04-hybrid.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Guard.pm source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
