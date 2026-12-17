@@ -17,18 +17,24 @@ func nearVectors(a, b [][3]float64) bool {
 // agrees to 1e-12, and ToPhysical returns the center-of-mass start values.
 func TestToHenonHM86MatchesReference(t *testing.T) {
 	rows := dataRows(t, "units.tsv")
-	var mu, wantMu []float64
-	var pos, vel, wantPos, wantVel [][3]float64
+	var in, want [3][][3]float64 // mu (in part 0), pos, vel
 	for _, v := range rows[:len(rows)-1] {
-		mu, pos, vel = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(vel, [3]float64(v[4:7]))
-		wantMu, wantPos, wantVel = append(wantMu, v[7]), append(wantPos, [3]float64(v[8:11])), append(wantVel, [3]float64(v[11:14]))
+		for k, at := range []int{0, 1, 4} {
+			in[k] = append(in[k], [3]float64(v[at:at+3]))
+			want[k] = append(want[k], [3]float64(v[at+7:at+10]))
+		}
+	}
+	mu, pos, vel := make([]float64, len(in[0])), in[1], in[2]
+	for i := range mu {
+		mu[i] = in[0][i][0]
 	}
 	startPos, startVel := slices.Clone(pos), slices.Clone(vel)
 	require(t, ToCenterOfMassFrame(mu, startPos, startVel) == nil, "frame")
 	u, err := ToHenonHM86(mu, pos, vel)
 	unit := rows[len(rows)-1]
 	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
-	require(t, slices.EqualFunc(mu, wantMu, near) && nearVectors(pos, wantPos) && nearVectors(vel, wantVel), "state")
+	require(t, slices.EqualFunc(mu, want[0], func(m float64, w [3]float64) bool { return near(m, w[0]) }), "mu")
+	require(t, nearVectors(pos, want[1]) && nearVectors(vel, want[2]), "state")
 	e, err := Energy(mu, pos, vel, 0)
 	require(t, err == nil && math.Abs(e+0.25) < 1e-13, e)
 	require(t, u.ToPhysical(pos, vel) == nil, "to physical")
@@ -42,12 +48,12 @@ func TestHenonUnitsHM86(t *testing.T) {
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
 	for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1)} {
-		_, err = HenonUnitsHM86(bad, 1, 1)
-		require(t, inputName(err) == "total_mass", err)
-		_, err = HenonUnitsHM86(1, bad, 1)
-		require(t, inputName(err) == "virial_radius", err)
-		_, err = HenonUnitsHM86(1, 1, bad)
-		require(t, inputName(err) == "g", err)
+		for k, name := range []string{"total_mass", "virial_radius", "g"} {
+			v := [3]float64{1, 1, 1}
+			v[k] = bad
+			_, err = HenonUnitsHM86(v[0], v[1], v[2])
+			require(t, inputName(err) == name, err)
+		}
 	}
 	_, err = HenonUnitsHM86(1, 1e300, 1)
 	require(t, errors.Is(err, ErrNoValue), err)

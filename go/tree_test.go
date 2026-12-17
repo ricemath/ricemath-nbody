@@ -47,9 +47,9 @@ func inputName(err error) string {
 
 // Given the mpmath direct sum of tests/data/tree.tsv, when tree and tiled run, then they agree as in Rust.
 func TestTreeAndTiledMatchReference(t *testing.T) {
-	var mu []float64
-	var pos, want [][3]float64
-	for _, v := range dataRows(t, "tree.tsv") {
+	rows := dataRows(t, "tree.tsv")
+	mu, pos, want := make([]float64, 0, len(rows)), make([][3]float64, 0, len(rows)), make([][3]float64, 0, len(rows))
+	for _, v := range rows {
 		mu, pos, want = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(want, [3]float64(v[4:7]))
 	}
 	for theta, limit := range map[float64]float64{0: 1e-12, 0.3: 1e-2, 0.7: 1e-1, 1e6: math.MaxFloat64} {
