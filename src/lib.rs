@@ -75,6 +75,7 @@ pub mod leapfrog;
 pub mod stages;
 pub mod timescales;
 pub mod tree;
+pub mod units;
 pub mod vector;
 
 pub use error::Error;
