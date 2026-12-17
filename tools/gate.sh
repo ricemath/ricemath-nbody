@@ -4,7 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 # Tool folders this gate uses, once, before any build.
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
 export RICEMATH_REPO_TESTS=1
@@ -29,7 +29,7 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
-  perltidy podchecker prove python3 ruff \
+  perltidy podchecker prove python3 R Rscript ruff \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -38,6 +38,7 @@ require_target wasm32-unknown-unknown
 require_target aarch64-unknown-linux-gnu
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
@@ -547,6 +548,14 @@ mkdir -p target/wheel-run
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
 )
+
+step "R: package install, tests with testthat (r/), replay of the fixture rows"
+cargo build --offline --locked $J --release -p ricemath-nbody-capi
+mkdir -p target/r/lib
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/r/fixture_results.tsv
+R CMD INSTALL --no-test-load --library=target/r/lib r
+R_LIBS="$PWD/target/r/lib" RICEMATH_NBODY_RESULTS="$PWD/target/r/fixture_results.tsv" Rscript -e 'library(testthat); library(nbody); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+git ls-files --others --exclude-standard r | grep -E '\.(o|so)$' && fail "build files in r/" || true
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
