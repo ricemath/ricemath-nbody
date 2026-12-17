@@ -1,2 +1,3 @@
 Fix post-check: cut to line budget, reuse formulas.s_accelerations in gen_tree.py, split build/walk for complexity.
 - 2026-12-17T04:23:51Z launcher: no commit for 62 s; 273 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-6a1f8c1b025742a38debd53424d8afca.md, src/lib.rs, src/tree.rs, tests/data/tree.tsv, tests/gravity_tree_bh86.rs, tests/sverif.rs, tools/oracle/gen_tree.py.
+- 2026-12-17T04:25:55Z launcher: no commit for 60 s; 397 s elapsed. Files changed so far: docs/expansion/x13-tree-gpu-force-methods-unit.md, docs/worker-notes/demand-6a1f8c1b025742a38debd53424d8afca.md, src/lib.rs, src/tree.rs, tests/data/tree.tsv, tests/gravity_tree_bh86.rs, tests/sverif.rs, tools/oracle/gen_tree.py.
