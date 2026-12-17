@@ -12,7 +12,7 @@ recorded decision drops tree methods or units. The repository holds no ADR file.
 |---|---|
 | Tree force methods | To build (Barnes-Hut, two fast multipole methods) |
 | GPU force methods | Left out (kernel on a GPU); tiled all-pairs on the CPU: to build; direct pair sum: already present |
-| Unit types | To build (N-body units and conversion with a caller-given `G`); constant tables and typed quantities: left out |
+| Unit types | Built (N-body units and conversion with a caller-given `G`); constant tables and typed quantities: left out |
 
 ## Already present
 
@@ -39,6 +39,35 @@ pub fn accelerations_tiled_nhp07<T: Float>(mu: &[T], pos: &[[T; 3]], softening: 
 ```
 A tile of 0 is `InvalidInput { name: "tile", .. }`. The sum order differs from `accelerations`; the test
 tolerance is 1e-12 relative to the reference vector (f64).
+
+## Built (units, module `units`, path `ricemath_nbody::units`)
+
+N-body (Henon) units: `G = 1`, total mass 1, total energy `-1/4`. Sources: M. Henon (1971); D. C. Heggie and
+R. D. Mathieu, "Standardised units and time scales" (1986); read: none; locator missing. Reference values:
+`tools/oracle/gen_units.py` (mpmath, 60 digits) writes `tests/data/units.tsv`; tests in `tests/units.rs`,
+tolerance 1e-12 relative (f64). No constant table: the caller gives `g`.
+
+```rust
+pub struct UnitSystem<T> { pub length: T, pub mass: T, pub time: T }
+pub fn henon_units_hm86<T: Float>(total_mass: T, virial_radius: T, g: T) -> Result<UnitSystem<T>, Error>;
+pub fn to_henon_hm86<T: Float>(mu: &mut [T], pos: &mut [[T; 3]], vel: &mut [[T; 3]])
+    -> Result<UnitSystem<T>, Error>;
+impl<T: Float> UnitSystem<T> {
+    pub fn to_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error>;
+    pub fn from_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error>; // added: inverse
+}
+```
+
+* `henon_units_hm86`: `length = virial_radius`, `mass = total_mass`, `time = sqrt(length^3 / (g mass))`. A value
+  that is 0, negative or not finite is `InvalidInput` (`total_mass`, `virial_radius`, `g`).
+* `to_henon_hm86`: inputs have `mu = G m`, so the result is the system for `G = 1`. `mass` is the old sum of
+  `mu`, `length = mass^2 / (4 |E|)` (the virial radius for a system in virial equilibrium),
+  `time = sqrt(length^3 / mass)`. A total `mu` of 0 is `InvalidInput`; energy at least 0 is `NoValue`.
+  On error the slices are not scaled (they may be shifted to the center-of-mass frame).
+* `to_physical` and `from_physical` change `pos` by `length` and `vel` by `length / time`; a round trip
+  gives the start value (center-of-mass frame) within 1e-12. A field of `self` that is 0 or negative is `InvalidInput`.
+* Left out: a second unit system (for example IAU 2012/2015 nominal solar values with CODATA `G`). Reason: it
+  needs a constant table whose licence and values the owner must check first (see "Left out").
 
 ## To build
 
@@ -105,34 +134,6 @@ pub fn accelerations_fmm_d02<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, t
 
 The harmonic expansion holds for the unsoftened `1/r` kernel. The `cgr99` row must decide from the paper
 how softening applies (for example, only `softening = 0` for far cells).
-
-### Unit types (module `units`, `src/units.rs`)
-
-N-body (Henon) units: `G = 1`, total mass 1, total energy `-1/4`.
-
-```rust
-/// The physical size of one length unit, mass unit and time unit of a system.
-pub struct UnitSystem<T> { pub length: T, pub mass: T, pub time: T }
-
-/// From the physical total mass, the virial radius and the caller's `G`:
-/// `time = sqrt(length^3 / (g mass))`.
-pub fn henon_units_hm86<T: Float>(total_mass: T, virial_radius: T, g: T)
-    -> Result<UnitSystem<T>, Error>;
-
-/// Shift to the center-of-mass frame and scale to total mass 1 and total energy -1/4.
-pub fn to_henon_hm86<T: Float>(mu: &mut [T], pos: &mut [[T; 3]], vel: &mut [[T; 3]])
-    -> Result<UnitSystem<T>, Error>;
-
-impl<T: Float> UnitSystem<T> {
-    /// Unit system to the caller's units.
-    pub fn to_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error>;
-}
-```
-
-Sources: M. Henon (1971), the origin of the units; D. C. Heggie and R. D. Mathieu, "Standardised units and
-time scales" (1986), the convention. `to_henon_hm86` needs a bound system (energy below 0), else
-`NoValue`. Its inputs are `mu = G m`, so its result is the system for `G = 1`. `spec/` states which
-unit each field holds.
 
 ## Left out
 
