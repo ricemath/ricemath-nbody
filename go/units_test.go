@@ -9,8 +9,8 @@ import (
 
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Max(math.Abs(b), 1e-3) }
 
-// flat joins a system into one row for each body: mu, pos, vel.
-func flat(mu []float64, pos, vel [][3]float64) (out []float64) {
+// bodyRows joins a system into one row for each body: mu, pos, vel.
+func bodyRows(mu []float64, pos, vel [][3]float64) (out []float64) {
 	for i := range mu {
 		out = append(append(append(out, mu[i]), pos[i][:]...), vel[i][:]...)
 	}
@@ -32,11 +32,11 @@ func TestToHenonHM86MatchesReference(t *testing.T) {
 	u, err := ToHenonHM86(mu, pos, vel)
 	unit := rows[len(rows)-1]
 	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
-	require(t, slices.EqualFunc(flat(mu, pos, vel), want, near), "state")
+	require(t, slices.EqualFunc(bodyRows(mu, pos, vel), want, near), "state")
 	e, err := Energy(mu, pos, vel, 0)
 	require(t, err == nil && math.Abs(e+0.25) < 1e-13, e)
 	require(t, u.ToPhysical(pos, vel) == nil, "to physical")
-	require(t, slices.EqualFunc(flat(mu, pos, vel), flat(mu, startPos, startVel), near), "round trip")
+	require(t, slices.EqualFunc(bodyRows(mu, pos, vel), bodyRows(mu, startPos, startVel), near), "round trip")
 }
 
 func TestHenonUnitsHM86(t *testing.T) {
@@ -46,13 +46,9 @@ func TestHenonUnitsHM86(t *testing.T) {
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
 	for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1)} {
-		for err, name := range map[error]string{
-			errOf(HenonUnitsHM86(bad, 1, 1)): "total_mass",
-			errOf(HenonUnitsHM86(1, bad, 1)): "virial_radius",
-			errOf(HenonUnitsHM86(1, 1, bad)): "g",
-		} {
-			require(t, inputName(err) == name, err)
-		}
+		require(t, inputName(errOf(HenonUnitsHM86(bad, 1, 1))) == "total_mass", bad)
+		require(t, inputName(errOf(HenonUnitsHM86(1, bad, 1))) == "virial_radius", bad)
+		require(t, inputName(errOf(HenonUnitsHM86(1, 1, bad))) == "g", bad)
 	}
 	require(t, errors.Is(errOf(HenonUnitsHM86(1, 1e300, 1)), ErrNoValue), "time")
 }

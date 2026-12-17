@@ -22,21 +22,6 @@ type TreeWork[T Float] struct {
 	Order []int // body indices, sorted by cell
 }
 
-// rootCube returns the smallest cube around the middle of the bounding box.
-func rootCube[T Float](pos [][3]T) (center [3]T, half T) {
-	lo, hi := pos[0], pos[0]
-	for _, p := range pos {
-		for c, x := range p {
-			lo[c], hi[c] = fmin(lo[c], x), fmax(hi[c], x)
-		}
-	}
-	for c := range center {
-		center[c] = T(lo[c]*0.5) + T(hi[c]*0.5)
-		half = fmax(half, T(hi[c]*0.5)-T(lo[c]*0.5))
-	}
-	return center, half
-}
-
 // buildTree fills the cell at, and its subtree, with the bodies Order[start:end] of the cube
 // (center, half). It returns the index after the subtree.
 func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int, center [3]T, half T, depth int) (int, error) {
@@ -70,11 +55,10 @@ func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int
 		}
 		slices.SortFunc(bodies, func(a, b int) int { return cmp.Compare(key(a), key(b)) })
 		for begin, stop := 0, 0; begin < len(bodies); begin = stop {
-			o := key(bodies[begin])
+			o, sub := key(bodies[begin]), center
 			for stop < len(bodies) && key(bodies[stop]) == o {
 				stop++
 			}
-			sub := center
 			for c := range sub {
 				sub[c] += choose(o&(1<<c) == 0, -half, half) * 0.5
 			}
@@ -123,14 +107,12 @@ func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta
 }
 
 // AccelerationsTreeBH86 writes the accelerations of all bodies into acc by the Barnes-Hut tree
-// method. A cell of side s with its center of mass at distance d from a body is one point mass
-// when s < theta*d; a cell that holds the body is opened. theta = 0 gives the direct sum up to
-// rounding. There is no error bound.
-//
-// mu = G m is in L^3/t^2, pos and softening in L, acc in L/t^2; theta has no unit.
-// It checks mu, pos, softening, theta, work.Order, acc, then work.Nodes (too small), returning
-// InvalidInputError. NoValueError denotes coincident bodies with softening 0 or a result that
-// is not finite. acc is unspecified after it or after a "nodes" error.
+// method: a cell of side s at distance d is one point mass when s < theta*d, and a cell that
+// holds the body is opened. theta = 0 gives the direct sum up to rounding. No error bound.
+// mu = G m is in L^3/t^2, pos and softening in L, acc in L/t^2.
+// InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then work.Nodes.
+// NoValueError denotes coincident bodies with softening 0 or a result that is not finite.
+// acc is unspecified after it or after a "nodes" error.
 // Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
 	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),
@@ -139,10 +121,18 @@ func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work
 	if err != nil {
 		return err
 	}
-	for k := range work.Order {
-		work.Order[k] = k
+	// The root is the smallest cube around the middle of the bounding box.
+	lo, hi, center, half := pos[0], pos[0], [3]T{}, T(0)
+	for i, p := range pos {
+		work.Order[i] = i
+		for c, x := range p {
+			lo[c], hi[c] = fmin(lo[c], x), fmax(hi[c], x)
+		}
 	}
-	center, half := rootCube(pos)
+	for c := range center {
+		center[c] = T(lo[c]*0.5) + T(hi[c]*0.5)
+		half = fmax(half, T(hi[c]*0.5)-T(lo[c]*0.5))
+	}
 	if _, err := buildTree(mu, pos, work, 0, 0, len(pos), center, half, 0); err != nil {
 		return err
 	}
