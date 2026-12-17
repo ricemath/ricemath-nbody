@@ -67,7 +67,7 @@ func TestUnitSystemRoundTrip(t *testing.T) {
 
 func TestHenonUnitsHM86(t *testing.T) {
 	u, err := HenonUnitsHM86(2.0e30, 1.5e11, 6.6743e-11)
-	want := math.Sqrt(math.Pow(1.5e11, 3) / (6.6743e-11 * 2.0e30))
+	want := math.Sqrt(1.5e11 * 1.5e11 * 1.5e11 / (6.6743e-11 * 2.0e30))
 	require(t, err == nil && math.Abs(u.Time-want) <= 1e-14*want && u.Length == 1.5e11 && u.Mass == 2.0e30, u)
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
