@@ -520,7 +520,7 @@ mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' |
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathnbody-0.1.1-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.2-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 
