@@ -28,16 +28,13 @@ func TestToHenonHM86MatchesReference(t *testing.T) {
 	require(t, slices.EqualFunc(flat(pos, vel), flat(startPos, startVel), near), "round trip")
 }
 
-func TestHenonUnitsHM86(t *testing.T) {
+func TestHenonUnitsAndErrors(t *testing.T) {
 	u, err := HenonUnitsHM86(2.0e30, 1.5e11, 6.6743e-11)
 	want := math.Sqrt(1.5e11 * 1.5e11 * 1.5e11 / (6.6743e-11 * 2.0e30))
 	require(t, err == nil && math.Abs(u.Time-want) <= 1e-14*want && u.Length == 1.5e11 && u.Mass == 2.0e30, u)
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
 	require(t, errors.Is(errOf(HenonUnitsHM86(1, 1e300, 1)), ErrNoValue), "time")
-}
-
-func TestUnitsErrors(t *testing.T) {
 	mu, pos, vel := []float64{1, 1}, [][3]float64{{-1, 0, 0}, {1, 0, 0}}, make([][3]float64, 2)
 	for err, name := range map[error]string{
 		errOf(ToHenonHM86([]float64{0, 0}, pos, vel)):        "mu",

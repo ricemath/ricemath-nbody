@@ -26,7 +26,7 @@ func AccelerationsTiledNHP07[T Float](mu []T, pos [][3]T, softening T, tile int,
 			total = Add(total, part)
 		}
 		if acc[i] = total; !finiteVector(total) {
-			return &NoValueError{"coincident bodies with softening 0, or not finite"}
+			return errForce()
 		}
 	}
 	return nil

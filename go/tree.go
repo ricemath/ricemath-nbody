@@ -7,16 +7,16 @@ import (
 
 const treeMaxDepth = 64 // coincident bodies stop splitting here
 
-// TreeNode is one octree cell in caller memory; its content on entry does not matter.
-// The cells are in depth-first order: the subtree of a cell ends before the cell next.
+func errForce() error { return &NoValueError{"coincident bodies with softening 0, or not finite"} }
+
+// TreeNode is a cell in caller memory, in depth-first order: its subtree ends before next.
 type TreeNode[T Float] struct {
 	com              [3]T
 	half, mu         T
 	start, end, next int
 }
 
-// TreeWork is the work memory of a tree force call. len(Order) is the body count n;
-// 8n nodes serve separated bodies, a close pair needs up to 64 more.
+// TreeWork is caller memory: len(Order) = n bodies; 8n nodes serve separated bodies.
 type TreeWork[T Float] struct {
 	Nodes []TreeNode[T]
 	Order []int // body indices, sorted by cell
@@ -106,11 +106,10 @@ func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta
 	return a
 }
 
-// AccelerationsTreeBH86 writes the Barnes-Hut tree accelerations into acc: a cell of side s at
-// distance d is one point mass when s < theta*d and it does not hold the body. Units are those of
-// [Accelerations]. InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then
-// work.Nodes. NoValueError denotes coincident bodies with softening 0 or a result that is not
-// finite. acc is unspecified after it or after a "nodes" error.
+// AccelerationsTreeBH86 writes the Barnes-Hut accelerations into acc: a cell of side s at distance
+// d, not holding the body, is one point mass when s < theta*d. Units are those of [Accelerations].
+// InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then work.Nodes;
+// NoValueError means a result is not finite. acc is then unspecified.
 // Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
 	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),
@@ -136,7 +135,7 @@ func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work
 	}
 	for k, i := range work.Order {
 		if acc[i] = walkTree(mu, pos, work, i, k, softening*softening, theta); !finiteVector(acc[i]) {
-			return &NoValueError{"coincident bodies with softening 0, or not finite"}
+			return errForce()
 		}
 	}
 	return nil
