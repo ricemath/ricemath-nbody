@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 B = "https://github.com/ricemath/ricemath-nbody/blob/main/"
 _SPEC = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md"
-    "|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R~=#r|Perl=docs/perl.md"
+    "|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|Perl=docs/perl.md"
     "|Java~=#java|Ada=docs/ada.md|Kotlin~=#kotlin|Fortran~=#fortran"
     "|MATLAB and Octave=docs/matlab.md"
     "|C# and .NET~=#csharp|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
@@ -35,7 +35,7 @@ BANNED = (
     "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X"
     "|not yet published|names no overlap"
 ).split(SEP)
-PAGES = "README.md|python/README.md|wasm/js/README.md|go/README.md|docs/*.md|docs/pages/*.md".split(
+PAGES = "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md|docs/*.md|docs/pages/*.md".split(
     SEP
 )
 OWN = ("docs/pages/functions.md", "docs/pages/under-construction.md")
