@@ -25,7 +25,7 @@ def main() -> None:
         acc = formulas.s_accelerations(list(map(mpmath.mpf, mu)), exact, mpmath.mpf(0.05))
     lines = [f"# gen_tree.py, mpmath {mpmath.__version__}; columns: mu x y z ax ay az"]
     for m, p, a in zip(mu, pos, acc, strict=True):
-        lines.append("\t".join(repr(v) for v in [m, *p, *map(float, a)]))
+        lines.append("\t".join(repr(v) for v in (m, *p, *map(float, a))))
     (ROOT / "tests" / "data" / "tree.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

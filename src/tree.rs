@@ -69,9 +69,8 @@ const TOO_SMALL: Error = Error::InvalidInput {
 };
 
 fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
-    let [x, y, z] = p;
-    let [cx, cy, cz] = center;
-    u8::from(x >= cx) | (u8::from(y >= cy) << 1) | (u8::from(z >= cz) << 2)
+    let above = p.iter().zip(center).rev();
+    above.fold(0, |o, (&x, c)| (o << 1) | u8::from(x >= c))
 }
 
 /// The root cell: the smallest cube around the middle of the bounding box.
@@ -125,24 +124,17 @@ fn split<T: Float>(
     mut used: usize,
 ) -> Result<usize, Error> {
     let half = node.half * T::HALF;
-    let mut cursor = node.start;
     let first = used;
-    for o in 0..8_u8 {
-        let begin = cursor;
-        for k in begin..node.end {
-            let body = work.order.get(k).and_then(|&i| pos.get(i));
-            if body.is_some_and(|&p| octant(p, node.center) == o) {
-                work.order.swap(k, cursor);
-                cursor += 1;
-            }
-        }
-        if cursor == begin {
-            continue;
-        }
+    let key = |&i: &usize| pos.get(i).map_or(0, |&p| octant(p, node.center));
+    let bodies = work.order.get_mut(node.start..node.end).ok_or(TOO_SMALL)?;
+    bodies.sort_unstable_by_key(key);
+    let mut begin = node.start;
+    for run in bodies.chunk_by(|a, b| key(a) == key(b)) {
+        let o = run.first().map_or(0, key);
         let mut child = TreeNode {
             half,
             start: begin,
-            end: cursor,
+            end: begin + run.len(),
             next: used + 1,
             depth: node.depth + 1,
             ..TreeNode::EMPTY
@@ -151,7 +143,7 @@ fn split<T: Float>(
             *c = p + if o & (1 << bit) == 0 { -half } else { half };
         }
         *work.nodes.get_mut(used).ok_or(TOO_SMALL)? = child;
-        used += 1;
+        (used, begin) = (used + 1, begin + run.len());
     }
     if let Some(last) = work.nodes.get_mut(used - 1) {
         last.next = node.next;
