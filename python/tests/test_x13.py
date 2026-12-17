@@ -118,12 +118,16 @@ def test_henon_matches_reference_and_round_trips() -> None:
     assert close(time, last[2])
     for i, row in enumerate(body):
         assert close(mu[i], row[7])
-        assert all(close(a, b) for a, b in zip([*pos[i], *vel[i]], row[8:14], strict=True))
+        assert all(
+            close(a, b) for a, b in zip([*pos[i], *vel[i]], row[8:14], strict=True)
+        )
     before = [p.copy() for p in pos]
     x13.to_physical((length, mass, time), pos, vel)
     x13.from_physical((length, mass, time), pos, vel)
     assert all(
-        close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q, strict=True)
+        close(a, b)
+        for p, q in zip(pos, before, strict=True)
+        for a, b in zip(p, q, strict=True)
     )
 
 
