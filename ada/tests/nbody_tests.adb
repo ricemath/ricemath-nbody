@@ -2,6 +2,7 @@ with Document_Checks;
 with Encounter_Checks;
 with Jacobi_Checks;
 with Gravity_Checks;
+with Hybrid_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -693,6 +694,7 @@ package body Nbody_Tests is
       pragma Unreferenced (T);
    begin
       Jacobi_Checks.Check;
+      Hybrid_Checks.Check;
    end Test_Jacobi;
    procedure Test_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
