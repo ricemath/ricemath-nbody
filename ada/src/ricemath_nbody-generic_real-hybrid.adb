@@ -43,11 +43,11 @@ is
      (Name : String; A : Vector_Array; N : Natural) return Error;
 
    function Check_Inputs
-     (Mu           : Real_Array;
-      Pos, Vel     : Vector_Array;
-      R_Crit       : Real_Array;
-      NQ, NV, NC   : Natural;
-      Dt           : Real) return Error;
+     (Mu         : Real_Array;
+      Pos, Vel   : Vector_Array;
+      R_Crit     : Real_Array;
+      NQ, NV, NC : Natural;
+      Dt         : Real) return Error;
 
    function Check_Vectors
      (Name : String; A : Vector_Array; N : Natural) return Error is
@@ -61,11 +61,11 @@ is
    end Check_Vectors;
 
    function Check_Inputs
-     (Mu           : Real_Array;
-      Pos, Vel     : Vector_Array;
-      R_Crit       : Real_Array;
-      NQ, NV, NC   : Natural;
-      Dt           : Real) return Error
+     (Mu         : Real_Array;
+      Pos, Vel   : Vector_Array;
+      R_Crit     : Real_Array;
+      NQ, NV, NC : Natural;
+      Dt         : Real) return Error
    is
       N      : constant Natural := Mu'Length;
       Reason : constant String := "must have one entry for each body";
@@ -177,8 +177,7 @@ is
 
       --  Close_Part is limited to pairs of flagged bodies. Shell is the
       --  weight K_Level - K_(Level-1).
-      procedure Kick_Pairs
-        (H : Real; Kind : Factor_Kind; Level : Natural := 0)
+      procedure Kick_Pairs (H : Real; Kind : Factor_Kind; Level : Natural := 0)
       is
          Outer, Own, Rc_Pair, R, Weight, Upper, Lower : Real;
          D, A                                         : Vector_3;
@@ -195,13 +194,13 @@ is
                   R := W3.Norm (D);
                   Rc_Pair := (if RC (I) > RC (K) then RC (I) else RC (K));
                   case Kind is
-                     when Far =>
+                     when Far        =>
                         Weight := Far_Factor (R, Rc_Pair);
 
                      when Close_Part =>
                         Weight := 1.0 - Far_Factor (R, Rc_Pair);
 
-                     when Shell =>
+                     when Shell      =>
                         Upper :=
                           (if Level = Natural (Nest.Levels)
                            then 1.0
@@ -365,11 +364,11 @@ is
          Kick_Pairs (Half, Shell, Level);
       end Step_Dll98;
 
-      Total           : Real := 0.0;
-      Com, Com_V      : Vector_3 := Zero;
-      MQ, MV, Origin  : Vector_3 := Zero;
-      P               : constant Vector_Array (0 .. Last) := Pos;
-      U               : constant Vector_Array (0 .. Last) := Vel;
+      Total          : Real := 0.0;
+      Com, Com_V     : Vector_3 := Zero;
+      MQ, MV, Origin : Vector_3 := Zero;
+      P              : constant Vector_Array (0 .. Last) := Pos;
+      U              : constant Vector_Array (0 .. Last) := Vel;
    begin
       if Steps = 0 or else Dt = 0.0 then
          return (Ok, 0, 0, Good);
@@ -444,8 +443,18 @@ is
       end if;
       return
         Run
-          (Mu, Pos, Vel, R_Crit, Q, V, Close, Dt, Steps,
-           True, Substeps, (0, 1, 0.5));
+          (Mu,
+           Pos,
+           Vel,
+           R_Crit,
+           Q,
+           V,
+           Close,
+           Dt,
+           Steps,
+           True,
+           Substeps,
+           (0, 1, 0.5));
    end Hybrid_C99;
 
    function Hybrid_Dll98
@@ -472,7 +481,6 @@ is
          return Failure (Invalid ("ratio", "must be above 0 and below 1"));
       end if;
       return
-        Run
-          (Mu, Pos, Vel, R_Crit, Q, V, Close, Dt, Steps, False, 1, Nest);
+        Run (Mu, Pos, Vel, R_Crit, Q, V, Close, Dt, Steps, False, 1, Nest);
    end Hybrid_Dll98;
 end Ricemath_Nbody.Generic_Real.Hybrid;
