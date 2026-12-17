@@ -63,10 +63,10 @@ c_args <- function(f, a) {
   lists <- list()
   for (ch in strsplit(lay[[2L]], "")[[1L]]) {
     len <- if (ch == "m") n else 3 * n
-    lists[[ch]] <- a[(pos + 1L):(pos + len)]
+    lists[[ch]] <- a[pos + seq_len(len)]
     pos <- pos + len
   }
-  work <- lapply(seq_len(lay[[3L]]), function(k) a[(pos + (k - 1L) * 3 * n + 1L):(pos + k * 3 * n)])
+  work <- lapply(seq_len(lay[[3L]]), function(k) a[pos + (k - 1L) * 3 * n + seq_len(3 * n)])
   c(unname(lists), work, as.list(scalars))
 }
 
