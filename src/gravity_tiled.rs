@@ -4,24 +4,18 @@ use crate::error::{Error, check_len, check_mu, check_softening, check_vectors, i
 use crate::float::Float;
 use crate::vector::{dot, sub};
 
-/// The softened pair sum in blocks of `tile` source bodies; each body is summed over all sources.
-///
-/// Method: L. Nyland, M. Harris and J. Prins, "Fast N-Body Simulation with CUDA", GPU Gems 3
-/// (2007); read: none; locator missing. Only the tile scheme is used. For each target body `i`
-/// the sources `j != i` are taken tile by tile (indices `0..tile`, `tile..2*tile`, ...), and the
-/// tile partial sums are added in tile order. The bits differ from
-/// [`accelerations`](crate::gravity::accelerations), which sums each pair once; the results agree
-/// to a few units of the float rounding error.
-///
-/// Units: any consistent set with `G = 1`; `mu` is `G m`, `pos` and `softening` are lengths,
-/// `acc` is length per time squared. Valid range: `mu` finite and not negative, `pos` finite,
-/// `softening >= 0` and finite, `tile >= 1`. `acc` is written in full on success.
-///
+/// The accelerations of all bodies by the softened pair sum in blocks of `tile` sources.
+/// # Usage
+/// In place of [`crate::accelerations`] when a blocked sum order is wanted. For each target body
+/// `i` the sources `j != i` are taken tile by tile (`0..tile`, `tile..2*tile`, ...) and the tile
+/// partial sums are added in tile order. The bits differ from [`crate::accelerations`], which sums
+/// each pair once; the results agree to a few units of the float rounding error. Its gain on a
+/// CPU is not measured.
 /// # Errors
-/// `InvalidInput` for a bad `mu`, `pos`, `acc`, `softening` or `tile == 0` (checked in this
-/// order); `NoValue` for two bodies at one position with `softening = 0`, or a nonfinite sum.
-///
-/// # Example
+/// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"acc"`, `"softening"`, `"tile"`
+/// (0). [`Error::NoValue`]: two bodies at one position with `softening = 0`, or a result that is
+/// not finite. `acc` is unspecified after an error.
+/// # Examples
 /// ```
 /// use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
 /// let (mu, pos) = ([1.0_f64, 1.0], [[0.0; 3], [2.0, 0.0, 0.0]]);
@@ -29,6 +23,16 @@ use crate::vector::{dot, sub};
 /// accelerations_tiled_nhp07(&mu, &pos, 0.0, 1, &mut acc).unwrap();
 /// assert_eq!(acc, [[0.25, 0.0, 0.0], [-0.25, 0.0, 0.0]]);
 /// ```
+/// # See also
+/// [`crate::accelerations`]: the direct pair sum.
+/// # Units
+/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `acc` in `L/t^2`.
+/// # Domain
+/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening` finite, `>= 0`; `tile >= 1`.
+/// # Float types
+/// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+/// Citation: Nyland, Harris and Prins 2007, "Fast N-Body Simulation with CUDA", GPU Gems 3;
+/// read: none; locator missing. Only the tile scheme is used.
 pub fn accelerations_tiled_nhp07<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

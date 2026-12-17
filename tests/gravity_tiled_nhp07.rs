@@ -49,7 +49,10 @@ fn nhp07_edge_cases() {
     assert_eq!(run(&[1.0], &[[1.0; 3]], 0.0, 4).unwrap(), [[0.0; 3]]);
     let same = [[1.0; 3]; 3];
     assert_eq!(run(&[1.0; 3], &same, 0.1, 2).unwrap(), [[0.0; 3]; 3]);
-    assert!(matches!(run(&[1.0; 3], &same, 0.0, 2), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        run(&[1.0; 3], &same, 0.0, 2),
+        Err(Error::NoValue { .. })
+    ));
     assert_eq!(name(run(&[1.0], &[[0.0; 3]], 0.1, 0)), "tile");
     assert_eq!(name(run(&[1.0], &[], 0.1, 1)), "pos");
     assert_eq!(name(run(&[1.0], &[[0.0; 3]], -1.0, 1)), "softening");
@@ -70,5 +73,11 @@ fn nhp07_doc_entry_is_built_with_signature() {
          tile: usize, acc: &mut [[T; 3]]) -> Result<(), Error>"
     ));
     assert!(built.contains("Nyland, Harris and Prins 2007") && built.contains("read: none"));
-    assert!(!flat.split("## To build").nth(1).unwrap().contains("accelerations_tiled_nhp07"));
+    assert!(
+        !flat
+            .split("## To build")
+            .nth(1)
+            .unwrap()
+            .contains("accelerations_tiled_nhp07")
+    );
 }
