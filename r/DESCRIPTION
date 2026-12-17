@@ -1,7 +1,7 @@
 Package: nbody
 Type: Package
 Title: N-Body Gravity Functions
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@ricemath.com")
 Description: Works out how bodies move when they pull on each other with gravity.
     It calls the C library of ricemath-nbody.

@@ -1,5 +1,8 @@
 Revision history for Math-RiceMath-Nbody
 
+v0.1.2
+    - The tests skip with a message when the C library is not installed.
+
 v0.1.1
     - Strict CPAN version string.
     - The loader finds the C library on Linux, macOS and Windows.

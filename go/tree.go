@@ -1,0 +1,135 @@
+package nbody
+
+import (
+	"cmp"
+	"slices"
+)
+
+const treeMaxDepth = 64 // coincident bodies stop splitting here
+
+func errForce() error { return &NoValueError{"coincident bodies with softening 0, or not finite"} }
+
+// TreeNode is a cell in caller memory, in depth-first order: its subtree ends before next.
+type TreeNode[T Float] struct {
+	com              [3]T
+	half, mu         T
+	start, end, next int
+}
+
+// TreeWork is caller memory: len(Order) = n bodies; 8n nodes serve separated bodies.
+type TreeWork[T Float] struct {
+	Nodes []TreeNode[T]
+	Order []int // body indices, sorted by cell
+}
+
+// buildTree fills the subtree at at for Order[start:end] and returns the index after it.
+func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int, center [3]T, half T, depth int) (next int, err error) {
+	if at >= len(work.Nodes) {
+		return 0, &InvalidInputError{"nodes", "too small for the tree"}
+	}
+	bodies := work.Order[start:end]
+	first, spread, total, moment := pos[bodies[0]], false, T(0), [3]T{}
+	for _, i := range bodies {
+		spread = spread || pos[i] != first
+		total += mu[i]
+		for c, x := range Sub(pos[i], center) {
+			moment[c] += T(mu[i] * x)
+		}
+	}
+	com := center
+	if total > 0 {
+		for c, s := range moment {
+			com[c] += s / total
+		}
+	}
+	next = at + 1
+	if spread && depth < treeMaxDepth {
+		key := func(i int) (o int) {
+			for c, x := range pos[i] {
+				o |= choose(x >= center[c], 1<<c, 0)
+			}
+			return o
+		}
+		slices.SortFunc(bodies, func(a, b int) int { return cmp.Compare(key(a), key(b)) })
+		for begin, stop := 0, 0; begin < len(bodies); begin = stop {
+			o, sub := key(bodies[begin]), center
+			for stop < len(bodies) && key(bodies[stop]) == o {
+				stop++
+			}
+			for c := range sub {
+				sub[c] += choose(o&(1<<c) == 0, -half, half) * 0.5
+			}
+			if next, err = buildTree(mu, pos, work, next, start+begin, start+stop, sub, half*0.5, depth+1); err != nil {
+				return 0, err
+			}
+		}
+	}
+	work.Nodes[at] = TreeNode[T]{com, half, total, start, end, next}
+	return next, nil
+}
+
+// pull adds the pull of a point mass at offset d; a zero d2 gives a value that is not finite.
+func pull[T Float](a *[3]T, mu T, d [3]T, e2 T) {
+	d2 := Dot(d, d) + e2
+	f := mu / T(d2*sqrt(d2))
+	for c, x := range d {
+		a[c] += T(f * x)
+	}
+}
+
+func finiteVector[T Float](a [3]T) bool { return isFinite(a[0]) && isFinite(a[1]) && isFinite(a[2]) }
+
+// walkTree returns the acceleration of body i, at place k of Order, from one walk of the tree.
+func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta T) (a [3]T) {
+	for at := 0; at < work.Nodes[0].next; {
+		node := &work.Nodes[at]
+		d := Sub(node.com, pos[i])
+		switch {
+		case (k < node.start || k >= node.end) && node.half+node.half < T(theta*sqrt(Dot(d, d))):
+			pull(&a, node.mu, d, e2)
+			at = node.next
+		case node.next > at+1:
+			at++
+		default:
+			for _, j := range work.Order[node.start:node.end] {
+				if j != i {
+					pull(&a, mu[j], Sub(pos[j], pos[i]), e2)
+				}
+			}
+			at = node.next
+		}
+	}
+	return a
+}
+
+// AccelerationsTreeBH86 writes Barnes-Hut accelerations into acc, in the units of [Accelerations]: a
+// cell of side s at distance d, not holding the body, is one point mass when s < theta*d. It checks
+// mu, pos, softening, theta, work.Order, acc, then work.Nodes. After an error acc is unspecified.
+// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
+	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),
+		inputError("theta", "must be finite and at least 0", !isFinite(theta) || theta < 0),
+		checkLen("order", len(work.Order), len(mu)), checkLen("acc", len(acc), len(mu)))
+	if err != nil {
+		return err
+	}
+	lo, hi := pos[0], pos[0]
+	for i, p := range pos {
+		work.Order[i] = i
+		for c, x := range p {
+			lo[c], hi[c] = fmin(lo[c], x), fmax(hi[c], x)
+		}
+	}
+	// The root is the smallest cube around the middle of the bounding box.
+	lo, hi = Scale(0.5, lo), Scale(0.5, hi)
+	side := Sub(hi, lo)
+	if _, err := buildTree(mu, pos, work, 0, 0, len(pos), Add(lo, hi), max(side[0], side[1], side[2]), 0); err != nil {
+		return err
+	}
+	for k, i := range work.Order {
+		if acc[i] = walkTree(mu, pos, work, i, k, softening*softening, theta); !finiteVector(acc[i]) {
+			return errForce()
+		}
+	}
+	return nil
+}

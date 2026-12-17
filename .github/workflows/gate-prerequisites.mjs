@@ -13,6 +13,7 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'gfortran', 'fpm',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
@@ -404,6 +405,8 @@ const setupPackages = [
   ['apt-get', 'build-essential', ['c++', 'cc', 'g++', 'gcc']],
   ['apt-get', 'clang-tidy', ['clang-tidy']],
   ['apt-get', 'cppcheck', ['cppcheck']],
+  ['apt-get', 'gfortran', ['gfortran']],
+  ['python3', 'fpm', ['fpm']],
   ['npm', 'typescript', ['tsc']],
   ['npm', 'eslint', ['eslint']],
   ['npm', 'prettier', ['prettier']],

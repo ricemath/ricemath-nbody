@@ -30,6 +30,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 R Rscript ruff \
+  gfortran fpm \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -522,7 +523,7 @@ mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' |
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmathnbody wheel, found ${#wheels[@]}"
 wheel_file="${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathnbody-0.1.1-cp311-abi3-*.whl) ;;
+  pyrmathnbody-0.1.2-cp311-abi3-*.whl) ;;
   *) fail "wheel is not an abi3 (cp311) wheel: $wheel_file" ;;
 esac
 
@@ -550,6 +551,11 @@ mkdir -p target/wheel-run
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
 )
+
+step "Fortran: fpm build and test (fortran/), replay of the fixture cases"
+cargo build --offline --locked $J --release -p ricemath-nbody-capi
+bash fortran/tools/run_tests.sh
+git ls-files --others --exclude-standard fortran | grep -E '\.(o|so|mod)$' && fail "build files in fortran/" || true
 
 step "R: package install, tests with testthat (r/), replay of the fixture rows"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
@@ -590,8 +596,8 @@ PERL_SRC_TMP=$(mktemp -d)
 PERL_UNPACK_TMP=$(mktemp -d)
 cp -R perl "$PERL_SRC_TMP/perl"
 (cd "$PERL_SRC_TMP/perl" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
-(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.1" && perl Makefile.PL && make distmeta >/dev/null \
+tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.2" && perl Makefile.PL && make distmeta >/dev/null \
   && RICEMATH_NBODY_LIB="$PWD_REPO/target/release/libricemath_nbody_capi.so" make test)
 rm -r "$PERL_SRC_TMP" "$PERL_UNPACK_TMP"
 
