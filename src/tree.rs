@@ -75,8 +75,7 @@ fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
 /// The root cell: the smallest cube around the middle of the bounding box.
 fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
     let mut node = TreeNode::EMPTY;
-    let first = pos.first().copied().unwrap_or(node.center);
-    let (mut lo, mut hi) = (first, first);
+    let (mut lo, mut hi) = ([T::MAX; 3], [-T::MAX; 3]);
     for &p in pos {
         for ((l, h), x) in lo.iter_mut().zip(&mut hi).zip(p) {
             (*l, *h) = (l.min(x), h.max(x));
@@ -96,8 +95,7 @@ fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[us
     let mut moment = [T::ZERO; 3];
     let first = order.get(node.start).and_then(|&i| pos.get(i));
     let mut spread = false;
-    let bodies = order.iter().take(node.end).skip(node.start);
-    for &i in bodies {
+    for &i in order.iter().take(node.end).skip(node.start) {
         let (Some(&m), Some(&p)) = (mu.get(i), pos.get(i)) else {
             continue;
         };
@@ -152,9 +150,10 @@ fn split<T: Float>(
 
 /// Builds the tree breadth first. Each child links to the next cell of the walk.
 fn build<T: Float>(mu: &[T], pos: &[[T; 3]], work: &mut TreeWork<'_, T>) -> Result<(), Error> {
-    for (k, slot) in work.order.iter_mut().enumerate() {
-        *slot = k;
-    }
+    work.order
+        .iter_mut()
+        .zip(0..)
+        .for_each(|(slot, k)| *slot = k);
     *work.nodes.first_mut().ok_or(TOO_SMALL)? = root(pos);
     let mut used = 1;
     let mut at = 0;
@@ -190,8 +189,8 @@ fn walk<T: Float>(
     let mut at = 0;
     while let Some(node) = work.nodes.get(at) {
         let d = sub(node.com, p);
-        let inside = node.start <= k && k < node.end;
-        if !inside && node.half + node.half < theta * dot(d, d).sqrt() {
+        if !(node.start..node.end).contains(&k) && node.half + node.half < theta * dot(d, d).sqrt()
+        {
             pull(&mut a, node.mu, d, e2);
             at = node.next;
         } else if node.child != NONE {
@@ -237,7 +236,9 @@ fn walk<T: Float>(
 /// # Units
 /// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
 /// # Domain
-/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`; `f32`, `f64`.
+/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`.
+/// # Float types
+/// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 pub fn accelerations_tree_bh86<T: Float>(
     mu: &[T],
