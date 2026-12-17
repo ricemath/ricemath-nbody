@@ -32,6 +32,14 @@ pub fn accelerations_tree_bh86<T: Float>( mu: &[T], pos: &[[T; 3]], softening: T
     theta: T, work: TreeWork<'_, T>, acc: &mut [[T; 3]], ) -> Result<(), Error>;
 ```
 
+`accelerations_tiled_nhp07`, path `ricemath_nbody::gravity_tiled`: Nyland, Harris and Prins 2007, "Fast N-Body Simulation with CUDA", GPU Gems 3; read: none; locator missing. Only the tile scheme is used, described in own words.
+```rust
+pub fn accelerations_tiled_nhp07<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tile: usize,
+    acc: &mut [[T; 3]]) -> Result<(), Error>;
+```
+A tile of 0 is `InvalidInput { name: "tile", .. }`. The sum order differs from `accelerations`; the test
+tolerance is 1e-12 relative to the reference vector (f64).
+
 ## To build
 
 Common conventions for all items below:
@@ -97,19 +105,6 @@ pub fn accelerations_fmm_d02<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, t
 
 The harmonic expansion holds for the unsoftened `1/r` kernel. The `cgr99` row must decide from the paper
 how softening applies (for example, only `softening = 0` for far cells).
-
-### Tiled all-pairs on the CPU (module `gravity_tiled`, `src/gravity_tiled.rs`)
-
-```rust
-/// The pair sum in blocks of `tile` bodies, each body summed over all sources.
-pub fn accelerations_tiled_nhp07<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tile: usize,
-    acc: &mut [[T; 3]]) -> Result<(), Error>;
-```
-
-Source: L. Nyland, M. Harris and J. Prins, "Fast N-Body Simulation with CUDA", GPU Gems 3 (2007). Only the
-tile scheme is used; no code from the book or its samples is copied. The sum order differs from
-`accelerations`, so the bits differ: the row states its own order and tolerance. Its gain on a CPU is not
-measured; the row measures it. A tile of 0 is `InvalidInput`.
 
 ### Unit types (module `units`, `src/units.rs`)
 
