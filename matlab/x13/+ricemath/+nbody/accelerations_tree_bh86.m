@@ -1,5 +1,6 @@
 function result = accelerations_tree_bh86(mu, pos, softening, theta)
-    % ACCELERATIONS_TREE_BH86  Barnes-Hut tree accelerations (Barnes and Hut 1986); the work memory is made inside.
+    % ACCELERATIONS_TREE_BH86  Barnes-Hut tree accelerations (Barnes and Hut 1986); the work memory
+    % is made inside.
     %
     %   result = ricemath.nbody.accelerations_tree_bh86(mu, pos, softening, theta)
     %

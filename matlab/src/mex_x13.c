@@ -36,7 +36,7 @@ static size_t tile_count(const mxArray *a)
 
 static mxArray *column(size_t len, mxClassID cls, const mxArray *copy)
 {
-    return copy != NULL ? mxDuplicateArray(copy) : mxCreateNumericMatrix(len, 1, cls, mxREAL);
+    return copy != NULL ? mxDuplicateArray(copy) : mxCreateNumericMatrix((mwSize)len, 1, cls, mxREAL);
 }
 
 /* Forces: kind 0 tiled (p1 softening, p2 tile), kind 1 Barnes-Hut (p1 softening, p2 theta). */
@@ -45,7 +45,7 @@ static int32_t forces(int kind, const mxArray *const *prhs, mxArray **out, int s
     const size_t n = mxGetNumberOfElements(prhs[1]);
     const size_t m = 3u * n;
     int32_t code;
-    *out = mxCreateNumericMatrix(m, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    *out = mxCreateNumericMatrix((mwSize)m, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     if (kind == 0) {
         const size_t tile = tile_count(prhs[5]);
         code = single ? rm_nbody_accelerations_tiled_nhp07_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), n, (float)scalar(prhs[4]), tile, (float *)mxGetData(*out), n, det)

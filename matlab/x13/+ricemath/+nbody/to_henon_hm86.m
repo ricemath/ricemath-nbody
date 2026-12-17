@@ -4,7 +4,8 @@ function result = to_henon_hm86(mu, pos, vel)
     %   result = ricemath.nbody.to_henon_hm86(mu, pos, vel)
     %
     % Inputs: mu (n values, G m), pos and vel (n-by-3).
-    % Outputs: result, a struct with units (length, mass, time as a struct) and the scaled mu, pos, vel.
+    % Outputs: result, a struct with units (length, mass, time as a struct) and the scaled mu, pos,
+    % vel.
     % Errors: ricemath:nbody:<kind name>, as for the other functions.
     %
     % Copyright (c) 2026 Kevin J. Rice

@@ -16,7 +16,8 @@ end
 %! rows = cell(numel(lines), 4);
 %! for k = 1:numel(lines)
 %!   f = strsplit(lines{k}, "\t");
-%!   rows(k, :) = {str2double(f{1}), f{2}, bits(strrep(f{3}, ',', '')), bits(strrep(f{4}, ',', ''))};
+%!   clean = @(s) bits(strrep(s, ',', ''));
+%!   rows(k, :) = {str2double(f{1}), f{2}, clean(f{3}), clean(f{4})};
 %! end
 %!endfunction
 
@@ -25,9 +26,10 @@ end
 %! if kind <= 1
 %!   n = a(1);
 %!   p = reshape(a(4 + n:end), 3, []).';
-%!   r = ricemath.nbody.accelerations_tiled_nhp07(c(a(4:3 + n)), c(p), c(a(2)), a(3));
 %!   if kind == 1
 %!     r = ricemath.nbody.accelerations_tree_bh86(c(a(4:3 + n)), c(p), c(a(2)), c(a(3)));
+%!   else
+%!     r = ricemath.nbody.accelerations_tiled_nhp07(c(a(4:3 + n)), c(p), c(a(2)), a(3));
 %!   end
 %!   got = reshape(r.', 1, []);
 %! elseif kind == 2
@@ -54,7 +56,8 @@ end
 %!endfunction
 
 %!test
-%! % Given the native rows of tree, tiled and unit functions, when each runs here, then bits are equal.
+%! % Given the native rows of tree, tiled and unit functions, when each runs here, then bits are
+%! % equal.
 %! rows = native_rows();
 %! assert(rows(:, 1), num2cell(repelem(0:5, 2).'));
 %! for k = 1:size(rows, 1)
@@ -74,7 +77,8 @@ end
 
 %!test
 %! % Given single inputs, then the results are single; a round trip of units gives the start.
-%! s = ricemath.nbody.accelerations_tiled_nhp07(single([1; 2]), single([0 0 0; 1 0 0]), single(0), 4);
+%! two = single([0 0 0; 1 0 0]);
+%! s = ricemath.nbody.accelerations_tiled_nhp07(single([1; 2]), two, single(0), 4);
 %! assert(class(s), 'single');
 %! un = ricemath.nbody.henon_units_hm86(2, 3, 1.5);
 %! pos = [0 0 0; 1 2 3];
@@ -83,7 +87,7 @@ end
 %! b = ricemath.nbody.from_physical(un, a.pos, a.vel);
 %! assert(max(abs([b.pos(:); b.vel(:)] - [pos(:); vel(:)])) < 1e-12);
 
-%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tiled_nhp07([1; 1], [0 0 0; 1 0 0], 0, 0)
+%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tiled_nhp07([1;1], [0 0 0;1 0 0], 0, 0)
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.henon_units_hm86(-1, 1, 1)
-%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tree_bh86([1; 1], [0 0 0], 0, 0.5)
-%!error id=ricemath:nbody:invalid_input ricemath.nbody.to_henon_hm86([1; 1], [0 0 0; 1 0 0], [0 0 0])
+%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tree_bh86([1;1], [0 0 0], 0, 0.5)
+%!error id=ricemath:nbody:invalid_input ricemath.nbody.to_henon_hm86([1;1], [0 0 0;1 0 0], [0 0 0])
