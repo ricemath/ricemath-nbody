@@ -80,8 +80,15 @@ fn bh86_opened_cells_stay_near_the_reference() {
 #[test]
 fn bh86_f32_theta_zero_matches_reference() {
     let c = case();
-    let mu: Vec<f32> = c.mu.iter().map(|&x| x as f32).collect();
-    let pos: Vec<[f32; 3]> = c.pos.iter().map(|p| p.map(|x| x as f32)).collect();
+    let (mut mu, mut pos) = (Vec::new(), Vec::new());
+    for line in include_str!("data/tree.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+    {
+        let v: Vec<f32> = line.split('\t').map(|s| s.parse().unwrap()).collect();
+        mu.push(v[0]);
+        pos.push([v[1], v[2], v[3]]);
+    }
     let mut nodes = vec![TreeNode::EMPTY; 4096];
     let mut order = vec![0; mu.len()];
     let mut acc = vec![[0.0_f32; 3]; mu.len()];
