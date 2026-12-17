@@ -72,10 +72,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         float *vel = (float *)mxGetData(plhs[1]);
         float *qd = (float *)mxGetData(q);
         float *vd = (float *)mxGetData(v);
-        code = dll ? rm_nbody_hybrid_dll98_f32(mu, n, pos, m, vel, m, rc, n, qd, m, vd, m, close, n,
+        code = dll ? rm_nbody_hybrid_dll98_f32(mu, n, pos, n, vel, n, rc, n, qd, n, vd, n, close, n,
                                                dt, steps, (uint8_t)p1, (uint8_t)p2,
                                                (float)scalar(prhs[9]), &det)
-                   : rm_nbody_hybrid_c99_f32(mu, n, pos, m, vel, m, rc, n, qd, m, vd, m, close, n,
+                   : rm_nbody_hybrid_c99_f32(mu, n, pos, n, vel, n, rc, n, qd, n, vd, n, close, n,
                                              dt, steps, p1, &det);
     } else {
         const double dt = scalar(prhs[5]);
@@ -85,9 +85,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         double *vel = (double *)mxGetData(plhs[1]);
         double *qd = (double *)mxGetData(q);
         double *vd = (double *)mxGetData(v);
-        code = dll ? rm_nbody_hybrid_dll98(mu, n, pos, m, vel, m, rc, n, qd, m, vd, m, close, n, dt,
+        code = dll ? rm_nbody_hybrid_dll98(mu, n, pos, n, vel, n, rc, n, qd, n, vd, n, close, n, dt,
                                            steps, (uint8_t)p1, (uint8_t)p2, scalar(prhs[9]), &det)
-                   : rm_nbody_hybrid_c99(mu, n, pos, m, vel, m, rc, n, qd, m, vd, m, close, n, dt,
+                   : rm_nbody_hybrid_c99(mu, n, pos, n, vel, n, rc, n, qd, n, vd, n, close, n, dt,
                                          steps, p1, &det);
     }
     mxDestroyArray(q);
