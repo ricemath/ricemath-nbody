@@ -131,9 +131,6 @@ func (p *hybridPlanets[T]) kickFlagged(h T) error {
 func (p *hybridPlanets[T]) encounterDrift(h T, n uint32) error {
 	outer := 1 / (2 - cbrt(T(2)))
 	inner := 1 - 2*outer
-	if n > 65535 {
-		return &InvalidInputError{"substeps", "must be at most 65535"}
-	}
 	tau := h / T(n)
 	for range n {
 		for _, w := range [3]T{outer, inner, outer} {
@@ -235,23 +232,19 @@ func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork
 		return err
 	}
 	n := len(mu)
-	for _, err := range []error{
+	errs := []error{
 		inputError("mu", "the first value must be above 0", mu[0] <= 0),
 		checkVectors("pos", pos, n), checkVectors("vel", vel, n), checkLen("r_crit", len(rCrit), n),
-	} {
-		if err != nil {
-			return err
-		}
 	}
 	for _, r := range rCrit {
 		if !isFinite(r) || r <= 0 {
-			return &InvalidInputError{"r_crit", "must be finite and above 0"}
+			errs = append(errs, &InvalidInputError{"r_crit", "must be finite and above 0"})
+			break
 		}
 	}
-	for _, err := range []error{
-		checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n),
-		checkLen("close", len(w.Close), n), checkFinite("dt", dt),
-	} {
+	errs = append(errs, checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n),
+		checkLen("close", len(w.Close), n), checkFinite("dt", dt))
+	for _, err := range errs {
 		if err != nil {
 			return err
 		}
@@ -299,10 +292,8 @@ func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt 
 		pos[i+1] = Add(origin, p.q[i])
 		vel[i+1] = Add(w.V[0], p.v[i])
 	}
-	for i := range pos {
-		if checkVectors("", pos[i:i+1], 1) != nil || checkVectors("", vel[i:i+1], 1) != nil {
-			return &NoValueError{"the hybrid step has no finite value"}
-		}
+	if checkVectors("", pos, len(pos)) != nil || checkVectors("", vel, len(vel)) != nil {
+		return &NoValueError{"the hybrid step has no finite value"}
 	}
 	return nil
 }

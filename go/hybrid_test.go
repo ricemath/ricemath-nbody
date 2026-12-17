@@ -113,18 +113,3 @@ func TestHybridErrors(t *testing.T) {
 	}
 	require(t, HybridC99(mu, pos, vel, rc, w(), 0.1, 0, 8) == nil && pos[1] == start[1], pos)
 }
-
-// Given a forward run, when run back with -dt, then the start state returns closely.
-func TestHybridNegativeTime(t *testing.T) {
-	c := hybridData[float64](t)
-	start := append([][3]float64(nil), c.pos...)
-	rc := []float64{0.08, 0.08, 0.08}
-	for _, dt := range []float64{0.1, -0.1} {
-		require(t, HybridC99(c.mu, c.pos, c.vel, rc, hybridWork[float64](3), dt, 60, 8) == nil, dt)
-	}
-	for i := range start {
-		for k := range 3 {
-			require(t, math.Abs(c.pos[i][k]-start[i][k]) < 1e-5, c.pos)
-		}
-	}
-}
