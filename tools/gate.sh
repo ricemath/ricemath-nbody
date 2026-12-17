@@ -30,6 +30,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 R Rscript ruff \
+  gfortran fpm \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -548,6 +549,15 @@ mkdir -p target/wheel-run
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
 )
+
+step "Fortran: fpm build and test (fortran/), replay of the fixture cases"
+cargo build --offline --locked $J --release -p ricemath-nbody-capi
+(
+  cd fortran
+  RICEMATH_FIXTURES="$OLDPWD/tests/fixtures" fpm test \
+    --flag "-I$OLDPWD/capi/include" --link-flag "-L$OLDPWD/target/release -Wl,-rpath,$OLDPWD/target/release"
+)
+git ls-files --others --exclude-standard fortran | grep -E '\.(o|so|mod)$' && fail "build files in fortran/" || true
 
 step "R: package install, tests with testthat (r/), replay of the fixture rows"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
