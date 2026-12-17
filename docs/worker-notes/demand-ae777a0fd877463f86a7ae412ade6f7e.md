@@ -1,0 +1,2 @@
+- Plan: make perl/ tarball tests skip without C lib/results; add NAME/VERSION_FROM to Makefile.PL; fix timescales check; keep gate green.
+- Reviewer finding: gate.sh exits 1 now; Guard.pm podchecker fails (no pod commands).
