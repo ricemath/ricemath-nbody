@@ -77,7 +77,7 @@ def convert(cases, syst, out):
             mu = [vals[7 * i] for i in range(n)]
             pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
             vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
-            rec = HEAD.pack(FUNCS.index(fn), sc, n, np_, nv, nw, idx, KIND[want])
+            rec = HEAD.pack(FUNCS.index(fn), sc, n, np_, nv, nw, idx, KIND[want.split(":")[0]])
             rec += struct.pack("<%dd" % NUM, *(
                 pad(args, NARGS) + [o, scale, k] + pad(mu, MAXN)
                 + pad(pos, 3 * MAXN) + pad(vel, 3 * MAXN)))
