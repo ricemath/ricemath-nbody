@@ -1,0 +1,10 @@
+name = "ricemath_nbody"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+description = "Fortran binding of the ricemath-nbody C library"
+
+[build]
+auto-executables = false
+auto-tests = true
+link = ["ricemath_nbody_capi", "dl", "pthread", "m"]
