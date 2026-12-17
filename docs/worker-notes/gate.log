@@ -3700,3 +3700,9 @@ Excel steps: 19 s
     Finished `release` profile [optimized] target(s) in 7.61s
 
 == XLL: cross build with -Werror
+XLL imports: no external GCC runtime DLLs
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/excel-xll/src/xll.c.
+78144 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/excel-xll/tests/harness.c.
