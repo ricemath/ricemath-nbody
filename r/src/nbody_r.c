@@ -16,11 +16,11 @@ typedef int32_t (*wrapper)(double **a, const size_t *n, double *out, size_t *out
     static int32_t w_##name(double **a, const size_t *n, double *out, size_t *outn,          \
                             rm_nbody_error_detail *d)
 
-/* Append the list src (length len) to the output. */
-static void put(double *out, size_t *outn, const double *src, size_t len)
+/* Append the list src (three numbers for each of the bodies) to the output. */
+static void put(double *out, size_t *outn, const double *src, size_t bodies)
 {
-    memcpy(out + *outn, src, len * sizeof(double));
-    *outn += len;
+    memcpy(out + *outn, src, 3 * bodies * sizeof(double));
+    *outn += 3 * bodies;
 }
 
 static uint32_t steps_of(double x)
@@ -30,7 +30,7 @@ static uint32_t steps_of(double x)
 
 W(accelerations)
 {
-    *outn = n[1];
+    *outn = 3 * n[1];
     return rm_nbody_accelerations(a[0], n[0], a[1], n[1], a[2][0], out, n[1], d);
 }
 W(energy)
@@ -155,14 +155,15 @@ W(wisdom_holman)
 }
 W(to_jacobi)
 {
-    *outn = n[1] + n[2];
-    return rm_nbody_to_jacobi(a[0], n[0], a[1], n[1], a[2], n[2], out, n[1], out + n[1], n[2], d);
+    *outn = 3 * (n[1] + n[2]);
+    return rm_nbody_to_jacobi(a[0], n[0], a[1], n[1], a[2], n[2], out, n[1], out + 3 * n[1], n[2],
+                              d);
 }
 W(from_jacobi)
 {
-    *outn = n[1] + n[2];
-    return rm_nbody_from_jacobi(a[0], n[0], a[1], n[1], a[2], n[2], out, n[1], out + n[1], n[2],
-                                d);
+    *outn = 3 * (n[1] + n[2]);
+    return rm_nbody_from_jacobi(a[0], n[0], a[1], n[1], a[2], n[2], out, n[1], out + 3 * n[1],
+                                n[2], d);
 }
 W(closest_pair)
 {
@@ -253,7 +254,8 @@ W(drift)
     return s;
 }
 
-/* mask: one letter per argument: v list of any length, s one number, 3 three numbers. */
+/* mask: one letter per argument: m one number for each body, p three numbers for each body,
+ * s one number, 3 three numbers. The C library takes the length of a list in bodies. */
 typedef struct {
     const char *name;
     const char *mask;
@@ -262,20 +264,20 @@ typedef struct {
 
 #define E(name, mask) {#name, mask, w_##name}
 static const entry TABLE[] = {
-    E(accelerations, "vvs"), E(energy, "vvvs"), E(virial_ratio, "vvvs"), E(momentum, "vv"),
-    E(angular_momentum, "vvv"), E(center_of_mass, "vvv"), E(to_center_of_mass_frame, "vvv"),
-    E(min_free_fall_time, "vv"), E(min_crossing_time, "vv"), E(moment_of_inertia, "vv"),
-    E(moment_of_inertia_rate, "vvv"), E(inertia_tensor, "vv"), E(min_pair_period, "vvv"),
+    E(accelerations, "mps"), E(energy, "mpps"), E(virial_ratio, "mpps"), E(momentum, "mp"),
+    E(angular_momentum, "mpp"), E(center_of_mass, "mpp"), E(to_center_of_mass_frame, "mpp"),
+    E(min_free_fall_time, "mp"), E(min_crossing_time, "pp"), E(moment_of_inertia, "mp"),
+    E(moment_of_inertia_rate, "mpp"), E(inertia_tensor, "mp"), E(min_pair_period, "mpp"),
     E(hill_radius, "ssss"), E(mutual_hill_radius, "sssss"), E(changeover_weight, "ss"),
-    E(changeover_weight_derivative, "ss"), E(leapfrog_kdk, "vvvvsss"),
-    E(leapfrog_dkd, "vvvvsss"), E(yoshida4, "vvvvsss"), E(triple_jump6, "vvvvsss"),
-    E(triple_jump8, "vvvvsss"), E(suzuki4, "vvvvsss"), E(suzuki6, "vvvvsss"),
-    E(leapfrog_kdk_compensated, "vvvvvvsss"), E(wisdom_holman, "vvvvvvss"), E(to_jacobi, "vvv"),
-    E(from_jacobi, "vvv"), E(closest_pair, "v"), E(linear_closest_approach, "3333s"),
+    E(changeover_weight_derivative, "ss"), E(leapfrog_kdk, "mpppsss"),
+    E(leapfrog_dkd, "mpppsss"), E(yoshida4, "mpppsss"), E(triple_jump6, "mpppsss"),
+    E(triple_jump8, "mpppsss"), E(suzuki4, "mpppsss"), E(suzuki6, "mpppsss"),
+    E(leapfrog_kdk_compensated, "mpppppsss"), E(wisdom_holman, "mpppppss"), E(to_jacobi, "mpp"),
+    E(from_jacobi, "mpp"), E(closest_pair, "p"), E(linear_closest_approach, "3333s"),
     E(linear_collision_time, "3333ss"), E(merge_pair, "s33s33"),
     E(pair_semi_major_axis, "s33"), E(pair_eccentricity, "s33"), E(kepler_drift, "s33s"),
     E(add, "33"), E(sub, "33"), E(scale, "s3"), E(dot, "33"), E(cross, "33"), E(norm, "3"),
-    E(kick, "vvs"), E(drift, "vvs"),
+    E(kick, "pps"), E(drift, "pps"),
 };
 
 static SEXP make_result(int32_t status, const char *kind_name, int kind, const double *out,
@@ -327,13 +329,17 @@ SEXP nb_run(SEXP name, SEXP args)
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
             n[k] = (size_t)XLENGTH(x);
-            if ((mask[k] == 's' && n[k] != 1) || (mask[k] == '3' && n[k] != 3)) {
+            if ((mask[k] == 's' && n[k] != 1) || (mask[k] == '3' && n[k] != 3) ||
+                (mask[k] == 'p' && n[k] % 3 != 0)) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
             total += n[k];
             a[k] = (double *)R_alloc(n[k] + 1, sizeof(double));
             if (n[k] > 0) {
                 memcpy(a[k], REAL(x), n[k] * sizeof(double));
+            }
+            if (mask[k] == 'p') {
+                n[k] /= 3;
             }
         }
         double *out = (double *)R_alloc(total + 64, sizeof(double));
