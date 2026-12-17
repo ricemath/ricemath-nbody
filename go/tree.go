@@ -28,9 +28,7 @@ func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int
 		return 0, &InvalidInputError{"nodes", "too small for the tree"}
 	}
 	bodies := work.Order[start:end]
-	var total T
-	var moment [3]T
-	first, spread := pos[bodies[0]], false
+	first, spread, total, moment := pos[bodies[0]], false, T(0), [3]T{}
 	for _, i := range bodies {
 		spread = spread || pos[i] != first
 		total += mu[i]

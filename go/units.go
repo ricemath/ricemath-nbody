@@ -3,9 +3,7 @@ package nbody
 import "cmp"
 
 // UnitSystem is the size of one length, mass and time unit; every field is finite and above 0.
-type UnitSystem[T Float] struct {
-	Length, Mass, Time T
-}
+type UnitSystem[T Float] struct{ Length, Mass, Time T }
 
 func checkPositive[T Float](name string, v T) error {
 	return inputError(name, "must be finite and above 0", !isFinite(v) || v <= 0)
