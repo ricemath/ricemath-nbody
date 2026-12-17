@@ -4,3 +4,4 @@ Goal: make a git-archive of perl/ pass Makefile.PL, distcheck, dist, and make te
 
 Plan: read the current perl tests, Guard, gate.sh Perl steps, and the timescales mismatch; fix the retained review findings (gate exit 1, perlcritic, pod); prove both criteria with a focused run.
 
+- 2026-12-17T10:17:02Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-9f7dee981aaa41f8893e884a0cac01c6.md.
