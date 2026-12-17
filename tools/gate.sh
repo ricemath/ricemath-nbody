@@ -580,7 +580,7 @@ step "Perl: tests under prove"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/perl/fixture_results.tsv
-RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+RICEMATH_REQUIRE_PERL_DEPS=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 step "Perl: standalone CPAN tarball smoke test (outside the repository)"
 PWD_REPO="$PWD"

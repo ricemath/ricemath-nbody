@@ -3,6 +3,14 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use Guard ();
+
+BEGIN {
+    my $why = Guard::missing(qw(platypus));
+    plan skip_all => $why if defined $why;
+}
 use Math::RiceMath::Nbody ();
 use Math::RiceMath::Nbody::FFI;
 
