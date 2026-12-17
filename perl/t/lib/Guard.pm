@@ -16,7 +16,7 @@ my %check = (
             require Math::RiceMath::Nbody::FFI;
             Math::RiceMath::Nbody::FFI::find_library();
         };
-        return undef if defined $found;
+        return if defined $found;
         my $why = ref $@ && $@->can('message') ? $@->message : 'FFI::Platypus is not installed';
         return "the C library is not found ($why)";
     },
@@ -29,8 +29,9 @@ my %check = (
 # Returns undef when every named item is present. Otherwise returns the reasons for a skip.
 # Under RICEMATH_REQUIRE_PERL_DEPS (set by tools/gate.sh) a missing item is an error, not a skip.
 sub missing {
+    my (@items) = @_;
     my @reasons;
-    for my $item (@_) {
+    for my $item (@items) {
         my $check = $check{$item} or croak "unknown guard item $item";
         my $reason = $check->();
         push @reasons, $reason if defined $reason;
