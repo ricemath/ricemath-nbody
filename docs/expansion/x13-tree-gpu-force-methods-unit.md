@@ -25,6 +25,21 @@ The unit rule is design point N2 of `PLAN.md`: the crate is unit-neutral and tak
 a convention, not a unit type. The `simd` kernels (`src/simd/mod.rs`, `weights` and `pair`) serve the
 batch functions, not the force sum.
 
+## Built
+`accelerations_tree_bh86`, path `ricemath_nbody::tree` (owner answer): Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+```rust
+pub fn accelerations_tree_bh86<T: Float>( mu: &[T], pos: &[[T; 3]], softening: T,
+    theta: T, work: TreeWork<'_, T>, acc: &mut [[T; 3]], ) -> Result<(), Error>;
+```
+
+`accelerations_tiled_nhp07`, path `ricemath_nbody::gravity_tiled`: Nyland, Harris and Prins 2007, "Fast N-Body Simulation with CUDA", GPU Gems 3; read: none; locator missing. Only the tile scheme is used, described in own words.
+```rust
+pub fn accelerations_tiled_nhp07<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tile: usize,
+    acc: &mut [[T; 3]]) -> Result<(), Error>;
+```
+A tile of 0 is `InvalidInput { name: "tile", .. }`. The sum order differs from `accelerations`; the test
+tolerance is 1e-12 relative to the reference vector (f64).
+
 ## To build
 
 Common conventions for all items below:
@@ -48,21 +63,16 @@ The node count is not `n`, so design point N4 (work slices of length `n`) does n
 pub struct TreeNode<T> { /* cell centre, half width, mu, centre of mass, child and body indices */ }
 pub struct TreeWork<'a, T> { pub nodes: &'a mut [TreeNode<T>], pub order: &'a mut [usize] }
 
-/// Barnes-Hut: monopole cells, geometric opening angle `theta`.
-pub fn accelerations_tree_bh86<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, theta: T,
-    work: TreeWork<'_, T>, acc: &mut [[T; 3]]) -> Result<(), Error>;
-
 /// Salmon-Warren: the cell is opened by a bound on the absolute force error `tolerance`.
 pub fn accelerations_tree_sw94<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tolerance: T,
     work: TreeWork<'_, T>, acc: &mut [[T; 3]]) -> Result<(), Error>;
 ```
 
-A node slice that is too small is `InvalidInput { name: "nodes", .. }`. `theta` and `tolerance` are finite;
+`accelerations_tree_bh86` is built (see "Built"). A node slice that is too small is `InvalidInput { name: "nodes", .. }`. `theta` and `tolerance` are finite;
 the row states their ranges from the paper. Coincident bodies need a depth limit.
 
 | Function | Published source |
 |---|---|
-| `accelerations_tree_bh86` | J. Barnes and P. Hut, a hierarchical O(N log N) force-calculation algorithm (1986) |
 | `accelerations_tree_sw94` | J. K. Salmon and M. S. Warren, error analysis of treecodes ("Skeletons from the treecode closet", 1994) |
 
 The two differ in the opening rule: Barnes-Hut has no error bound.
@@ -95,19 +105,6 @@ pub fn accelerations_fmm_d02<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, t
 
 The harmonic expansion holds for the unsoftened `1/r` kernel. The `cgr99` row must decide from the paper
 how softening applies (for example, only `softening = 0` for far cells).
-
-### Tiled all-pairs on the CPU (module `gravity_tiled`, `src/gravity_tiled.rs`)
-
-```rust
-/// The pair sum in blocks of `tile` bodies, each body summed over all sources.
-pub fn accelerations_tiled_nhp07<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tile: usize,
-    acc: &mut [[T; 3]]) -> Result<(), Error>;
-```
-
-Source: L. Nyland, M. Harris and J. Prins, "Fast N-Body Simulation with CUDA", GPU Gems 3 (2007). Only the
-tile scheme is used; no code from the book or its samples is copied. The sum order differs from
-`accelerations`, so the bits differ: the row states its own order and tolerance. Its gain on a CPU is not
-measured; the row measures it. A tile of 0 is `InvalidInput`.
 
 ### Unit types (module `units`, `src/units.rs`)
 

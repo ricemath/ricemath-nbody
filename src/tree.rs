@@ -1,0 +1,268 @@
+//! The Barnes-Hut octree field with monopole cells; no recursion, caller memory only.
+
+use crate::error::{Error, check_len, check_mu, check_softening, check_vectors};
+use crate::float::Float;
+use crate::vector::{dot, sub};
+
+const MAX_DEPTH: u8 = 64;
+const NONE: usize = usize::MAX;
+const TOO_SMALL: Error = Error::InvalidInput {
+    name: "nodes",
+    reason: "too small for the tree",
+};
+
+/// One cell of the octree, in caller memory; make the slice from [`TreeNode::EMPTY`].
+/// Units: lengths in `L`, cell mass `G m` in `L^3/t^2`. Valid range: any content.
+/// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+/// ```
+/// let nodes = [ricemath_nbody::tree::TreeNode::<f64>::EMPTY; 16];
+/// assert_eq!(nodes.len(), 16);
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct TreeNode<T> {
+    center: [T; 3],
+    half: T,
+    mu: T,
+    com: [T; 3],
+    start: usize,
+    end: usize,
+    child: usize,
+    next: usize,
+    depth: u8,
+}
+
+impl<T: Float> TreeNode<T> {
+    /// An unused cell. No units; valid in every work slice.
+    /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+    /// ```
+    /// let _node = ricemath_nbody::tree::TreeNode::<f32>::EMPTY;
+    /// ```
+    pub const EMPTY: Self = Self {
+        center: [T::ZERO; 3],
+        half: T::ZERO,
+        mu: T::ZERO,
+        com: [T::ZERO; 3],
+        start: 0,
+        end: 0,
+        child: NONE,
+        next: NONE,
+        depth: 0,
+    };
+}
+
+/// The caller work memory of a tree force call. Units: none. Valid range: `order.len()` is the
+/// body count `n`; `8 n` nodes serve separated bodies, a close pair needs up to 64 more.
+/// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+/// ```
+/// use ricemath_nbody::tree::{TreeNode, TreeWork};
+/// let (mut nodes, mut order) = ([TreeNode::<f64>::EMPTY; 16], [0; 2]);
+/// let work = TreeWork { nodes: &mut nodes, order: &mut order };
+/// assert_eq!(work.order.len(), 2);
+/// ```
+#[derive(Debug)]
+pub struct TreeWork<'a, T> {
+    /// The cells of the tree.
+    pub nodes: &'a mut [TreeNode<T>],
+    /// Body indices, sorted by cell.
+    pub order: &'a mut [usize],
+}
+
+fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
+    let above = p.iter().zip(center).rev();
+    above.fold(0, |o, (&x, c)| (o << 1) | u8::from(x >= c))
+}
+
+/// The root cell: the smallest cube around the middle of the bounding box.
+fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
+    let mut node = TreeNode::EMPTY;
+    let (mut lo, mut hi) = ([T::MAX; 3], [-T::MAX; 3]);
+    for &p in pos {
+        for ((l, h), x) in lo.iter_mut().zip(&mut hi).zip(p) {
+            (*l, *h) = (l.min(x), h.max(x));
+        }
+    }
+    for ((c, &l), &h) in node.center.iter_mut().zip(&lo).zip(&hi) {
+        *c = l * T::HALF + h * T::HALF;
+        node.half = node.half.max(h * T::HALF - l * T::HALF);
+    }
+    node.end = pos.len();
+    node
+}
+
+/// Sets the mass and the center of mass of a cell; returns whether it must be split.
+fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[usize]) -> bool {
+    let (mut total, mut moment) = (T::ZERO, [T::ZERO; 3]);
+    let first = order.get(node.start).and_then(|&i| pos.get(i));
+    let mut spread = false;
+    for &i in order.iter().take(node.end).skip(node.start) {
+        let (Some(&m), Some(&p)) = (mu.get(i), pos.get(i)) else {
+            continue;
+        };
+        spread |= first.is_some_and(|q| p.iter().zip(q).any(|(a, b)| a != b));
+        total = total + m;
+        for (s, x) in moment.iter_mut().zip(sub(p, node.center)) {
+            *s = *s + m * x;
+        }
+    }
+    (node.mu, node.com) = (total, node.center);
+    for (c, s) in node.com.iter_mut().zip(moment) {
+        *c = if total > T::ZERO { *c + s / total } else { *c };
+    }
+    spread && node.depth < MAX_DEPTH
+}
+
+/// Appends the children of a cell at `used`; returns the new count of cells.
+fn split<T: Float>(
+    node: &mut TreeNode<T>,
+    pos: &[[T; 3]],
+    work: &mut TreeWork<'_, T>,
+    mut used: usize,
+) -> Result<usize, Error> {
+    let half = node.half * T::HALF;
+    let first = used;
+    let key = |&i: &usize| pos.get(i).map_or(0, |&p| octant(p, node.center));
+    let bodies = work.order.get_mut(node.start..node.end).ok_or(TOO_SMALL)?;
+    bodies.sort_unstable_by_key(key);
+    let mut begin = node.start;
+    for run in bodies.chunk_by(|a, b| key(a) == key(b)) {
+        let o = run.first().map_or(0, key);
+        let mut child = TreeNode {
+            half,
+            start: begin,
+            end: begin + run.len(),
+            next: used + 1,
+            depth: node.depth + 1,
+            ..TreeNode::EMPTY
+        };
+        for (bit, (c, &p)) in child.center.iter_mut().zip(&node.center).enumerate() {
+            *c = p + if o & (1 << bit) == 0 { -half } else { half };
+        }
+        *work.nodes.get_mut(used).ok_or(TOO_SMALL)? = child;
+        (used, begin) = (used + 1, begin + run.len());
+    }
+    if let Some(last) = work.nodes.get_mut(used - 1) {
+        last.next = node.next;
+    }
+    node.child = first;
+    Ok(used)
+}
+
+/// Builds the tree breadth first. Each child links to the next cell of the walk.
+fn build<T: Float>(mu: &[T], pos: &[[T; 3]], work: &mut TreeWork<'_, T>) -> Result<(), Error> {
+    work.order
+        .iter_mut()
+        .zip(0..)
+        .for_each(|(slot, k)| *slot = k);
+    *work.nodes.first_mut().ok_or(TOO_SMALL)? = root(pos);
+    let (mut used, mut at) = (1, 0);
+    while at < used {
+        let mut node = *work.nodes.get(at).ok_or(TOO_SMALL)?;
+        if weigh(&mut node, mu, pos, work.order) {
+            used = split(&mut node, pos, work, used)?;
+        }
+        *work.nodes.get_mut(at).ok_or(TOO_SMALL)? = node;
+        at += 1;
+    }
+    Ok(())
+}
+
+/// Adds the pull of a point mass at offset `d`; a zero `d2` gives a value that is not finite.
+fn pull<T: Float>(a: &mut [T; 3], mu: T, d: [T; 3], e2: T) {
+    let d2 = dot(d, d) + e2;
+    let f = mu / (d2 * d2.sqrt());
+    for (s, x) in a.iter_mut().zip(d) {
+        *s = *s + f * x;
+    }
+}
+
+/// The acceleration of body `i`, at place `k` of `order`, from one walk of the tree.
+fn walk<T: Float>(
+    (mu, pos): (&[T], &[[T; 3]]),
+    work: &TreeWork<'_, T>,
+    (i, k): (usize, usize),
+    (e2, theta): (T, T),
+) -> Result<[T; 3], Error> {
+    let p = pos.get(i).copied().unwrap_or([T::ZERO; 3]);
+    let (mut a, mut at) = ([T::ZERO; 3], 0);
+    while let Some(node) = work.nodes.get(at) {
+        let d = sub(node.com, p);
+        if !(node.start..node.end).contains(&k) && node.half + node.half < theta * dot(d, d).sqrt()
+        {
+            pull(&mut a, node.mu, d, e2);
+            at = node.next;
+        } else if node.child != NONE {
+            at = node.child;
+        } else {
+            for &j in work.order.iter().take(node.end).skip(node.start) {
+                if let (true, Some(&m), Some(&q)) = (j != i, mu.get(j), pos.get(j)) {
+                    pull(&mut a, m, sub(q, p), e2);
+                }
+            }
+            at = node.next;
+        }
+    }
+    a.iter()
+        .all(|x| x.is_finite())
+        .then_some(a)
+        .ok_or(Error::NoValue {
+            reason: "coincident bodies with softening 0, or not finite",
+        })
+}
+
+/// The accelerations of all bodies by the Barnes-Hut tree method, written into `acc`.
+/// # Usage
+/// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` with its center of
+/// mass at distance `d` from a body is one point mass when `s < theta d`; a cell that holds the
+/// body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
+/// # Errors
+/// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"softening"`, `"theta"`,
+/// `"order"`, `"acc"`, `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
+/// softening 0, or a result that is not finite. `acc` is unspecified after it or `"nodes"`.
+/// # Examples
+/// ```
+/// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
+/// let (mu, pos) = ([1.0_f64, 0.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
+/// let (mut nodes, mut order) = ([TreeNode::EMPTY; 16], [0; 2]);
+/// let mut acc = [[0.0; 3]; 2];
+/// let work = TreeWork { nodes: &mut nodes, order: &mut order };
+/// accelerations_tree_bh86(&mu, &pos, 0.0, 0.5, work, &mut acc).unwrap();
+/// assert_eq!(acc[1], [-0.25, 0.0, 0.0]);
+/// ```
+/// # See also
+/// [`crate::accelerations`]: the direct pair sum.
+/// # Units
+/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
+/// # Domain
+/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`.
+/// # Float types
+/// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+/// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+pub fn accelerations_tree_bh86<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    softening: T,
+    theta: T,
+    mut work: TreeWork<'_, T>,
+    acc: &mut [[T; 3]],
+) -> Result<(), Error> {
+    check_mu(mu)?;
+    let n = mu.len();
+    check_vectors("pos", pos, n)?;
+    check_softening(softening)?;
+    if !(theta.is_finite() && theta >= T::ZERO) {
+        return Err(Error::InvalidInput {
+            name: "theta",
+            reason: "must be finite and at least 0",
+        });
+    }
+    check_len("order", work.order.len(), n)?;
+    check_len("acc", acc.len(), n)?;
+    build(mu, pos, &mut work)?;
+    let e2 = softening * softening;
+    for (k, &i) in work.order.iter().enumerate() {
+        if let Some(out) = acc.get_mut(i) {
+            *out = walk((mu, pos), &work, (i, k), (e2, theta))?;
+        }
+    }
+    Ok(())
+}
