@@ -56,7 +56,7 @@ def _declare(name: str, types: list[type]) -> Callable[..., int]:
     return cfunc
 
 
-def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> None:
+def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> None:
     """Write the tiled all-pairs accelerations of every body into `acc` (`tiled_nhp07`)."""
     mu, pos, softening, tile, acc = args
     names = ["mu", "mu_len", "pos", "pos_len", "softening", "tile", "acc", "acc_len"]
@@ -72,7 +72,7 @@ def _tiled(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> None:
 
 
 def _tree(
-    cfunc: Callable[..., int], scalar: Scalar, sizes: tuple[Callable[..., int], ...], *args: object
+    cfunc: Callable[..., int], scalar: Scalar, sizes: tuple[Callable[..., int], ...], *args: Any
 ) -> None:
     """Write the Barnes-Hut accelerations into `acc`; `order` and the cells are work."""
     names = "mu mu_len pos pos_len softening theta nodes nodes_len order order_len acc acc_len"
@@ -97,7 +97,7 @@ def _tree(
         _fail(status, detail, names.split())
 
 
-def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> tuple[float, ...]:
+def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: Any) -> tuple[float, ...]:
     """Run one Henon-unit C function: `henon_units_hm86` or `to_henon_hm86`."""
     out, detail = (scalar * 3)(), ErrorDetail()
     if len(args) == 3:
@@ -117,7 +117,7 @@ def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> tuple[fl
 
 
 def _convert(
-    cfunc: Callable[..., int], scalar: Scalar, units: Sequence[float], *rows: Rows
+    cfunc: Callable[..., int], scalar: Scalar, units: Sequence[float], *rows: Any
 ) -> None:
     """Convert `pos` and `vel` in place with `units = (length, mass, time)`."""
     pos, vel = rows
