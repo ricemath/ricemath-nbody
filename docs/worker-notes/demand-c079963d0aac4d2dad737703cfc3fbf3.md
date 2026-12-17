@@ -8,3 +8,4 @@
 - 2026-12-17T08:40:41Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/worker-notes/demand-c079963d0aac4d2dad737703cfc3fbf3.md.
 - 2026-12-17T08:41:42Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/worker-notes/demand-c079963d0aac4d2dad737703cfc3fbf3.md.
 - Gate died at perlcritic on perl/t/lib/Guard.pm (return undef L19, RequireArgUnpacking L31). Fixed both; rerunning gate.
+- 2026-12-17T08:43:42Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/worker-notes/demand-c079963d0aac4d2dad737703cfc3fbf3.md, perl/t/lib/Guard.pm.
