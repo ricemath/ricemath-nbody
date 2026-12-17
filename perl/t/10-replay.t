@@ -16,10 +16,10 @@ use FindBin    ();
 use lib "$FindBin::Bin/lib";
 use Replay ();
 
-plan skip_all => 'repository checkout required for the replay results'
-    if !defined $ENV{RICEMATH_NBODY_RESULTS}
-    && !$ENV{RICEMATH_REPLAY_PROBE}
-    && !-e File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
+# The replay results come from tools/gate.sh; without that file this test skips with the reason.
+plan skip_all => 'RICEMATH_NBODY_RESULTS does not name a results file'
+    if !$ENV{RICEMATH_REPLAY_PROBE}
+    && !( defined $ENV{RICEMATH_NBODY_RESULTS} && -f $ENV{RICEMATH_NBODY_RESULTS} );
 
 my $path = $ENV{RICEMATH_NBODY_RESULTS}
     or croak 'RICEMATH_NBODY_RESULTS must name the Rust fixture results file';
