@@ -3553,3 +3553,5 @@ warning: called from
     run_tests at line 13 column 10
 
 test_pkg: 1 of 1 passed
+replayed 8265 lines; 0 differences; end 8265; missing 0
+test_replay: 3 of 3 passed
