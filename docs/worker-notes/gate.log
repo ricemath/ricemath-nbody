@@ -2799,3 +2799,12 @@ All checks passed!
 📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/wheels/pyrmathnbody-0.1.2-cp311-abi3-linux_x86_64.whl
 
 == Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 87%]
+..........................................                               [100%]
+330 passed in 26.05s
+
+== Python: wheel install in a fresh virtual environment, pyo3 module in use, replay
