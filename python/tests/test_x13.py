@@ -109,21 +109,19 @@ def test_henon_matches_reference_and_round_trips() -> None:
     """Given the oracle system, when scaled, then it matches; physical conversion inverts it."""
     rows = table("units.tsv")
     body, last = rows[:-1], rows[-1]
-    mu, pos, vel = (
-        [r[0] for r in body],
-        [r[1:4] for r in body],
-        [r[4:7] for r in body],
-    )
+    mu: list[float] = [r[0] for r in body]
+    pos: list[list[float]] = [r[1:4] for r in body]
+    vel: list[list[float]] = [r[4:7] for r in body]
     length, mass, time = x13.to_henon_hm86(mu, pos, vel)
     assert close(mass, last[0]) and close(length, last[1]) and close(time, last[2])
     for i, row in enumerate(body):
         assert close(mu[i], row[7])
-        assert all(close(a, b) for a, b in zip(pos[i] + vel[i], row[8:14], strict=True))
-    before = [list(p) for p in pos]
+        assert all(close(a, b) for a, b in zip([*pos[i], *vel[i]], row[8:14], strict=True))
+    before = [p.copy() for p in pos]
     x13.to_physical((length, mass, time), pos, vel)
     x13.from_physical((length, mass, time), pos, vel)
     assert all(
-        close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q)
+        close(a, b) for p, q in zip(pos, before, strict=True) for a, b in zip(p, q, strict=True)
     )
 
 

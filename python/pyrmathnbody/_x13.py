@@ -10,6 +10,7 @@ writable list of `n` ints, `acc` holds one three-value row per body and is updat
 
 import ctypes as ct
 from collections.abc import Callable, MutableSequence, Sequence
+from typing import Any
 
 from ._functions import (
     ErrorDetail,
@@ -35,7 +36,7 @@ def _size(value: object, name: str) -> int:
     return value
 
 
-def _fail(status: int, detail: ErrorDetail, names: list[str]) -> None:
+def _fail(status: int, detail: ErrorDetail, names: Sequence[str]) -> None:
     """Raise the error class of a C status."""
     raise _ERRORS.get(status & 255, UnknownError)(status, detail, names)
 
@@ -120,7 +121,7 @@ def _tree(scalar: Scalar, suffix: str) -> Callable[..., None]:
     return tree
 
 
-def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., object]]:
+def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., Any]]:
     """Make the unit functions of one precision."""
     one, three = ct.POINTER(scalar), ct.POINTER(scalar * 3)
     henon_c = _declare("henon_units_hm86" + suffix, [scalar, scalar, scalar, one])
