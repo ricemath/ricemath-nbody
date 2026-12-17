@@ -35,12 +35,15 @@ func hybridData[T Float](t *testing.T) hybridCase[T] {
 	return c
 }
 
+// noSwitch selects HybridC99 in hybridError.
+const noSwitch uint8 = 255
+
 func hybridWork[T Float](n int) HybridWork[T] {
 	return HybridWork[T]{Q: make([][3]T, n), V: make([][3]T, n), Close: make([]bool, n)}
 }
 
-// hybridError integrates to t=6 and returns the largest coordinate error; levels<0 selects HybridC99.
-func hybridError[T Float](t *testing.T, levels int, steps uint32, rc float64) float64 {
+// hybridError integrates to t=6 and returns the largest coordinate error; levels==noSwitch selects HybridC99.
+func hybridError[T Float](t *testing.T, levels uint8, steps uint32, rc float64) float64 {
 	t.Helper()
 	c := hybridData[T](t)
 	n := len(c.mu)
@@ -50,10 +53,10 @@ func hybridError[T Float](t *testing.T, levels int, steps uint32, rc float64) fl
 	}
 	dt := T(6 / float64(steps))
 	var err error
-	if levels < 0 {
+	if levels == noSwitch {
 		err = HybridC99(c.mu, c.pos, c.vel, r, hybridWork[T](n), dt, steps, 8)
 	} else {
-		err = HybridDLL98(c.mu, c.pos, c.vel, r, hybridWork[T](n), dt, steps, Shells[T]{uint8(levels), 3, 0.5})
+		err = HybridDLL98(c.mu, c.pos, c.vel, r, hybridWork[T](n), dt, steps, Shells[T]{levels, 3, 0.5})
 	}
 	require(t, err == nil, err)
 	worst := 0.0
@@ -69,11 +72,11 @@ func hybridError[T Float](t *testing.T, levels int, steps uint32, rc float64) fl
 // Given an encounter at 0.02, when each method switches, then it matches the reference and beats no switching.
 func TestHybridMatchesReference(t *testing.T) {
 	plain := hybridError[float64](t, 0, 60, 0.08)
-	c99 := hybridError[float64](t, -1, 60, 0.08)
+	c99 := hybridError[float64](t, noSwitch, 60, 0.08)
 	dll := hybridError[float64](t, 4, 60, 0.08)
 	require(t, c99 < 5e-5 && 3*c99 < plain, [2]float64{c99, plain})
 	require(t, dll < 5e-5 && 3*dll < plain, [2]float64{dll, plain})
-	for _, levels := range []int{-1, 4} {
+	for _, levels := range []uint8{noSwitch, 4} {
 		coarse, fine := hybridError[float64](t, levels, 60, 0.08), hybridError[float64](t, levels, 240, 0.08)
 		require(t, fine < 3e-6 && fine < coarse/2, [2]float64{coarse, fine})
 	}
@@ -81,7 +84,7 @@ func TestHybridMatchesReference(t *testing.T) {
 
 // Given float32, when each method runs, then the error stays below 1e-4.
 func TestHybridFloat32(t *testing.T) {
-	for _, levels := range []int{-1, 4} {
+	for _, levels := range []uint8{noSwitch, 4} {
 		e := hybridError[float32](t, levels, 60, 0.08)
 		require(t, e < 1e-4, e)
 	}

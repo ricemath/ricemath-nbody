@@ -78,7 +78,7 @@ func (p *hybridPlanets[T]) sunDrift(h T) {
 func (p *hybridPlanets[T]) flag(h, shrink T) (bool, error) {
 	clear(p.close)
 	sign := choose(h < 0, T(-1), T(1))
-	any := false
+	found := false
 	for i := range p.q {
 		for j := i + 1; j < len(p.q); j++ {
 			c, err := LinearClosestApproach(p.q[i], Scale(sign, p.v[i]), p.q[j], Scale(sign, p.v[j]), abs(h))
@@ -86,12 +86,12 @@ func (p *hybridPlanets[T]) flag(h, shrink T) (bool, error) {
 				return false, err
 			}
 			if c[1] < shrink*choose(p.rCrit[i] > p.rCrit[j], p.rCrit[i], p.rCrit[j]) {
-				any = true
+				found = true
 				p.close[i], p.close[j] = true, true
 			}
 		}
 	}
-	return any, nil
+	return found, nil
 }
 
 func (p *hybridPlanets[T]) keplerUnflagged(h T) error {
@@ -153,14 +153,14 @@ func (p *hybridPlanets[T]) stepC99(h T, substeps uint32) error {
 		return err
 	}
 	p.sunDrift(half)
-	any, err := p.flag(h, 1)
+	near, err := p.flag(h, 1)
 	if err != nil {
 		return err
 	}
 	if err := p.keplerUnflagged(h); err != nil {
 		return err
 	}
-	if any {
+	if near {
 		if err := p.encounterDrift(h, substeps); err != nil {
 			return err
 		}
@@ -236,7 +236,7 @@ func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork
 	}
 	n := len(mu)
 	for _, err := range []error{
-		inputError("mu", "the first value must be above 0", !(mu[0] > 0)),
+		inputError("mu", "the first value must be above 0", mu[0] <= 0),
 		checkVectors("pos", pos, n), checkVectors("vel", vel, n), checkLen("r_crit", len(rCrit), n),
 	} {
 		if err != nil {
@@ -244,7 +244,7 @@ func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork
 		}
 	}
 	for _, r := range rCrit {
-		if !isFinite(r) || !(r > 0) {
+		if !isFinite(r) || r <= 0 {
 			return &InvalidInputError{"r_crit", "must be finite and above 0"}
 		}
 	}
@@ -341,7 +341,7 @@ func HybridDLL98[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T]
 	if shells.Substeps == 0 {
 		return &InvalidInputError{"substeps", "must be at least 1"}
 	}
-	if !(shells.Ratio > 0 && shells.Ratio < 1) {
+	if isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1 {
 		return &InvalidInputError{"ratio", "must be above 0 and below 1"}
 	}
 	return runHybrid(mu, pos, vel, rCrit, work, dt, steps, func(p *hybridPlanets[T]) error {
