@@ -58,6 +58,12 @@ fn positive<T: Float>(name: &'static str, v: T) -> Result<(), Error> {
 /// ```
 /// # See also
 /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
+/// # Units
+/// `total_mass` in `M`; `virial_radius` in `L`; `g` in `L^3 / (M t^2)`.
+/// # Domain
+/// all three finite and above 0.
+/// # Float types
+/// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 pub fn henon_units_hm86<T: Float>(
     total_mass: T,
     virial_radius: T,
@@ -103,6 +109,12 @@ pub fn henon_units_hm86<T: Float>(
 /// ```
 /// # See also
 /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
+/// # Units
+/// `mu = G m` in `L^3/t^2`; `pos` in `L`; `vel` in `L/t`.
+/// # Domain
+/// `mu` finite, at least 0, total above 0; bound system.
+/// # Float types
+/// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 pub fn to_henon_hm86<T: Float>(
     mu: &mut [T],
     pos: &mut [[T; 3]],
