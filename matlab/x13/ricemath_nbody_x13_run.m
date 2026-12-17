@@ -1,0 +1,21 @@
+function out = ricemath_nbody_x13_run(kind, mu, pos, vel, p)
+    % RICEMATH_NBODY_X13_RUN  Check the inputs of an x13 wrapper and call the MEX gateway.
+    %
+    % Inputs: kind 0 to 5 as the gateway; mu (n values), pos and vel (n-by-3, or empty) and p, 3 values.
+    % Outputs: out, a cell of the gateway results with the arrays reshaped to n-by-3.
+    % Errors: ricemath:nbody:<kind name>.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
+    n = numel(mu);
+    if (~isempty(pos) && ~isequal(size(pos), [n 3])) || (~isempty(vel) && ~isequal(size(vel), [n 3]))
+        error('ricemath:nbody:invalid_input', 'pos and vel must be n-by-3 and mu n values');
+    end
+    cls = 'double';
+    if all(cellfun(@(x) isa(x, 'single'), {mu, pos, vel})) || (isempty(mu) && isa(p(1), 'single'))
+        cls = 'single';
+    end
+    flat = @(x) reshape(cast(full(x), cls).', [], 1);
+    col = @(x) cast(full(x(:)), cls);
+    out = cell(1, 4);
+    [out{:}] = ricemath_nbody_x13_mex(kind, col(mu), flat(pos), flat(vel), p(1), p(2), p(3));
+end
