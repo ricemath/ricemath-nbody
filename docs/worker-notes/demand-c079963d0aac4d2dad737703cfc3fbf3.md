@@ -1,0 +1,2 @@
+- Plan: make perl/ tests skip cleanly without C lib/results, add NAME/VERSION_FROM to Makefile.PL, fix Guard.pm POD, fix timescales check, run tools/gate.sh.
+- Found: timescales check in perl/t/03-part3.t:160 calls hill_radius(0,0.1,0.001,1) expecting field 'a'. Tarball test blocked by sandbox for manual rm; use gate instead.
