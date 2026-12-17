@@ -129,35 +129,9 @@ fn tree_ptrs<T>(mu: *const T, pos: V<T>, nodes: *mut u8, order: *mut usize, acc:
     nn(acc, 10, "acc")
 }
 
-fn tree_overlap<T>(
-    mu: *const T,
-    mu_len: usize,
-    pos: V<T>,
-    pos_len: usize,
-    nodes: *const u8,
-    node_bytes: usize,
-    order: *const usize,
-    order_len: usize,
-    acc: W<T>,
-    acc_len: usize,
-) -> R {
-    let mu_m = mem(mu, mu_len);
-    let pos_m = mem(pos, pos_len);
-    let nodes_m = (nodes, node_bytes);
-    let order_m = mem(order, order_len);
-    let acc_m = mem(acc, acc_len);
-    disjoint(mu_m, nodes_m, 6, "nodes")?;
-    disjoint(pos_m, nodes_m, 6, "nodes")?;
-    disjoint(mu_m, order_m, 8, "order")?;
-    disjoint(pos_m, order_m, 8, "order")?;
-    disjoint(nodes_m, order_m, 8, "order")?;
-    disjoint(mu_m, acc_m, 10, "acc")?;
-    disjoint(pos_m, acc_m, 10, "acc")?;
-    disjoint(nodes_m, acc_m, 10, "acc")?;
-    disjoint(order_m, acc_m, 10, "acc")
-}
-
-fn tree<T: Float>(
+/// The arguments of a tree call, as the C function gives them.
+#[derive(Clone, Copy)]
+struct TreeArgs<T> {
     mu: *const T,
     mu_len: usize,
     pos: V<T>,
@@ -170,7 +144,40 @@ fn tree<T: Float>(
     order_len: usize,
     acc: W<T>,
     acc_len: usize,
-) -> R {
+}
+
+fn tree_overlap<T>(a: &TreeArgs<T>, node_bytes: usize) -> R {
+    let mu_m = mem(a.mu, a.mu_len);
+    let pos_m = mem(a.pos, a.pos_len);
+    let nodes_m = (a.nodes.cast_const(), node_bytes);
+    let order_m = mem(a.order.cast_const(), a.order_len);
+    let acc_m = mem(a.acc.cast_const(), a.acc_len);
+    disjoint(mu_m, nodes_m, 6, "nodes")?;
+    disjoint(pos_m, nodes_m, 6, "nodes")?;
+    disjoint(mu_m, order_m, 8, "order")?;
+    disjoint(pos_m, order_m, 8, "order")?;
+    disjoint(nodes_m, order_m, 8, "order")?;
+    disjoint(mu_m, acc_m, 10, "acc")?;
+    disjoint(pos_m, acc_m, 10, "acc")?;
+    disjoint(nodes_m, acc_m, 10, "acc")?;
+    disjoint(order_m, acc_m, 10, "acc")
+}
+
+fn tree<T: Float>(a: &TreeArgs<T>) -> R {
+    let TreeArgs {
+        mu,
+        mu_len,
+        pos,
+        pos_len,
+        softening,
+        theta,
+        nodes,
+        nodes_len,
+        order,
+        order_len,
+        acc,
+        acc_len,
+    } = *a;
     tree_ptrs(mu, pos, nodes, order, acc)?;
     offset_count(nodes_len, 7, "nodes_len")?;
     offset_count(order_len, 9, "order_len")?;
@@ -181,9 +188,7 @@ fn tree<T: Float>(
     if node_ptr.align_offset(align_of::<TreeNode<T>>()) != 0 {
         return Err(invalid(6, "nodes", "the pointer is not aligned"));
     }
-    tree_overlap(
-        mu, mu_len, pos, pos_len, nodes, node_bytes, order, order_len, acc, acc_len,
-    )?;
+    tree_overlap(a, node_bytes)?;
     write_cells(node_ptr, nodes_len);
     write_order(order, order_len);
     // SAFETY: non-null, aligned, and every cell was written as `TreeNode::EMPTY`.
@@ -206,16 +211,15 @@ fn tree<T: Float>(
     )
 }
 
-fn write3<T>(out: *mut T, value: [T; 3]) -> R {
+fn write3<T>(out: *mut T, value: [T; 3]) {
     // SAFETY: `out` was checked non-null and is valid for three values.
     unsafe { put(out.cast::<[T; 3]>(), value) };
-    Ok(())
 }
 
 fn henon<T: Float>(total_mass: T, virial_radius: T, g: T, out: *mut T) -> R {
     nn(out, 3, "out")?;
     run(|| henon_units_hm86(total_mass, virial_radius, g), HENON)
-        .and_then(|unit| write3(out, [unit.length, unit.mass, unit.time]))
+        .map(|unit| write3(out, [unit.length, unit.mass, unit.time]))
 }
 
 fn changed_three<T>(
@@ -260,7 +264,7 @@ fn to_henon<T: Float>(
     // SAFETY: as above.
     let vel_s = unsafe { slm(vel, vel_len) };
     run(|| to_henon_hm86(mu_s, pos_s, vel_s), TO_HENON)
-        .and_then(|unit| write3(out, [unit.length, unit.mass, unit.time]))
+        .map(|unit| write3(out, [unit.length, unit.mass, unit.time]))
 }
 
 fn scale_ptrs<T>(pos: W<T>, vel: W<T>) -> R {
@@ -313,6 +317,22 @@ macro_rules! bind {
     };
 }
 
+/// One tree export: the arguments go to the implementation as one record.
+macro_rules! bind_tree {
+    ($(#[doc = $doc:literal])* $name:ident, $t:ty, $($arg:ident: $ty:ty),* $(,)?) => {
+        $(#[doc = $doc])*
+        ///
+        /// # Safety
+        /// Each pointer is null or aligned and valid for its length. A changed array does not
+        /// overlap another array. `detail` is null or a separate writable record.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: $ty),*, detail: *mut RmNbodyErrorDetail) -> i32 {
+            let result = tree::<$t>(&TreeArgs { $($arg),* });
+            finish(result, detail)
+        }
+    };
+}
+
 bind!(
     /// Tiled all-pairs accelerations, [`accelerations_tiled_nhp07`]. Lengths count bodies.
     rm_nbody_accelerations_tiled_nhp07, f64, tiled,
@@ -325,15 +345,15 @@ bind!(
     mu: *const f32, mu_len: usize, pos: V<f32>, pos_len: usize, softening: f32, tile: usize,
     acc: W<f32>, acc_len: usize,
 );
-bind!(
+bind_tree!(
     /// Barnes-Hut accelerations, [`accelerations_tree_bh86`]. `nodes_len` counts cells.
-    rm_nbody_accelerations_tree_bh86, f64, tree,
+    rm_nbody_accelerations_tree_bh86, f64,
     mu: *const f64, mu_len: usize, pos: V<f64>, pos_len: usize, softening: f64, theta: f64,
     nodes: *mut u8, nodes_len: usize, order: *mut usize, order_len: usize, acc: W<f64>, acc_len: usize,
 );
-bind!(
+bind_tree!(
     /// Barnes-Hut accelerations in `f32`, [`accelerations_tree_bh86`].
-    rm_nbody_accelerations_tree_bh86_f32, f32, tree,
+    rm_nbody_accelerations_tree_bh86_f32, f32,
     mu: *const f32, mu_len: usize, pos: V<f32>, pos_len: usize, softening: f32, theta: f32,
     nodes: *mut u8, nodes_len: usize, order: *mut usize, order_len: usize, acc: W<f32>, acc_len: usize,
 );
