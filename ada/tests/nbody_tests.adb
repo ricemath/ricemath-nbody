@@ -1,4 +1,8 @@
+with Document_Checks;
 with Encounter_Checks;
+with Jacobi_Checks;
+with Gravity_Checks;
+with Hybrid_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -8,6 +12,8 @@ with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Vector;
 with Ricemath_Nbody.Generic_Real.Stages;
+with Ricemath_Nbody.Generic_Real.Invariants;
+with Ricemath_Nbody.Generic_Real.Gravity;
 with Ricemath_Nbody.Float_Instance;
 with Ricemath_Nbody.Long_Float_Instance;
 
@@ -165,6 +171,8 @@ package body Nbody_Tests is
       package R is new Ricemath_Nbody.Generic_Real (Real);
       package V is new R.Vector;
       package S is new R.Stages;
+      package Inv is new R.Invariants;
+      package G is new R.Gravity;
       use type R.Vector_3;
       use type R.Vector_Array;
       use Fixture_Reader;
@@ -179,8 +187,11 @@ package body Nbody_Tests is
       function Values (Row : String) return System_Data;
       procedure Units;
       procedure Stage_Replay;
-      function Momentum
-        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error;
+      function Run_Invariant
+        (Sys, Row : String; Sum : out Real) return Error;
+      procedure Inertia_Replay (Path : String);
+      procedure Invariant_Properties;
+      procedure Invariant_Edges;
       procedure Vector_Replay;
       procedure Nonfinite;
       procedure Rounding;
@@ -281,49 +292,55 @@ package body Nbody_Tests is
             end;
          end loop;
       end Stage_Replay;
-      function Momentum
-        (Row : String; Sum : out R.Vector_3; Short : Boolean) return Error
+      function Run_Invariant
+        (Sys, Row : String; Sum : out Real) return Error
       is
-         Data : constant System_Data := Values (Row);
+         Data : constant System_Data := Values (Sys);
+         Mu : constant R.Real_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Mu];
+         P : R.Vector_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Pos];
+         W : R.Vector_Array (Data'Range) :=
+           [for I in Data'Range => Data (I).Vel];
+         PN : constant Natural := P'Last -
+           (if Field (Row, 2) = "short_pos" then 1 else 0);
+         WN : constant Natural := W'Last -
+           (if Field (Row, 2) = "short_vel" then 1 else 0);
+         Name : constant String := Field (Row, 1);
+         I : constant Natural := Natural'Value (Field (Row, 5));
+         Got : Inv.Result;
       begin
-         Sum := [others => 0.0];
-         if Data'Length = 0 then
-            return Invalid ("mu", "must hold at least one body");
+         Sum := 0.0;
+         if Name = "momentum" then
+            Got := Inv.Momentum (Mu, W (1 .. WN));
+         elsif Name = "angular_momentum" then
+            Got := Inv.Angular_Momentum (Mu, P (1 .. PN), W (1 .. WN));
+         elsif Name = "center_of_mass" then
+            Got := Inv.Center_Of_Mass (Mu, P (1 .. PN), W (1 .. WN));
+         else
+            Got := Inv.To_Center_Of_Mass_Frame (Mu, P (1 .. PN), W (1 .. WN));
          end if;
-         for B of Data loop
-            if B.Mu < 0.0 or else B.Mu /= B.Mu or else abs B.Mu > Real'Last
-            then
-               return
-                 Invalid ("mu", "each value must be finite and at least 0");
-            end if;
-         end loop;
-         if Short then
-            return Invalid ("vel", "must have one entry for each body");
+         if Got.Kind = Ok then
+            Sum := (if Name = "to_center_of_mass_frame" then
+              (if I mod 6 < 3 then P (I / 6 + 1) (I mod 6 + 1)
+               else W (I / 6 + 1) (I mod 6 - 2))
+              else Got.Value (I / 3 + 1) (I mod 3 + 1));
          end if;
-         for Body_Item of Data loop
-            for X of Body_Item.Vel loop
-               if X /= X or else abs X > Real'Last then
-                  return Invalid ("vel", "each part must be finite");
-               end if;
-            end loop;
-         end loop;
-         for Body_Item of Data loop
-            Sum := V.Add (Sum, V.Scale (Body_Item.Mu, Body_Item.Vel));
-         end loop;
-         return (Kind => Ok, Name_Length => 0, Reason_Length => 0);
-      end Momentum;
+         return Got.State;
+      end Run_Invariant;
       procedure Vector_Replay is
          Rows, Errors, X_Rows : Natural := 0;
       begin
          for Sys of Systems.Rows loop
             for Row of Cases.Rows loop
-               if Field (Row, 1) = "momentum"
+               if Field (Row, 1) in "momentum" | "angular_momentum"
+                 | "center_of_mass" | "to_center_of_mass_frame"
                  and then Field (Sys, 1) = Field (Row, 4)
                then
                   declare
-                     Sum      : R.Vector_3 := [others => 0.0];
+                     Sum      : Real;
                      E        : constant Error :=
-                       Momentum (Sys, Sum, Field (Row, 2) = "short_vel");
+                       Run_Invariant (Sys, Row, Sum);
                      Expected : constant String := Field (Row, 6);
                      O        : constant Long_Float := Number (Field (Row, 7));
                      Scale    : constant Long_Float := Number (Field (Row, 8));
@@ -332,17 +349,16 @@ package body Nbody_Tests is
                        Number (Field (Row, 10));
                   begin
                      if Expected /= "-" then
-                        Assert (E.Kind = Invalid_Input, "fixture error kind");
                         Assert
-                          ("InvalidInput:" & E.Name = Expected,
+                          ((if E.Kind = No_Value then "NoValue"
+                            elsif E.Kind = Invalid_Input then
+                              "InvalidInput:" & E.Name else "-") = Expected,
                            "fixture error input");
                         Errors := Errors + 1;
                      else
                         Assert (E.Kind = Ok, "fixture success");
                         declare
-                           Y : constant Long_Float :=
-                             Long_Float
-                               (Sum (Natural'Value (Field (Row, 5)) + 1));
+                           Y : constant Long_Float := Long_Float (Sum);
                         begin
                            Assert
                              (Within (Y, O, Scale, K, Eps), "vector route O");
@@ -360,9 +376,197 @@ package body Nbody_Tests is
             end loop;
          end loop;
          Assert
-           (Rows = 28 and Errors = 4 and X_Rows = 24,
-            "all momentum fixture rows");
+           (Rows = 222 and Errors = 24 and X_Rows = 198,
+            "all invariant fixture rows");
       end Vector_Replay;
+      type Numbers is array (Positive range <>) of Long_Float;
+      function Parse (Text : String) return Numbers;
+      function Parse (Text : String) return Numbers is
+         Line : String := Text;
+      begin
+         for C of Line loop
+            C := (if C = ',' then Character'Val (9) else C);
+         end loop;
+         if Text = "-" then
+            return [];
+         end if;
+         return [for I in 1 .. Field_Count (Line) =>
+                   Number (Field (Line, I))];
+      end Parse;
+      procedure Inertia_Replay (Path : String) is
+         Rows : Table;
+      begin
+         Read (Path, Rows, Res);
+         Assert (Res.Ok, Text (Res));
+         for Row of Rows.Rows loop
+            declare
+               Name : constant String := Field (Row, 1);
+               M : constant Numbers := Parse (Field (Row, 3));
+               A : constant Numbers := Parse (Field (Row, 4));
+               B : constant Numbers := Parse (Field (Row, 5));
+               O : constant Numbers := Parse (Field (Row, 7));
+               Scales : constant Numbers := Parse (Field (Row, 8));
+               X : constant Numbers := Parse (Field (Row, 10));
+               Mu : constant R.Real_Array (M'Range) :=
+                 [for I in M'Range => Real (M (I))];
+               P : constant R.Vector_Array (1 .. A'Length / 3) :=
+                 [for I in 1 .. A'Length / 3 =>
+                   [for J in 1 .. 3 => Real (A (3 * I - 3 + J))]];
+               W : constant R.Vector_Array (1 .. B'Length / 3) :=
+                 [for I in 1 .. B'Length / 3 =>
+                   [for J in 1 .. 3 => Real (B (3 * I - 3 + J))]];
+               PN : constant Natural := P'Length -
+                 (if Field (Row, 2) = "short_pos" then 1 else 0);
+               WN : constant Natural := W'Length -
+                 (if Field (Row, 2) = "short_vel" then 1 else 0);
+               Got : constant Inv.Result :=
+                 (if Name = "moment_of_inertia" then
+                    Inv.Moment_Of_Inertia (Mu, P (1 .. PN))
+                  elsif Name = "moment_of_inertia_rate" then
+                    Inv.Moment_Of_Inertia_Rate (Mu, P (1 .. PN), W (1 .. WN))
+                  else Inv.Inertia_Tensor (Mu, P (1 .. PN)));
+               K : constant Long_Float := Number (Field (Row, 9));
+               Y : Long_Float;
+            begin
+               Assert ((case Got.Kind is
+                  when Ok => "-", when No_Value => "NoValue",
+                  when Invalid_Input => "InvalidInput:" & Got.State.Name)
+                  = Field (Row, 6), Name & " error kind and input");
+               for I in O'Range loop
+                  Y := Long_Float ((if Name = "inertia_tensor" then
+                    Got.Value ((I - 1) / 3 + 1) ((I - 1) mod 3 + 1)
+                    else Got.Scalar));
+                  Assert (Within (Y, O (I), Scales (I), K, Eps), Name & " O");
+                  Assert (abs (Y - X (I)) <=
+                    Long_Float'Max (K * Eps, 1.0E-12) * Scales (I),
+                    Name & " X");
+               end loop;
+               if Name = "inertia_tensor" and then Got.Kind = Ok then
+                  Y := Long_Float (Inv.Moment_Of_Inertia (Mu, P).Scalar);
+                  Assert (abs (Long_Float ((Got.Value (1) (1) +
+                    Got.Value (2) (2)) + Got.Value (3) (3)) - 2.0 * Y)
+                    <= 16.0 * K * Eps * abs Y, "trace");
+                  for I in 1 .. 3 loop
+                     for J in 1 .. 3 loop
+                        Assert (Same_Real (Got.Value (I) (J),
+                          Got.Value (J) (I)), "symmetry");
+                     end loop;
+                  end loop;
+               end if;
+            end;
+         end loop;
+         Assert (Integer (Rows.Rows.Length) = 63, "inertia rows");
+      end Inertia_Replay;
+      --  Given Rust property cases, when both precisions run, then shifts,
+      --  centered derivatives, error atomicity and conservation hold.
+      procedure Invariant_Properties is
+         Mu : constant R.Real_Array := [1.0, 2.0, 1.0, 0.0];
+         P : constant R.Vector_Array := [[-2.0, 1.0, 0.5], [1.0, -1.0, 2.0],
+           [0.0, 3.0, -1.0], [8.0, 8.0, 8.0]];
+         W : constant R.Vector_Array := [[0.5, -1.0, 0.0], [1.0, 0.5, -0.5],
+           [-1.0, 0.0, 1.0], [4.0, 4.0, 4.0]];
+         Pos : R.Vector_Array := P;
+         Vel : R.Vector_Array := W;
+         Acc : R.Vector_Array (P'Range);
+         C : constant Inv.Result := Inv.Center_Of_Mass (Mu, P, W);
+         Lin : constant Inv.Result := Inv.Momentum (Mu, W);
+         Ang : constant Inv.Result := Inv.Angular_Momentum (Mu, P, W);
+         Moment : constant Real := Inv.Moment_Of_Inertia (Mu, P).Scalar;
+         Rate : constant Real := Inv.Moment_Of_Inertia_Rate (Mu, P, W).Scalar;
+         Got : Inv.Result;
+         Force : G.Result;
+         Plus, Minus : Real;
+      begin
+         for Item of Pos loop
+            Item := V.Add (Item, [16.0, 16.0, 16.0]);
+         end loop;
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (Same_Real (Got.Value (2) (J), C.Value (2) (J)),
+              "bulk bits");
+            Assert (Same_Real (Inv.Momentum (Mu, Vel).Value (1) (J),
+              Lin.Value (1) (J)), "momentum bits");
+         end loop;
+         Assert (abs (Inv.Moment_Of_Inertia (Mu, Pos).Scalar - Moment)
+           <= Real (16.0 * Eps) * Moment, "translated inertia");
+         Got := Inv.To_Center_Of_Mass_Frame (Mu, Pos, Vel);
+         Assert (Got.Kind = Ok, "frame");
+         Got := Inv.Center_Of_Mass (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (abs Got.Value (1) (J) <= Real (64.0 * Eps) and then
+              abs Got.Value (2) (J) <= Real (64.0 * Eps) and then
+              abs Inv.Momentum (Mu, Vel).Value (1) (J) <= Real (64.0 * Eps),
+              "frame residuals");
+         end loop;
+         for Tau of R.Real_Array'([0.25, 1.0, 2.0]) loop
+            for I in P'Range loop
+               Pos (I) := V.Add (P (I), V.Scale (Tau, W (I)));
+               Vel (I) := V.Add (P (I), V.Scale (-Tau, W (I)));
+            end loop;
+            Plus := Inv.Moment_Of_Inertia (Mu, Pos).Scalar;
+            Minus := Inv.Moment_Of_Inertia (Mu, Vel).Scalar;
+            Assert (abs ((Plus - Minus) / (2.0 * Tau) - Rate) <=
+              Real (64.0 * Eps) * (abs Plus + abs Minus + abs Rate), "rate");
+         end loop;
+         Pos := P;
+         Vel := W;
+         for Step in 1 .. 2 loop
+            Force := G.Accelerations (Mu, Pos, 0.0, Acc);
+            Assert (Force.State.Kind = Ok, "force");
+            S.Kick (Vel, Acc, Real (Long_Float'(0.005)));
+            if Step = 1 then
+               S.Drift (Pos, Vel, Real (Long_Float'(0.01)));
+            end if;
+         end loop;
+         Got := Inv.Angular_Momentum (Mu, Pos, Vel);
+         for J in 1 .. 3 loop
+            Assert (abs (Inv.Momentum (Mu, Vel).Value (1) (J) -
+              Lin.Value (1) (J)) <= Real (512.0 * Eps), "linear conservation");
+            Assert (abs (Got.Value (1) (J) - Ang.Value (1) (J)) <=
+              Real (512.0 * Eps) * Moment, "angular conservation");
+         end loop;
+      end Invariant_Properties;
+      --  Given invalid frames, when converted, then all input bits survive.
+      --  Given distinct bounds, when centered, then inertia is zero.
+      procedure Invariant_Edges is
+         Mu : constant R.Real_Array (Natural'Last .. Natural'Last) := [2.0];
+         P : R.Vector_Array (7 .. 7) := [[-0.0, -4.0, 5.0]];
+         W : R.Vector_Array (11 .. 11) := [[1.0, -0.0, 3.0]];
+         Got : Inv.Result;
+      begin
+         for Case_Id in 1 .. 5 loop
+            W (11) (1) :=
+              (if Case_Id = 5 then Real (Number ("nan")) else 1.0);
+            declare
+               Old_P : constant R.Vector_Array := P;
+               Old_W : constant R.Vector_Array := W;
+            begin
+               Got := (case Case_Id is
+                 when 1 => Inv.To_Center_Of_Mass_Frame ([0.0], P, W),
+                 when 2 => Inv.To_Center_Of_Mass_Frame ([-1.0], P, W),
+                 when 3 => Inv.To_Center_Of_Mass_Frame (Mu, P (7 .. 6), W),
+                 when 4 => Inv.To_Center_Of_Mass_Frame (Mu, P, W (11 .. 10)),
+                 when others => Inv.To_Center_Of_Mass_Frame (Mu, P, W));
+               Assert (Got.Kind = (if Case_Id = 1 then No_Value
+                 else Invalid_Input) and then (Case_Id = 1 or else
+                 Got.State.Name = (case Case_Id is
+                   when 2 => "mu", when 3 => "pos", when others => "vel")),
+                 "frame error kind and input");
+               for J in 1 .. 3 loop
+                  Assert (Bits (P (7) (J)) = Bits (Old_P (7) (J)) and then
+                    Bits (W (11) (J)) = Bits (Old_W (11) (J)), "atomicity");
+               end loop;
+            end;
+         end loop;
+         Got := Inv.Inertia_Tensor (Mu, P);
+         Assert (Got.Kind = Ok, "single body tensor");
+         for Row of Got.Value loop
+            for X of Row loop
+               Assert
+                 (Bits (X) = Bits (Real'(0.0)), "single body tensor zero");
+            end loop;
+         end loop;
+      end Invariant_Edges;
       procedure Rounding is
          E      : constant Real := Real'Model_Epsilon;
          X, Y   : Real;
@@ -460,6 +664,11 @@ package body Nbody_Tests is
          Assert (Res.Ok, "cases: " & Fixture_Reader.Text (Res));
          Stage_Replay;
          Vector_Replay;
+         Inertia_Replay
+           (if Real'Digits = Float'Digits then "tests/data/inertia_f32.tsv"
+            else "tests/data/inertia.tsv");
+         Invariant_Properties;
+         Invariant_Edges;
       end Check;
    end Real_Tests;
    procedure Test_Stages_Vector (T : in out AUnit.Test_Cases.Test_Case'Class)
@@ -471,19 +680,39 @@ package body Nbody_Tests is
       Check_32.Check ("tests/fixtures/cases_f32.tsv");
       Check_64.Check ("tests/fixtures/cases.tsv");
    end Test_Stages_Vector;
+   procedure Test_Gravity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Gravity_Checks.Check;
+   end Test_Gravity;
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Encounter_Checks.Check;
    end Test_Encounter;
+   procedure Test_Jacobi (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Jacobi_Checks.Check;
+      Hybrid_Checks.Check;
+   end Test_Jacobi;
+   procedure Test_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Document_Checks.Check;
+   end Test_Document;
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Document'Access, "Document example");
       Register_Routine
         (T, Test_Encounter'Access, "Encounter replay and properties");
       Register_Routine
-        (T, Test_Stages_Vector'Access, "Stages and vector replay");
+        (T, Test_Gravity'Access, "Gravity and composition replay");
+      Register_Routine
+        (T, Test_Stages_Vector'Access, "Stages, vectors and invariants");
+      Register_Routine (T, Test_Jacobi'Access, "Jacobi replay and properties");
       Register_Routine (T, Test_Row_Counts'Access, "Fixture row counts");
       Register_Routine (T, Test_Bad_Row'Access, "Bad row names the line");
       Register_Routine (T, Test_Numbers'Access, "Fixture numbers, replay");
