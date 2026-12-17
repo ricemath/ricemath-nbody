@@ -616,6 +616,10 @@ M_FILE=matlab/src/mex_core.c
 gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
 clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
 cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_PROJECT_INC "$M_FILE"
+M_FILE=matlab/src/mex_x13.c
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_PROJECT_INC "$M_FILE"
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
 MATLAB_T0=$SECONDS
@@ -623,8 +627,10 @@ cargo build --offline --locked $J --release -p ricemath-nbody-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_mex.mex
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_hybrid.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_hybrid_mex.mex
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_x13.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_x13_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example x13_results > target/matlab/x13_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'matlab/hybrid', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+RICEMATH_NBODY_X13="$PWD/target/matlab/x13_results.tsv" RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'matlab/hybrid', 'matlab/x13', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
