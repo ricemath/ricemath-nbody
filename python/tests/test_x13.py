@@ -76,7 +76,7 @@ def test_tree_matches_reference() -> None:
     mu, pos, ref = tree_system()
     for theta, limit in ((0.0, 1e-12), (0.3, 1e-2)):
         acc, order = [[0.0] * 3 for _ in mu], [0] * len(mu)
-        x13.tree_bh86(mu, pos, 0.05, theta, 512, order, acc)
+        x13.tree_bh86(mu, pos, (0.05, theta, 512), order, acc)
         assert worst(acc, ref) < limit
         assert sorted(order) == list(range(len(mu)))
 
@@ -85,23 +85,23 @@ def test_tree_f32_and_errors() -> None:
     """Given bad input, when called, then the errors name the argument."""
     mu, pos, ref = tree_system()
     acc, order = [[0.0] * 3 for _ in mu], [0] * len(mu)
-    x13.tree_bh86_f32(mu, pos, 0.05, 0.0, 512, order, acc)
+    x13.tree_bh86_f32(mu, pos, (0.05, 0.0, 512), order, acc)
     assert worst(acc, ref) < 1e-4
     with pytest.raises(_functions.InvalidInputError) as info:
-        x13.tree_bh86(mu, pos, 0.05, 0.5, 1, order, acc)
+        x13.tree_bh86(mu, pos, (0.05, 0.5, 1), order, acc)
     assert info.value.name == "nodes"
     with pytest.raises(_functions.InvalidInputError) as info:
-        x13.tree_bh86([], [], 0.1, 0.5, 16, [], [])
+        x13.tree_bh86([], [], (0.1, 0.5, 16), [], [])
     assert info.value.name == "mu"
     same = [[1.0] * 3] * 3
     with pytest.raises(_functions.NoValueError):
-        x13.tree_bh86([1.0] * 3, same, 0.0, 0.5, 512, [0] * 3, [[0.0] * 3] * 3)
+        x13.tree_bh86([1.0] * 3, same, (0.0, 0.5, 512), [0] * 3, [[0.0] * 3] * 3)
     with pytest.raises(ValueError, match="nodes must"):
-        x13.tree_bh86(mu, pos, 0.05, 0.5, -1, order, acc)
+        x13.tree_bh86(mu, pos, (0.05, 0.5, -1), order, acc)
 
 
 def close(a: float, b: float) -> bool:
-    """The relative tolerance 1e-12 of tests/units.rs."""
+    """Compare with the relative tolerance 1e-12 of tests/units.rs."""
     return abs(a - b) <= 1e-12 * max(abs(b), 1e-3)
 
 
@@ -113,7 +113,9 @@ def test_henon_matches_reference_and_round_trips() -> None:
     pos: list[list[float]] = [r[1:4] for r in body]
     vel: list[list[float]] = [r[4:7] for r in body]
     length, mass, time = x13.to_henon_hm86(mu, pos, vel)
-    assert close(mass, last[0]) and close(length, last[1]) and close(time, last[2])
+    assert close(mass, last[0])
+    assert close(length, last[1])
+    assert close(time, last[2])
     for i, row in enumerate(body):
         assert close(mu[i], row[7])
         assert all(close(a, b) for a, b in zip([*pos[i], *vel[i]], row[8:14], strict=True))

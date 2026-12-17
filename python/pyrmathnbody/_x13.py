@@ -1,7 +1,8 @@
-"""ctypes layer of the tree force, the tiled force and the Henon units
-(`capi/include/ricemath_nbody_x13.h`).
+"""ctypes layer of the tree force, the tiled force and the Henon units.
 
-`tree_bh86(mu, pos, softening, theta, nodes, order, acc)`: `nodes` is the number of tree cells
+The C header is `capi/include/ricemath_nbody_x13.h`.
+
+`tree_bh86(mu, pos, (softening, theta, nodes), order, acc)`: `nodes` is the number of tree cells
 (the core documentation gives the size: `8 n` cells and more for close pairs), `order` is a
 writable list of `n` ints, `acc` holds one three-value row per body and is updated in place.
 `tiled_nhp07(mu, pos, softening, tile, acc)` updates `acc` in place. The unit functions return
@@ -96,10 +97,11 @@ def _tree(scalar: Scalar, suffix: str) -> Callable[..., None]:
         declare(fn, argtypes=[], restype=ct.c_size_t)
 
     def tree(
-        mu: Sequence[float], pos: Sequence, softening: float, theta: float,
-        nodes: int, order: MutableSequence[int], acc: Rows,
+        mu: Sequence[float], pos: Sequence,
+        params: tuple[float, float, int], order: MutableSequence[int], acc: Rows,
     ) -> None:  # fmt: skip
         """Write the Barnes-Hut accelerations into `acc`; `order` and the cells are work."""
+        softening, theta, nodes = params
         count = _size(nodes, "nodes")
         width, align = node_size(), node_align()
         raw = ct.create_string_buffer(count * width + align)
