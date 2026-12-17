@@ -93,14 +93,17 @@ func TestHybridErrors(t *testing.T) {
 		return e.Name
 	}
 	w := func() HybridWork[float64] { return hybridWork[float64](2) }
-	require(t, name(HybridC99(mu, pos, vel, []float64{0, 0}, w(), 0.1, 1, 8)) == "r_crit", nil)
-	require(t, name(HybridC99(mu, pos, vel, rc, w(), math.NaN(), 1, 8)) == "dt", nil)
-	require(t, name(HybridC99(mu, pos, vel, rc, w(), 0.1, 1, 0)) == "substeps", nil)
-	for _, s := range []struct {
-		shells Shells[float64]
-		want   string
-	}{{Shells[float64]{9, 3, 0.5}, "levels"}, {Shells[float64]{2, 0, 0.5}, "substeps"}, {Shells[float64]{2, 3, 1}, "ratio"}} {
-		require(t, name(HybridDLL98(mu, pos, vel, rc, w(), 0.1, 1, s.shells)) == s.want, s)
+	sh := func(l, n uint8, r float64) error {
+		return HybridDLL98(mu, pos, vel, rc, w(), 0.1, 1, Shells[float64]{l, n, r})
 	}
-	require(t, HybridC99(mu, pos, vel, rc, w(), 0.1, 0, 8) == nil && pos[1] == start[1], pos)
+	for want, err := range map[string]error{
+		"r_crit":   HybridC99(mu, pos, vel, []float64{0, 0}, w(), 0.1, 1, 8),
+		"dt":       HybridC99(mu, pos, vel, rc, w(), math.NaN(), 1, 8),
+		"substeps": HybridC99(mu, pos, vel, rc, w(), 0.1, 1, 0),
+		"levels":   sh(9, 3, 0.5),
+		"ratio":    sh(2, 3, 1),
+	} {
+		require(t, name(err) == want, want)
+	}
+	require(t, name(sh(2, 0, 0.5)) == "substeps" && HybridC99(mu, pos, vel, rc, w(), 0.1, 0, 8) == nil && pos[1] == start[1], pos)
 }

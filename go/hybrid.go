@@ -53,9 +53,6 @@ func (p *hybridPlanets[T]) kickPairs(h T, only bool, factor func(r, rc T) (T, er
 			if err != nil {
 				return err
 			}
-			if w == 0 {
-				continue
-			}
 			a := Scale(h*w/(r*r*r), d)
 			p.v[i] = Add(p.v[i], Scale(p.mu[j], a))
 			p.v[j] = Sub(p.v[j], Scale(p.mu[i], a))
@@ -152,16 +149,14 @@ func (p *hybridPlanets[T]) stepC99(h T, substeps uint32) error {
 	}
 	p.sunDrift(half)
 	near, err := p.flag(h, 1)
+	if err == nil {
+		err = p.keplerUnflagged(h)
+	}
+	if err == nil && near {
+		err = p.encounterDrift(h, substeps)
+	}
 	if err != nil {
 		return err
-	}
-	if err := p.keplerUnflagged(h); err != nil {
-		return err
-	}
-	if near {
-		if err = p.encounterDrift(h, substeps); err != nil {
-			return err
-		}
 	}
 	p.sunDrift(half)
 	return p.kickPairs(half, false, farFactor[T])
@@ -179,20 +174,21 @@ func (p *hybridPlanets[T]) kickShell(h T, k uint8, s Shells[T]) error {
 	outer := ratioPow(s.Ratio, max(k, 1)-1)
 	own := ratioPow(s.Ratio, k)
 	return p.kickPairs(h, false, func(r, rc T) (T, error) {
-		upper, lower := T(1), T(0)
-		var err error
-		if k != s.Levels {
-			if upper, err = farFactor(r, rc*own); err != nil {
-				return 0, err
-			}
+		upper, err := shellFar(k != s.Levels, r, rc*own, 1)
+		if err != nil {
+			return 0, err
 		}
-		if k != 0 {
-			if lower, err = farFactor(r, rc*outer); err != nil {
-				return 0, err
-			}
-		}
-		return upper - lower, nil
+		lower, err := shellFar(k != 0, r, rc*outer, 0)
+		return upper - lower, err
 	})
+}
+
+// shellFar is the far factor of a shell edge, or off when the level has no such edge.
+func shellFar[T Float](on bool, r, rc, off T) (T, error) {
+	if !on {
+		return off, nil
+	}
+	return farFactor(r, rc)
 }
 
 func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
@@ -203,12 +199,12 @@ func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
 	if k == 0 {
 		p.sunDrift(half)
 	}
-	refine := false
+	refine, err := false, error(nil)
 	if k < s.Levels {
-		var err error
-		if refine, err = p.flag(h, ratioPow(s.Ratio, k)); err != nil {
-			return err
-		}
+		refine, err = p.flag(h, ratioPow(s.Ratio, k))
+	}
+	if err != nil {
+		return err
 	}
 	if refine {
 		subH := h / T(s.Substeps)
@@ -258,8 +254,7 @@ func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt 
 		q[i] = Sub(pos[i+1], pos[0])
 		v[i] = Sub(vel[i+1], w.V[0])
 	}
-	mu0 := mu[0]
-	p := &hybridPlanets[T]{mu0: mu0, mu: mu[1:], rCrit: rCrit[1:], q: q, v: v, close: w.Close[1:]}
+	p := &hybridPlanets[T]{mu0: mu[0], mu: mu[1:], rCrit: rCrit[1:], q: q, v: v, close: w.Close[1:]}
 	for range steps {
 		if err := step(p); err != nil {
 			return err
@@ -272,11 +267,9 @@ func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt 
 		mv = Add(mv, Scale(m, p.v[i]))
 	}
 	origin := Sub(w.Q[0], Scale(1/total, mq))
-	pos[0] = origin
-	vel[0] = Sub(w.V[0], Scale(1/mu0, mv))
+	pos[0], vel[0] = origin, Sub(w.V[0], Scale(1/mu[0], mv))
 	for i := range p.q {
-		pos[i+1] = Add(origin, p.q[i])
-		vel[i+1] = Add(w.V[0], p.v[i])
+		pos[i+1], vel[i+1] = Add(origin, p.q[i]), Add(w.V[0], p.v[i])
 	}
 	if checkVectors("", pos, len(pos)) != nil || checkVectors("", vel, len(vel)) != nil {
 		return &NoValueError{"the hybrid step has no finite value"}
