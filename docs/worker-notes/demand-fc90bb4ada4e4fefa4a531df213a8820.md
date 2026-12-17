@@ -2,3 +2,4 @@ Plan: confirm the dev-001 merge is resolved (no markers, 33 ahead / 0 behind), t
 The reported failure is "gate timed out", not a failed check. Run the full gate to see if any step fails.
 - no conflict markers in the tree; starting tools/gate.sh in the background.
 - 2026-12-17T01:48:30Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/expansion/x12-hybrid-encounter-switching-i.md, docs/worker-notes/demand-fc90bb4ada4e4fefa4a531df213a8820.md, go/hybrid.go, go/hybrid_test.go.
+- 2026-12-17T01:49:31Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/expansion/x12-hybrid-encounter-switching-i.md, docs/worker-notes/demand-fc90bb4ada4e4fefa4a531df213a8820.md, go/hybrid.go, go/hybrid_test.go.
