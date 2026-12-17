@@ -395,7 +395,7 @@ const setupPackages = [
   ['apt-get', 'wine64', ['wine64']],
   ['apt-get', 'qemu-user', ['qemu-aarch64']],
   ['apt-get', 'r-base-core', ['R', 'Rscript']],
-  ['apt-get', 'r-cran-testthat', []],
+  ['apt-get', 'r-cran-testthat', ['testthat']],
   ['apt-get', 'gcc-aarch64-linux-gnu', ['aarch64-linux-gnu-gcc']],
   ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
   ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
