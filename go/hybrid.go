@@ -166,12 +166,17 @@ func (p *hybridPlanets[T]) stepC99(h T, substeps uint32) error {
 	return p.kickPairs(half, false, farFactor[T])
 }
 
-func (p *hybridPlanets[T]) kickShell(h T, k uint8, s Shells[T]) error {
-	outer := T(1)
-	for range max(int(k), 1) - 1 {
-		outer *= s.Ratio
+func ratioPow[T Float](r T, k uint8) T {
+	x := T(1)
+	for range k {
+		x *= r
 	}
-	own := choose(k == 0, T(1), outer*s.Ratio)
+	return x
+}
+
+func (p *hybridPlanets[T]) kickShell(h T, k uint8, s Shells[T]) error {
+	outer := ratioPow(s.Ratio, max(k, 1)-1)
+	own := ratioPow(s.Ratio, k)
 	return p.kickPairs(h, false, func(r, rc T) (T, error) {
 		upper, lower := T(1), T(0)
 		var err error
@@ -197,14 +202,10 @@ func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
 	if k == 0 {
 		p.sunDrift(half)
 	}
-	radius := T(1)
-	for range k {
-		radius *= s.Ratio
-	}
 	refine := false
 	if k < s.Levels {
 		var err error
-		if refine, err = p.flag(h, radius); err != nil {
+		if refine, err = p.flag(h, ratioPow(s.Ratio, k)); err != nil {
 			return err
 		}
 	}
@@ -326,14 +327,14 @@ func HybridDLL98[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T]
 	if err := checkHybridInputs(mu, pos, vel, rCrit, work, dt); err != nil {
 		return err
 	}
-	if shells.Levels > MaxLevels {
-		return &InvalidInputError{"levels", "must be at most 8"}
-	}
-	if shells.Substeps == 0 {
-		return &InvalidInputError{"substeps", "must be at least 1"}
-	}
-	if isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1 {
-		return &InvalidInputError{"ratio", "must be above 0 and below 1"}
+	for _, err := range []error{
+		inputError("levels", "must be at most 8", shells.Levels > MaxLevels),
+		inputError("substeps", "must be at least 1", shells.Substeps == 0),
+		inputError("ratio", "must be above 0 and below 1", isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1),
+	} {
+		if err != nil {
+			return err
+		}
 	}
 	return runHybrid(mu, pos, vel, rCrit, work, dt, steps, func(p *hybridPlanets[T]) error {
 		return p.stepDLL98(dt, 0, shells)

@@ -3,6 +3,7 @@ package nbody
 import (
 	"errors"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,19 +19,19 @@ func hybridData[T Float](t *testing.T) hybridCase[T] {
 	t.Helper()
 	var c hybridCase[T]
 	for _, line := range strings.Split(string(repoFile(t, "tests/data/hybrid.tsv")), "\n") {
-		if line == "" || strings.HasPrefix(line, "#") {
+		if line == "" || line[0] == '#' {
 			continue
 		}
-		x := make([]float64, 0, 10)
-		for _, f := range strings.Split(line, "\t") {
-			v, err := strconv.ParseFloat(f, 64)
+		var x []float64
+		for _, v := range strings.Split(line, "\t") {
+			f, err := strconv.ParseFloat(v, 64)
 			require(t, err == nil, err)
-			x = append(x, v)
+			x = append(x, f)
 		}
 		c.mu = append(c.mu, T(x[1]))
 		c.pos = append(c.pos, [3]T{T(x[2]), T(x[3]), 0})
 		c.vel = append(c.vel, [3]T{T(x[4]), T(x[5]), 0})
-		c.want = append(c.want, [4]float64{x[6], x[7], x[8], x[9]})
+		c.want = append(c.want, [4]float64(x[6:10]))
 	}
 	return c
 }
@@ -47,10 +48,7 @@ func hybridError[T Float](t *testing.T, levels uint8, steps uint32, rc float64) 
 	t.Helper()
 	c := hybridData[T](t)
 	n := len(c.mu)
-	r := make([]T, n)
-	for i := range r {
-		r[i] = T(rc)
-	}
+	r := slices.Repeat([]T{T(rc)}, n)
 	dt := T(6 / float64(steps))
 	var err error
 	if levels == noSwitch {
@@ -72,13 +70,9 @@ func hybridError[T Float](t *testing.T, levels uint8, steps uint32, rc float64) 
 // Given an encounter at 0.02, when each method switches, then it matches the reference and beats no switching.
 func TestHybridMatchesReference(t *testing.T) {
 	plain := hybridError[float64](t, 0, 60, 0.08)
-	c99 := hybridError[float64](t, noSwitch, 60, 0.08)
-	dll := hybridError[float64](t, 4, 60, 0.08)
-	require(t, c99 < 5e-5 && 3*c99 < plain, [2]float64{c99, plain})
-	require(t, dll < 5e-5 && 3*dll < plain, [2]float64{dll, plain})
 	for _, levels := range []uint8{noSwitch, 4} {
 		coarse, fine := hybridError[float64](t, levels, 60, 0.08), hybridError[float64](t, levels, 240, 0.08)
-		require(t, fine < 3e-6 && fine < coarse/2, [2]float64{coarse, fine})
+		require(t, coarse < 5e-5 && 3*coarse < plain && fine < 3e-6 && fine < coarse/2, [3]float64{plain, coarse, fine})
 	}
 }
 
