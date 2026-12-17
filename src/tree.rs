@@ -1,9 +1,6 @@
-//! The Barnes-Hut tree field: an octree of monopole cells with a geometric opening angle.
+//! The Barnes-Hut octree field with monopole cells; no recursion, caller memory only.
 //!
-//! Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing. A cell of side
-//! `s` with its center of mass at distance `d` from a body acts as one point mass when
-//! `s < theta d`; a cell that holds the body is always opened. The tree uses caller memory and
-//! no recursion. A cell is split until its bodies are at one position or it is at depth 64.
+//! Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 
 use crate::error::{Error, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
@@ -91,16 +88,20 @@ fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
     u8::from(x >= cx) | (u8::from(y >= cy) << 1) | (u8::from(z >= cz) << 2)
 }
 
-/// The root cell: a cube around the first body that holds all bodies.
+/// The root cell: the smallest cube around the middle of the bounding box.
 fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
     let mut node = TreeNode::EMPTY;
-    node.center = pos.first().copied().unwrap_or(node.center);
+    let first = pos.first().copied().unwrap_or(node.center);
+    let (mut lo, mut hi) = (first, first);
     for &p in pos {
-        for x in sub(p, node.center) {
-            if x.abs() > node.half {
-                node.half = x.abs();
-            }
+        for ((l, h), x) in lo.iter_mut().zip(&mut hi).zip(p) {
+            (*l, *h) = (if x < *l { x } else { *l }, if x > *h { x } else { *h });
         }
+    }
+    for ((c, &l), &h) in node.center.iter_mut().zip(&lo).zip(&hi) {
+        *c = l * T::HALF + h * T::HALF;
+        let half = h * T::HALF - l * T::HALF;
+        node.half = if half > node.half { half } else { node.half };
     }
     node.end = pos.len();
     node
@@ -252,27 +253,22 @@ fn walk<T: Float>(
 ///
 /// # Usage
 ///
-/// Use in place of [`crate::accelerations`] for a large number of bodies. A cell of side `s`
-/// at distance `d` (body to center of mass) acts as one point mass when `s < theta d`; a
-/// cell that holds the body is always opened. `theta = 0` opens every cell and gives the
-/// direct sum, up to rounding. There is no bound on the error.
+/// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` whose center of
+/// mass is at distance `d` from a body acts as one point mass when `s < theta d`; a cell that
+/// holds the body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`], in this order: `"mu"` (empty, or a value that is not finite or
-/// is below 0); `"pos"`; `"softening"`; `"theta"` (not finite or below 0); `"order"` (a
-/// length other than `mu.len()`); `"acc"` (the same); then `"nodes"` (too small).
-/// [`Error::NoValue`]: two bodies at the same position with softening 0, or an acceleration
-/// that is not finite. On these and on `"nodes"`, `acc` holds an unspecified value.
+/// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"softening"`, `"theta"`,
+/// `"order"`, `"acc"`, then `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
+/// softening 0, or a result that is not finite; `acc` is then unspecified, as for `"nodes"`.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
-/// let mu = [1.0_f64, 0.0];
-/// let pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]];
-/// let mut nodes = [TreeNode::EMPTY; 16];
-/// let mut order = [0; 2];
+/// let (mu, pos) = ([1.0_f64, 0.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
+/// let (mut nodes, mut order) = ([TreeNode::EMPTY; 16], [0; 2]);
 /// let mut acc = [[0.0; 3]; 2];
 /// let work = TreeWork { nodes: &mut nodes, order: &mut order };
 /// accelerations_tree_bh86(&mu, &pos, 0.0, 0.5, work, &mut acc).unwrap();
@@ -285,14 +281,16 @@ fn walk<T: Float>(
 ///
 /// # Units
 ///
-/// `mu = G m` in `L^3/t^2`; `pos` and `softening` in `L`; `theta` has no unit (radian-like
-/// size over distance); `acc` is written in `L/t^2`.
+/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
 ///
 /// # Domain
 ///
-/// `mu` is nonempty, finite and nonnegative; `pos` is finite, one entry per body;
-/// `softening` and `theta` are finite and nonnegative. Values of `theta` up to about 1 are
-/// the usual choice; larger values are accepted and are less accurate.
+/// `mu` nonempty, finite, `>= 0`; `pos` finite, one per body; `softening`, `theta` finite,
+/// `>= 0`. `theta` up to about 1 is usual.
+///
+/// # Float types
+///
+/// The same contract for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 ///
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 pub fn accelerations_tree_bh86<T: Float>(

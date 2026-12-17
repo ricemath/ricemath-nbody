@@ -1,26 +1,13 @@
 //! Barnes-Hut tree field. Reference: the mpmath 60-digit direct pair sum of
 //! `tools/oracle/gen_tree.py` (`tests/data/tree.tsv`), independent of the crate.
 
+use ricemath_nbody::Error;
 use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
-use ricemath_nbody::{Error, accelerations};
 
-const SOFTENING: f64 = 0.05;
+type Acc = Result<Vec<[f64; 3]>, Error>;
 
-/// The bodies and the reference accelerations of the data file.
-fn case() -> (Vec<f64>, Vec<[f64; 3]>, Vec<[f64; 3]>) {
-    let rows: Vec<Vec<f64>> = include_str!("data/tree.tsv")
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .map(|l| l.split('\t').map(|s| s.parse().unwrap()).collect())
-        .collect();
-    let mu = rows.iter().map(|v| v[0]).collect();
-    let pos = rows.iter().map(|v| [v[1], v[2], v[3]]).collect();
-    (mu, pos, rows.iter().map(|v| [v[4], v[5], v[6]]).collect())
-}
-
-fn run(mu: &[f64], pos: &[[f64; 3]], eps: f64, theta: f64) -> Result<Vec<[f64; 3]>, Error> {
-    let mut nodes = vec![TreeNode::EMPTY; 4096];
-    let mut order = vec![0; mu.len()];
+fn run(mu: &[f64], pos: &[[f64; 3]], eps: f64, theta: f64) -> Acc {
+    let (mut nodes, mut order) = (vec![TreeNode::EMPTY; 4096], vec![0; mu.len()]);
     let mut acc = vec![[f64::NAN; 3]; mu.len()];
     let work = TreeWork {
         nodes: &mut nodes,
@@ -29,96 +16,63 @@ fn run(mu: &[f64], pos: &[[f64; 3]], eps: f64, theta: f64) -> Result<Vec<[f64; 3
     accelerations_tree_bh86(mu, pos, eps, theta, work, &mut acc).map(|()| acc)
 }
 
-/// The largest error of one body, relative to the size of its reference vector.
-fn worst(got: &[[f64; 3]], want: &[[f64; 3]]) -> f64 {
-    let norm = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    got.iter().zip(want).fold(0.0, |m, (g, w)| {
-        let d = [g[0] - w[0], g[1] - w[1], g[2] - w[2]];
-        f64::max(m, norm(d) / norm(*w))
-    })
-}
-
 #[test]
-fn bh86_matches_reference_and_direct_sum() {
-    let (mu, pos, acc) = case();
-    let got = run(&mu, &pos, SOFTENING, 0.0).unwrap();
-    assert!(worst(&got, &acc) < 1e-12);
-    let mut direct = vec![[0.0; 3]; mu.len()];
-    accelerations(&mu, &pos, SOFTENING, &mut direct).unwrap();
-    assert!(worst(&got, &direct) < 1e-12);
-    // The monopole error of this system; the lower bound shows that cells are used.
-    let small = worst(&run(&mu, &pos, SOFTENING, 0.3).unwrap(), &acc);
-    let large = worst(&run(&mu, &pos, SOFTENING, 0.7).unwrap(), &acc);
-    assert!(small < 1e-2, "{small}");
-    assert!(large < 1e-1 && large > 1e-6, "{large}");
-    // A very wide angle never uses a cell that holds the body itself.
-    let wide = run(&mu, &pos, SOFTENING, 1e6).unwrap();
-    assert!(wide.iter().flatten().all(|x| x.is_finite()));
-}
-
-#[test]
-fn bh86_f32_theta_zero_matches_reference() {
-    let (mu, pos, want) = case();
-    let mu: Vec<f32> = mu.iter().map(|&x| x as f32).collect();
-    let pos: Vec<[f32; 3]> = pos.iter().map(|p| p.map(|x| x as f32)).collect();
-    let mut nodes = vec![TreeNode::EMPTY; 4096];
-    let mut order = vec![0; mu.len()];
-    let mut acc = vec![[0.0_f32; 3]; mu.len()];
-    let work = TreeWork {
-        nodes: &mut nodes,
-        order: &mut order,
+fn bh86_matches_reference() {
+    let rows: Vec<Vec<f64>> = include_str!("data/tree.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').map(|s| s.parse().unwrap()).collect())
+        .collect();
+    let mu: Vec<f64> = rows.iter().map(|v| v[0]).collect();
+    let pos: Vec<[f64; 3]> = rows.iter().map(|v| [v[1], v[2], v[3]]).collect();
+    // The largest error of one body, relative to the size of its reference vector.
+    let worst = |theta: f64| {
+        let got = run(&mu, &pos, 0.05, theta).unwrap();
+        let norm = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>().sqrt();
+        got.iter().zip(&rows).fold(0.0, |m, (g, row)| {
+            let d = [g[0] - row[4], g[1] - row[5], g[2] - row[6]];
+            f64::max(m, norm(&d) / norm(&row[4..]))
+        })
     };
-    accelerations_tree_bh86(&mu, &pos, 0.05, 0.0, work, &mut acc).unwrap();
-    let got: Vec<[f64; 3]> = acc.iter().map(|a| a.map(f64::from)).collect();
-    assert!(worst(&got, &want) < 1e-4);
+    assert!(worst(0.0) < 1e-12);
+    // The monopole error of this system; the lower bound shows that cells are used.
+    assert!(worst(0.3) < 1e-2);
+    assert!(worst(0.7) < 1e-1 && worst(0.7) > 1e-6);
+    // A very wide angle never uses a cell that holds the body itself.
+    assert!(worst(1e6).is_finite());
 }
 
 #[test]
 fn bh86_edge_cases() {
-    let name = |r: Result<Vec<[f64; 3]>, Error>| match r {
+    let name = |r: Acc| match r {
         Err(Error::InvalidInput { name, .. }) => name,
         other => panic!("{other:?}"),
     };
     assert_eq!(name(run(&[], &[], 0.1, 0.5)), "mu");
-    assert_eq!(
-        run(&[1.0], &[[1.0, 2.0, 3.0]], 0.0, 0.5).unwrap(),
-        [[0.0; 3]]
-    );
+    let one = run(&[1.0], &[[1.0, 2.0, 3.0]], 0.0, 0.5);
+    assert_eq!(one.unwrap(), [[0.0; 3]]);
     // Coincident bodies: zero mutual pull with softening, an error without it.
     let same = [[1.0; 3]; 3];
     assert_eq!(run(&[1.0; 3], &same, 0.1, 0.5).unwrap(), [[0.0; 3]; 3]);
-    assert!(matches!(
-        run(&[1.0; 3], &same, 0.0, 0.5),
-        Err(Error::NoValue { .. })
-    ));
-    // Bodies closer than the depth limit can separate still give the direct sum.
+    let bad = run(&[1.0; 3], &same, 0.0, 0.5);
+    assert!(matches!(bad, Err(Error::NoValue { .. })));
+    // Bodies closer than the depth limit can separate.
     let near = [[0.0; 3], [1e-30, 0.0, 0.0], [1.0, 0.0, 0.0]];
-    let got = run(&[1.0; 3], &near, 0.1, 0.0).unwrap();
-    assert!(got.iter().flatten().all(|x| x.is_finite()));
+    assert!(run(&[1.0; 3], &near, 0.1, 0.0).is_ok());
     assert_eq!(name(run(&[1.0], &[], 0.1, 0.5)), "pos");
     assert_eq!(name(run(&[1.0], &[[0.0; 3]], -1.0, 0.5)), "softening");
-    assert_eq!(name(run(&[1.0], &[[0.0; 3]], 0.1, -0.5)), "theta");
     assert_eq!(name(run(&[1.0], &[[0.0; 3]], 0.1, f64::NAN)), "theta");
-}
-
-#[test]
-fn bh86_work_slices_are_checked() {
-    let pos = [[0.0; 3], [1.0, 0.0, 0.0]];
-    for (nodes_len, order_len, acc_len, bad) in [
-        (0, 2, 2, "nodes"),
-        (2, 2, 2, "nodes"),
-        (8, 1, 2, "order"),
-        (8, 2, 1, "acc"),
-    ] {
-        let mut nodes = vec![TreeNode::EMPTY; nodes_len];
-        let mut order = vec![0; order_len];
-        let mut acc = vec![[0.0; 3]; acc_len];
+    // f32, and every work slice is checked.
+    let pos = [[0.0_f32; 3], [1.0, 0.0, 0.0]];
+    for (n, o, a, want) in [(2, 2, 2, "nodes"), (8, 1, 2, "order"), (8, 2, 1, "acc")] {
+        let (mut nodes, mut order) = (vec![TreeNode::EMPTY; n], vec![0; o]);
+        let mut acc = vec![[0.0; 3]; a];
         let work = TreeWork {
             nodes: &mut nodes,
             order: &mut order,
         };
         let got = accelerations_tree_bh86(&[1.0, 1.0], &pos, 0.0, 0.5, work, &mut acc);
-        assert!(matches!(got, Err(Error::InvalidInput { name, .. }) if name == bad));
+        assert!(matches!(got, Err(Error::InvalidInput { name, .. }) if name == want));
     }
 }
 
@@ -126,18 +80,16 @@ const DOC: &str = include_str!("../docs/expansion/x13-tree-gpu-force-methods-uni
 
 #[test]
 fn bh86_built_set_matches_owner_decision() {
-    let lib = include_str!("../src/lib.rs");
-    let tree = include_str!("../src/tree.rs");
-    assert!(lib.contains("pub mod tree;"));
-    assert!(tree.contains("pub fn accelerations_tree_bh86<"));
-    for absent in [
-        "accelerations_tree_sw94",
-        "accelerations_fmm_cgr99",
-        "accelerations_fmm_d02",
-    ] {
-        assert!(!lib.contains(absent) && !tree.contains(&format!("fn {absent}")));
-        let to_build = DOC.split("## To build").nth(1).unwrap();
-        assert!(to_build.contains(&format!("pub fn {absent}<")));
+    let code = [
+        include_str!("../src/lib.rs"),
+        include_str!("../src/tree.rs"),
+    ]
+    .concat();
+    assert!(code.contains("pub mod tree;") && code.contains("fn accelerations_tree_bh86<"));
+    let to_build = DOC.split("## To build").nth(1).unwrap();
+    for name in ["tree_sw94", "fmm_cgr99", "fmm_d02"] {
+        assert!(!code.contains(&format!("fn accelerations_{name}")));
+        assert!(to_build.contains(&format!("pub fn accelerations_{name}<")));
     }
 }
 

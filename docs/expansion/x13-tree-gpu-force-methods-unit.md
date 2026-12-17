@@ -27,15 +27,12 @@ batch functions, not the force sum.
 
 ## Built
 
-`src/tree.rs`, public path `ricemath_nbody::tree`; tests `tests/gravity_tree_bh86.rs`; reference `tools/oracle/gen_tree.py` (mpmath direct sum).
+`accelerations_tree_bh86`, path `ricemath_nbody::tree` (owner answer): Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 
 ```rust
 pub fn accelerations_tree_bh86<T: Float>( mu: &[T], pos: &[[T; 3]], softening: T,
     theta: T, work: TreeWork<'_, T>, acc: &mut [[T; 3]], ) -> Result<(), Error>;
 ```
-
-`accelerations_tree_bh86`: Barnes and Hut 1986, Nature 324:446; read: none; locator missing. It is
-written from the textbook opening rule (owner answer).
 
 ## To build
 
