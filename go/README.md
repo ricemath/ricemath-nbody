@@ -109,11 +109,7 @@ The index lists the functions by group. Each name links to its section.
 | Close encounters | [`ClosestPair`](#closestpair), [`LinearClosestApproach`](#linearclosestapproach), [`LinearCollisionTime`](#linearcollisiontime), [`MergePair`](#mergepair), [`ChangeoverWeight`](#changeoverweight), [`ChangeoverWeightDerivative`](#changeoverweightderivative), [`MutualHillRadius`](#mutualhillradius) |
 | Time scales and orbit measures | [`MinFreeFallTime`](#minfreefalltime), [`MinCrossingTime`](#mincrossingtime), [`HillRadius`](#hillradius), [`VirialRatio`](#virialratio), [`PairSemiMajorAxis`](#pairsemimajoraxis), [`PairEccentricity`](#paireccentricity), [`MinPairPeriod`](#minpairperiod) |
 
-More functions have no section here; read their Go doc comments:
-
-- `AccelerationsTreeBH86` (with `TreeWork` and `TreeNode`): accelerations by the Barnes-Hut tree method.
-- `AccelerationsTiledNHP07`: the pair sum in blocks of bodies.
-- `HenonUnitsHM86`, `ToHenonHM86` and `UnitSystem` (`ToPhysical`, `FromPhysical`): N-body (Henon) units.
+With no section here (see the Go doc comments): `AccelerationsTreeBH86` with `TreeWork` and `TreeNode` (Barnes-Hut tree), `AccelerationsTiledNHP07` (pair sum in blocks), and the Henon units `HenonUnitsHM86`, `ToHenonHM86` and `UnitSystem`.
 
 `Float` is the type set of `float32` and `float64`. The type of the arguments picks the precision. A slice holds one `[3]T` entry for each body. The caller owns every slice and allocates it before the call. Units are not fixed: use one length unit `L` and one time unit `t` for the whole run. Then `mu = G m` is in `L^3 / t^2`, positions are in `L`, velocities in `L / t` and accelerations in `L / t^2`.
 

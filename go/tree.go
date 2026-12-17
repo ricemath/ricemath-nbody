@@ -5,13 +5,9 @@ import (
 	"slices"
 )
 
-// The Barnes-Hut octree field with monopole cells: no recursion, caller memory only.
-// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
+const treeMaxDepth = 64 // coincident bodies stop splitting here
 
-const treeMaxDepth = 64
-
-// TreeNode is one cell of the octree, in caller memory. Its zero value is an unused cell;
-// the content of a work slice on entry does not matter.
+// TreeNode is one octree cell in caller memory; its content on entry does not matter.
 type TreeNode[T Float] struct {
 	center, com             [3]T
 	half, mu                T
@@ -26,15 +22,10 @@ type TreeWork[T Float] struct {
 	Order []int // body indices, sorted by cell
 }
 
-func treeTooSmall() error { return &InvalidInputError{"nodes", "too small for the tree"} }
-
 func octant[T Float](p, center [3]T) int {
 	o := 0
 	for c := 2; c >= 0; c-- {
-		o <<= 1
-		if p[c] >= center[c] {
-			o |= 1
-		}
+		o = o<<1 | choose(p[c] >= center[c], 1, 0)
 	}
 	return o
 }
@@ -59,14 +50,12 @@ func treeRoot[T Float](pos [][3]T) TreeNode[T] {
 func (node *TreeNode[T]) weigh(mu []T, pos [][3]T, order []int) bool {
 	var total T
 	var moment [3]T
-	first := pos[order[node.start]]
 	spread := false
 	for _, i := range order[node.start:node.end] {
-		m, p := mu[i], pos[i]
-		spread = spread || p != first
-		total += m
-		for c, x := range Sub(p, node.center) {
-			moment[c] += T(m * x)
+		spread = spread || pos[i] != pos[order[node.start]]
+		total += mu[i]
+		for c, x := range Sub(pos[i], node.center) {
+			moment[c] += T(mu[i] * x)
 		}
 	}
 	node.mu, node.com = total, node.center
@@ -80,25 +69,23 @@ func (node *TreeNode[T]) weigh(mu []T, pos [][3]T, order []int) bool {
 
 // split appends the children of a cell at used and returns the new count of cells.
 func (node *TreeNode[T]) split(pos [][3]T, work TreeWork[T], used int) (int, error) {
-	half := T(node.half * 0.5)
-	first := used
+	half, first := T(node.half*0.5), used
 	key := func(i int) int { return octant(pos[i], node.center) }
 	bodies := work.Order[node.start:node.end]
 	slices.SortFunc(bodies, func(a, b int) int { return cmp.Compare(key(a), key(b)) })
-	for begin := 0; begin < len(bodies); {
-		o, end := key(bodies[begin]), begin+1
+	for begin, end := 0, 0; begin < len(bodies); begin, used = end, used+1 {
+		o := key(bodies[begin])
 		for end < len(bodies) && key(bodies[end]) == o {
 			end++
 		}
 		if used >= len(work.Nodes) {
-			return 0, treeTooSmall()
+			return 0, &InvalidInputError{"nodes", "too small for the tree"}
 		}
 		child := TreeNode[T]{half: half, start: node.start + begin, end: node.start + end, child: -1, next: used + 1, depth: node.depth + 1}
 		for bit, p := range node.center {
 			child.center[bit] = p + choose(o&(1<<bit) == 0, -half, half)
 		}
 		work.Nodes[used] = child
-		used, begin = used+1, end
 	}
 	work.Nodes[used-1].next = node.next
 	node.child = first
@@ -106,26 +93,20 @@ func (node *TreeNode[T]) split(pos [][3]T, work TreeWork[T], used int) (int, err
 }
 
 // buildTree builds the tree breadth first. Each child links to the next cell of the walk.
-func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T]) error {
+func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T]) (err error) {
 	for k := range work.Order {
 		work.Order[k] = k
 	}
 	if len(work.Nodes) == 0 {
-		return treeTooSmall()
+		return &InvalidInputError{"nodes", "too small for the tree"}
 	}
 	work.Nodes[0] = treeRoot(pos)
-	used := 1
-	for at := 0; at < used; at++ {
-		node := work.Nodes[at]
-		if node.weigh(mu, pos, work.Order) {
-			var err error
-			if used, err = node.split(pos, work, used); err != nil {
-				return err
-			}
+	for at, used := 0, 1; at < used && err == nil; at++ {
+		if node := &work.Nodes[at]; node.weigh(mu, pos, work.Order) {
+			used, err = node.split(pos, work, used)
 		}
-		work.Nodes[at] = node
 	}
-	return nil
+	return err
 }
 
 // pull adds the pull of a point mass at offset d; a zero d2 gives a value that is not finite.
@@ -137,13 +118,13 @@ func pull[T Float](a *[3]T, mu T, d [3]T, e2 T) {
 	}
 }
 
+func finiteVector[T Float](a [3]T) bool { return isFinite(a[0]) && isFinite(a[1]) && isFinite(a[2]) }
+
 // walkTree returns the acceleration of body i, at place k of Order, from one walk of the tree.
-func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta T) ([3]T, error) {
-	p := pos[i]
-	var a [3]T
+func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta T) (a [3]T) {
 	for at := 0; at >= 0; {
 		node := &work.Nodes[at]
-		d := Sub(node.com, p)
+		d := Sub(node.com, pos[i])
 		switch {
 		case (k < node.start || k >= node.end) && node.half+node.half < T(theta*sqrt(Dot(d, d))):
 			pull(&a, node.mu, d, e2)
@@ -153,41 +134,19 @@ func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta
 		default:
 			for _, j := range work.Order[node.start:node.end] {
 				if j != i {
-					pull(&a, mu[j], Sub(pos[j], p), e2)
+					pull(&a, mu[j], Sub(pos[j], pos[i]), e2)
 				}
 			}
 			at = node.next
 		}
 	}
-	if !isFinite(a[0]) || !isFinite(a[1]) || !isFinite(a[2]) {
-		return a, &NoValueError{"coincident bodies with softening 0, or not finite"}
-	}
-	return a, nil
+	return a
 }
 
-func checkTree[T Float](mu []T, pos [][3]T, softening, theta T, order, acc int) error {
-	if err := checkMu(mu); err != nil {
-		return err
-	}
-	if err := checkVectors("pos", pos, len(mu)); err != nil {
-		return err
-	}
-	if err := checkSoftening(softening); err != nil {
-		return err
-	}
-	if err := inputError("theta", "must be finite and at least 0", !isFinite(theta) || theta < 0); err != nil {
-		return err
-	}
-	if err := checkLen("order", order, len(mu)); err != nil {
-		return err
-	}
-	return checkLen("acc", acc, len(mu))
-}
-
-// AccelerationsTreeBH86 writes the accelerations of all bodies by the Barnes-Hut tree method
-// into acc. A cell of side s with its center of mass at distance d from a body is one point
-// mass when s < theta*d; a cell that holds the body is opened. theta = 0 gives the direct sum
-// up to rounding. There is no error bound.
+// AccelerationsTreeBH86 writes the accelerations of all bodies into acc by the Barnes-Hut tree
+// method. A cell of side s with its center of mass at distance d from a body is one point mass
+// when s < theta*d; a cell that holds the body is opened. theta = 0 gives the direct sum up to
+// rounding. There is no error bound.
 //
 // mu = G m is in L^3/t^2, pos and softening in L, acc in L/t^2; theta has no unit.
 // It checks mu, pos, softening, theta, work.Order, acc, then work.Nodes (too small), returning
@@ -195,19 +154,19 @@ func checkTree[T Float](mu []T, pos [][3]T, softening, theta T, order, acc int) 
 // is not finite. acc is unspecified after it or after a "nodes" error.
 // Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
-	if err := checkTree(mu, pos, softening, theta, len(work.Order), len(acc)); err != nil {
+	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),
+		inputError("theta", "must be finite and at least 0", !isFinite(theta) || theta < 0),
+		checkLen("order", len(work.Order), len(mu)), checkLen("acc", len(acc), len(mu)))
+	if err != nil {
 		return err
 	}
 	if err := buildTree(mu, pos, work); err != nil {
 		return err
 	}
-	e2 := softening * softening
 	for k, i := range work.Order {
-		a, err := walkTree(mu, pos, work, i, k, e2, theta)
-		if err != nil {
-			return err
+		if acc[i] = walkTree(mu, pos, work, i, k, softening*softening, theta); !finiteVector(acc[i]) {
+			return &NoValueError{"coincident bodies with softening 0, or not finite"}
 		}
-		acc[i] = a
 	}
 	return nil
 }

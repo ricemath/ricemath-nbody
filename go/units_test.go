@@ -3,66 +3,36 @@ package nbody
 import (
 	"errors"
 	"math"
+	"slices"
 	"testing"
 )
 
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Max(math.Abs(b), 1e-3) }
 
 func nearVectors(a, b [][3]float64) bool {
-	for i := range a {
-		for c := range 3 {
-			if !near(a[i][c], b[i][c]) {
-				return false
-			}
-		}
-	}
-	return len(a) == len(b)
+	return slices.EqualFunc(a, b, func(x, y [3]float64) bool { return near(x[0], y[0]) && near(x[1], y[1]) && near(x[2], y[2]) })
 }
 
-type unitsSystem struct {
-	mu       []float64
-	pos, vel [][3]float64
-}
-
-// unitsData reads tests/data/units.tsv: the input system, the scaled system and M, L, T.
-func unitsData(t *testing.T) (in, out unitsSystem, unit []float64) {
-	t.Helper()
-	rows := dataRows(t, "units.tsv")
-	unit = rows[len(rows)-1]
-	for _, v := range rows[:len(rows)-1] {
-		require(t, len(v) == 14, v)
-		for k, s := range []*unitsSystem{&in, &out} {
-			b := v[7*k:]
-			s.mu = append(s.mu, b[0])
-			s.pos = append(s.pos, [3]float64{b[1], b[2], b[3]})
-			s.vel = append(s.vel, [3]float64{b[4], b[5], b[6]})
-		}
-	}
-	return in, out, unit
-}
-
-// Given the mpmath reference, when ToHenonHM86 scales the system, then it agrees to 1e-12.
+// Given the mpmath reference of tests/data/units.tsv, when ToHenonHM86 scales the system, then it
+// agrees to 1e-12, and ToPhysical returns the center-of-mass start values.
 func TestToHenonHM86MatchesReference(t *testing.T) {
-	s, want, unit := unitsData(t)
-	u, err := ToHenonHM86(s.mu, s.pos, s.vel)
-	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
-	for i := range s.mu {
-		require(t, near(s.mu[i], want.mu[i]), i)
+	rows := dataRows(t, "units.tsv")
+	var mu, wantMu []float64
+	var pos, vel, wantPos, wantVel [][3]float64
+	for _, v := range rows[:len(rows)-1] {
+		mu, pos, vel = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(vel, [3]float64(v[4:7]))
+		wantMu, wantPos, wantVel = append(wantMu, v[7]), append(wantPos, [3]float64(v[8:11])), append(wantVel, [3]float64(v[11:14]))
 	}
-	require(t, nearVectors(s.pos, want.pos) && nearVectors(s.vel, want.vel), "state")
-	e, err := Energy(s.mu, s.pos, s.vel, 0)
+	startPos, startVel := slices.Clone(pos), slices.Clone(vel)
+	require(t, ToCenterOfMassFrame(mu, startPos, startVel) == nil, "frame")
+	u, err := ToHenonHM86(mu, pos, vel)
+	unit := rows[len(rows)-1]
+	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
+	require(t, slices.EqualFunc(mu, wantMu, near) && nearVectors(pos, wantPos) && nearVectors(vel, wantVel), "state")
+	e, err := Energy(mu, pos, vel, 0)
 	require(t, err == nil && math.Abs(e+0.25) < 1e-13, e)
-}
-
-// Given a scaled system, when ToPhysical runs, then the center-of-mass start values return.
-func TestUnitSystemRoundTrip(t *testing.T) {
-	s, _, _ := unitsData(t)
-	pos, vel := append([][3]float64(nil), s.pos...), append([][3]float64(nil), s.vel...)
-	require(t, ToCenterOfMassFrame(s.mu, pos, vel) == nil, "frame")
-	u, err := ToHenonHM86(s.mu, s.pos, s.vel)
-	require(t, err == nil, err)
-	require(t, u.ToPhysical(s.pos, s.vel) == nil, "to physical")
-	require(t, nearVectors(s.pos, pos) && nearVectors(s.vel, vel), "round trip")
+	require(t, u.ToPhysical(pos, vel) == nil, "to physical")
+	require(t, nearVectors(pos, startPos) && nearVectors(vel, startVel), "round trip")
 }
 
 func TestHenonUnitsHM86(t *testing.T) {
