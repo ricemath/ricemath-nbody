@@ -9,7 +9,8 @@ use FindBin   ();
 # Each check returns undef when the item is present, or the reason it is absent.
 my %check = (
     platypus => sub {
-        return eval { require FFI::Platypus; 1 } ? undef : 'FFI::Platypus is not installed';
+        return if eval { require FFI::Platypus; 1 };
+        return 'FFI::Platypus is not installed';
     },
     library => sub {
         my $found = eval {
