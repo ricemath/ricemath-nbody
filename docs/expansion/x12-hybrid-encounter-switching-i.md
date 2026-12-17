@@ -93,3 +93,21 @@ with RK4 in mpmath at 25 digits (6000 steps, compared with 3000 steps). No Rust 
 The case is two planets of `mu = 1e-5` on circular orbits at radii 1 and 1.02 around
 `mu = 1`, to `t = 6`. The test bounds come from the errors measured with the crate: about
 4e-5 at `dt = 0.1` (1.8e-4 without switching) and about 2e-6 at `dt = 0.025`.
+
+## MATLAB and Octave
+
+Both functions are built for double and single, in a second MEX gateway (`matlab/src/mex_hybrid.c`)
+that calls the C exports. The wrappers `ricemath.nbody.hybrid_c99(bodies, dt, steps, substeps)` and
+`ricemath.nbody.hybrid_dll98(bodies, dt, steps, shells)` are in `matlab/hybrid/`. `bodies` is a
+struct with `mu`, `pos` (n-by-3), `vel` (n-by-3) and `r_crit`; `shells = [levels substeps ratio]`;
+the result is a struct with `pos`, `vel` and `close`. Four single arrays call the `_f32` export.
+`matlab/tests/test_hybrid.m` runs the cases and bounds of `tests/hybrid.rs` against
+`tests/data/hybrid.tsv`, as the Go port does; it does not compare result bits with Rust, because
+`fixture_results` has no hybrid rows. The generated wrappers of `matlab/generated/` are not changed.
+They are outside the numbered function list and the Octave package build.
+
+## Excel (Office.js and XLL)
+
+Not built. A cell function takes arrays of bodies and returns a state array; the layout of this
+call for a cell is an open design point, and the generated lists (`excel/src/functions.ts`,
+`excel-xll/src/udf_list.h`) come from the main function list, which does not include these functions.
