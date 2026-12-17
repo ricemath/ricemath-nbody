@@ -3733,3 +3733,12 @@ ok 2 - Given a long checkout, when Wine exits 7, then paths are usable and its s
 # duration_ms 336.48206
 fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
 wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/xll/wine'
+XLL replay: 4130 f64 lines, 0 unregistered lines, 0 differences (8265 total rows)
+NBODY.NORM({1,2,3}) = 3.74165738677
+NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605
+NBODY.HILL_RADIUS(1,0.1,0.001,1) = 0.0624025146916
+NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!
+XLL harness: 0 failures, 43 UDFs checked
+XLL steps: 72 s
+
+GATE GREEN
