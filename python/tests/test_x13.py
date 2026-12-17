@@ -6,6 +6,7 @@ made by `tools/oracle`), with the tolerances of `tests/gravity_tree_bh86.rs` and
 
 import math
 from functools import partial
+from itertools import chain
 from pathlib import Path
 
 import pytest
@@ -114,7 +115,7 @@ def test_henon_matches_reference_and_round_trips() -> None:
     before = [p.copy() for p in pos]
     x13.to_physical((length, mass, time), pos, vel)
     x13.from_physical((length, mass, time), pos, vel)
-    assert sum(pos, []) == close(sum(before, []))
+    assert list(chain.from_iterable(pos)) == close(list(chain.from_iterable(before)))
 
 
 def test_units_functions_and_errors() -> None:
