@@ -25,6 +25,27 @@ The unit rule is design point N2 of `PLAN.md`: the crate is unit-neutral and tak
 a convention, not a unit type. The `simd` kernels (`src/simd/mod.rs`, `weights` and `pair`) serve the
 batch functions, not the force sum.
 
+## Built
+
+`src/tree.rs`; tests `tests/gravity_tree_bh86.rs`; reference `tools/oracle/gen_tree.py` (mpmath direct sum).
+
+```rust
+pub struct TreeNode<T> { /* private; TreeNode::EMPTY makes the work slice */ }
+pub struct TreeWork<'a, T> { pub nodes: &'a mut [TreeNode<T>], pub order: &'a mut [usize] }
+
+pub fn accelerations_tree_bh86<T: Float>(
+    mu: &[T],
+    pos: &[[T; 3]],
+    softening: T,
+    theta: T,
+    work: TreeWork<'_, T>,
+    acc: &mut [[T; 3]],
+) -> Result<(), Error>;
+```
+
+`accelerations_tree_bh86`: Barnes and Hut 1986, Nature 324:446; read: none; locator missing. It is
+written from the textbook opening rule (owner answer).
+
 ## To build
 
 Common conventions for all items below:
@@ -48,21 +69,16 @@ The node count is not `n`, so design point N4 (work slices of length `n`) does n
 pub struct TreeNode<T> { /* cell centre, half width, mu, centre of mass, child and body indices */ }
 pub struct TreeWork<'a, T> { pub nodes: &'a mut [TreeNode<T>], pub order: &'a mut [usize] }
 
-/// Barnes-Hut: monopole cells, geometric opening angle `theta`.
-pub fn accelerations_tree_bh86<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, theta: T,
-    work: TreeWork<'_, T>, acc: &mut [[T; 3]]) -> Result<(), Error>;
-
 /// Salmon-Warren: the cell is opened by a bound on the absolute force error `tolerance`.
 pub fn accelerations_tree_sw94<T: Float>(mu: &[T], pos: &[[T; 3]], softening: T, tolerance: T,
     work: TreeWork<'_, T>, acc: &mut [[T; 3]]) -> Result<(), Error>;
 ```
 
-A node slice that is too small is `InvalidInput { name: "nodes", .. }`. `theta` and `tolerance` are finite;
+`accelerations_tree_bh86` is built (see "Built"). A node slice that is too small is `InvalidInput { name: "nodes", .. }`. `theta` and `tolerance` are finite;
 the row states their ranges from the paper. Coincident bodies need a depth limit.
 
 | Function | Published source |
 |---|---|
-| `accelerations_tree_bh86` | J. Barnes and P. Hut, a hierarchical O(N log N) force-calculation algorithm (1986) |
 | `accelerations_tree_sw94` | J. K. Salmon and M. S. Warren, error analysis of treecodes ("Skeletons from the treecode closet", 1994) |
 
 The two differ in the opening rule: Barnes-Hut has no error bound.
