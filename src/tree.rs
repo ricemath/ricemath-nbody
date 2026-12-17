@@ -75,12 +75,10 @@ pub struct TreeWork<'a, T> {
     pub order: &'a mut [usize],
 }
 
-fn too_small() -> Error {
-    Error::InvalidInput {
-        name: "nodes",
-        reason: "too small for the tree",
-    }
-}
+const TOO_SMALL: Error = Error::InvalidInput {
+    name: "nodes",
+    reason: "too small for the tree",
+};
 
 fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
     let [x, y, z] = p;
@@ -125,12 +123,9 @@ fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[us
             *s = *s + m * x;
         }
     }
-    node.mu = total;
-    node.com = node.center;
-    if total > T::ZERO {
-        for (c, s) in node.com.iter_mut().zip(moment) {
-            *c = *c + s / total;
-        }
+    (node.mu, node.com) = (total, node.center);
+    for (c, s) in node.com.iter_mut().zip(moment) {
+        *c = if total > T::ZERO { *c + s / total } else { *c };
     }
     spread && node.depth < MAX_DEPTH
 }
@@ -168,7 +163,7 @@ fn split<T: Float>(
         for (bit, (c, &p)) in child.center.iter_mut().zip(&node.center).enumerate() {
             *c = p + if o & (1 << bit) == 0 { -half } else { half };
         }
-        *work.nodes.get_mut(used).ok_or_else(too_small)? = child;
+        *work.nodes.get_mut(used).ok_or(TOO_SMALL)? = child;
         used += 1;
     }
     if let Some(last) = work.nodes.get_mut(used - 1) {
@@ -183,33 +178,26 @@ fn build<T: Float>(mu: &[T], pos: &[[T; 3]], work: &mut TreeWork<'_, T>) -> Resu
     for (k, slot) in work.order.iter_mut().enumerate() {
         *slot = k;
     }
-    *work.nodes.first_mut().ok_or_else(too_small)? = root(pos);
+    *work.nodes.first_mut().ok_or(TOO_SMALL)? = root(pos);
     let mut used = 1;
     let mut at = 0;
     while at < used {
-        let mut node = *work.nodes.get(at).ok_or_else(too_small)?;
+        let mut node = *work.nodes.get(at).ok_or(TOO_SMALL)?;
         if weigh(&mut node, mu, pos, work.order) {
             used = split(&mut node, pos, work, used)?;
         }
-        *work.nodes.get_mut(at).ok_or_else(too_small)? = node;
+        *work.nodes.get_mut(at).ok_or(TOO_SMALL)? = node;
         at += 1;
     }
     Ok(())
 }
 
-/// Adds the pull of a point mass at offset `d`.
-fn pull<T: Float>(a: &mut [T; 3], mu: T, d: [T; 3], e2: T) -> Result<(), Error> {
+/// Adds the pull of a point mass at offset `d`; a zero `d2` gives a value that is not finite.
+fn pull<T: Float>(a: &mut [T; 3], mu: T, d: [T; 3], e2: T) {
     let d2 = dot(d, d) + e2;
-    if d2 > T::ZERO {
-        let f = mu / (d2 * d2.sqrt());
-        for (s, x) in a.iter_mut().zip(d) {
-            *s = *s + f * x;
-        }
-        Ok(())
-    } else {
-        Err(Error::NoValue {
-            reason: "two bodies at the same position and softening 0",
-        })
+    let f = mu / (d2 * d2.sqrt());
+    for (s, x) in a.iter_mut().zip(d) {
+        *s = *s + f * x;
     }
 }
 
@@ -227,44 +215,35 @@ fn walk<T: Float>(
         let d = sub(node.com, p);
         let inside = node.start <= k && k < node.end;
         if !inside && node.half + node.half < theta * dot(d, d).sqrt() {
-            pull(&mut a, node.mu, d, e2)?;
+            pull(&mut a, node.mu, d, e2);
             at = node.next;
         } else if node.child != NONE {
             at = node.child;
         } else {
             for &j in work.order.iter().take(node.end).skip(node.start) {
                 if let (true, Some(&m), Some(&q)) = (j != i, mu.get(j), pos.get(j)) {
-                    pull(&mut a, m, sub(q, p), e2)?;
+                    pull(&mut a, m, sub(q, p), e2);
                 }
             }
             at = node.next;
         }
     }
-    if a.iter().all(|x| x.is_finite()) {
-        Ok(a)
-    } else {
-        Err(Error::NoValue {
-            reason: "an acceleration is not finite",
-        })
-    }
+    let finite = a.iter().all(|x| x.is_finite());
+    finite.then_some(a).ok_or(Error::NoValue {
+        reason: "coincident bodies with softening 0, or not finite",
+    })
 }
 
 /// The accelerations of all bodies by the Barnes-Hut tree method, written into `acc`.
-///
 /// # Usage
-///
 /// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` whose center of
 /// mass is at distance `d` from a body acts as one point mass when `s < theta d`; a cell that
 /// holds the body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"softening"`, `"theta"`,
 /// `"order"`, `"acc"`, then `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
 /// softening 0, or a result that is not finite; `acc` is then unspecified, as for `"nodes"`.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
 /// let (mu, pos) = ([1.0_f64, 0.0], [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
@@ -274,22 +253,14 @@ fn walk<T: Float>(
 /// accelerations_tree_bh86(&mu, &pos, 0.0, 0.5, work, &mut acc).unwrap();
 /// assert_eq!(acc[1], [-0.25, 0.0, 0.0]);
 /// ```
-///
 /// # See also
-///
 /// [`crate::accelerations`]: the direct pair sum.
-///
 /// # Units
-///
 /// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
-///
 /// # Domain
-///
 /// `mu` nonempty, finite, `>= 0`; `pos` finite, one per body; `softening`, `theta` finite,
 /// `>= 0`. `theta` up to about 1 is usual.
-///
 /// # Float types
-///
 /// The same contract for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 ///
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.

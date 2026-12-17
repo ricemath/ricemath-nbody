@@ -49,8 +49,7 @@ fn bh86_edge_cases() {
         other => panic!("{other:?}"),
     };
     assert_eq!(name(run(&[], &[], 0.1, 0.5)), "mu");
-    let one = run(&[1.0], &[[1.0, 2.0, 3.0]], 0.0, 0.5);
-    assert_eq!(one.unwrap(), [[0.0; 3]]);
+    assert_eq!(run(&[1.0], &[[1.0; 3]], 0.0, 0.5).unwrap(), [[0.0; 3]]);
     // Coincident bodies: zero mutual pull with softening, an error without it.
     let same = [[1.0; 3]; 3];
     assert_eq!(run(&[1.0; 3], &same, 0.1, 0.5).unwrap(), [[0.0; 3]; 3]);
