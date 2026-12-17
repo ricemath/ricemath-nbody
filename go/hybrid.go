@@ -1,5 +1,10 @@
 package nbody
 
+import (
+	"cmp"
+	"slices"
+)
+
 // MaxLevels is the largest number of shell levels of HybridDLL98.
 const MaxLevels uint8 = 8
 
@@ -225,28 +230,12 @@ func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
 }
 
 func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt T) error {
-	if err := checkMu(mu); err != nil {
-		return err
-	}
 	n := len(mu)
-	errs := []error{
-		inputError("mu", "the first value must be above 0", mu[0] <= 0),
+	return cmp.Or(checkMu(mu),
+		inputError("mu", "the first value must be above 0", len(mu) > 0 && mu[0] <= 0),
 		checkVectors("pos", pos, n), checkVectors("vel", vel, n), checkLen("r_crit", len(rCrit), n),
-	}
-	for _, r := range rCrit {
-		if !isFinite(r) || r <= 0 {
-			errs = append(errs, &InvalidInputError{"r_crit", "must be finite and above 0"})
-			break
-		}
-	}
-	errs = append(errs, checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n),
-		checkLen("close", len(w.Close), n), checkFinite("dt", dt))
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+		inputError("r_crit", "must be finite and above 0", slices.ContainsFunc(rCrit, func(r T) bool { return !isFinite(r) || r <= 0 })),
+		checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n), checkLen("close", len(w.Close), n), checkFinite("dt", dt))
 }
 
 func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt T, steps uint32,
@@ -319,14 +308,11 @@ func HybridDLL98[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T]
 	if err := checkHybridInputs(mu, pos, vel, rCrit, work, dt); err != nil {
 		return err
 	}
-	for _, err := range []error{
+	if err := cmp.Or(
 		inputError("levels", "must be at most 8", shells.Levels > MaxLevels),
 		inputError("substeps", "must be at least 1", shells.Substeps == 0),
-		inputError("ratio", "must be above 0 and below 1", isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1),
-	} {
-		if err != nil {
-			return err
-		}
+		inputError("ratio", "must be above 0 and below 1", isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1)); err != nil {
+		return err
 	}
 	return runHybrid(mu, pos, vel, rCrit, work, dt, steps, func(p *hybridPlanets[T]) error {
 		return p.stepDLL98(dt, 0, shells)
