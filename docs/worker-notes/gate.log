@@ -686,3 +686,33 @@ lint standard v1: ok, 2 baseline exceptions
 lint standard v1: ok, self-test, 2 baseline exceptions
 
 == C lint v1
+    Finished `release` profile [optimized] target(s) in 0.16s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/capi/examples/example.c.
+1512 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/capi/tests/smoke.c.
+5633 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== batch benchmark document and README contracts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running benches/batch.rs (target/debug/build/ricemath-nbody/cec75f6011ffbcb3/out/batch-cec75f6011ffbcb3)
+
+running 3 tests
+test measurements ... ignored, manual release benchmark; run with --ignored --nocapture
+test readme_explains_simd_and_equal_bits ... ok
+test document_has_all_measurements_and_commands ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== SIMD clippy and batch parity (runtime and forced scalar)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.93s
+   Compiling ricemath-nbody v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work)
