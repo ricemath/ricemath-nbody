@@ -2,9 +2,9 @@ package Guard;
 
 use strict;
 use warnings;
-use Carp      qw(croak);
+use Carp       qw(croak);
 use File::Spec ();
-use FindBin   ();
+use FindBin    ();
 
 # Each check returns undef when the item is present, or the reason it is absent.
 my %check = (
@@ -33,7 +33,7 @@ sub missing {
     my (@items) = @_;
     my @reasons;
     for my $item (@items) {
-        my $check = $check{$item} or croak "unknown guard item $item";
+        my $check  = $check{$item} or croak "unknown guard item $item";
         my $reason = $check->();
         push @reasons, $reason if defined $reason;
     }

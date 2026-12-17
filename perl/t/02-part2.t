@@ -6,6 +6,7 @@ use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/lib";
 use Guard ();
+
 BEGIN {
     my $why = Guard::missing(qw(platypus library));
     plan skip_all => $why if defined $why;
