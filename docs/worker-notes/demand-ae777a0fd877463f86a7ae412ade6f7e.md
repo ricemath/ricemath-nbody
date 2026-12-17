@@ -1,4 +1,0 @@
-- Plan: make perl/ tarball tests skip without C lib/results; add NAME/VERSION_FROM to Makefile.PL; fix timescales check; keep gate green.
-- Reviewer finding: gate.sh exits 1 now; Guard.pm podchecker fails (no pod commands).
-- Added POD to perl/t/lib/Guard.pm (podchecker fix). timescales: rust+perl look consistent; FFI::Platypus absent here so cannot run it.
-- Final: committed Guard.pm POD fix. timescales fix NOT made (could not reproduce: needs FFI::Platypus + built library). Gate not run here.
