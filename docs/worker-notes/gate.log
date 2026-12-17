@@ -2808,3 +2808,28 @@ fixture_results: 8265 rows, 136 not called (lists the argument list cannot expre
 330 passed in 26.05s
 
 == Python: wheel install in a fresh virtual environment, pyo3 module in use, replay
+installed package uses the compiled module /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/wheel-venv/lib/python3.14/site-packages/pyrmathnbody/_native_pyo3.abi3.so
+........................................................................ [ 58%]
+...................................................                      [100%]
+123 passed in 2.51s
+
+== R: package install, tests with testthat (r/), replay of the fixture rows
+    Finished `release` profile [optimized] target(s) in 0.02s
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+* installing *source* package ‘nbody’ ...
+** this is package ‘nbody’ version ‘0.1.2’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+make: Nothing to be done for 'all'.
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/r/lib/00LOCK-r/00new/nbody/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** checking absolute paths in shared objects and dynamic libraries
+* DONE (nbody)
+errors: ......................
+readme: .
+replay: .
