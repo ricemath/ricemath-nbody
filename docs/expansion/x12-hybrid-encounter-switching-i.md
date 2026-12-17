@@ -72,6 +72,12 @@ They are outside the numbered function list, so `docs/c-api.md` and the wasm REA
 `shells = (levels, substeps, ratio)`. `python/tests/test_hybrid.py` compares the result bits
 with Rust. As above, they are outside the flat function list and the Python README.
 
+## Go
+
+`go/hybrid.go`: `HybridC99` and `HybridDLL98` (generic over `float32` and `float64`), with `HybridWork`,
+`Shells` and `MaxLevels`. `go/hybrid_test.go` runs the same cases and bounds as `tests/hybrid.rs`
+against `tests/data/hybrid.tsv`. They are outside the numbered function list and the cgo layer.
+
 ## Reference values
 
 `tests/data/hybrid.tsv`, made by `tools/oracle/gen_hybrid.py`: Newton's equations integrated
