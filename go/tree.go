@@ -106,13 +106,11 @@ func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta
 	return a
 }
 
-// AccelerationsTreeBH86 writes the accelerations of all bodies into acc by the Barnes-Hut tree
-// method: a cell of side s at distance d is one point mass when s < theta*d, and a cell that
-// holds the body is opened. theta = 0 gives the direct sum up to rounding. No error bound.
-// mu = G m is in L^3/t^2, pos and softening in L, acc in L/t^2.
-// InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then work.Nodes.
-// NoValueError denotes coincident bodies with softening 0 or a result that is not finite.
-// acc is unspecified after it or after a "nodes" error.
+// AccelerationsTreeBH86 writes the Barnes-Hut tree accelerations into acc: a cell of side s at
+// distance d is one point mass when s < theta*d and it does not hold the body. Units are those of
+// [Accelerations]. InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then
+// work.Nodes. NoValueError denotes coincident bodies with softening 0 or a result that is not
+// finite. acc is unspecified after it or after a "nodes" error.
 // Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
 	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),

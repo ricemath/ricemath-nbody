@@ -18,6 +18,15 @@ func dataRows(t *testing.T, name string) (rows [][]float64) {
 	return rows
 }
 
+// bodiesAt holds the seven columns from at of each row as replay bodies: mu, pos, vel.
+func bodiesAt(rows [][]float64, at int) replayCase[float64] {
+	c := replayCase[float64]{bodies: make([][7]float64, len(rows))}
+	for i, v := range rows {
+		copy(c.bodies[i][:], v[at:])
+	}
+	return c
+}
+
 // worstError is the largest error of one body, relative to the size of its reference vector.
 func worstError(got, want [][3]float64) (worst float64) {
 	for i := range want {
@@ -50,11 +59,8 @@ func errOf[V any](_ V, err error) error { return err }
 
 // Given the mpmath direct sum of tests/data/tree.tsv, when tree and tiled run, then they agree as in Rust.
 func TestTreeAndTiledMatchReference(t *testing.T) {
-	rows := dataRows(t, "tree.tsv")
-	mu, pos, want := make([]float64, 0, len(rows)), make([][3]float64, 0, len(rows)), make([][3]float64, 0, len(rows))
-	for _, v := range rows {
-		mu, pos, want = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(want, [3]float64(v[4:7]))
-	}
+	c := bodiesAt(dataRows(t, "tree.tsv"), 0)
+	mu, pos, want := c.mu(), c.pos(), c.vel() // the reference acceleration is in the vel columns
 	for theta, limit := range map[float64]float64{0: 1e-12, 0.3: 1e-2, 0.7: 1e-1, 1e6: math.MaxFloat64} {
 		got, err := runTree(mu, pos, 0.05, theta)
 		worst := worstError(got, want)
@@ -76,8 +82,8 @@ func TestTreeAndTiledErrors(t *testing.T) {
 	}
 	for err, name := range map[error]string{
 		errOf(runTree[float64](nil, nil, 0.1, 0.5)): "mu", errOf(runTiled[float64](nil, nil, 0.1, 2)): "mu",
-		errOf(runTree(mu, nil, 0.1, 0.5)): "pos", errOf(runTiled(mu, nil, 0.1, 2)): "pos",
-		errOf(runTree(mu, same, -1, 0.5)): "softening", errOf(runTiled(mu, same, -1, 2)): "softening",
+		errOf(runTree(mu, nil, 0.1, 0.5)): "pos", errOf(runTiled(mu, same, -1, 2)): "softening",
+		errOf(runTree(mu, same, -1, 0.5)): "softening", errOf(runTiled(mu, nil, 0.1, 2)): "pos",
 		errOf(runTree(mu, same, 0.1, math.NaN())): "theta", errOf(runTiled(mu, same, 0.1, 0)): "tile",
 		short(0, 2, 2): "nodes", short(2, 2, 2): "nodes", short(8, 1, 2): "order", short(8, 2, 1): "acc",
 		AccelerationsTiledNHP07([]float32{1, 1}, two, 0, 1, acc[:1]): "acc",

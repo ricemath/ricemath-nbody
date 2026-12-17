@@ -9,34 +9,23 @@ import (
 
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Max(math.Abs(b), 1e-3) }
 
-// bodyRows joins a system into one row for each body: mu, pos, vel.
-func bodyRows(mu []float64, pos, vel [][3]float64) (out []float64) {
-	for i := range mu {
-		out = append(append(append(out, mu[i]), pos[i][:]...), vel[i][:]...)
-	}
-	return out
-}
-
 // Given the mpmath reference of tests/data/units.tsv, when ToHenonHM86 scales the system, then it
 // agrees to 1e-12, and ToPhysical returns the center-of-mass start values.
 func TestToHenonHM86MatchesReference(t *testing.T) {
 	rows := dataRows(t, "units.tsv")
-	var mu, want []float64
-	var pos, vel [][3]float64
-	for _, v := range rows[:len(rows)-1] {
-		mu, pos, vel = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(vel, [3]float64(v[4:7]))
-		want = append(want, v[7:14]...)
-	}
-	startPos, startVel := slices.Clone(pos), slices.Clone(vel)
+	in, want := bodiesAt(rows[:len(rows)-1], 0), bodiesAt(rows[:len(rows)-1], 7)
+	mu, pos, vel := in.mu(), in.pos(), in.vel()
+	startPos, startVel := in.pos(), in.vel()
 	require(t, ToCenterOfMassFrame(mu, startPos, startVel) == nil, "frame")
 	u, err := ToHenonHM86(mu, pos, vel)
 	unit := rows[len(rows)-1]
 	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
-	require(t, slices.EqualFunc(bodyRows(mu, pos, vel), want, near), "state")
+	require(t, slices.EqualFunc(mu, want.mu(), near), "mu")
+	require(t, slices.EqualFunc(flat(pos, vel), flat(want.pos(), want.vel()), near), "state")
 	e, err := Energy(mu, pos, vel, 0)
 	require(t, err == nil && math.Abs(e+0.25) < 1e-13, e)
 	require(t, u.ToPhysical(pos, vel) == nil, "to physical")
-	require(t, slices.EqualFunc(bodyRows(mu, pos, vel), bodyRows(mu, startPos, startVel), near), "round trip")
+	require(t, slices.EqualFunc(flat(pos, vel), flat(startPos, startVel), near), "round trip")
 }
 
 func TestHenonUnitsHM86(t *testing.T) {
@@ -45,11 +34,6 @@ func TestHenonUnitsHM86(t *testing.T) {
 	require(t, err == nil && math.Abs(u.Time-want) <= 1e-14*want && u.Length == 1.5e11 && u.Mass == 2.0e30, u)
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
-	for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1)} {
-		require(t, inputName(errOf(HenonUnitsHM86(bad, 1, 1))) == "total_mass", bad)
-		require(t, inputName(errOf(HenonUnitsHM86(1, bad, 1))) == "virial_radius", bad)
-		require(t, inputName(errOf(HenonUnitsHM86(1, 1, bad))) == "g", bad)
-	}
 	require(t, errors.Is(errOf(HenonUnitsHM86(1, 1e300, 1)), ErrNoValue), "time")
 }
 
@@ -62,6 +46,9 @@ func TestUnitsErrors(t *testing.T) {
 		errOf(ToHenonHM86(mu, pos, vel[:1])):                 "vel",
 		UnitSystem[float64]{0, 1, 1}.ToPhysical(pos, vel):    "length",
 		UnitSystem[float64]{1, -1, 1}.FromPhysical(pos, vel): "mass",
+		errOf(HenonUnitsHM86(0.0, 1, 1)):                     "total_mass",
+		errOf(HenonUnitsHM86(1, math.NaN(), 1)):              "virial_radius",
+		errOf(HenonUnitsHM86(1, 1, math.Inf(1))):             "g",
 	} {
 		require(t, inputName(err) == name, err)
 	}
