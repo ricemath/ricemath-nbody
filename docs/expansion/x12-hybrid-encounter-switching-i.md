@@ -72,6 +72,14 @@ They are outside the numbered function list, so `docs/c-api.md` and the wasm REA
 `shells = (levels, substeps, ratio)`. `python/tests/test_hybrid.py` compares the result bits
 with Rust. As above, they are outside the flat function list and the Python README.
 
+## Ada and Perl
+
+Both functions are built for both float types, and tests compare the result bits with Rust.
+Ada: `Hybrid_C99` and `Hybrid_Dll98` of the generic child `Generic_Real.Hybrid`, a native
+port (`ada/tests/hybrid_checks.adb`). Perl: `hybrid_c99`, `hybrid_dll98` and `_f32` forms of
+`Math::RiceMath::Nbody::Hybrid`, over the C library (`perl/t/04-hybrid.t`). The Perl
+arguments are those of Python. As above, the main Ada and Perl pages omit them.
+
 ## Reference values
 
 `tests/data/hybrid.tsv`, made by `tools/oracle/gen_hybrid.py`: Newton's equations integrated
