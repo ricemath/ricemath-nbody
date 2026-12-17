@@ -51,6 +51,6 @@ func TestHenonUnitsAndErrors(t *testing.T) {
 	}
 	fast := [][3]float64{{0, 9, 0}, {0, -9, 0}}
 	require(t, errors.Is(errOf(ToHenonHM86(mu, pos, fast)), ErrNoValue), "unbound")
-	err := UnitSystem[float64]{1e300, 1, 1e-10}.ToPhysical(pos, fast)
+	err = UnitSystem[float64]{1e300, 1, 1e-10}.ToPhysical(pos, fast)
 	require(t, errors.Is(err, ErrNoValue) && pos[1][0] == 1 && fast[0][1] == 9, err)
 }
