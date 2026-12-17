@@ -12,7 +12,7 @@ const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
-  'perltidy', 'podchecker', 'prove', 'python3', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
@@ -394,6 +394,8 @@ const setupPackages = [
   ['apt-get', 'wine', ['wine']],
   ['apt-get', 'wine64', ['wine64']],
   ['apt-get', 'qemu-user', ['qemu-aarch64']],
+  ['apt-get', 'r-base-core', ['R', 'Rscript']],
+  ['apt-get', 'r-cran-testthat', ['testthat']],
   ['apt-get', 'gcc-aarch64-linux-gnu', ['aarch64-linux-gnu-gcc']],
   ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
   ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
