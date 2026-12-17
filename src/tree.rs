@@ -300,6 +300,11 @@ fn pull<T: Float>(a: &mut [T; 3], mu: T, d: [T; 3], e2: T) -> Result<(), Error> 
 /// `softening` and `theta` are finite and nonnegative. Values of `theta` up to about 1 are
 /// the usual choice; larger values are accepted and are less accurate.
 ///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON`, and
+/// squares of large `f32` inputs reach infinity sooner.
+///
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 pub fn accelerations_tree_bh86<T: Float>(
     mu: &[T],
