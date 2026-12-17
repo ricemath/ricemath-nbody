@@ -2799,3 +2799,7 @@ All checks passed!
 🐍 Found CPython 3.14 at /usr/bin/python3
 🔗 Found pyo3 bindings with abi3-py3.11 support
 📡 Using build options bindings from pyproject.toml
+💥 maturin failed
+  Caused by: Failed to stage /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/target/maturin/release/lib_native_pyo3.so -> /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/target/maturin/maturin/lib_native_pyo3.so
+  Caused by: failed to rename file from /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/target/maturin/release/lib_native_pyo3.so to /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/target/maturin/maturin/lib_native_pyo3.so: No such file or directory (os error 2)
+exit 1
