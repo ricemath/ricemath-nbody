@@ -146,7 +146,8 @@ nbody_from_jacobi <- function(mu, pos, vel) {
 #' @export
 nbody_closest_pair <- function(pos) {
   v <- .nb("closest_pair", pos)
-  list(i = v[1L], j = v[2L], distance = v[3L])
+  # R counts from 1; the C library counts from 0.
+  list(i = v[1L] + 1, j = v[2L] + 1, distance = v[3L])
 }
 #' @export
 nbody_linear_closest_approach <- function(r1, v1, r2, v2, dt) {

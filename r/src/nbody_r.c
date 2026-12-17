@@ -23,9 +23,10 @@ static void put(double *out, size_t *outn, const double *src, size_t bodies)
     *outn += 3 * bodies;
 }
 
+/* nb_run has checked that the step count is a whole number in range. */
 static uint32_t steps_of(double x)
 {
-    return (x >= 0.0 && x <= 4294967295.0) ? (uint32_t)x : 0xFFFFFFFFu;
+    return (uint32_t)x;
 }
 
 W(accelerations)
@@ -255,7 +256,8 @@ W(drift)
 }
 
 /* mask: one letter per argument: m one number for each body, p three numbers for each body,
- * s one number, 3 three numbers. The C library takes the length of a list in bodies. */
+ * s one number, n one whole number of steps, 3 three numbers.
+ * The C library takes the length of a list in bodies. */
 typedef struct {
     const char *name;
     const char *mask;
@@ -269,10 +271,10 @@ static const entry TABLE[] = {
     E(min_free_fall_time, "mp"), E(min_crossing_time, "pp"), E(moment_of_inertia, "mp"),
     E(moment_of_inertia_rate, "mpp"), E(inertia_tensor, "mp"), E(min_pair_period, "mpp"),
     E(hill_radius, "ssss"), E(mutual_hill_radius, "sssss"), E(changeover_weight, "ss"),
-    E(changeover_weight_derivative, "ss"), E(leapfrog_kdk, "mpppsss"),
-    E(leapfrog_dkd, "mpppsss"), E(yoshida4, "mpppsss"), E(triple_jump6, "mpppsss"),
-    E(triple_jump8, "mpppsss"), E(suzuki4, "mpppsss"), E(suzuki6, "mpppsss"),
-    E(leapfrog_kdk_compensated, "mpppppsss"), E(wisdom_holman, "mpppppss"), E(to_jacobi, "mpp"),
+    E(changeover_weight_derivative, "ss"), E(leapfrog_kdk, "mpppssn"),
+    E(leapfrog_dkd, "mpppssn"), E(yoshida4, "mpppssn"), E(triple_jump6, "mpppssn"),
+    E(triple_jump8, "mpppssn"), E(suzuki4, "mpppssn"), E(suzuki6, "mpppssn"),
+    E(leapfrog_kdk_compensated, "mpppppssn"), E(wisdom_holman, "mpppppsn"), E(to_jacobi, "mpp"),
     E(from_jacobi, "mpp"), E(closest_pair, "p"), E(linear_closest_approach, "3333s"),
     E(linear_collision_time, "3333ss"), E(merge_pair, "s33s33"),
     E(pair_semi_major_axis, "s33"), E(pair_eccentricity, "s33"), E(kepler_drift, "s33s"),
@@ -329,7 +331,8 @@ SEXP nb_run(SEXP name, SEXP args)
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
             n[k] = (size_t)XLENGTH(x);
-            if ((mask[k] == 's' && n[k] != 1) || (mask[k] == '3' && n[k] != 3) ||
+            int one = mask[k] == 's' || mask[k] == 'n';
+            if ((one && n[k] != 1) || (mask[k] == '3' && n[k] != 3) ||
                 (mask[k] == 'p' && n[k] % 3 != 0)) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
@@ -340,6 +343,11 @@ SEXP nb_run(SEXP name, SEXP args)
             }
             if (mask[k] == 'p') {
                 n[k] /= 3;
+            }
+            /* A step count that is not a whole number in range would run for hours. */
+            if (mask[k] == 'n' && !(a[k][0] >= 0.0 && a[k][0] <= 4294967295.0 &&
+                                    a[k][0] == (double)(uint32_t)a[k][0])) {
+                return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
         }
         double *out = (double *)R_alloc(total + 64, sizeof(double));

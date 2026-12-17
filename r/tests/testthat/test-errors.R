@@ -40,6 +40,17 @@ test_that("a pair that never touches gives NA", {
   expect_true(is.na(t))
 })
 
+test_that("a step count that is not a whole number from 0 up is an error", {
+  for (steps in list(-1, 1.5, NaN, 2^32)) {
+    expect_error(nbody_leapfrog_kdk(mu, pos, vel, dt = 0.01, steps = steps), class = "nbody_error")
+  }
+})
+
+test_that("closest_pair numbers the bodies from 1", {
+  near <- nbody_closest_pair(c(0, 0, 0, 5, 0, 0, 6, 0, 0))
+  expect_equal(c(near$i, near$j, near$distance), c(2, 3, 1))
+})
+
 test_that("an integrator returns the new state", {
   out <- nbody_leapfrog_kdk(mu, pos, vel, dt = 0.01, steps = 10L)
   expect_named(out, c("pos", "vel", "acc"))
