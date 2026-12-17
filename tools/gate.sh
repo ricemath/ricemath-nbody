@@ -616,6 +616,10 @@ M_FILE=matlab/src/mex_core.c
 gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
 clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
 cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_PROJECT_INC "$M_FILE"
+M_FILE=matlab/src/mex_x13.c
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c "$M_FILE" -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet "$M_FILE" -- -std=c99 $M_INC
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_PROJECT_INC "$M_FILE"
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
 MATLAB_T0=$SECONDS

@@ -87,7 +87,7 @@ end
 %! b = ricemath.nbody.from_physical(un, a.pos, a.vel);
 %! assert(max(abs([b.pos(:); b.vel(:)] - [pos(:); vel(:)])) < 1e-12);
 
-%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tiled_nhp07([1;1], [0 0 0;1 0 0], 0, 0)
+%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tiled_nhp07(1, [0 0 0], 0, 0)
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.henon_units_hm86(-1, 1, 1)
-%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tree_bh86([1;1], [0 0 0], 0, 0.5)
+%!error id=ricemath:nbody:invalid_input ricemath.nbody.accelerations_tree_bh86([1;1], [0 0 0], 0, 1)
 %!error id=ricemath:nbody:invalid_input ricemath.nbody.to_henon_hm86([1;1], [0 0 0;1 0 0], [0 0 0])

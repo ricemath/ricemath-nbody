@@ -60,7 +60,8 @@ static int32_t forces(int kind, const mxArray *const *prhs, mxArray **out, int s
     if (nodes == NULL || order == NULL || node_align > 16u) {
         free(nodes);
         free(order);
-        mexErrMsgIdAndTxt("ricemath:nbody:invalid_input", "out of memory");
+        (void)snprintf(det->reason, sizeof det->reason, "out of memory");
+        return -1;
     }
     memset(nodes, 0, cells * node_size);
     code = single ? rm_nbody_accelerations_tree_bh86_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), n, (float)scalar(prhs[4]), (float)scalar(prhs[5]), nodes, cells, order, n, (float *)mxGetData(*out), n, det)
@@ -76,7 +77,6 @@ static int32_t units(int kind, const mxArray *const *prhs, mxArray **plhs, int s
     const mxClassID cls = single ? mxSINGLE_CLASS : mxDOUBLE_CLASS;
     const size_t n = mxGetNumberOfElements(prhs[1]);
     const size_t m = 3u * n;
-    int32_t code;
     plhs[0] = mxCreateNumericMatrix(3, 1, cls, mxREAL);
     if (kind == 2) {
         return single ? rm_nbody_henon_units_hm86_f32((float)scalar(prhs[4]), (float)scalar(prhs[5]), (float)scalar(prhs[6]), (float *)mxGetData(plhs[0]), det)
@@ -86,7 +86,7 @@ static int32_t units(int kind, const mxArray *const *prhs, mxArray **plhs, int s
     plhs[2] = column(m, cls, prhs[3]);
     if (kind == 3) {
         plhs[3] = column(n, cls, prhs[1]);
-        code = single ? rm_nbody_to_henon_hm86_f32((float *)mxGetData(plhs[3]), n, (float *)mxGetData(plhs[1]), n, (float *)mxGetData(plhs[2]), n, (float *)mxGetData(plhs[0]), det)
+        const int32_t code = single ? rm_nbody_to_henon_hm86_f32((float *)mxGetData(plhs[3]), n, (float *)mxGetData(plhs[1]), n, (float *)mxGetData(plhs[2]), n, (float *)mxGetData(plhs[0]), det)
                       : rm_nbody_to_henon_hm86((double *)mxGetData(plhs[3]), n, (double *)mxGetData(plhs[1]), n, (double *)mxGetData(plhs[2]), n, (double *)mxGetData(plhs[0]), det);
         return code;
     }
