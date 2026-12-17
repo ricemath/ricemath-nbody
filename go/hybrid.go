@@ -248,8 +248,10 @@ func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork
 			return &InvalidInputError{"r_crit", "must be finite and above 0"}
 		}
 	}
-	for _, err := range []error{checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n),
-		checkLen("close", len(w.Close), n), checkFinite("dt", dt)} {
+	for _, err := range []error{
+		checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n),
+		checkLen("close", len(w.Close), n), checkFinite("dt", dt),
+	} {
 		if err != nil {
 			return err
 		}
@@ -258,7 +260,8 @@ func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork
 }
 
 func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt T, steps uint32,
-	step func(*hybridPlanets[T]) error) error {
+	step func(*hybridPlanets[T]) error,
+) error {
 	if steps == 0 || dt == 0 {
 		return nil
 	}
