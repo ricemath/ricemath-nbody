@@ -49,10 +49,11 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"to_jacobi": ToJacobi[float64], "from_jacobi": FromJacobi[float64], "kepler_drift": KeplerDrift[float64], "wisdom_holman": WisdomHolman[float64],
 		"leapfrog_kdk": LeapfrogKdk[float64], "leapfrog_dkd": LeapfrogDkd[float64], "leapfrog_kdk_compensated": LeapfrogKdkCompensated[float64],
 		"min_free_fall_time": MinFreeFallTime[float64], "min_crossing_time": MinCrossingTime[float64], "hill_radius": HillRadius[float64], "virial_ratio": VirialRatio[float64], "pair_semi_major_axis": PairSemiMajorAxis[float64], "pair_eccentricity": PairEccentricity[float64], "min_pair_period": MinPairPeriod[float64],
+		"accelerations_tree_bh86": AccelerationsTreeBH86[float64], "accelerations_tiled_nhp07": AccelerationsTiledNHP07[float64], "henon_units_hm86": HenonUnitsHM86[float64], "to_henon_hm86": ToHenonHM86[float64],
 	}
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	seen := make(map[string]bool)
-	for _, module := range []string{"composition", "encounter", "gravity", "invariants", "jacobi", "leapfrog", "timescales", "vector", "stages"} {
+	for _, module := range []string{"composition", "encounter", "gravity", "invariants", "jacobi", "leapfrog", "timescales", "vector", "stages", "tree", "gravity_tiled", "units"} {
 		data, err := fs.ReadFile(repoDir(t, "src"), module+".rs")
 		require(t, err == nil, err)
 		source := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
@@ -62,5 +63,5 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			seen[name] = true
 		}
 	}
-	require(t, len(seen) == 43 && len(ports) == len(seen), len(seen))
+	require(t, len(seen) == 47 && len(ports) == len(seen), len(seen))
 }
