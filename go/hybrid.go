@@ -42,7 +42,7 @@ func farFactor[T Float](r, rc T) (T, error) {
 func (p *hybridPlanets[T]) kickPairs(h T, only bool, factor func(r, rc T) (T, error)) error {
 	for i := range p.mu {
 		for j := i + 1; j < len(p.mu); j++ {
-			if only && !(p.close[i] && p.close[j]) {
+			if only && (!p.close[i] || !p.close[j]) {
 				continue
 			}
 			d := Sub(p.q[j], p.q[i])
