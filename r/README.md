@@ -30,14 +30,15 @@ mu  <- c(1, 0.000001)
 pos <- c(0, 0, 0,  1, 0, 0)
 vel <- c(0, 0, 0,  0, 1, 0)
 end <- nbody_leapfrog_kdk(mu, pos, vel, dt = 0.001, steps = 1000)
-print(round(end$pos[4:6], 6))
-print(nbody_closest_pair(end$pos)$distance)
+print(round(end$pos[4:6], 3))
+print(round(nbody_closest_pair(end$pos)$distance, 3))
 ```
 
-It prints:
+It prints the new position of the light body, then the distance between the two bodies:
 
 ```text
-OUTPUT
+[1] 0.540 0.841 0.000
+[1] 1
 ```
 
 ## How to read an error

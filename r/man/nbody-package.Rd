@@ -104,7 +104,8 @@ nbody_drift(pos, vel, h)
   \item{pos, vel, acc}{Positions, velocities and accelerations, three numbers per body.}
   \item{softening}{Softening length, zero or more.}
   \item{dt, h}{Time step.}
-  \item{steps}{Number of steps, a whole number.}
+  \item{steps}{Number of steps, a whole number from 0 up. \code{nbody_closest_pair}
+    counts the bodies from 1.}
   \item{a, b, e, s, r, r1, r2, v1, v2, gm, dr, dv, mu1, mu2, a1, a2, r_crit, radius_sum,
     mu_body, mu_central, mu_pair, pos_c, vel_c, jpos, jvel}{Numbers or vectors of three numbers,
     as the function name says.}
