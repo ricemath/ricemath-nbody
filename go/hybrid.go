@@ -3,17 +3,13 @@ package nbody
 // MaxLevels is the largest number of shell levels of HybridDLL98.
 const MaxLevels uint8 = 8
 
-// HybridWork is the work memory of the hybrid integrators, one entry per body.
-// Contents before a call are ignored and are unspecified after it.
-// Q holds heliocentric positions (entry 0: centre of mass) in L, V barycentric velocities in L/t,
-// Close the encounter flags of HybridC99.
+// HybridWork is the work memory of the hybrid integrators, one entry per body (contents unspecified).
 type HybridWork[T Float] struct {
 	Q, V  [][3]T
 	Close []bool
 }
 
-// Shells holds the shell parameters of HybridDLL98: Levels in 0..MaxLevels (0 gives no switching),
-// Substeps at least 1 (sub-steps of one level inside a step of the level above), and Ratio in (0,1).
+// Shells holds the shell parameters of HybridDLL98: Levels in 0..MaxLevels, Substeps at least 1, Ratio in (0,1).
 type Shells[T Float] struct {
 	Levels, Substeps uint8
 	Ratio            T
@@ -158,7 +154,7 @@ func (p *hybridPlanets[T]) stepC99(h T, substeps uint32) error {
 		return err
 	}
 	if near {
-		if err := p.encounterDrift(h, substeps); err != nil {
+		if err = p.encounterDrift(h, substeps); err != nil {
 			return err
 		}
 	}
@@ -259,21 +255,21 @@ func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt 
 	if steps == 0 || dt == 0 {
 		return nil
 	}
-	var total T
-	var com, comV [3]T
-	for i, m := range mu {
+	total := T(0)
+	for _, m := range mu {
 		total += m
-		com = Add(com, Scale(m, pos[i]))
-		comV = Add(comV, Scale(m, vel[i]))
 	}
-	com, comV = Scale(1/total, com), Scale(1/total, comV)
-	mu0 := mu[0]
+	cm, err := CenterOfMass(mu, pos, vel)
+	if err != nil {
+		return err
+	}
+	w.Q[0], w.V[0] = cm[0], cm[1]
 	q, v := w.Q[1:], w.V[1:]
 	for i := range q {
 		q[i] = Sub(pos[i+1], pos[0])
-		v[i] = Sub(vel[i+1], comV)
+		v[i] = Sub(vel[i+1], w.V[0])
 	}
-	w.Q[0], w.V[0] = com, comV
+	mu0 := mu[0]
 	p := &hybridPlanets[T]{mu0: mu0, mu: mu[1:], rCrit: rCrit[1:], q: q, v: v, close: w.Close[1:]}
 	for range steps {
 		if err := step(p); err != nil {
@@ -300,10 +296,8 @@ func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt 
 }
 
 // HybridC99 advances a system with a changeover-function hybrid integrator (Chambers 1999 kind).
-// Body 0 is the dominant central body; each step is far pair kick, central momentum drift, Kepler drift or
-// encounter integration, central momentum drift, far pair kick. Bodies of a pair that comes within the
-// pair's critical radius during the step take substeps fixed order-4 triple-jump steps.
-// mu uses L^3/t^2, pos and rCrit L (rCrit[0] unused), vel L/t, dt t.
+// Body 0 is the dominant central body. Bodies of a pair within the pair's rCrit during the step take
+// substeps fixed order-4 triple-jump steps. mu uses L^3/t^2, pos and rCrit L (rCrit[0] unused), vel L/t, dt t.
 // InvalidInputError checks mu (first above 0), pos, vel, rCrit, work lengths, dt, then substeps in 1..65535.
 // NoValueError means a singularity, Kepler non-convergence or a nonfinite result.
 func HybridC99[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T], dt T, steps, substeps uint32) error {
@@ -319,10 +313,8 @@ func HybridC99[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T], 
 }
 
 // HybridDLL98 advances a system with nested multiple time steps (Duncan, Levison and Lee 1998 kind).
-// Level k kicks with the pair force between shells rCrit*ratio^k and rCrit*ratio^(k-1); a step of level k
-// splits into shells.Substeps steps of level k+1 when some pair comes within rCrit*ratio^k.
-// Units as HybridC99. InvalidInputError as HybridC99 up to dt, then levels (at most MaxLevels),
-// substeps (at least 1) and ratio in (0,1). NoValueError as HybridC99.
+// A step of level k splits into shells.Substeps steps of level k+1 when some pair comes within rCrit*ratio^k.
+// Units, NoValueError as HybridC99; InvalidInputError as HybridC99 up to dt, then levels, substeps and ratio.
 func HybridDLL98[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T], dt T, steps uint32, shells Shells[T]) error {
 	if err := checkHybridInputs(mu, pos, vel, rCrit, work, dt); err != nil {
 		return err

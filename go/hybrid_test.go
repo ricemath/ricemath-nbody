@@ -78,10 +78,7 @@ func TestHybridMatchesReference(t *testing.T) {
 
 // Given float32, when each method runs, then the error stays below 1e-4.
 func TestHybridFloat32(t *testing.T) {
-	for _, levels := range []uint8{noSwitch, 4} {
-		e := hybridError[float32](t, levels, 60, 0.08)
-		require(t, e < 1e-4, e)
-	}
+	require(t, max(hybridError[float32](t, noSwitch, 60, 0.08), hybridError[float32](t, 4, 60, 0.08)) < 1e-4, nil)
 }
 
 // Given bad arguments, when either integrator runs, then the first bad name is reported; zero steps keep the state.
