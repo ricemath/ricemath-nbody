@@ -13,8 +13,7 @@ func hybridWork[T Float](n int) HybridWork[T] {
 	return HybridWork[T]{Q: make([][3]T, n), V: make([][3]T, n), Close: make([]bool, n)}
 }
 
-// hybridError integrates the reference case to t=6 and returns the largest coordinate error;
-// levels==255 selects HybridC99.
+// hybridError returns the largest error at t=6 (levels 255: HybridC99).
 func hybridError[T Float](t *testing.T, levels uint8, steps uint32, rc float64) float64 {
 	t.Helper()
 	var mu []T

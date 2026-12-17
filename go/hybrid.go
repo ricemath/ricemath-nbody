@@ -174,21 +174,15 @@ func (p *hybridPlanets[T]) kickShell(h T, k uint8, s Shells[T]) error {
 	outer := ratioPow(s.Ratio, max(k, 1)-1)
 	own := ratioPow(s.Ratio, k)
 	return p.kickPairs(h, false, func(r, rc T) (T, error) {
-		upper, err := shellFar(k != s.Levels, r, rc*own, 1)
-		if err != nil {
-			return 0, err
+		upper, lower, err := T(1), T(0), error(nil)
+		if k != s.Levels {
+			upper, err = farFactor(r, rc*own)
 		}
-		lower, err := shellFar(k != 0, r, rc*outer, 0)
+		if k != 0 && err == nil {
+			lower, err = farFactor(r, rc*outer)
+		}
 		return upper - lower, err
 	})
-}
-
-// shellFar is the far factor of a shell edge, or off when the level has no such edge.
-func shellFar[T Float](on bool, r, rc, off T) (T, error) {
-	if !on {
-		return off, nil
-	}
-	return farFactor(r, rc)
 }
 
 func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
