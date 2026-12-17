@@ -67,12 +67,14 @@ pub mod batch;
 pub mod composition;
 pub mod encounter;
 pub mod gravity;
+pub mod gravity_tiled;
 pub mod hybrid;
 pub mod invariants;
 pub mod jacobi;
 pub mod leapfrog;
 pub mod stages;
 pub mod timescales;
+pub mod tree;
 pub mod vector;
 
 pub use error::Error;
