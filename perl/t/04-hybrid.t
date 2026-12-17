@@ -4,6 +4,13 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use Guard ();
+BEGIN {
+    my $why = Guard::missing( qw(platypus library) );
+    plan skip_all => $why if defined $why;
+}
 
 use Math::RiceMath::Nbody::Hybrid qw(hybrid_c99 hybrid_c99_f32 hybrid_dll98 hybrid_dll98_f32);
 
