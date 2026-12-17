@@ -21,10 +21,10 @@ type Shells[T Float] struct {
 
 // hybridPlanets holds the non-central bodies in heliocentric variables.
 type hybridPlanets[T Float] struct {
-	mu0         T
-	mu, rCrit   []T
-	q, v        [][3]T
-	close       []bool
+	mu0       T
+	mu, rCrit []T
+	q, v      [][3]T
+	close     []bool
 }
 
 func farFactor[T Float](r, rc T) (T, error) {
