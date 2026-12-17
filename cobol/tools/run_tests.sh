@@ -16,7 +16,7 @@ for src in cobol/tests/*.cob; do
   name="$(basename "$src" .cob)"
   cobc -x -free -Wall -Werror -I cobol/copy "$src" -L target/release -lricemath_nbody_capi -o "$out/$name"
   echo "== $name"
-  (cd "$out" && "./$name")
+  "$out/$name"
 done
 # Build files must not stay in cobol/.
 if git ls-files --others --exclude-standard cobol | grep -E '\.(o|so|c|h|i)$'; then
