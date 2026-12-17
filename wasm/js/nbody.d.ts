@@ -73,6 +73,7 @@ export interface ModuleExports extends WebAssembly.Exports {
   rm_nbody_wasm_call(functionNumber: number): number;
   rm_nbody_wasm_call_f32(functionNumber: number): number;
   rm_nbody_wasm_hybrid(nested: number, single: number): number;
+  rm_nbody_wasm_x13(kind: number, single: number): number;
   rm_nbody_wasm_result_ptr(): number;
   rm_nbody_wasm_result_len(): number;
   rm_nbody_wasm_error_ptr(): number;
@@ -89,10 +90,25 @@ export type Nbody = Readonly<{
   f32: Readonly<Functions>;
   /** Hybrid encounter-switching integrators; body 0 is the central body. */
   hybrid: Readonly<{ f64: Readonly<HybridFunctions>; f32: Readonly<HybridFunctions> }>;
+  /** Tree and tiled force methods. */
+  tree: Readonly<{ f64: Readonly<TreeFunctions>; f32: Readonly<TreeFunctions> }>;
+  /** N-body (Henon) unit conversion; the caller gives G. */
+  units: Readonly<{ f64: Readonly<UnitFunctions>; f32: Readonly<UnitFunctions> }>;
 }>;
 export interface HybridFunctions {
   c99(n: number, dt: number, steps: number, substeps: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
   dll98(n: number, dt: number, steps: number, levels: number, substeps: number, ratio: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
+}
+export interface TreeFunctions {
+  accelerationsBarnesHut(n: number, softening: number, theta: number, mu: Values, pos: Values): readonly number[];
+  accelerationsTiled(n: number, softening: number, tile: number, mu: Values, pos: Values): readonly number[];
+}
+export type UnitSystemResult = Readonly<{ length: number; mass: number; time: number }>;
+export interface UnitFunctions {
+  henon(totalMass: number, virialRadius: number, g: number): UnitSystemResult;
+  toHenon(n: number, mu: Values, pos: Values, vel: Values): Readonly<UnitSystemResult & { mu: readonly number[]; pos: readonly number[]; vel: readonly number[] }>;
+  toPhysical(n: number, length: number, mass: number, time: number, pos: Values, vel: Values): HybridResult;
+  fromPhysical(n: number, length: number, mass: number, time: number, pos: Values, vel: Values): HybridResult;
 }
 export type HybridResult = Readonly<{ pos: readonly number[]; vel: readonly number[] }>;
 /** With no argument, loads the nbody.wasm file packaged next to nbody.js. */
