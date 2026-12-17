@@ -2801,4 +2801,10 @@ All checks passed!
 fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
 ........................................................................ [ 21%]
 ........................................................................ [ 43%]
-...........................................................
+........................................................................ [ 65%]
+........................................................................ [ 87%]
+..........................................                               [100%]
+330 passed in 26.54s
+
+== Python: wheel install in a fresh virtual environment, pyo3 module in use, replay
+installed package uses the compiled module /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/target/wheel-venv/lib/python3.14/site-packages/pyrmathnbody/_native_pyo3.abi3.so
