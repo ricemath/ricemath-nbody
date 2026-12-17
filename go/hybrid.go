@@ -1,0 +1,307 @@
+package nbody
+
+import (
+	"cmp"
+	"slices"
+)
+
+// MaxLevels is the largest number of shell levels of HybridDLL98.
+const MaxLevels uint8 = 8
+
+// HybridWork is the work memory of the hybrid integrators, one entry per body (contents unspecified).
+type HybridWork[T Float] struct {
+	Q, V  [][3]T
+	Close []bool
+}
+
+// Shells holds the shell parameters of HybridDLL98: Levels in 0..MaxLevels, Substeps at least 1, Ratio in (0,1).
+type Shells[T Float] struct {
+	Levels, Substeps uint8
+	Ratio            T
+}
+
+// hybridPlanets holds the non-central bodies in heliocentric variables.
+type hybridPlanets[T Float] struct {
+	mu0       T
+	mu, rCrit []T
+	q, v      [][3]T
+	close     []bool
+}
+
+func farFactor[T Float](r, rc T) (T, error) {
+	w, err := ChangeoverWeight(r, rc)
+	if err != nil {
+		return 0, err
+	}
+	d, err := ChangeoverWeightDerivative(r, rc)
+	if err != nil {
+		return 0, err
+	}
+	return w - r*d, nil
+}
+
+func (p *hybridPlanets[T]) kickPairs(h T, only bool, factor func(r, rc T) (T, error)) error {
+	for i := range p.mu {
+		for j := i + 1; j < len(p.mu); j++ {
+			if only && (!p.close[i] || !p.close[j]) {
+				continue
+			}
+			d := Sub(p.q[j], p.q[i])
+			r := sqrt(Dot(d, d))
+			rc := choose(p.rCrit[i] > p.rCrit[j], p.rCrit[i], p.rCrit[j])
+			w, err := factor(r, rc)
+			if err != nil {
+				return err
+			}
+			a := Scale(h*w/(r*r*r), d)
+			p.v[i] = Add(p.v[i], Scale(p.mu[j], a))
+			p.v[j] = Sub(p.v[j], Scale(p.mu[i], a))
+		}
+	}
+	return nil
+}
+
+func (p *hybridPlanets[T]) sunDrift(h T) {
+	var mom [3]T
+	for i, m := range p.mu {
+		mom = Add(mom, Scale(m, p.v[i]))
+	}
+	shift := Scale(h/p.mu0, mom)
+	for i := range p.q {
+		p.q[i] = Add(p.q[i], shift)
+	}
+}
+
+// flag marks the bodies of pairs that come within shrink*r_crit during step h.
+func (p *hybridPlanets[T]) flag(h, shrink T) (bool, error) {
+	clear(p.close)
+	sign := choose(h < 0, T(-1), T(1))
+	found := false
+	for i := range p.q {
+		for j := i + 1; j < len(p.q); j++ {
+			c, err := LinearClosestApproach(p.q[i], Scale(sign, p.v[i]), p.q[j], Scale(sign, p.v[j]), abs(h))
+			if err != nil {
+				return false, err
+			}
+			if c[1] < shrink*choose(p.rCrit[i] > p.rCrit[j], p.rCrit[i], p.rCrit[j]) {
+				found = true
+				p.close[i], p.close[j] = true, true
+			}
+		}
+	}
+	return found, nil
+}
+
+func (p *hybridPlanets[T]) keplerUnflagged(h T) error {
+	for i := range p.q {
+		if !p.close[i] {
+			s, err := KeplerDrift(p.mu0, p.q[i], p.v[i], h)
+			if err != nil {
+				return err
+			}
+			p.q[i], p.v[i] = s[0], s[1]
+		}
+	}
+	return nil
+}
+
+func (p *hybridPlanets[T]) driftFlagged(h T) {
+	for i := range p.q {
+		if p.close[i] {
+			p.q[i] = Add(p.q[i], Scale(h, p.v[i]))
+		}
+	}
+}
+
+func (p *hybridPlanets[T]) kickFlagged(h T) error {
+	for i := range p.q {
+		if p.close[i] {
+			r := sqrt(Dot(p.q[i], p.q[i]))
+			p.v[i] = Sub(p.v[i], Scale(h*p.mu0/(r*r*r), p.q[i]))
+		}
+	}
+	return p.kickPairs(h, true, func(r, rc T) (T, error) {
+		f, err := farFactor(r, rc)
+		return 1 - f, err
+	})
+}
+
+func (p *hybridPlanets[T]) encounterDrift(h T, n uint32) error {
+	outer := 1 / (2 - cbrt(T(2)))
+	inner := 1 - 2*outer
+	tau := h / T(n)
+	for range n {
+		for _, w := range [3]T{outer, inner, outer} {
+			p.driftFlagged(T(0.5) * w * tau)
+			if err := p.kickFlagged(w * tau); err != nil {
+				return err
+			}
+			p.driftFlagged(T(0.5) * w * tau)
+		}
+	}
+	return nil
+}
+
+func (p *hybridPlanets[T]) stepC99(h T, substeps uint32) error {
+	half := T(0.5) * h
+	if err := p.kickPairs(half, false, farFactor[T]); err != nil {
+		return err
+	}
+	p.sunDrift(half)
+	near, err := p.flag(h, 1)
+	if err == nil {
+		err = p.keplerUnflagged(h)
+	}
+	if err == nil && near {
+		err = p.encounterDrift(h, substeps)
+	}
+	if err != nil {
+		return err
+	}
+	p.sunDrift(half)
+	return p.kickPairs(half, false, farFactor[T])
+}
+
+func ratioPow[T Float](r T, k uint8) T {
+	x := T(1)
+	for range k {
+		x *= r
+	}
+	return x
+}
+
+func (p *hybridPlanets[T]) kickShell(h T, k uint8, s Shells[T]) error {
+	outer := ratioPow(s.Ratio, max(k, 1)-1)
+	own := ratioPow(s.Ratio, k)
+	return p.kickPairs(h, false, func(r, rc T) (T, error) {
+		upper, lower, err := T(1), T(0), error(nil)
+		if k != s.Levels {
+			upper, err = farFactor(r, rc*own)
+		}
+		if k != 0 && err == nil {
+			lower, err = farFactor(r, rc*outer)
+		}
+		return upper - lower, err
+	})
+}
+
+func (p *hybridPlanets[T]) stepDLL98(h T, k uint8, s Shells[T]) error {
+	half := T(0.5) * h
+	if err := p.kickShell(half, k, s); err != nil {
+		return err
+	}
+	if k == 0 {
+		p.sunDrift(half)
+	}
+	refine, err := false, error(nil)
+	if k < s.Levels {
+		refine, err = p.flag(h, ratioPow(s.Ratio, k))
+	}
+	if err != nil {
+		return err
+	}
+	if refine {
+		subH := h / T(s.Substeps)
+		for range s.Substeps {
+			if err := p.stepDLL98(subH, k+1, s); err != nil {
+				return err
+			}
+		}
+	} else {
+		clear(p.close)
+		if err := p.keplerUnflagged(h); err != nil {
+			return err
+		}
+	}
+	if k == 0 {
+		p.sunDrift(half)
+	}
+	return p.kickShell(half, k, s)
+}
+
+func checkHybridInputs[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt T) error {
+	n := len(mu)
+	return cmp.Or(checkMu(mu),
+		inputError("mu", "the first value must be above 0", len(mu) > 0 && mu[0] <= 0),
+		checkVectors("pos", pos, n), checkVectors("vel", vel, n), checkLen("r_crit", len(rCrit), n),
+		inputError("r_crit", "must be finite and above 0", slices.ContainsFunc(rCrit, func(r T) bool { return !isFinite(r) || r <= 0 })),
+		checkLen("q", len(w.Q), n), checkLen("v", len(w.V), n), checkLen("close", len(w.Close), n), checkFinite("dt", dt))
+}
+
+func runHybrid[T Float](mu []T, pos, vel [][3]T, rCrit []T, w HybridWork[T], dt T, steps uint32,
+	step func(*hybridPlanets[T]) error,
+) error {
+	if steps == 0 || dt == 0 {
+		return nil
+	}
+	total := T(0)
+	for _, m := range mu {
+		total += m
+	}
+	cm, err := CenterOfMass(mu, pos, vel)
+	if err != nil {
+		return err
+	}
+	w.Q[0], w.V[0] = cm[0], cm[1]
+	q, v := w.Q[1:], w.V[1:]
+	for i := range q {
+		q[i] = Sub(pos[i+1], pos[0])
+		v[i] = Sub(vel[i+1], w.V[0])
+	}
+	p := &hybridPlanets[T]{mu0: mu[0], mu: mu[1:], rCrit: rCrit[1:], q: q, v: v, close: w.Close[1:]}
+	for range steps {
+		if err := step(p); err != nil {
+			return err
+		}
+		w.Q[0] = Add(w.Q[0], Scale(dt, w.V[0]))
+	}
+	var mq, mv [3]T
+	for i, m := range p.mu {
+		mq = Add(mq, Scale(m, p.q[i]))
+		mv = Add(mv, Scale(m, p.v[i]))
+	}
+	origin := Sub(w.Q[0], Scale(1/total, mq))
+	pos[0], vel[0] = origin, Sub(w.V[0], Scale(1/mu[0], mv))
+	for i := range p.q {
+		pos[i+1], vel[i+1] = Add(origin, p.q[i]), Add(w.V[0], p.v[i])
+	}
+	if checkVectors("", pos, len(pos)) != nil || checkVectors("", vel, len(vel)) != nil {
+		return &NoValueError{"the hybrid step has no finite value"}
+	}
+	return nil
+}
+
+// HybridC99 advances a system with a changeover-function hybrid integrator (Chambers 1999 kind).
+// Body 0 is the dominant central body. Bodies of a pair within the pair's rCrit during the step take
+// substeps fixed order-4 triple-jump steps. mu uses L^3/t^2, pos and rCrit L (rCrit[0] unused), vel L/t, dt t.
+// InvalidInputError checks mu (first above 0), pos, vel, rCrit, work lengths, dt, then substeps in 1..65535.
+// NoValueError means a singularity, Kepler non-convergence or a nonfinite result.
+func HybridC99[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T], dt T, steps, substeps uint32) error {
+	if err := checkHybridInputs(mu, pos, vel, rCrit, work, dt); err != nil {
+		return err
+	}
+	if substeps == 0 || substeps > 65535 {
+		return &InvalidInputError{"substeps", "must be in 1 ..= 65535"}
+	}
+	return runHybrid(mu, pos, vel, rCrit, work, dt, steps, func(p *hybridPlanets[T]) error {
+		return p.stepC99(dt, substeps)
+	})
+}
+
+// HybridDLL98 advances a system with nested multiple time steps (Duncan, Levison and Lee 1998 kind).
+// A step of level k splits into shells.Substeps steps of level k+1 when some pair comes within rCrit*ratio^k.
+// Units, NoValueError as HybridC99; InvalidInputError as HybridC99 up to dt, then levels, substeps and ratio.
+func HybridDLL98[T Float](mu []T, pos, vel [][3]T, rCrit []T, work HybridWork[T], dt T, steps uint32, shells Shells[T]) error {
+	if err := checkHybridInputs(mu, pos, vel, rCrit, work, dt); err != nil {
+		return err
+	}
+	if err := cmp.Or(
+		inputError("levels", "must be at most 8", shells.Levels > MaxLevels),
+		inputError("substeps", "must be at least 1", shells.Substeps == 0),
+		inputError("ratio", "must be above 0 and below 1", isNaN(shells.Ratio) || shells.Ratio <= 0 || shells.Ratio >= 1)); err != nil {
+		return err
+	}
+	return runHybrid(mu, pos, vel, rCrit, work, dt, steps, func(p *hybridPlanets[T]) error {
+		return p.stepDLL98(dt, 0, shells)
+	})
+}
