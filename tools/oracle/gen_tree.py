@@ -18,9 +18,9 @@ def main() -> None:
         scale, shift = (1.0, 0.0) if i % 3 else (0.1, 4.0)
         mu.append(0.1 + 0.9 * next(unit))
         pos.append([shift + scale * (2 * next(unit) - 1) for _ in range(3)])
-    with mpmath.workdps(60):
-        exact = [[mpmath.mpf(x) for x in p] for p in pos]
-        acc = formulas.s_accelerations(list(map(mpmath.mpf, mu)), exact, mpmath.mpf(0.05))
+    mpmath.mp.dps = 60
+    exact = [[mpmath.mpf(x) for x in p] for p in pos]
+    acc = formulas.s_accelerations(list(map(mpmath.mpf, mu)), exact, mpmath.mpf(0.05))
     lines = [f"# gen_tree.py, mpmath {mpmath.__version__}; columns: mu x y z ax ay az"]
     for m, p, a in zip(mu, pos, acc, strict=True):
         lines.append("\t".join(repr(v) for v in (m, *p, *map(float, a))))

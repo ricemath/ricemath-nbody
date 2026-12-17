@@ -7,7 +7,7 @@ use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
 type Acc = Result<Vec<[f64; 3]>, Error>;
 
 fn run(mu: &[f64], pos: &[[f64; 3]], eps: f64, theta: f64) -> Acc {
-    let (nodes, order) = (&mut [TreeNode::EMPTY; 512], &mut vec![0; mu.len()]);
+    let (nodes, order) = (&mut vec![TreeNode::EMPTY; 512], &mut vec![0; mu.len()]);
     let mut acc = vec![[f64::NAN; 3]; mu.len()];
     let work = TreeWork { nodes, order };
     accelerations_tree_bh86(mu, pos, eps, theta, work, &mut acc).map(|()| acc)

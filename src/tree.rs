@@ -91,8 +91,7 @@ fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
 
 /// Sets the mass and the center of mass of a cell; returns whether it must be split.
 fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[usize]) -> bool {
-    let mut total = T::ZERO;
-    let mut moment = [T::ZERO; 3];
+    let (mut total, mut moment) = (T::ZERO, [T::ZERO; 3]);
     let first = order.get(node.start).and_then(|&i| pos.get(i));
     let mut spread = false;
     for &i in order.iter().take(node.end).skip(node.start) {
@@ -155,8 +154,7 @@ fn build<T: Float>(mu: &[T], pos: &[[T; 3]], work: &mut TreeWork<'_, T>) -> Resu
         .zip(0..)
         .for_each(|(slot, k)| *slot = k);
     *work.nodes.first_mut().ok_or(TOO_SMALL)? = root(pos);
-    let mut used = 1;
-    let mut at = 0;
+    let (mut used, mut at) = (1, 0);
     while at < used {
         let mut node = *work.nodes.get(at).ok_or(TOO_SMALL)?;
         if weigh(&mut node, mu, pos, work.order) {
@@ -185,8 +183,7 @@ fn walk<T: Float>(
     (e2, theta): (T, T),
 ) -> Result<[T; 3], Error> {
     let p = pos.get(i).copied().unwrap_or([T::ZERO; 3]);
-    let mut a = [T::ZERO; 3];
-    let mut at = 0;
+    let (mut a, mut at) = ([T::ZERO; 3], 0);
     while let Some(node) = work.nodes.get(at) {
         let d = sub(node.com, p);
         if !(node.start..node.end).contains(&k) && node.half + node.half < theta * dot(d, d).sqrt()
