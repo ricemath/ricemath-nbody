@@ -10,13 +10,13 @@ import mpmath
 N = 12
 
 
+@mpmath.workdps(60)
 def main() -> None:
     """Write 12 bodies (mu pos vel), the scaled bodies, and a last row: mass length time."""
     unit = ((k * k * 0.6180339887498949) % 1.0 for k in itertools.count(1))
     mu = [0.5 + next(unit) for _ in range(N)]
     pos = [[4 * next(unit) - 1 for _ in range(3)] for _ in range(N)]
     vel = [[0.3 * (next(unit) - 0.5) for _ in range(3)] for _ in range(N)]
-    setattr(mpmath.mp, "dps", 60)
     m = [mpmath.mpf(x) for x in mu]
     total = mpmath.fsum(m)
     com = [mpmath.fsum(m[i] * mpmath.mpf(pos[i][c]) for i in range(N)) / total for c in range(3)]
@@ -31,7 +31,7 @@ def main() -> None:
     )
     length = -(total**2) / (4 * (kin - pot))
     time = mpmath.sqrt(length**3 / total)
-    lines = [f"# gen_units.py, mpmath {mpmath.__version__}; columns: mu x y z vx vy vz, then scaled; last row: mass length time"]
+    lines = [f"# gen_units.py, mpmath {mpmath.__version__}; cols mu x y z vx vy vz, scaled; last row: mass length time"]
     for i in range(N):
         out = [m[i] / total, *(x / length for x in r[i]), *(x * time / length for x in v[i])]
         lines.append("\t".join(repr(x) for x in (mu[i], *pos[i], *vel[i], *map(float, out))))
