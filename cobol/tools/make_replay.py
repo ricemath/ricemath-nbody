@@ -35,8 +35,13 @@ def systems(path):
         if line.startswith("#") or line.startswith("system"):
             continue
         name, n, vals = line.split("\t")
-        out[name] = (int(n), [float(x) for x in vals.split(",")])
+        out[name] = (int(n), numbers(vals))
     return out
+
+
+def pad(values, size):
+    """Fill a list with zeros up to size."""
+    return values + [0.0] * (size - len(values))
 
 
 def numbers(text):
@@ -72,7 +77,6 @@ def convert(cases, syst, out):
             mu = [vals[7 * i] for i in range(n)]
             pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
             vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
-            pad = lambda v, size: v + [0.0] * (size - len(v))  # noqa: E731
             rec = HEAD.pack(FUNCS.index(fn), sc, n, np_, nv, nw, idx, KIND[want])
             rec += struct.pack("<%dd" % NUM, *(
                 pad(args, NARGS) + [o, scale, k] + pad(mu, MAXN)
