@@ -1,6 +1,4 @@
 //! The Barnes-Hut octree field with monopole cells; no recursion, caller memory only.
-//!
-//! Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 
 use crate::error::{Error, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
@@ -10,12 +8,8 @@ const MAX_DEPTH: u8 = 64;
 const NONE: usize = usize::MAX;
 
 /// One cell of the octree, in caller memory; make the slice from [`TreeNode::EMPTY`].
-///
-/// Units: lengths in `L`, cell mass `mu = G m` in `L^3/t^2`. Valid range: any content; a call
-/// overwrites the cells that it uses.
-///
+/// Units: lengths in `L`, cell mass `G m` in `L^3/t^2`. Valid range: any content.
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
-///
 /// ```
 /// let nodes = [ricemath_nbody::tree::TreeNode::<f64>::EMPTY; 16];
 /// assert_eq!(nodes.len(), 16);
@@ -35,9 +29,7 @@ pub struct TreeNode<T> {
 
 impl<T: Float> TreeNode<T> {
     /// An unused cell. No units; valid in every work slice.
-    ///
     /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
-    ///
     /// ```
     /// let _node = ricemath_nbody::tree::TreeNode::<f32>::EMPTY;
     /// ```
@@ -54,13 +46,9 @@ impl<T: Float> TreeNode<T> {
     };
 }
 
-/// The caller work memory of a tree force call.
-///
-/// Units: none. Valid range: `order.len()` is the number of bodies `n`; `8 n` nodes serve well
-/// separated bodies, and close pairs need up to 64 more each.
-///
+/// The caller work memory of a tree force call. Units: none. Valid range: `order.len()` is the
+/// body count `n`; `8 n` nodes serve separated bodies, a close pair needs up to 64 more.
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
-///
 /// ```
 /// use ricemath_nbody::tree::{TreeNode, TreeWork};
 /// let (mut nodes, mut order) = ([TreeNode::<f64>::EMPTY; 16], [0; 2]);
@@ -109,15 +97,14 @@ fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
 fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[usize]) -> bool {
     let mut total = T::ZERO;
     let mut moment = [T::ZERO; 3];
-    let mut first = None;
+    let first = order.get(node.start).and_then(|&i| pos.get(i));
     let mut spread = false;
     let bodies = order.iter().take(node.end).skip(node.start);
     for &i in bodies {
         let (Some(&m), Some(&p)) = (mu.get(i), pos.get(i)) else {
             continue;
         };
-        let q = *first.get_or_insert(p);
-        spread |= p.iter().zip(&q).any(|(a, b)| a != b);
+        spread |= first.is_some_and(|q| p.iter().zip(q).any(|(a, b)| a != b));
         total = total + m;
         for (s, x) in moment.iter_mut().zip(sub(p, node.center)) {
             *s = *s + m * x;
@@ -236,13 +223,15 @@ fn walk<T: Float>(
 
 /// The accelerations of all bodies by the Barnes-Hut tree method, written into `acc`.
 /// # Usage
-/// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` whose center of
-/// mass is at distance `d` from a body acts as one point mass when `s < theta d`; a cell that
-/// holds the body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
+/// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` with its center of
+/// mass at distance `d` from a body is one point mass when `s < theta d`; a cell that holds the
+/// body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
+///
 /// # Errors
 /// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"softening"`, `"theta"`,
-/// `"order"`, `"acc"`, then `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
-/// softening 0, or a result that is not finite; `acc` is then unspecified, as for `"nodes"`.
+/// `"order"`, `"acc"`, `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
+/// softening 0, or a result that is not finite. `acc` is unspecified after it or `"nodes"`.
+///
 /// # Examples
 /// ```
 /// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
@@ -258,8 +247,8 @@ fn walk<T: Float>(
 /// # Units
 /// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
 /// # Domain
-/// `mu` nonempty, finite, `>= 0`; `pos` finite, one per body; `softening`, `theta` finite,
-/// `>= 0`. `theta` up to about 1 is usual.
+/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`.
+///
 /// # Float types
 /// The same contract for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 ///
