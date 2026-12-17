@@ -64,9 +64,7 @@ def _tiled(scalar: Scalar, suffix: str) -> Callable[..., None]:
         [one, ct.c_size_t, three, ct.c_size_t, scalar, ct.c_size_t, three, ct.c_size_t],
     )
 
-    def tiled(
-        mu: Sequence[float], pos: Sequence, softening: float, tile: int, acc: Rows
-    ) -> None:
+    def tiled(mu: Sequence[float], pos: Sequence, softening: float, tile: int, acc: Rows) -> None:
         """Write the tiled all-pairs accelerations of every body into `acc`."""
         mu_b, pos_b = _array(mu, "m", scalar), _array(pos, "v", scalar)
         acc_b = _array(acc, "w", scalar)
@@ -132,15 +130,11 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., Any]]:
         [one, ct.c_size_t, three, ct.c_size_t, three, ct.c_size_t, one],
     )
     phys = {
-        n: _declare(
-            n + suffix, [scalar, scalar, scalar, three, ct.c_size_t, three, ct.c_size_t]
-        )
+        n: _declare(n + suffix, [scalar, scalar, scalar, three, ct.c_size_t, three, ct.c_size_t])
         for n in ("to_physical", "from_physical")
     }
 
-    def henon_units(
-        total_mass: float, virial_radius: float, g: float
-    ) -> tuple[float, ...]:
+    def henon_units(total_mass: float, virial_radius: float, g: float) -> tuple[float, ...]:
         """Return `(length, mass, time)` of the Henon system for the given `G`."""
         out, detail = (scalar * 3)(), ErrorDetail()
         status = henon_c(total_mass, virial_radius, g, out, ct.byref(detail))
@@ -153,9 +147,7 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., Any]]:
         mu_b, pos_b = _array(mu, "m", scalar), _array(pos, "w", scalar)
         vel_b = _array(vel, "w", scalar)
         out, detail = (scalar * 3)(), ErrorDetail()
-        status = to_c(
-            mu_b, len(mu), pos_b, len(pos), vel_b, len(vel), out, ct.byref(detail)
-        )
+        status = to_c(mu_b, len(mu), pos_b, len(pos), vel_b, len(vel), out, ct.byref(detail))
         mu[:] = list(mu_b)
         _write_back([(pos, pos_b), (vel, vel_b)])
         if status:
@@ -174,9 +166,7 @@ def _units(suffix: str, scalar: Scalar) -> dict[str, Callable[..., Any]]:
             length, mass, time = units
             pos_b, vel_b = _array(pos, "w", scalar), _array(vel, "w", scalar)
             detail = ErrorDetail()
-            status = cfunc(
-                length, mass, time, pos_b, len(pos), vel_b, len(vel), ct.byref(detail)
-            )
+            status = cfunc(length, mass, time, pos_b, len(pos), vel_b, len(vel), ct.byref(detail))
             _write_back([(pos, pos_b), (vel, vel_b)])
             if status:
                 _fail(
