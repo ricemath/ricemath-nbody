@@ -7,7 +7,7 @@ use FindBin ();
 use lib "$FindBin::Bin/lib";
 use Guard ();
 BEGIN {
-    my $why = Guard::missing( qw(platypus) );
+    my $why = Guard::missing(qw(platypus));
     plan skip_all => $why if defined $why;
 }
 use Math::RiceMath::Nbody ();

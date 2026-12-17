@@ -8,7 +8,7 @@ use FindBin ();
 use lib "$FindBin::Bin/lib";
 use Guard ();
 BEGIN {
-    my $why = Guard::missing( qw(platypus library repo) );
+    my $why = Guard::missing(qw(platypus library repo));
     plan skip_all => $why if defined $why;
 }
 use File::Spec            ();
