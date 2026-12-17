@@ -2883,3 +2883,531 @@ perl/t/lib/Replay.pm source OK
 
 == Perl: tests under prove
     Finished `release` profile [optimized] target(s) in 0.01s
+fixture_results: 8265 rows, 136 not called (lists the argument list cannot express)
+perl/t/00-dist.t .... ok
+perl/t/01-smoke.t ... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/04-hybrid.t .. ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+perl/t/22-pod.t ..... ok
+All tests successful.
+Files=9, Tests=351,  8 wallclock secs ( 0.13 usr  0.03 sys +  7.07 cusr  0.95 csys =  8.18 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball smoke test (outside the repository)
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Nbody
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-Nbody-v0.1.2
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-Nbody-v0.1.2', 'best');"
+mkdir Math-RiceMath-Nbody-v0.1.2
+mkdir Math-RiceMath-Nbody-v0.1.2/t
+mkdir Math-RiceMath-Nbody-v0.1.2/t/lib
+mkdir Math-RiceMath-Nbody-v0.1.2/lib
+mkdir Math-RiceMath-Nbody-v0.1.2/lib/Math
+mkdir Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath
+mkdir Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody
+mkdir Math-RiceMath-Nbody-v0.1.2/examples
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-Nbody-v0.1.2.tar Math-RiceMath-Nbody-v0.1.2
+Math-RiceMath-Nbody-v0.1.2/
+Math-RiceMath-Nbody-v0.1.2/META.json
+Math-RiceMath-Nbody-v0.1.2/META.yml
+Math-RiceMath-Nbody-v0.1.2/Makefile.PL
+Math-RiceMath-Nbody-v0.1.2/examples/
+Math-RiceMath-Nbody-v0.1.2/examples/example.pl
+Math-RiceMath-Nbody-v0.1.2/.perlcriticrc
+Math-RiceMath-Nbody-v0.1.2/LICENSE
+Math-RiceMath-Nbody-v0.1.2/.perltidyrc
+Math-RiceMath-Nbody-v0.1.2/README.md
+Math-RiceMath-Nbody-v0.1.2/MANIFEST
+Math-RiceMath-Nbody-v0.1.2/Changes
+Math-RiceMath-Nbody-v0.1.2/lib/
+Math-RiceMath-Nbody-v0.1.2/lib/Math/
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody/
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody/Error.pm
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody/Hybrid.pm
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody/FFI.pm
+Math-RiceMath-Nbody-v0.1.2/lib/Math/RiceMath/Nbody.pm
+Math-RiceMath-Nbody-v0.1.2/t/
+Math-RiceMath-Nbody-v0.1.2/t/01-smoke.t
+Math-RiceMath-Nbody-v0.1.2/t/00-dist.t
+Math-RiceMath-Nbody-v0.1.2/t/22-pod.t
+Math-RiceMath-Nbody-v0.1.2/t/04-hybrid.t
+Math-RiceMath-Nbody-v0.1.2/t/02-part2.t
+Math-RiceMath-Nbody-v0.1.2/t/10-replay.t
+Math-RiceMath-Nbody-v0.1.2/t/20-docs.t
+Math-RiceMath-Nbody-v0.1.2/t/21-dist.t
+Math-RiceMath-Nbody-v0.1.2/t/03-part3.t
+Math-RiceMath-Nbody-v0.1.2/t/lib/
+Math-RiceMath-Nbody-v0.1.2/t/lib/Guard.pm
+Math-RiceMath-Nbody-v0.1.2/t/lib/Replay.pm
+rm -rf Math-RiceMath-Nbody-v0.1.2
+gzip --best Math-RiceMath-Nbody-v0.1.2.tar
+Created Math-RiceMath-Nbody-v0.1.2.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Nbody
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/Nbody/FFI.pm blib/lib/Math/RiceMath/Nbody/FFI.pm
+cp lib/Math/RiceMath/Nbody/Hybrid.pm blib/lib/Math/RiceMath/Nbody/Hybrid.pm
+cp lib/Math/RiceMath/Nbody/Error.pm blib/lib/Math/RiceMath/Nbody/Error.pm
+cp lib/Math/RiceMath/Nbody.pm blib/lib/Math/RiceMath/Nbody.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... skipped: Rust fixture results file required (repository checkout)
+t/03-part3.t ... skipped: Rust fixture results file required (repository checkout)
+t/04-hybrid.t .. skipped: Rust hybrid results file required (repository checkout)
+t/10-replay.t .. skipped: RICEMATH_NBODY_RESULTS does not name a results file
+t/20-docs.t .... skipped: repository checkout required (no .git above perl/)
+t/21-dist.t .... skipped: repository checkout required
+t/22-pod.t ..... ok
+All tests successful.
+Files=9, Tests=159,  2 wallclock secs ( 0.06 usr  0.02 sys +  1.66 cusr  0.27 csys =  2.01 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 14 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+MISS_HIT Lint Summary: 14 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+=== Code metric by file:
+
+* Code metrics for file matlab/examples/example.m:
+  File lines: 14
+
+  Code metrics for function example:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/hybrid/+ricemath/+nbody/hybrid_c99.m:
+  File lines: 14
+
+  Code metrics for function hybrid_c99:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 14
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 5
+    Persistents          : 0
+
+* Code metrics for file matlab/hybrid/+ricemath/+nbody/hybrid_dll98.m:
+  File lines: 15
+
+  Code metrics for function hybrid_dll98:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 15
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 5
+    Persistents          : 0
+
+* Code metrics for file matlab/hybrid/ricemath_nbody_hybrid_run.m:
+  File lines: 28
+
+  Code metrics for function ricemath_nbody_hybrid_run:
+    Control nesting      : 1
+    Cyclomatic complexity: 7
+    Function lines       : 28
+    Globals              : 0
+    Number of paths      : 8
+    Parameters           : 6
+    Persistents          : 0
+
+* Code metrics for file matlab/pkg/build_pkg.m:
+  File lines: 43
+
+  Code metrics for function build_pkg:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 43
+    Globals              : 0
+    Number of paths      : 8
+    Parameters           : 3
+    Persistents          : 0
+
+* Code metrics for file matlab/src/ricemath_nbody_call.m:
+  File lines: 36
+
+  Code metrics for function ricemath_nbody_call:
+    Control nesting      : 2
+    Cyclomatic complexity: 11
+    Function lines       : 36
+    Globals              : 0
+    Number of paths      : 40
+    Parameters           : 4
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/run_tests.m:
+  File lines: 17
+
+  Code metrics for function run_tests:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 17
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 1
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_docs.m:
+  File lines: 52
+
+  Code metrics for function test_docs:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_errors.m:
+  File lines: 47
+
+  Code metrics for function test_errors:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_hybrid.m:
+  File lines: 63
+
+  Code metrics for function test_hybrid:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_part1.m:
+  File lines: 31
+
+  Code metrics for function test_part1:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 6
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_pkg.m:
+  File lines: 29
+
+  Code metrics for function test_pkg:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_replay.m:
+  File lines: 400
+
+  Code metrics for function bits_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 5
+    Function lines       : 16
+    Globals              : 0
+    Number of paths      : 8
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function compare_row:
+    Control nesting      : 1
+    Cyclomatic complexity: 9
+    Function lines       : 34
+    Globals              : 0
+    Number of paths      : 48
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function decode_bits:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 12
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function integer_positions:
+    Control nesting      : 2
+    Cyclomatic complexity: 7
+    Function lines       : 16
+    Globals              : 0
+    Number of paths      : 5
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function layout_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 12
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 1
+
+  Code metrics for function layout_rows:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 52
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function matlab_args:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 28
+    Globals              : 0
+    Number of paths      : 18
+    Parameters           : 4
+    Persistents          : 0
+
+  Code metrics for function missing_names:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 8
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function note_missing:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function outcome_of:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 15
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 6
+    Persistents          : 0
+
+  Code metrics for function replay_file:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 26
+    Globals              : 0
+    Number of paths      : 18
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function result_path:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 11
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function round_f32_except:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function slot_width:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function take_end:
+    Control nesting      : 1
+    Cyclomatic complexity: 3
+    Function lines       : 9
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function take_row:
+    Control nesting      : 2
+    Cyclomatic complexity: 6
+    Function lines       : 20
+    Globals              : 0
+    Number of paths      : 12
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function take_values:
+    Control nesting      : 1
+    Cyclomatic complexity: 2
+    Function lines       : 7
+    Globals              : 0
+    Number of paths      : 2
+    Parameters           : 5
+    Persistents          : 0
+
+  Code metrics for function take_width:
+    Control nesting      : 1
+    Cyclomatic complexity: 4
+    Function lines       : 11
+    Globals              : 0
+    Number of paths      : 4
+    Parameters           : 3
+    Persistents          : 0
+
+  Code metrics for function test_replay:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 1
+    Persistents          : 0
+
+  Code metrics for function token_kinds:
+    Control nesting      : 2
+    Cyclomatic complexity: 3
+    Function lines       : 10
+    Globals              : 0
+    Number of paths      : 3
+    Parameters           : 2
+    Persistents          : 0
+
+  Code metrics for function translate_status:
+    Control nesting      : 2
+    Cyclomatic complexity: 10
+    Function lines       : 24
+    Globals              : 0
+    Number of paths      : 24
+    Parameters           : 4
+    Persistents          : 0
+
+* Code metrics for file matlab/tests/test_shapes.m:
+  File lines: 118
+
+  Code metrics for function test_shapes:
+    Control nesting      : 0
+    Cyclomatic complexity: 1
+    Function lines       : 5
+    Globals              : 0
+    Number of paths      : 1
+    Parameters           : 0
+    Persistents          : 0
+
+=== Global summary of worst offenders by metric:
+
+* File metric 'File lines':
+  1. 400 (matlab/tests/test_replay.m)
+  2. 118 (matlab/tests/test_shapes.m)
+  3. 63 (matlab/tests/test_hybrid.m)
+  4. 52 (matlab/tests/test_docs.m)
+  5. 47 (matlab/tests/test_errors.m)
+  6. 43 (matlab/pkg/build_pkg.m)
+  7. 36 (matlab/src/ricemath_nbody_call.m)
+  8. 31 (matlab/tests/test_part1.m)
+  9. 29 (matlab/tests/test_pkg.m)
+  10. 28 (matlab/hybrid/ricemath_nbody_hybrid_run.m)
+
+* Function metric 'Control nesting':
+  1. 2 (matlab/tests/test_replay.m, function translate_status)
+  2. 2 (matlab/tests/test_replay.m, function token_kinds)
+  3. 2 (matlab/tests/test_replay.m, function take_row)
+  4. 2 (matlab/tests/test_replay.m, function replay_file)
+  5. 2 (matlab/tests/test_replay.m, function matlab_args)
+  6. 2 (matlab/tests/test_replay.m, function integer_positions)
+  7. 2 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  8. 1 (matlab/tests/test_replay.m, function take_width)
+  9. 1 (matlab/tests/test_replay.m, function take_values)
+  10. 1 (matlab/tests/test_replay.m, function take_end)
+
+* Function metric 'Cyclomatic complexity':
+  1. 11 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  2. 10 (matlab/tests/test_replay.m, function translate_status)
+  3. 9 (matlab/tests/test_replay.m, function compare_row)
+  4. 7 (matlab/tests/test_replay.m, function integer_positions)
+  5. 7 (matlab/hybrid/ricemath_nbody_hybrid_run.m, function ricemath_nbody_hybrid_run)
+  6. 6 (matlab/tests/test_replay.m, function take_row)
+  7. 6 (matlab/tests/test_replay.m, function replay_file)
+  8. 6 (matlab/tests/test_replay.m, function matlab_args)
+  9. 5 (matlab/tests/test_replay.m, function bits_of)
+  10. 4 (matlab/tests/test_replay.m, function take_width)
+
+* Function metric 'Function lines':
+  1. 52 (matlab/tests/test_replay.m, function layout_rows)
+  2. 43 (matlab/pkg/build_pkg.m, function build_pkg)
+  3. 36 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  4. 34 (matlab/tests/test_replay.m, function compare_row)
+  5. 28 (matlab/tests/test_replay.m, function matlab_args)
+  6. 28 (matlab/hybrid/ricemath_nbody_hybrid_run.m, function ricemath_nbody_hybrid_run)
+  7. 26 (matlab/tests/test_replay.m, function replay_file)
+  8. 24 (matlab/tests/test_replay.m, function translate_status)
+  9. 20 (matlab/tests/test_replay.m, function take_row)
+  10. 17 (matlab/tests/run_tests.m, function run_tests)
+
+* Function metric 'Number of paths':
+  1. 48 (matlab/tests/test_replay.m, function compare_row)
+  2. 40 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+  3. 24 (matlab/tests/test_replay.m, function translate_status)
+  4. 18 (matlab/tests/test_replay.m, function replay_file)
+  5. 18 (matlab/tests/test_replay.m, function matlab_args)
+  6. 12 (matlab/tests/test_replay.m, function take_row)
+  7. 8 (matlab/tests/test_replay.m, function bits_of)
+  8. 8 (matlab/pkg/build_pkg.m, function build_pkg)
+  9. 8 (matlab/hybrid/ricemath_nbody_hybrid_run.m, function ricemath_nbody_hybrid_run)
+  10. 5 (matlab/tests/test_replay.m, function integer_positions)
+
+* Function metric 'Parameters':
+  1. 6 (matlab/tests/test_replay.m, function outcome_of)
+  2. 6 (matlab/hybrid/ricemath_nbody_hybrid_run.m, function ricemath_nbody_hybrid_run)
+  3. 5 (matlab/tests/test_replay.m, function take_values)
+  4. 5 (matlab/tests/test_replay.m, function take_row)
+  5. 5 (matlab/tests/test_replay.m, function note_missing)
+  6. 5 (matlab/hybrid/+ricemath/+nbody/hybrid_dll98.m, function hybrid_dll98)
+  7. 5 (matlab/hybrid/+ricemath/+nbody/hybrid_c99.m, function hybrid_c99)
+  8. 4 (matlab/tests/test_replay.m, function translate_status)
+  9. 4 (matlab/tests/test_replay.m, function matlab_args)
+  10. 4 (matlab/src/ricemath_nbody_call.m, function ricemath_nbody_call)
+
+* Function metric 'Persistents':
+  1. 1 (matlab/tests/test_replay.m, function layout_of)
+
+MISS_HIT Metric Summary: 14 file(s) analysed, everything seems fine; 44 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
