@@ -80,6 +80,12 @@ port (`ada/tests/hybrid_checks.adb`). Perl: `hybrid_c99`, `hybrid_dll98` and `_f
 `Math::RiceMath::Nbody::Hybrid`, over the C library (`perl/t/04-hybrid.t`). The Perl
 arguments are those of Python. As above, the main Ada and Perl pages omit them.
 
+## Go
+
+`go/hybrid.go`: `HybridC99` and `HybridDLL98` (generic over `float32` and `float64`), with `HybridWork`,
+`Shells` and `MaxLevels`. `go/hybrid_test.go` runs the same cases and bounds as `tests/hybrid.rs`
+against `tests/data/hybrid.tsv`. They are outside the numbered function list and the cgo layer.
+
 ## Reference values
 
 `tests/data/hybrid.tsv`, made by `tools/oracle/gen_hybrid.py`: Newton's equations integrated
