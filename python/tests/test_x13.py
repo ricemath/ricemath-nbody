@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 
 import pytest
+import pyrmathnbody
 from pyrmathnbody import _functions, _x13, x13
 
 DATA = Path(__file__).resolve().parents[2] / "tests" / "data"
@@ -49,7 +50,7 @@ def test_tiled_agrees_with_direct_sum() -> None:
     """Given the oracle system, when tiled and the direct sum run, then they agree to 1e-12."""
     mu, pos, _ = tree_system()
     direct = [[0.0] * 3 for _ in mu]
-    _functions.accelerations(mu, pos, 0.05, direct)
+    _functions.FUNCTIONS["accelerations"](mu, pos, 0.05, direct)
     acc = [[0.0] * 3 for _ in mu]
     x13.tiled_nhp07(mu, pos, 0.05, 5, acc)
     assert worst(acc, direct) < 1e-12
