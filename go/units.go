@@ -11,9 +11,8 @@ func checkPositive[T Float](name string, v T) error {
 	return inputError(name, "must be finite and above 0", !isFinite(v) || v <= 0)
 }
 
-// HenonUnitsHM86 returns the Henon units (G = 1, total mass 1, energy -1/4) for the total mass,
-// virial radius and g: Time = sqrt(Length^3 / (g Mass)). InvalidInputError names total_mass,
-// virial_radius or g; NoValueError means no finite positive time.
+// HenonUnitsHM86 returns Henon units (G = 1, mass 1, energy -1/4): Time = sqrt(Length^3/(g Mass)).
+// InvalidInputError names total_mass, virial_radius or g; NoValueError means no finite positive time.
 // Citation: Heggie and Mathieu 1986; read: none; locator missing.
 func HenonUnitsHM86[T Float](totalMass, virialRadius, g T) (u UnitSystem[T], err error) {
 	err = cmp.Or(checkPositive("total_mass", totalMass), checkPositive("virial_radius", virialRadius), checkPositive("g", g))
@@ -27,14 +26,12 @@ func HenonUnitsHM86[T Float](totalMass, virialRadius, g T) (u UnitSystem[T], err
 	return UnitSystem[T]{virialRadius, totalMass, time}, nil
 }
 
-// ToHenonHM86 shifts to the center-of-mass frame and scales mu = G m, pos and vel in place to
-// Henon units. It returns the old unit sizes: Mass = total mu, Length = Mass^2 / (4 |E|).
-// InvalidInputError checks mu, pos, vel, then a total mu of 0. NoValueError means an unbound
-// system or a result that is not finite; the slices are then not scaled, but may be shifted.
+// ToHenonHM86 shifts mu = G m, pos and vel to the center-of-mass frame and scales them to Henon
+// units, returning the old sizes: Mass = total mu, Length = Mass^2/(4|E|). InvalidInputError checks
+// mu, pos, vel, total mu 0. NoValueError (unbound or not finite) leaves them unscaled, maybe shifted.
 // Citation: Heggie and Mathieu 1986; read: none; locator missing.
-func ToHenonHM86[T Float](mu []T, pos, vel [][3]T) (UnitSystem[T], error) {
-	var none UnitSystem[T]
-	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)))
+func ToHenonHM86[T Float](mu []T, pos, vel [][3]T) (none UnitSystem[T], err error) {
+	err = cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)))
 	if err != nil {
 		return none, err
 	}
@@ -66,8 +63,8 @@ func ToHenonHM86[T Float](mu []T, pos, vel [][3]T) (UnitSystem[T], error) {
 	return unit, nil
 }
 
-// ToPhysical converts to the caller's units: pos *= Length, vel *= Length/Time. It checks the
-// fields of u, pos and vel. NoValueError means a result is not finite; the slices stay as they were.
+// ToPhysical does pos *= Length and vel *= Length/Time after checking u, pos and vel.
+// NoValueError means a result is not finite; the slices stay as they were.
 func (u UnitSystem[T]) ToPhysical(pos, vel [][3]T) error {
 	return u.scale(pos, vel, u.Length, u.Length/u.Time)
 }

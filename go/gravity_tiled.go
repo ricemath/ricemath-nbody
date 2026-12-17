@@ -2,10 +2,9 @@ package nbody
 
 import "cmp"
 
-// AccelerationsTiledNHP07 writes the softened pair sum into acc in blocks of tile sources. It
-// agrees with [Accelerations] to rounding; units are the same. InvalidInputError checks mu, pos,
-// acc length, softening, then tile (below 1). NoValueError denotes coincident bodies with
-// softening 0 or a result that is not finite; acc is then unspecified.
+// AccelerationsTiledNHP07 writes the pair sum of [Accelerations] (same units, equal to rounding)
+// into acc in blocks of tile sources. InvalidInputError checks mu, pos, acc, softening, tile (below 1).
+// NoValueError means a result is not finite (as for coincident bodies, softening 0).
 // Citation: Nyland, Harris and Prins 2007, GPU Gems 3 (tile scheme only); read: none; locator missing.
 func AccelerationsTiledNHP07[T Float](mu []T, pos [][3]T, softening T, tile int, acc [][3]T) error {
 	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkLen("acc", len(acc), len(mu)),

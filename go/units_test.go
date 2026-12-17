@@ -47,7 +47,7 @@ func TestHenonUnitsAndErrors(t *testing.T) {
 		errOf(HenonUnitsHM86(1, math.NaN(), 1)):              "virial_radius",
 		errOf(HenonUnitsHM86(1, 1, math.Inf(1))):             "g",
 	} {
-		require(t, inputName(err) == name, err)
+		require(t, errorMatches("InvalidInput:"+name, err), err)
 	}
 	fast := [][3]float64{{0, 9, 0}, {0, -9, 0}}
 	require(t, errors.Is(errOf(ToHenonHM86(mu, pos, fast)), ErrNoValue), "unbound")

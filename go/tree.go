@@ -22,8 +22,7 @@ type TreeWork[T Float] struct {
 	Order []int // body indices, sorted by cell
 }
 
-// buildTree fills the cell at, and its subtree, with the bodies Order[start:end] of the cube
-// (center, half). It returns the index after the subtree.
+// buildTree fills the subtree at at for Order[start:end] and returns the index after it.
 func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int, center [3]T, half T, depth int) (int, error) {
 	if at >= len(work.Nodes) {
 		return 0, &InvalidInputError{"nodes", "too small for the tree"}
@@ -118,19 +117,17 @@ func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work
 	if err != nil {
 		return err
 	}
-	// The root is the smallest cube around the middle of the bounding box.
-	lo, hi, center, half := pos[0], pos[0], [3]T{}, T(0)
+	lo, hi := pos[0], pos[0]
 	for i, p := range pos {
 		work.Order[i] = i
 		for c, x := range p {
 			lo[c], hi[c] = fmin(lo[c], x), fmax(hi[c], x)
 		}
 	}
-	for c := range center {
-		center[c] = T(lo[c]*0.5) + T(hi[c]*0.5)
-		half = fmax(half, T(hi[c]*0.5)-T(lo[c]*0.5))
-	}
-	if _, err := buildTree(mu, pos, work, 0, 0, len(pos), center, half, 0); err != nil {
+	// The root is the smallest cube around the middle of the bounding box.
+	lo, hi = Scale(0.5, lo), Scale(0.5, hi)
+	side := Sub(hi, lo)
+	if _, err := buildTree(mu, pos, work, 0, 0, len(pos), Add(lo, hi), max(side[0], side[1], side[2]), 0); err != nil {
 		return err
 	}
 	for k, i := range work.Order {

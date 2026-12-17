@@ -46,14 +46,6 @@ func runTiled[T Float](mu []T, pos [][3]T, softening T, tile int) ([][3]T, error
 	return acc, AccelerationsTiledNHP07(mu, pos, softening, tile, acc)
 }
 
-func inputName(err error) string {
-	var e *InvalidInputError
-	if errors.As(err, &e) {
-		return e.Name
-	}
-	return ""
-}
-
 // errOf drops the value of a call, so that a table can hold its error.
 func errOf[V any](_ V, err error) error { return err }
 
@@ -88,7 +80,7 @@ func TestTreeAndTiledErrors(t *testing.T) {
 		short(0, 2, 2): "nodes", short(2, 2, 2): "nodes", short(8, 1, 2): "order", short(8, 2, 1): "acc",
 		AccelerationsTiledNHP07([]float32{1, 1}, two, 0, 1, acc[:1]): "acc",
 	} {
-		require(t, inputName(err) == name, err)
+		require(t, errorMatches("InvalidInput:"+name, err), err)
 	}
 	require(t, errors.Is(errOf(runTree(mu, same, 0, 0.5)), ErrNoValue), "tree")
 	require(t, errors.Is(errOf(runTiled(mu, same, 0, 2)), ErrNoValue), "tiled")
