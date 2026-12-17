@@ -5,8 +5,8 @@ Run: python3 tools/oracle/gen_tree.py. The values do not use the crate.
 
 from __future__ import annotations
 
+import hashlib
 import pathlib
-import random
 
 import mpmath
 
@@ -16,14 +16,19 @@ SOFTENING = 0.05
 BODIES = 48
 
 
+def uniform(key: str, low: float, high: float) -> float:
+    """Return a fixed value in [low, high) from the sha256 of the key."""
+    word = int.from_bytes(hashlib.sha256(key.encode()).digest()[:6], "big")
+    return low + (high - low) * word / 2**48
+
+
 def system() -> list[tuple[float, list[float]]]:
     """Return a deterministic system: a wide cloud and a far tight cluster."""
-    rng = random.Random(1986)
     bodies = []
     for i in range(BODIES):
         scale, shift = (1.0, 0.0) if i % 3 else (0.1, 4.0)
-        pos = [rng.uniform(-scale, scale) + shift for _ in range(3)]
-        bodies.append((rng.uniform(0.1, 1.0), pos))
+        pos = [uniform(f"x{i}.{c}", -scale, scale) + shift for c in range(3)]
+        bodies.append((uniform(f"mu{i}", 0.1, 1.0), pos))
     return bodies
 
 
