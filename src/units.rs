@@ -44,6 +44,8 @@ fn positive<T: Float>(name: &'static str, v: T) -> Result<(), Error> {
 /// Valid range: all three finite and above 0.
 /// Citation: Heggie and Mathieu 1986; read: none; locator missing.
 ///
+/// # Usage
+/// Convert a system to or from Henon units; see the first lines above.
 /// # Errors
 /// [`Error::InvalidInput`] for `total_mass`, `virial_radius` or `g` (in this order) that is not
 /// finite and above 0; [`Error::NoValue`] if the time is not finite.
@@ -54,6 +56,8 @@ fn positive<T: Float>(name: &'static str, v: T) -> Result<(), Error> {
 /// let u = henon_units_hm86(4.0_f64, 1.0, 1.0).unwrap();
 /// assert_eq!(u.time, 0.5); // sqrt(1 / 4)
 /// ```
+/// # See also
+/// [`crate::to_center_of_mass_frame`]: the frame shift used first.
 pub fn henon_units_hm86<T: Float>(
     total_mass: T,
     virial_radius: T,
@@ -82,6 +86,8 @@ pub fn henon_units_hm86<T: Float>(
 /// bound system (energy below 0); bodies not coincident.
 /// Citation: Heggie and Mathieu 1986; read: none; locator missing.
 ///
+/// # Usage
+/// Convert a system to or from Henon units; see the first lines above.
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu`, `pos` or `vel` (in this order), or a total of `mu`
 /// that is 0. [`Error::NoValue`] if the energy is not below 0 or a result is not finite. The
@@ -95,6 +101,8 @@ pub fn henon_units_hm86<T: Float>(
 /// assert_eq!(u.mass, 2.0);
 /// assert_eq!(mu, [0.5, 0.5]);
 /// ```
+/// # See also
+/// [`crate::to_center_of_mass_frame`]: the frame shift used first.
 pub fn to_henon_hm86<T: Float>(
     mu: &mut [T],
     pos: &mut [[T; 3]],
@@ -107,7 +115,7 @@ pub fn to_henon_hm86<T: Float>(
     positive("mu", mass)?;
     to_center_of_mass_frame(mu, pos, vel)?;
     let e = energy(mu, pos, vel, T::ZERO)?;
-    if !(e < T::ZERO) {
+    if e >= T::ZERO {
         return Err(no_value("the system is not bound (energy at least 0)"));
     }
     let length = -(mass * mass) / (T::from_f64(4.0) * e);
@@ -139,6 +147,8 @@ impl<T: Float> UnitSystem<T> {
     /// Valid range: the fields of `self` finite and above 0; `pos` and `vel` finite, same length.
     /// Citation: Heggie and Mathieu 1986; read: none; locator missing.
     ///
+    /// # Usage
+    /// Convert a system to or from Henon units; see the first lines above.
     /// # Errors
     /// [`Error::InvalidInput`] for a field (`length`, `mass`, `time`), then `pos`, then `vel`.
     /// [`Error::NoValue`] if a result is not finite (slices unchanged).
@@ -151,9 +161,11 @@ impl<T: Float> UnitSystem<T> {
     /// u.to_physical(&mut pos, &mut vel).unwrap();
     /// assert_eq!((pos[0][0], vel[0][0]), (2.0, 0.5));
     /// ```
+    /// # See also
+    /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
     pub fn to_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
-        self.apply(pos, vel, self.length, self.length / self.time)
+        Self::apply(pos, vel, self.length, self.length / self.time)
     }
 
     /// The inverse of [`UnitSystem::to_physical`]: `pos /= length`, `vel /= length / time`.
@@ -162,6 +174,8 @@ impl<T: Float> UnitSystem<T> {
     /// Valid range and errors: as for [`UnitSystem::to_physical`].
     /// Citation: Heggie and Mathieu 1986; read: none; locator missing.
     ///
+    /// # Usage
+    /// Convert a system to or from Henon units; see the first lines above.
     /// # Errors
     /// As [`UnitSystem::to_physical`].
     ///
@@ -173,18 +187,14 @@ impl<T: Float> UnitSystem<T> {
     /// u.from_physical(&mut pos, &mut vel).unwrap();
     /// assert_eq!((pos[0][0], vel[0][0]), (1.0, 1.0));
     /// ```
+    /// # See also
+    /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
     pub fn from_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
-        self.apply(pos, vel, T::ONE / self.length, self.time / self.length)
+        Self::apply(pos, vel, T::ONE / self.length, self.time / self.length)
     }
 
-    fn apply(
-        &self,
-        pos: &mut [[T; 3]],
-        vel: &mut [[T; 3]],
-        fp: T,
-        fv: T,
-    ) -> Result<(), Error> {
+    fn apply(pos: &mut [[T; 3]], vel: &mut [[T; 3]], fp: T, fv: T) -> Result<(), Error> {
         let ok = pos.iter().flatten().all(|&x| (x * fp).is_finite())
             && vel.iter().flatten().all(|&x| (x * fv).is_finite());
         if !(ok && fp.is_finite() && fv.is_finite()) {

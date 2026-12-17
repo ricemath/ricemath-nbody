@@ -16,8 +16,12 @@ fn rows() -> (Sys, Sys, [f64; 3]) {
         let body = &all[..all.len() - 1];
         (
             body.iter().map(|v| v[a]).collect(),
-            body.iter().map(|v| [v[a + 1], v[a + 2], v[a + 3]]).collect(),
-            body.iter().map(|v| [v[a + 4], v[a + 5], v[a + 6]]).collect(),
+            body.iter()
+                .map(|v| [v[a + 1], v[a + 2], v[a + 3]])
+                .collect(),
+            body.iter()
+                .map(|v| [v[a + 4], v[a + 5], v[a + 6]])
+                .collect(),
         )
     };
     let last = &all[all.len() - 1];
@@ -84,20 +88,44 @@ fn errors_do_not_panic() {
     }
     let mut pos = [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
     let mut vel = [[0.0; 3]; 2];
-    assert_eq!(name(to_henon_hm86(&mut [0.0, 0.0], &mut pos, &mut vel)), "mu");
+    assert_eq!(
+        name(to_henon_hm86(&mut [0.0, 0.0], &mut pos, &mut vel)),
+        "mu"
+    );
     assert_eq!(name(to_henon_hm86(&mut [], &mut [], &mut [])), "mu");
-    assert_eq!(name(to_henon_hm86(&mut [-1.0, 2.0], &mut pos, &mut vel)), "mu");
-    assert_eq!(name(to_henon_hm86(&mut [1.0, 1.0], &mut pos, &mut [[0.0; 3]])), "vel");
+    assert_eq!(
+        name(to_henon_hm86(&mut [-1.0, 2.0], &mut pos, &mut vel)),
+        "mu"
+    );
+    assert_eq!(
+        name(to_henon_hm86(&mut [1.0, 1.0], &mut pos, &mut [[0.0; 3]])),
+        "vel"
+    );
     // Unbound system: no value.
     let mut fast = [[0.0, 9.0, 0.0], [0.0, -9.0, 0.0]];
     let r = to_henon_hm86(&mut [1.0, 1.0], &mut pos, &mut fast);
     assert!(matches!(r, Err(Error::NoValue { .. })));
     // A unit system with a bad field.
-    let bad = UnitSystem { length: 0.0, mass: 1.0, time: 1.0 };
+    let bad = UnitSystem {
+        length: 0.0,
+        mass: 1.0,
+        time: 1.0,
+    };
     let r = bad.to_physical(&mut pos, &mut vel);
     assert!(matches!(r, Err(Error::InvalidInput { name: "length", .. })));
-    let neg = UnitSystem { length: 1.0, mass: -1.0, time: 1.0 };
+    let neg = UnitSystem {
+        length: 1.0,
+        mass: -1.0,
+        time: 1.0,
+    };
     assert!(neg.from_physical(&mut pos, &mut vel).is_err());
-    let big = UnitSystem { length: 1e300, mass: 1.0, time: 1e-10 };
-    assert!(matches!(big.to_physical(&mut pos, &mut vel), Err(Error::NoValue { .. })));
+    let big = UnitSystem {
+        length: 1e300,
+        mass: 1.0,
+        time: 1e-10,
+    };
+    assert!(matches!(
+        big.to_physical(&mut pos, &mut vel),
+        Err(Error::NoValue { .. })
+    ));
 }
