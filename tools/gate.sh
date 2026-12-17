@@ -552,11 +552,7 @@ mkdir -p target/wheel-run
 
 step "Fortran: fpm build and test (fortran/), replay of the fixture cases"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
-(
-  cd fortran
-  RICEMATH_FIXTURES="$OLDPWD/tests/fixtures" fpm test \
-    --flag "-I$OLDPWD/capi/include" --link-flag "-L$OLDPWD/target/release -Wl,-rpath,$OLDPWD/target/release"
-)
+bash fortran/tools/run_tests.sh
 git ls-files --others --exclude-standard fortran | grep -E '\.(o|so|mod)$' && fail "build files in fortran/" || true
 
 step "R: package install, tests with testthat (r/), replay of the fixture rows"
