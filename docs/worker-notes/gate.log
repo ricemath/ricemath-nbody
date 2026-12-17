@@ -2363,3 +2363,339 @@ running 4 tests
 test each_nested_expect_requires_its_own_reason ... ok
 test nested_allow_is_rejected ... ok
 test nested_expect_counts_only_lint_names ... ok
+test repository_and_forbidden_mutation_self_test_pass ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+
+     Running tests/mutants_1_jacobi_encounter.rs (target/debug/build/ricemath-nbody/948c9d777fe3edfb/out/mutants_1_jacobi_encounter-948c9d777fe3edfb)
+
+running 14 tests
+test collision_includes_tangency_zero_radius_and_zero_duration ... ok
+test closest_approach_preserves_negative_zero_at_both_limits ... ok
+test radial_hyperbolic_drift_conserves_energy_and_angular_momentum ... ok
+test degenerate_scales_keep_their_error_values ... ok
+test stationary_pair_does_not_hide_a_finite_crossing_time ... ok
+test closest_approach_rejects_nonfinite_distance ... ok
+test massless_pair_does_not_hide_a_finite_free_fall_time ... ok
+test radial_parabolic_drift_matches_exact_motion ... ok
+test interior_closest_approach_uses_the_perpendicular_distance ... ok
+test kepler_requires_a_finite_final_radius ... ok
+test underflowed_pair_radius_is_rejected ... ok
+test parabolic_pair_does_not_hide_a_bound_period ... ok
+test zero_changeover_radius_is_valid ... ok
+test wisdom_holman_zero_steps_preserves_scratch ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_2_jacobi_timescales.rs (target/debug/build/ricemath-nbody/32ce434963f21b71/out/mutants_2_jacobi_timescales-32ce434963f21b71)
+
+running 4 tests
+test crossing_self_pairs_and_zero_separation_f32 ... ok
+test crossing_self_pairs_and_zero_separation_f64 ... ok
+test overflowing_kepler_seed_keeps_the_convergence_error ... ok
+test underflowed_kepler_radius_is_rejected ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_float.rs (target/debug/build/ricemath-nbody/44c57b007261aeb1/out/mutants_3_float-44c57b007261aeb1)
+
+running 3 tests
+test nan_payload_high_bits_are_kept ... ok
+test quiet_nan_stays_a_quiet_nan ... ok
+test signed_infinities_and_zeros_keep_their_sign ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_float_jacobi.rs (target/debug/build/ricemath-nbody/f10eef50341d6ed2/out/mutants_4_float_jacobi-f10eef50341d6ed2)
+
+running 6 tests
+test hidden_bit_and_sign_are_set_without_overlap ... ok
+test kepler_drift_circular_orbit_quarter_and_tiny_steps ... ok
+test nan_and_infinity_conversion_keep_the_exponent_and_payload_bits ... ok
+test subnormal_and_normal_paths_agree_at_the_least_normal_exponent ... ok
+test kepler_drift_out_of_range_reports_no_value ... ok
+test min_crossing_time_ignores_pairs_with_equal_velocities ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/mutants_7_float_jacobi.rs (target/debug/build/ricemath-nbody/7b179fc182b4822d/out/mutants_7_float_jacobi-7b179fc182b4822d)
+
+running 3 tests
+test kepler_drift_zero_step_and_invalid_inputs ... ok
+test min_crossing_time_pair_of_two_bodies ... ok
+test f64_to_f32_special_values_keep_exact_bits ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_float_jacobi.rs (target/debug/build/ricemath-nbody/6888c7105d13d193/out/mutants_8_float_jacobi-6888c7105d13d193)
+
+running 3 tests
+test f64_to_f32_boundaries_keep_exact_bits ... ok
+test kepler_drift_edges ... ok
+test min_crossing_time_three_bodies_and_identical_pair ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/oracle_lint_refactor.rs (target/debug/build/ricemath-nbody/8add7713624a4d4e/out/oracle_lint_refactor-8add7713624a4d4e)
+
+running 2 tests
+test generator_rows_preserve_route_checks_and_tolerance_rounding ... ok
+test ruff_runner_preserves_text_capture_and_nonzero_exit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/pair_elements.rs (target/debug/build/ricemath-nbody/dc5a9915493ca376/out/pair_elements-dc5a9915493ca376)
+
+running 2 tests
+test multiple_pairs_and_validation ... ok
+test generated_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-nbody/f3f3b69deb3a25bd/out/readme_for_users-f3f3b69deb3a25bd)
+
+running 3 tests
+test starts_with_the_crate_name_and_a_description ... ok
+test has_no_repository_work_text ... ok
+test has_the_user_sections_in_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-nbody/6ab10029034cffaa/out/replay_guard-6ab10029034cffaa)
+
+running 4 tests
+test a_value_for_an_error_row_fails ... ok
+test a_wrong_input_name_fails ... ok
+test a_relative_error_of_1e_12_fails ... ok
+test a_first_order_step_fails_the_leapfrog_rows ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/suzuki.rs (target/debug/build/ricemath-nbody/ad6ccc22c4da2b9d/out/suzuki-ad6ccc22c4da2b9d)
+
+running 3 tests
+test validation_and_zero_steps_preserve_state ... ok
+test energy_error_order_and_time_reversal ... ok
+test replay_both_precisions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-nbody/cd9a3d44a1cca58a/out/sverif-cd9a3d44a1cca58a)
+
+running 56 tests
+test both_types::changeover_derivative_both_types ... ok
+test both_types::collision_and_merger_both_types ... ok
+test boundary_matrix::d3_1_unchecked_helpers_both_types ... ok
+test both_types::jacobi_round_trip_both_types ... ok
+test both_types::gravity_third_law_scaling_translation_both_types ... ok
+test boundary_matrix::d3_20_energy_sign_and_candidates_both_types ... ok
+test boundary_matrix::d3_endpoints_both_types ... ok
+test boundary_matrix::d3_18_kepler_failure_is_no_value_both_types ... ok
+test boundary_matrix::d3_4_singleton_and_massless_both_types ... ok
+test boundary_matrix::f6_invariants_overflow_returns_ok_infinite ... ignored, F6 implementation failure: Ok with an infinite value at the largest finite input (not fixed here)
+test boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write ... ignored, F7 implementation failure: integrator overflow at dt = MAX writes state and reports InvalidInput (not fixed here)
+test boundary_matrix::f8_tangent_contact_is_a_collision ... ignored, F8 implementation failure: tangent contact at |d| = radius_sum gives None (not fixed here)
+test closed_form_domain_edges_test_particles_and_pairs ... ok
+test closed_form_domain_edges ... ok
+test boundary_matrix::d3_7_competing_faults_both_types ... ok
+test documentation_audit_binding_declarations_are_mapped ... ok
+test boundary_matrix::d3_9_zero_step_both_types ... ok
+test cgo_binding_has_every_function ... ok
+test documentation_audit_core_items_are_inventoried ... ok
+test boundary_matrix::d3_nonfinite_and_length_matrix_f32 ... ok
+test boundary_matrix::d3_nonfinite_and_length_matrix_f64 ... ok
+test energy_coincident_bodies_no_value_ ... ok
+test hill_radius_error_variants ... ok
+test momentum_rejects_nonfinite_and_length_mismatch ... ok
+test provenance_marks_cited_papers_not_read ... ok
+test r3::d4_10_jacobi_center_two_body_reduced_mass_both_types ... ok
+test r3::d4_11_closest_approach_exchange_translation_endpoints_both_types ... ok
+test r3::d4_13_changeover_derivative_tight_both_types ... ok
+test r3::d4_14_tangency_and_zero_mass_merger_both_types ... ok
+test r3::d4_15_inertia_symmetry_trace_rate_translation_both_types ... ok
+test fresh_kepler_drift_has_no_library_errors ... ok
+test r3::d4_17_wisdom_holman_two_body_kepler_both_types ... ok
+test fresh_points_cover_every_spec_function ... ok
+test r3::d4_18_compensated_split_calls_both_types ... ok
+test r3::d4_1_3_softening_scaling_circular_both_types ... ok
+test r3::d4_20_vector_and_stage_symmetry_both_types ... ok
+test r3::d4_4_center_frame_both_types ... ok
+test fresh_integrators_f64 ... ok
+test r3::d4_6_compensated_reversal_and_zero_steps_both_types ... ok
+test fresh_integrators_f32 ... ok
+test r3::d4_17_hierarchical_energy_both_types ... ok
+test r3::d4_6_signed_reversal_both_types ... ok
+test r3::d4_8_9_weight_sums_both_types ... ok
+test r3::f3_d4_14_tangent_contact_with_rounded_distance ... ignored, F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)
+test r3::f3_d4_8_triple_jump8_f32_order_ratio ... ignored, F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)
+test root_exports_every_spec_function ... ok
+test root_paths_name_the_later_functions_for_f32_and_f64 ... ok
+test vector_and_stage_order_probes_f32 ... ok
+test r3::d4_9_suzuki_energy_order_eccentric_both_types ... ok
+test vector_and_stage_order_probes_f64 ... ok
+test r3::d4_7_9_order_ratios_both_types ... ok
+test r3::d4_18_compensated_f32_improvement ... ok
+test r3::d4_5_integrators_conserve_momenta_both_types ... ok
+test fresh_points_f32 ... ok
+test fresh_points_f64 ... ok
+test boundary_matrix::d3_boundary_matrix_both_types ... ok
+
+test result: ok. 51 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/timescales.rs (target/debug/build/ricemath-nbody/1d1ee22b4de47a3b/out/timescales-1d1ee22b4de47a3b)
+
+running 4 tests
+test route_p_boundary_errors_and_validation_order ... ok
+test route_p_scaling_and_circular_orbit ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/units.rs (target/debug/build/ricemath-nbody/82f1074ef15e1b8b/out/units-82f1074ef15e1b8b)
+
+running 4 tests
+test henon_matches_reference ... ok
+test errors_do_not_panic ... ok
+test round_trip_gives_start_value ... ok
+test henon_units_from_physical_values ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/version_tree.rs (target/debug/build/ricemath-nbody/41834e730fe5c7fa/out/version_tree-41834e730fe5c7fa)
+
+running 2 tests
+test lock_entries_of_own_packages_state_the_crate_version ... ok
+test manifests_and_citation_state_the_crate_version ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/wisdom_holman.rs (target/debug/build/ricemath-nbody/c0f789b28b946848/out/wisdom_holman-c0f789b28b946848)
+
+running 2 tests
+test energy_error_below_leapfrog ... ok
+test generated_f64_and_f32_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+   Doc-tests ricemath_nbody
+
+running 58 tests
+test src/composition.rs - composition::triple_jump6 (line 259) ... ok
+test src/composition.rs - composition::suzuki6 (line 425) ... ok
+test src/composition.rs - composition::triple_jump8 (line 328) ... ok
+test src/batch/kernel.rs - batch::kernel::batch_kernel (line 18) ... ok
+test src/batch.rs - batch::changeover_weight_batch (line 72) ... ok
+test src/batch.rs - batch::changeover_weight_derivative_batch (line 127) ... ok
+test src/composition.rs - composition::yoshida4 (line 190) ... ok
+test src/batch.rs - batch::pair_semi_major_axis_batch (line 183) ... ok
+test src/encounter.rs - encounter::closest_pair (line 50) ... ok
+test src/encounter.rs - encounter::changeover_weight (line 374) ... ok
+test src/composition.rs - composition::suzuki4 (line 382) ... ok
+test src/encounter.rs - encounter::changeover_weight_derivative (line 430) ... ok
+test src/encounter.rs - encounter::linear_closest_approach (line 118) ... ok
+test src/gravity.rs - gravity::energy (line 151) ... ok
+test src/encounter.rs - encounter::linear_collision_time (line 206) ... ok
+test src/encounter.rs - encounter::merge_pair (line 293) ... ok
+test src/hybrid.rs - hybrid::hybrid_c99 (line 394) ... ok
+test src/gravity.rs - gravity::accelerations (line 56) ... ok
+test src/invariants.rs - invariants::center_of_mass (line 174) ... ok
+test src/gravity_tiled.rs - gravity_tiled::accelerations_tiled_nhp07 (line 19) ... ok
+test src/invariants.rs - invariants::momentum (line 60) ... ok
+test src/invariants.rs - invariants::inertia_tensor (line 384) ... ok
+test src/invariants.rs - invariants::to_center_of_mass_frame (line 244) ... ok
+test src/invariants.rs - invariants::moment_of_inertia (line 295) ... ok
+test src/encounter.rs - encounter::mutual_hill_radius (line 488) ... ok
+test src/jacobi.rs - jacobi::from_jacobi (line 204) ... ok
+test src/invariants.rs - invariants::moment_of_inertia_rate (line 338) ... ok
+test src/jacobi.rs - jacobi::to_jacobi (line 141) ... ok
+test src/jacobi.rs - jacobi::wisdom_holman (line 421) ... ok
+test src/lib.rs - (line 33) ... ok
+test src/hybrid.rs - hybrid::hybrid_dll98 (line 456) ... ok
+test src/invariants.rs - invariants::angular_momentum (line 113) ... ok
+test src/lib.rs - (line 23) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_kdk (line 58) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_dkd (line 143) ... ok
+test src/stages.rs - stages::drift (line 75) ... ok
+test src/stages.rs - stages::kick (line 22) ... ok
+test src/jacobi.rs - jacobi::kepler_drift (line 315) ... ok
+test src/timescales.rs - timescales::min_crossing_time (line 134) ... ok
+test src/tree.rs - tree::TreeNode<T>::EMPTY (line 37) ... ok
+test src/tree.rs - tree::TreeNode (line 17) ... ok
+test src/tree.rs - tree::TreeWork (line 56) ... ok
+test src/timescales.rs - timescales::min_free_fall_time (line 65) ... ok
+test src/timescales.rs - timescales::hill_radius (line 206) ... ok
+test src/timescales.rs - timescales::virial_ratio (line 273) ... ok
+test src/tree.rs - tree::accelerations_tree_bh86 (line 222) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_kdk_compensated (line 226) ... ok
+test src/units.rs - units::to_henon_hm86 (line 103) ... ok
+test src/units.rs - units::UnitSystem (line 18) ... ok
+test src/units.rs - units::UnitSystem<T>::to_physical (line 169) ... ok
+test src/vector.rs - vector::add (line 17) ... ok
+test src/vector.rs - vector::dot (line 159) ... ok
+test src/units.rs - units::henon_units_hm86 (line 54) ... ok
+test src/vector.rs - vector::scale (line 111) ... ok
+test src/vector.rs - vector::norm (line 256) ... ok
+test src/units.rs - units::UnitSystem<T>::from_physical (line 195) ... ok
+test src/vector.rs - vector::cross (line 207) ... ok
+test src/vector.rs - vector::sub (line 64) ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+all doctests ran in 1.40s; merged doctests compilation took 1.23s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-138457-44ad92890fb547bc82437579d0bb41cf/demand-0036bfccd3ad4e0784641d7845dfd176-20261217-102616/work/target/doc/ricemath_nbody/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.06s
+
+== C library: C99 smoke test
+558 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/nbody	6.360s
+ok  	ricemath.com/nbody/cgo	4.626s
+?   	ricemath.com/nbody/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/nbody	0.069s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/nbody/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkAccelerationsGo-88     	       1	      4700 ns/op
+BenchmarkAccelerationsCgo-88    	       1	     38106 ns/op
+BenchmarkLeapfrogKdkGo-88       	       1	     42306 ns/op
+BenchmarkLeapfrogKdkCgo-88      	       1	     18514 ns/op
+PASS
+ok  	ricemath.com/nbody/cgo	0.327s
+?   	ricemath.com/nbody/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/nbody	3.098s
+?   	ricemath.com/nbody/cgo	[no test files]
+?   	ricemath.com/nbody/internal/fixture	[no test files]
+
+== Ada: build with warnings as errors
+
+== Ada: gnatformat --check
