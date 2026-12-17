@@ -16,7 +16,7 @@ def main() -> None:
     mu = [0.5 + next(unit) for _ in range(N)]
     pos = [[4 * next(unit) - 1 for _ in range(3)] for _ in range(N)]
     vel = [[0.3 * (next(unit) - 0.5) for _ in range(3)] for _ in range(N)]
-    mpmath.mp.dps = 60
+    setattr(mpmath.mp, "dps", 60)
     m = [mpmath.mpf(x) for x in mu]
     total = mpmath.fsum(m)
     com = [mpmath.fsum(m[i] * mpmath.mpf(pos[i][c]) for i in range(N)) / total for c in range(3)]
@@ -29,12 +29,9 @@ def main() -> None:
         for i in range(N)
         for j in range(i + 1, N)
     )
-    energy = kin - pot
-    length = -(total**2) / (4 * energy)
+    length = -(total**2) / (4 * (kin - pot))
     time = mpmath.sqrt(length**3 / total)
-    head = f"# gen_units.py, mpmath {mpmath.__version__}; columns: mu x y z vx vy vz, then the"
-    head += " scaled mu x y z vx vy vz; last row: mass length time"
-    lines = [head]
+    lines = [f"# gen_units.py, mpmath {mpmath.__version__}; columns: mu x y z vx vy vz, then scaled; last row: mass length time"]
     for i in range(N):
         out = [m[i] / total, *(x / length for x in r[i]), *(x * time / length for x in v[i])]
         lines.append("\t".join(repr(x) for x in (mu[i], *pos[i], *vel[i], *map(float, out))))
