@@ -31,7 +31,7 @@ is( [ Math::RiceMath::Nbody::FFI::library_names('linux') ],
 # Given a strict version, when checked, then version accepts it.
 require version;
 ok( version::is_strict($Math::RiceMath::Nbody::VERSION), 'VERSION is strict' );
-is( $Math::RiceMath::Nbody::VERSION, 'v0.1.1', 'VERSION value' );
+is( $Math::RiceMath::Nbody::VERSION, 'v0.1.2', 'VERSION value' );
 
 # Given RICEMATH_NBODY_LIB names a missing file, when the library is found, then it throws.
 {

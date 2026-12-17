@@ -588,8 +588,8 @@ PERL_SRC_TMP=$(mktemp -d)
 PERL_UNPACK_TMP=$(mktemp -d)
 cp -R perl "$PERL_SRC_TMP/perl"
 (cd "$PERL_SRC_TMP/perl" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
-(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.1" && perl Makefile.PL && make distmeta >/dev/null \
+tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.2" && perl Makefile.PL && make distmeta >/dev/null \
   && RICEMATH_NBODY_LIB="$PWD_REPO/target/release/libricemath_nbody_capi.so" make test)
 rm -r "$PERL_SRC_TMP" "$PERL_UNPACK_TMP"
 
