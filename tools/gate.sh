@@ -469,6 +469,8 @@ else echo "SKIPPED: gnatprove is missing"; fi
 step "Ada: AUnit tests (Float and Long_Float)"
 if ada_have gprbuild && ada_aunit; then
   gprbuild -q -P ada/tests/ricemath_nbody_tests.gpr
+  mkdir -p target/wasm
+  cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_results > target/wasm/hybrid_results.tsv
   "$RICEMATH_ADA_OBJ/bin/run_tests"
 else echo "SKIPPED: gprbuild with AUnit is missing"; fi
 unset RICEMATH_ADA_OBJ
