@@ -96,7 +96,6 @@ pub use timescales::{
     hill_radius, min_crossing_time, min_free_fall_time, min_pair_period, pair_eccentricity,
     pair_semi_major_axis, virial_ratio,
 };
-pub use tree::{TreeNode, TreeWork, accelerations_tree_bh86};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

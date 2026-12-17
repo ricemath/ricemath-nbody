@@ -1,7 +1,8 @@
 //! Barnes-Hut tree field. Reference: the mpmath 60-digit direct pair sum of
 //! `tools/oracle/gen_tree.py` (`tests/data/tree.tsv`), independent of the crate.
 
-use ricemath_nbody::{Error, TreeNode, TreeWork, accelerations, accelerations_tree_bh86};
+use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
+use ricemath_nbody::{Error, accelerations};
 
 const SOFTENING: f64 = 0.05;
 
@@ -156,7 +157,8 @@ const DOC: &str = include_str!("../docs/expansion/x13-tree-gpu-force-methods-uni
 fn bh86_built_set_matches_owner_decision() {
     let lib = include_str!("../src/lib.rs");
     let tree = include_str!("../src/tree.rs");
-    assert!(lib.contains("pub use tree::{TreeNode, TreeWork, accelerations_tree_bh86};"));
+    assert!(lib.contains("pub mod tree;"));
+    assert!(tree.contains("pub fn accelerations_tree_bh86<"));
     for absent in [
         "accelerations_tree_sw94",
         "accelerations_fmm_cgr99",

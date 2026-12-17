@@ -25,7 +25,7 @@ const NONE: usize = usize::MAX;
 /// # Examples
 ///
 /// ```
-/// use ricemath_nbody::TreeNode;
+/// use ricemath_nbody::tree::TreeNode;
 /// let nodes = [TreeNode::<f64>::EMPTY; 16];
 /// assert_eq!(nodes.len(), 16);
 /// ```
@@ -62,7 +62,7 @@ impl<T: Float> TreeNode<T> {
     /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
     ///
     /// ```
-    /// let node = ricemath_nbody::TreeNode::<f32>::EMPTY;
+    /// let node = ricemath_nbody::tree::TreeNode::<f32>::EMPTY;
     /// let _nodes = [node; 4];
     /// ```
     pub const EMPTY: Self = Self {
@@ -88,7 +88,7 @@ impl<T: Float> TreeNode<T> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_nbody::{TreeNode, TreeWork};
+/// use ricemath_nbody::tree::{TreeNode, TreeWork};
 /// let mut nodes = [TreeNode::<f64>::EMPTY; 16];
 /// let mut order = [0; 2];
 /// let work = TreeWork { nodes: &mut nodes, order: &mut order };
@@ -274,7 +274,7 @@ fn pull<T: Float>(a: &mut [T; 3], mu: T, d: [T; 3], e2: T) -> Result<(), Error> 
 /// # Examples
 ///
 /// ```
-/// use ricemath_nbody::{TreeNode, TreeWork, accelerations_tree_bh86};
+/// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
 /// let mu = [1.0_f64, 0.0];
 /// let pos = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]];
 /// let mut nodes = [TreeNode::EMPTY; 16];

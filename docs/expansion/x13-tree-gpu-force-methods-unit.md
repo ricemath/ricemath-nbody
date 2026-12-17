@@ -27,7 +27,7 @@ batch functions, not the force sum.
 
 ## Built
 
-`src/tree.rs`; tests `tests/gravity_tree_bh86.rs`; reference `tools/oracle/gen_tree.py` (mpmath direct sum).
+`src/tree.rs`, public path `ricemath_nbody::tree`; tests `tests/gravity_tree_bh86.rs`; reference `tools/oracle/gen_tree.py` (mpmath direct sum).
 
 ```rust
 pub struct TreeNode<T> { /* private; TreeNode::EMPTY makes the work slice */ }
