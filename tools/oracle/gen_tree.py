@@ -8,8 +8,6 @@ import pathlib
 import formulas
 import mpmath
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-
 
 def main() -> None:
     """Write 48 bodies, a wide cloud and a far tight cluster, at softening 0.05."""
@@ -26,7 +24,8 @@ def main() -> None:
     lines = [f"# gen_tree.py, mpmath {mpmath.__version__}; columns: mu x y z ax ay az"]
     for m, p, a in zip(mu, pos, acc, strict=True):
         lines.append("\t".join(repr(v) for v in (m, *p, *map(float, a))))
-    (ROOT / "tests" / "data" / "tree.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out = pathlib.Path(__file__).resolve().parents[2] / "tests/data/tree.tsv"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

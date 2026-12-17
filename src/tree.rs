@@ -217,12 +217,10 @@ fn walk<T: Float>(
 /// For many bodies, in place of [`crate::accelerations`]. A cell of side `s` with its center of
 /// mass at distance `d` from a body is one point mass when `s < theta d`; a cell that holds the
 /// body is opened. `theta = 0` gives the direct sum up to rounding. No error bound.
-///
 /// # Errors
 /// [`Error::InvalidInput`], in this order: `"mu"`, `"pos"`, `"softening"`, `"theta"`,
 /// `"order"`, `"acc"`, `"nodes"` (too small). [`Error::NoValue`]: coincident bodies with
 /// softening 0, or a result that is not finite. `acc` is unspecified after it or `"nodes"`.
-///
 /// # Examples
 /// ```
 /// use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
@@ -236,13 +234,8 @@ fn walk<T: Float>(
 /// # See also
 /// [`crate::accelerations`]: the direct pair sum.
 /// # Units
-/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
-/// # Domain
-/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`.
-///
-/// # Float types
-/// The same contract for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
-///
+/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`. Valid:
+/// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`; `f32`, `f64`.
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 pub fn accelerations_tree_bh86<T: Float>(
     mu: &[T],
