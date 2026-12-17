@@ -23,6 +23,8 @@ package body Hybrid_Checks is
    type Number_Array is array (Natural range <>) of Long_Float;
 
    --  Comma-separated hex f64 bits.
+   function Numbers (Text : String) return Number_Array;
+
    function Numbers (Text : String) return Number_Array is
       Count : constant Natural := Ada.Strings.Fixed.Count (Text, ",") + 1;
       Out_N : Number_Array (0 .. Count - 1);
