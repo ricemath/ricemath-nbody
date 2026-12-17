@@ -80,13 +80,12 @@ fn root<T: Float>(pos: &[[T; 3]]) -> TreeNode<T> {
     let (mut lo, mut hi) = (first, first);
     for &p in pos {
         for ((l, h), x) in lo.iter_mut().zip(&mut hi).zip(p) {
-            (*l, *h) = (if x < *l { x } else { *l }, if x > *h { x } else { *h });
+            (*l, *h) = (l.min(x), h.max(x));
         }
     }
     for ((c, &l), &h) in node.center.iter_mut().zip(&lo).zip(&hi) {
         *c = l * T::HALF + h * T::HALF;
-        let half = h * T::HALF - l * T::HALF;
-        node.half = if half > node.half { half } else { node.half };
+        node.half = node.half.max(h * T::HALF - l * T::HALF);
     }
     node.end = pos.len();
     node

@@ -9,10 +9,8 @@ type Acc = Result<Vec<[f64; 3]>, Error>;
 fn run(mu: &[f64], pos: &[[f64; 3]], eps: f64, theta: f64) -> Acc {
     let (mut nodes, mut order) = (vec![TreeNode::EMPTY; 4096], vec![0; mu.len()]);
     let mut acc = vec![[f64::NAN; 3]; mu.len()];
-    let work = TreeWork {
-        nodes: &mut nodes,
-        order: &mut order,
-    };
+    let (nodes, order) = (&mut nodes[..], &mut order[..]);
+    let work = TreeWork { nodes, order };
     accelerations_tree_bh86(mu, pos, eps, theta, work, &mut acc).map(|()| acc)
 }
 
@@ -66,10 +64,8 @@ fn bh86_edge_cases() {
     for (n, o, a, want) in [(2, 2, 2, "nodes"), (8, 1, 2, "order"), (8, 2, 1, "acc")] {
         let (mut nodes, mut order) = (vec![TreeNode::EMPTY; n], vec![0; o]);
         let mut acc = vec![[0.0; 3]; a];
-        let work = TreeWork {
-            nodes: &mut nodes,
-            order: &mut order,
-        };
+        let (nodes, order) = (&mut nodes[..], &mut order[..]);
+        let work = TreeWork { nodes, order };
         let got = accelerations_tree_bh86(&[1.0, 1.0], &pos, 0.0, 0.5, work, &mut acc);
         assert!(matches!(got, Err(Error::InvalidInput { name, .. }) if name == want));
     }
@@ -79,11 +75,10 @@ const DOC: &str = include_str!("../docs/expansion/x13-tree-gpu-force-methods-uni
 
 #[test]
 fn bh86_built_set_matches_owner_decision() {
-    let code = [
+    let code = concat!(
         include_str!("../src/lib.rs"),
-        include_str!("../src/tree.rs"),
-    ]
-    .concat();
+        include_str!("../src/tree.rs")
+    );
     assert!(code.contains("pub mod tree;") && code.contains("fn accelerations_tree_bh86<"));
     let to_build = DOC.split("## To build").nth(1).unwrap();
     for name in ["tree_sw94", "fmm_cgr99", "fmm_d02"] {
