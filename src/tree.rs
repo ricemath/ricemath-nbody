@@ -167,7 +167,7 @@ fn weigh<T: Float>(node: &mut TreeNode<T>, mu: &[T], pos: &[[T; 3]], order: &[us
             continue;
         };
         let q = *first.get_or_insert(p);
-        spread |= p.iter().zip(&q).any(|(&a, &b)| a < b || a > b);
+        spread |= p.iter().zip(&q).any(|(a, b)| a != b);
         total = total + m;
         for (s, x) in moment.iter_mut().zip(sub(p, node.center)) {
             *s = *s + m * x;
