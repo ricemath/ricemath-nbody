@@ -35,9 +35,10 @@ BANNED = (
     "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X"
     "|not yet published|names no overlap"
 ).split(SEP)
-PAGES = "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md|docs/*.md|docs/pages/*.md".split(
-    SEP
-)
+PAGES = (
+    "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md"
+    "|docs/*.md|docs/pages/*.md"
+).split(SEP)
 OWN = ("docs/pages/functions.md", "docs/pages/under-construction.md")
 TECH = "## Technical notes"
 
