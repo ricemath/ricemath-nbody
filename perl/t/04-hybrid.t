@@ -26,16 +26,16 @@ sub rows {
 sub arguments {
     my ( $method, $values ) = @_;
     my ( $n, $dt, $steps ) = @{$values};
-    my $nested = $method eq 'dll98';
-    my $head   = $nested ? 6 : 4;
-    my $last   = $nested ? [ @{$values}[ 3 .. 5 ] ] : $values->[3];
-    my $pos    = rows( $values, $head + $n,     $n );
-    my $vel    = rows( $values, $head + 4 * $n, $n );
-    my $work   = [ rows( $values, $head + $n, $n ), rows( $values, $head + $n, $n ), [ (1) x $n ] ];
+    my $nested      = $method eq 'dll98';
+    my $head        = $nested ? 6                        : 4;
+    my $method_args = $nested ? [ @{$values}[ 3 .. 5 ] ] : $values->[3];
+    my $pos         = rows( $values, $head + $n,     $n );
+    my $vel         = rows( $values, $head + 4 * $n, $n );
+    my $work = [ rows( $values, $head + $n, $n ), rows( $values, $head + $n, $n ), [ (1) x $n ] ];
     return (
         [ @{$values}[ $head .. $head + $n - 1 ] ],
-        $pos, $vel, [ @{$values}[ $head + 7 * $n .. $#{$values} ] ],
-        $work, $dt, $steps, $last
+        $pos,  $vel, [ @{$values}[ $head + 7 * $n .. $#{$values} ] ],
+        $work, $dt,  $steps, $method_args
     );
 }
 

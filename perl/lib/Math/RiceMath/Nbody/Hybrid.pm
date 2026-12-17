@@ -31,7 +31,7 @@ sub _run {
     my ( $method, $suffix, @args ) = @_;
     my $name = "hybrid_$method";
     Carp::croak("$name: expected 8 arguments") if @args != 8;
-    my ( $mu, $pos, $vel, $r_crit, $work, $dt, $steps, $last ) = @args;
+    my ( $mu, $pos, $vel, $r_crit, $work, $dt, $steps, $method_args ) = @args;
     Carp::croak("$name: expected work [q, v, close]")
         if ref $work ne 'ARRAY' || @{$work} != 3 || ref $work->[2] ne 'ARRAY';
     my $call = {
@@ -46,21 +46,21 @@ sub _run {
     $helper{input}->( $call, 'w', $_ ) for $pos, $vel;
     $helper{input}->( $call, 'm', $r_crit );
     $helper{input}->( $call, 'w', $_ ) for @{$work}[ 0, 1 ];
-    my $close = $work->[2];
-    my $slot  = $helper{pointer}->( $call, pack 'C*', map { $_ ? 1 : 0 } @{$close} );
+    my $flags = $work->[2];
+    my $slot  = $helper{pointer}->( $call, pack 'C*', map { $_ ? 1 : 0 } @{$flags} );
     push @{ $call->{types} }, 'size_t';
-    push @{ $call->{args} },  scalar @{$close};
+    push @{ $call->{args} },  scalar @{$flags};
     $helper{input}->( $call, 's', $dt );
     _count( $call, 'uint32', $steps );
 
     if ( $method eq 'c99' ) {
-        _count( $call, 'uint32', $last );
+        _count( $call, 'uint32', $method_args );
     }
     else {
         Carp::croak("$name: expected shells [levels, substeps, ratio]")
-            if ref $last ne 'ARRAY' || @{$last} != 3;
-        _count( $call, 'uint8', $_ ) for @{$last}[ 0, 1 ];
-        $helper{input}->( $call, 's', $last->[2] );
+            if ref $method_args ne 'ARRAY' || @{$method_args} != 3;
+        _count( $call, 'uint8', $_ ) for @{$method_args}[ 0, 1 ];
+        $helper{input}->( $call, 's', $method_args->[2] );
     }
     Math::RiceMath::Nbody::FFI::ffi();
     my $detail = Math::RiceMath::Nbody::Detail->new;
@@ -68,7 +68,7 @@ sub _run {
     my $code = Math::RiceMath::Nbody::FFI::call( "rm_nbody_$name$suffix",
         $call->{types}, $call->{args} );
     $helper{copy_back}->($call);
-    @{$close} = map { $_ ? 1 : 0 } unpack 'C*', $call->{keep}[$slot];
+    @{$flags} = map { $_ ? 1 : 0 } unpack 'C*', $call->{keep}[$slot];
     $helper{throw}->( $name, $code, $detail ) if $code;
     return;
 }
