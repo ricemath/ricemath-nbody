@@ -87,9 +87,11 @@ contains
   end function
 
   subroutine load_systems()
-    character(len=200000) :: line
+    character(len=:), allocatable :: line
     integer :: u, ios, n
+    character(len=:), allocatable :: fs
     real(dp), allocatable :: vals(:)
+    allocate (character(len=200000) :: line)
     allocate (sysvals(7 * maxn, 40), sysname(40), sysn(40))
     dir = fixtures_dir()
     open (newunit=u, file=dir // '/systems.tsv', status='old', action='read')
@@ -99,7 +101,8 @@ contains
       if (line(1:1) == '#' .or. line(1:6) == 'system') cycle
       nsys = nsys + 1
       sysname(nsys) = field(line, 1)
-      read (field(line, 2), *) n
+      fs = field(line, 2)
+      read (fs, *) n
       vals = nums(field(line, 3))
       if (size(vals) /= 7 * n) error stop 'systems.tsv: bad row'
       sysn(nsys) = n
@@ -109,8 +112,9 @@ contains
   end subroutine
 
   subroutine run_cases()
-    character(len=200000) :: line
+    character(len=:), allocatable :: line
     integer :: u, ios
+    allocate (character(len=200000) :: line)
     open (newunit=u, file=dir // '/cases.tsv', status='old', action='read')
     do
       read (u, '(a)', iostat=ios) line
@@ -123,7 +127,7 @@ contains
 
   subroutine one_row(line)
     character(len=*), intent(in) :: line
-    character(len=:), allocatable :: fn, label, sysid, want
+    character(len=:), allocatable :: fs, fn, label, sysid, want
     real(dp), allocatable :: args(:), res(:)
     real(dp), allocatable :: mu(:), pos(:, :), vel(:, :), acc(:, :), jp(:, :), jv(:, :)
     real(dp) :: o, scale, k, y, unit, tmp(3), tmp2(3), d, one
@@ -134,11 +138,15 @@ contains
     label = field(line, 2)
     args = nums(field(line, 3))
     sysid = field(line, 4)
-    read (field(line, 5), *) idx
+    fs = field(line, 5)
+    read (fs, *) idx
     want = field(line, 6)
-    read (field(line, 7), *) o
-    read (field(line, 8), *) scale
-    read (field(line, 9), *) k
+    fs = field(line, 7)
+    read (fs, *) o
+    fs = field(line, 8)
+    read (fs, *) scale
+    fs = field(line, 9)
+    read (fs, *) k
     n = 0
     si = 0
     if (sysid /= '-') then
@@ -172,10 +180,10 @@ contains
 
     select case (fn)
     case ('accelerations')
-      call rm_accelerations(mu, pos, arg(0), acc, status)
+      call rm_accelerations(mu, pos, argv(args, 0), acc, status)
       res = reshape(acc, [3 * nw])
     case ('energy')
-      call rm_energy(mu, pos, vel, arg(0), one, status)
+      call rm_energy(mu, pos, vel, argv(args, 0), one, status)
       res = [one]
     case ('momentum')
       call rm_momentum(mu, vel, tmp, status)
@@ -190,18 +198,18 @@ contains
       call rm_to_center_of_mass_frame(mu, pos, vel, status)
       res = interleave(pos, vel)
     case ('leapfrog_kdk', 'leapfrog_dkd', 'yoshida4', 'triple_jump6', 'triple_jump8')
-      nsteps = int(arg(2))
+      nsteps = int(argv(args, 2))
       select case (fn)
       case ('leapfrog_kdk')
-        call rm_leapfrog_kdk(mu, pos, vel, acc, arg(0), arg(1), nsteps, status)
+        call rm_leapfrog_kdk(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case ('leapfrog_dkd')
-        call rm_leapfrog_dkd(mu, pos, vel, acc, arg(0), arg(1), nsteps, status)
+        call rm_leapfrog_dkd(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case ('yoshida4')
-        call rm_yoshida4(mu, pos, vel, acc, arg(0), arg(1), nsteps, status)
+        call rm_yoshida4(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case ('triple_jump6')
-        call rm_triple_jump6(mu, pos, vel, acc, arg(0), arg(1), nsteps, status)
+        call rm_triple_jump6(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case default
-        call rm_triple_jump8(mu, pos, vel, acc, arg(0), arg(1), nsteps, status)
+        call rm_triple_jump8(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       end select
       res = interleave(pos, vel)
     case ('to_jacobi')
@@ -217,7 +225,7 @@ contains
       call rm_linear_closest_approach(args(1:3), args(4:6), args(7:9), args(10:12), args(13), tmp(1:2), status)
       res = tmp(1:2)
     case ('hill_radius')
-      call rm_hill_radius(arg(0), arg(1), arg(2), arg(3), one, status)
+      call rm_hill_radius(argv(args, 0), argv(args, 1), argv(args, 2), argv(args, 3), one, status)
       res = [one]
     case ('min_free_fall_time')
       call rm_min_free_fall_time(mu, pos, one, status)
@@ -226,7 +234,7 @@ contains
       call rm_min_crossing_time(pos, vel, one, status)
       res = [one]
     case ('virial_ratio')
-      call rm_virial_ratio(mu, pos, vel, arg(0), one, status)
+      call rm_virial_ratio(mu, pos, vel, argv(args, 0), one, status)
       res = [one]
     case default
       error stop 'unknown function in cases.tsv'
@@ -253,19 +261,15 @@ contains
     ok = .not. ieee_is_nan(y) .and. abs(y - o) <= k * unit
     if (.not. ok) call fail(fn, label, 'route O')
 
-  contains
-
-    function arg(m) result(a)
-      integer, intent(in) :: m
-      real(dp) :: a
-      if (m + 1 <= size(args)) then
-        a = args(m + 1)
-      else
-        a = 0
-      end if
-    end function
-
   end subroutine
+
+  function argv(args, m) result(a)
+    real(dp), intent(in) :: args(:)
+    integer, intent(in) :: m
+    real(dp) :: a
+    a = 0
+    if (m + 1 <= size(args)) a = args(m + 1)
+  end function
 
   function interleave(p, v) result(r)
     real(dp), intent(in) :: p(:, :), v(:, :)
