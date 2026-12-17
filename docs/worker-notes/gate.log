@@ -1,0 +1,1313 @@
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: missing tool c++ fails before cargo
+ok 1 - missing tool c++ fails before cargo
+  ---
+  duration_ms: 20.907065
+  type: 'test'
+  ...
+# Subtest: missing tool cargo fails before cargo
+ok 2 - missing tool cargo fails before cargo
+  ---
+  duration_ms: 16.853576
+  type: 'test'
+  ...
+# Subtest: missing tool cc fails before cargo
+ok 3 - missing tool cc fails before cargo
+  ---
+  duration_ms: 13.757422
+  type: 'test'
+  ...
+# Subtest: missing tool clang-tidy fails before cargo
+ok 4 - missing tool clang-tidy fails before cargo
+  ---
+  duration_ms: 14.992568
+  type: 'test'
+  ...
+# Subtest: missing tool cppcheck fails before cargo
+ok 5 - missing tool cppcheck fails before cargo
+  ---
+  duration_ms: 12.390502
+  type: 'test'
+  ...
+# Subtest: missing tool g++ fails before cargo
+ok 6 - missing tool g++ fails before cargo
+  ---
+  duration_ms: 18.574825
+  type: 'test'
+  ...
+# Subtest: missing tool gcc fails before cargo
+ok 7 - missing tool gcc fails before cargo
+  ---
+  duration_ms: 14.735757
+  type: 'test'
+  ...
+# Subtest: missing tool go fails before cargo
+ok 8 - missing tool go fails before cargo
+  ---
+  duration_ms: 13.876004
+  type: 'test'
+  ...
+# Subtest: missing tool gofumpt fails before cargo
+ok 9 - missing tool gofumpt fails before cargo
+  ---
+  duration_ms: 16.494389
+  type: 'test'
+  ...
+# Subtest: missing tool goimports fails before cargo
+ok 10 - missing tool goimports fails before cargo
+  ---
+  duration_ms: 17.335808
+  type: 'test'
+  ...
+# Subtest: missing tool golangci-lint fails before cargo
+ok 11 - missing tool golangci-lint fails before cargo
+  ---
+  duration_ms: 15.803435
+  type: 'test'
+  ...
+# Subtest: missing tool mh_style fails before cargo
+ok 12 - missing tool mh_style fails before cargo
+  ---
+  duration_ms: 12.799019
+  type: 'test'
+  ...
+# Subtest: missing tool mh_lint fails before cargo
+ok 13 - missing tool mh_lint fails before cargo
+  ---
+  duration_ms: 16.111913
+  type: 'test'
+  ...
+# Subtest: missing tool mh_metric fails before cargo
+ok 14 - missing tool mh_metric fails before cargo
+  ---
+  duration_ms: 13.229297
+  type: 'test'
+  ...
+# Subtest: missing tool mkoctfile fails before cargo
+ok 15 - missing tool mkoctfile fails before cargo
+  ---
+  duration_ms: 16.203978
+  type: 'test'
+  ...
+# Subtest: missing tool node fails before cargo
+ok 16 - missing tool node fails before cargo
+  ---
+  duration_ms: 19.116648
+  type: 'test'
+  ...
+# Subtest: missing tool octave fails before cargo
+ok 17 - missing tool octave fails before cargo
+  ---
+  duration_ms: 14.323944
+  type: 'test'
+  ...
+# Subtest: missing tool perl fails before cargo
+ok 18 - missing tool perl fails before cargo
+  ---
+  duration_ms: 14.897029
+  type: 'test'
+  ...
+# Subtest: missing tool perlcritic fails before cargo
+ok 19 - missing tool perlcritic fails before cargo
+  ---
+  duration_ms: 12.220284
+  type: 'test'
+  ...
+# Subtest: missing tool perltidy fails before cargo
+ok 20 - missing tool perltidy fails before cargo
+  ---
+  duration_ms: 13.27638
+  type: 'test'
+  ...
+# Subtest: missing tool podchecker fails before cargo
+ok 21 - missing tool podchecker fails before cargo
+  ---
+  duration_ms: 16.094411
+  type: 'test'
+  ...
+# Subtest: missing tool prove fails before cargo
+ok 22 - missing tool prove fails before cargo
+  ---
+  duration_ms: 17.800108
+  type: 'test'
+  ...
+# Subtest: missing tool python3 fails before cargo
+ok 23 - missing tool python3 fails before cargo
+  ---
+  duration_ms: 15.835312
+  type: 'test'
+  ...
+# Subtest: missing tool R fails before cargo
+ok 24 - missing tool R fails before cargo
+  ---
+  duration_ms: 15.56944
+  type: 'test'
+  ...
+# Subtest: missing tool Rscript fails before cargo
+ok 25 - missing tool Rscript fails before cargo
+  ---
+  duration_ms: 18.02706
+  type: 'test'
+  ...
+# Subtest: missing tool qemu-aarch64 fails before cargo
+ok 26 - missing tool qemu-aarch64 fails before cargo
+  ---
+  duration_ms: 10.945294
+  type: 'test'
+  ...
+# Subtest: missing tool aarch64-linux-gnu-gcc fails before cargo
+ok 27 - missing tool aarch64-linux-gnu-gcc fails before cargo
+  ---
+  duration_ms: 12.883996
+  type: 'test'
+  ...
+# Subtest: missing tool ruff fails before cargo
+ok 28 - missing tool ruff fails before cargo
+  ---
+  duration_ms: 15.475499
+  type: 'test'
+  ...
+# Subtest: missing tool rustup fails before cargo
+ok 29 - missing tool rustup fails before cargo
+  ---
+  duration_ms: 14.239932
+  type: 'test'
+  ...
+# Subtest: missing tool staticcheck fails before cargo
+ok 30 - missing tool staticcheck fails before cargo
+  ---
+  duration_ms: 15.435648
+  type: 'test'
+  ...
+# Subtest: missing tool tsc fails before cargo
+ok 31 - missing tool tsc fails before cargo
+  ---
+  duration_ms: 18.84817
+  type: 'test'
+  ...
+# Subtest: missing target thumbv7em-none-eabihf fails before cargo
+ok 32 - missing target thumbv7em-none-eabihf fails before cargo
+  ---
+  duration_ms: 20.471348
+  type: 'test'
+  ...
+# Subtest: missing target wasm32-unknown-unknown fails before cargo
+ok 33 - missing target wasm32-unknown-unknown fails before cargo
+  ---
+  duration_ms: 19.003101
+  type: 'test'
+  ...
+# Subtest: missing target aarch64-unknown-linux-gnu fails before cargo
+ok 34 - missing target aarch64-unknown-linux-gnu fails before cargo
+  ---
+  duration_ms: 23.465928
+  type: 'test'
+  ...
+# Subtest: rustup listing failure is explicit
+ok 35 - rustup listing failure is explicit
+  ---
+  duration_ms: 19.568831
+  type: 'test'
+  ...
+# Subtest: missing module FFI::Platypus fails before cargo
+ok 36 - missing module FFI::Platypus fails before cargo
+  ---
+  duration_ms: 26.344565
+  type: 'test'
+  ...
+# Subtest: missing module Test2::V0 fails before cargo
+ok 37 - missing module Test2::V0 fails before cargo
+  ---
+  duration_ms: 30.806963
+  type: 'test'
+  ...
+# Subtest: missing module pytest fails before cargo
+ok 38 - missing module pytest fails before cargo
+  ---
+  duration_ms: 29.885126
+  type: 'test'
+  ...
+# Subtest: missing fmt component fails explicitly
+ok 39 - missing fmt component fails explicitly
+  ---
+  duration_ms: 28.103725
+  type: 'test'
+  ...
+# Subtest: missing clippy component fails explicitly
+ok 40 - missing clippy component fails explicitly
+  ---
+  duration_ms: 32.394975
+  type: 'test'
+  ...
+# Subtest: unpinned workflow action fails
+ok 41 - unpinned workflow action fails
+  ---
+  duration_ms: 56.078185
+  type: 'test'
+  ...
+# Subtest: no workflow folder passes workflow check
+ok 42 - no workflow folder passes workflow check
+  ---
+  duration_ms: 69.191462
+  type: 'test'
+  ...
+# Subtest: pinned workflow action passes workflow check
+ok 43 - pinned workflow action passes workflow check
+  ---
+  duration_ms: 73.710714
+  type: 'test'
+  ...
+# Subtest: pinned action subpath passes workflow check
+ok 44 - pinned action subpath passes workflow check
+  ---
+  duration_ms: 84.395854
+  type: 'test'
+  ...
+# Subtest: the complete gate parses as Bash
+ok 45 - the complete gate parses as Bash
+  ---
+  duration_ms: 6.920783
+  type: 'test'
+  ...
+# Subtest: only repository-file and optional XLL skip paths remain
+ok 46 - only repository-file and optional XLL skip paths remain
+  ---
+  duration_ms: 255.951607
+  type: 'test'
+  ...
+# Subtest: real release files pass the release gate step
+ok 47 - real release files pass the release gate step
+  ---
+  duration_ms: 56.272182
+  type: 'test'
+  ...
+# Subtest: filled doi in CITATION.cff fails the release gate step
+ok 48 - filled doi in CITATION.cff fails the release gate step
+  ---
+  duration_ms: 55.56703
+  type: 'test'
+  ...
+# Subtest: filled doi in .zenodo.json fails the release gate step
+ok 49 - filled doi in .zenodo.json fails the release gate step
+  ---
+  duration_ms: 73.92159
+  type: 'test'
+  ...
+# Subtest: CI runs setup, prerequisite tests and the gate with pinned actions
+ok 50 - CI runs setup, prerequisite tests and the gate with pinned actions
+  ---
+  duration_ms: 6.136377
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo title "different-title" fails
+ok 51 - invalid Zenodo title "different-title" fails
+  ---
+  duration_ms: 67.275614
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo license "MIT" fails
+ok 52 - invalid Zenodo license "MIT" fails
+  ---
+  duration_ms: 51.220253
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo doi null fails
+ok 53 - invalid Zenodo doi null fails
+  ---
+  duration_ms: 43.913601
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo publication_date "filled" fails
+ok 54 - invalid Zenodo publication_date "filled" fails
+  ---
+  duration_ms: 53.835871
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo creators [{"name":"Rice, Kevin J.","orcid":"filled"}] fails
+ok 55 - invalid Zenodo creators [{"name":"Rice, Kevin J.","orcid":"filled"}] fails
+  ---
+  duration_ms: 43.981357
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo creators [] fails
+ok 56 - invalid Zenodo creators [] fails
+  ---
+  duration_ms: 60.269529
+  type: 'test'
+  ...
+# Subtest: filled CFF orcid fails
+ok 57 - filled CFF orcid fails
+  ---
+  duration_ms: 42.39376
+  type: 'test'
+  ...
+# Subtest: filled CFF date-released fails
+ok 58 - filled CFF date-released fails
+  ---
+  duration_ms: 71.047478
+  type: 'test'
+  ...
+# Subtest: invalid CFF cff-version: 1.1.0 fails
+ok 59 - invalid CFF cff-version: 1.1.0 fails
+  ---
+  duration_ms: 51.266714
+  type: 'test'
+  ...
+# Subtest: invalid CFF title: "" fails
+ok 60 - invalid CFF title: "" fails
+  ---
+  duration_ms: 51.980551
+  type: 'test'
+  ...
+# Subtest: invalid CFF license: "MIT" fails
+ok 61 - invalid CFF license: "MIT" fails
+  ---
+  duration_ms: 49.811764
+  type: 'test'
+  ...
+# Subtest: explicit empty CFF owner fields pass
+ok 62 - explicit empty CFF owner fields pass
+  ---
+  duration_ms: 46.260725
+  type: 'test'
+  ...
+# Subtest: malformed Zenodo JSON fails
+ok 63 - malformed Zenodo JSON fails
+  ---
+  duration_ms: 50.061087
+  type: 'test'
+  ...
+# Subtest: MEX lint keeps compiler system headers out of cppcheck inputs
+ok 64 - MEX lint keeps compiler system headers out of cppcheck inputs
+  ---
+  duration_ms: 17.724277
+  type: 'test'
+  ...
+# Subtest: Given the gate dependencies, when setup runs, then installers cover each missing tool
+ok 65 - Given the gate dependencies, when setup runs, then installers cover each missing tool
+  ---
+  duration_ms: 1.899468
+  type: 'test'
+  ...
+# Subtest: Given removed miss_hit, when setup is checked, then it names mh_style
+ok 66 - Given removed miss_hit, when setup is checked, then it names mh_style
+  ---
+  duration_ms: 2.170428
+  type: 'test'
+  ...
+# Subtest: Given removed maturin, when setup is checked, then it names maturin
+ok 67 - Given removed maturin, when setup is checked, then it names maturin
+  ---
+  duration_ms: 0.476086
+  type: 'test'
+  ...
+# Subtest: Given removed ruff, when setup is checked, then it names ruff
+ok 68 - Given removed ruff, when setup is checked, then it names ruff
+  ---
+  duration_ms: 0.413617
+  type: 'test'
+  ...
+# Subtest: Given removed pytest, when setup is checked, then it names pytest
+ok 69 - Given removed pytest, when setup is checked, then it names pytest
+  ---
+  duration_ms: 0.463845
+  type: 'test'
+  ...
+# Subtest: Given removed octave, when setup is checked, then it names octave
+ok 70 - Given removed octave, when setup is checked, then it names octave
+  ---
+  duration_ms: 0.467556
+  type: 'test'
+  ...
+# Subtest: Given removed liboctave-dev, when setup is checked, then it names mkoctfile
+ok 71 - Given removed liboctave-dev, when setup is checked, then it names mkoctfile
+  ---
+  duration_ms: 0.486756
+  type: 'test'
+  ...
+# Subtest: Given removed python3-venv, when setup is checked, then it names venv
+ok 72 - Given removed python3-venv, when setup is checked, then it names venv
+  ---
+  duration_ms: 0.454722
+  type: 'test'
+  ...
+# Subtest: Given removed gcc-mingw-w64-x86-64, when setup is checked, then it names x86_64-w64-mingw32-gcc
+ok 73 - Given removed gcc-mingw-w64-x86-64, when setup is checked, then it names x86_64-w64-mingw32-gcc
+  ---
+  duration_ms: 0.489334
+  type: 'test'
+  ...
+# Subtest: Given removed binutils-mingw-w64-x86-64, when setup is checked, then it names x86_64-w64-mingw32-objdump
+ok 74 - Given removed binutils-mingw-w64-x86-64, when setup is checked, then it names x86_64-w64-mingw32-objdump
+  ---
+  duration_ms: 1.029508
+  type: 'test'
+  ...
+# Subtest: Given removed wine, when setup is checked, then it names wine
+ok 75 - Given removed wine, when setup is checked, then it names wine
+  ---
+  duration_ms: 0.621628
+  type: 'test'
+  ...
+# Subtest: Given removed wine64, when setup is checked, then it names wine64
+ok 76 - Given removed wine64, when setup is checked, then it names wine64
+  ---
+  duration_ms: 0.507939
+  type: 'test'
+  ...
+# Subtest: Given removed qemu-user, when setup is checked, then it names qemu-aarch64
+ok 77 - Given removed qemu-user, when setup is checked, then it names qemu-aarch64
+  ---
+  duration_ms: 0.617714
+  type: 'test'
+  ...
+# Subtest: Given removed r-base-core, when setup is checked, then it names R
+ok 78 - Given removed r-base-core, when setup is checked, then it names R
+  ---
+  duration_ms: 1.492839
+  type: 'test'
+  ...
+# Subtest: Given removed r-cran-testthat, when setup is checked, then it names testthat
+ok 79 - Given removed r-cran-testthat, when setup is checked, then it names testthat
+  ---
+  duration_ms: 0.52501
+  type: 'test'
+  ...
+# Subtest: Given removed gcc-aarch64-linux-gnu, when setup is checked, then it names aarch64-linux-gnu-gcc
+ok 80 - Given removed gcc-aarch64-linux-gnu, when setup is checked, then it names aarch64-linux-gnu-gcc
+  ---
+  duration_ms: 0.513317
+  type: 'test'
+  ...
+# Subtest: Given removed libffi-platypus-perl, when setup is checked, then it names FFI::Platypus
+ok 81 - Given removed libffi-platypus-perl, when setup is checked, then it names FFI::Platypus
+  ---
+  duration_ms: 0.504716
+  type: 'test'
+  ...
+# Subtest: Given removed libtest2-suite-perl, when setup is checked, then it names Test2::V0
+ok 82 - Given removed libtest2-suite-perl, when setup is checked, then it names Test2::V0
+  ---
+  duration_ms: 0.593815
+  type: 'test'
+  ...
+# Subtest: Given removed libperl-critic-perl, when setup is checked, then it names perlcritic
+ok 83 - Given removed libperl-critic-perl, when setup is checked, then it names perlcritic
+  ---
+  duration_ms: 0.519238
+  type: 'test'
+  ...
+# Subtest: Given removed perltidy, when setup is checked, then it names perltidy
+ok 84 - Given removed perltidy, when setup is checked, then it names perltidy
+  ---
+  duration_ms: 0.544532
+  type: 'test'
+  ...
+# Subtest: Given removed build-essential, when setup is checked, then it names c++
+ok 85 - Given removed build-essential, when setup is checked, then it names c++
+  ---
+  duration_ms: 0.541155
+  type: 'test'
+  ...
+# Subtest: Given removed clang-tidy, when setup is checked, then it names clang-tidy
+ok 86 - Given removed clang-tidy, when setup is checked, then it names clang-tidy
+  ---
+  duration_ms: 0.565146
+  type: 'test'
+  ...
+# Subtest: Given removed cppcheck, when setup is checked, then it names cppcheck
+ok 87 - Given removed cppcheck, when setup is checked, then it names cppcheck
+  ---
+  duration_ms: 0.62076
+  type: 'test'
+  ...
+# Subtest: Given removed typescript, when setup is checked, then it names tsc
+ok 88 - Given removed typescript, when setup is checked, then it names tsc
+  ---
+  duration_ms: 0.551572
+  type: 'test'
+  ...
+# Subtest: Given removed eslint, when setup is checked, then it names eslint
+ok 89 - Given removed eslint, when setup is checked, then it names eslint
+  ---
+  duration_ms: 0.662946
+  type: 'test'
+  ...
+# Subtest: Given removed prettier, when setup is checked, then it names prettier
+ok 90 - Given removed prettier, when setup is checked, then it names prettier
+  ---
+  duration_ms: 0.628436
+  type: 'test'
+  ...
+# Subtest: Given removed typescript-eslint, when setup is checked, then it names typescript-eslint
+ok 91 - Given removed typescript-eslint, when setup is checked, then it names typescript-eslint
+  ---
+  duration_ms: 0.597052
+  type: 'test'
+  ...
+# Subtest: Given removed @types/node, when setup is checked, then it names @types/node
+ok 92 - Given removed @types/node, when setup is checked, then it names @types/node
+  ---
+  duration_ms: 1.408553
+  type: 'test'
+  ...
+# Subtest: Given removed mvdan.cc/gofumpt, when setup is checked, then it names gofumpt
+ok 93 - Given removed mvdan.cc/gofumpt, when setup is checked, then it names gofumpt
+  ---
+  duration_ms: 0.608071
+  type: 'test'
+  ...
+# Subtest: Given removed golang.org/x/tools/cmd/goimports, when setup is checked, then it names goimports
+ok 94 - Given removed golang.org/x/tools/cmd/goimports, when setup is checked, then it names goimports
+  ---
+  duration_ms: 0.61683
+  type: 'test'
+  ...
+# Subtest: Given removed honnef.co/go/tools/cmd/staticcheck, when setup is checked, then it names staticcheck
+ok 95 - Given removed honnef.co/go/tools/cmd/staticcheck, when setup is checked, then it names staticcheck
+  ---
+  duration_ms: 0.633431
+  type: 'test'
+  ...
+# Subtest: Given removed github.com/golangci/golangci-lint/v2/cmd/golangci-lint, when setup is checked, then it names golangci-lint
+ok 96 - Given removed github.com/golangci/golangci-lint/v2/cmd/golangci-lint, when setup is checked, then it names golangci-lint
+  ---
+  duration_ms: 0.754198
+  type: 'test'
+  ...
+# Subtest: setup coverage includes every required gate executable
+ok 97 - setup coverage includes every required gate executable
+  ---
+  duration_ms: 1.256173
+  type: 'test'
+  ...
+# Subtest: setup installs required Rust targets and fetches each Cargo.lock
+ok 98 - setup installs required Rust targets and fetches each Cargo.lock
+  ---
+  duration_ms: 6.503495
+  type: 'test'
+  ...
+# Subtest: Excel packages use the same prefix as the gate and its ESLint config
+ok 99 - Excel packages use the same prefix as the gate and its ESLint config
+  ---
+  duration_ms: 0.445483
+  type: 'test'
+  ...
+# Subtest: setup coverage includes gate modules and runner utilities
+ok 100 - setup coverage includes gate modules and runner utilities
+  ---
+  duration_ms: 0.596313
+  type: 'test'
+  ...
+# Subtest: Given MISS_HIT removed from setup, when it runs, then coverage names mh_style
+ok 101 - Given MISS_HIT removed from setup, when it runs, then coverage names mh_style
+  ---
+  duration_ms: 853.802482
+  type: 'test'
+  ...
+# Subtest: Given release.yml, when checked, then it uses the organisation token only in the publish step
+ok 102 - Given release.yml, when checked, then it uses the organisation token only in the publish step
+  ---
+  duration_ms: 1.72029
+  type: 'test'
+  ...
+# Subtest: Given the token at job level, when checked, then the release check fails
+ok 103 - Given the token at job level, when checked, then the release check fails
+  ---
+  duration_ms: 0.986984
+  type: 'test'
+  ...
+# Subtest: Given the token in a second step, when checked, then the release check fails
+ok 104 - Given the token in a second step, when checked, then the release check fails
+  ---
+  duration_ms: 0.335586
+  type: 'test'
+  ...
+# Subtest: Given the OIDC form, when checked, then the release check fails
+ok 105 - Given the OIDC form, when checked, then the release check fails
+  ---
+  duration_ms: 0.339234
+  type: 'test'
+  ...
+1..105
+# tests 105
+# suites 0
+# pass 105
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4117.319001
+
+== release workflow wheels.yml: py-v* tag trigger, publish job with trusted publishing
+wheels.yml: publish job, trigger and pins checked
+
+== action pins: no known-bad publish pin, every uses: line has a full commit hash (standard-library check)
+
+== npm workflow npm.yml: tag npm-v* publishes from environment npm, a manual run is a dry run
+check_npm_workflow self-test: good file accepted, each broken case refused
+.github/workflows/npm.yml: npm publish gate checked
+
+== workflow actions are pinned by full commit hash
+
+== workflows name no retired macOS runner (macos-13, macos-14)
+workflows: no retired macOS runner named
+
+== release files: CITATION.cff and .zenodo.json
+
+== Python package version equals the crate version
+versions: python/pyproject.toml equals Cargo.toml
+
+== crates.io package: file list and size
+crates.io package: 148 files, archive 535000 bytes
+
+== user pages: plain words, Languages line, footer, banned text (standard-library check)
+check_pages self-test: ok
+check_pages: ok
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 5 files match tests/fixtures/MANIFEST
+
+== each public function is in a spec, each spec names a function module (standard-library check)
+check_specs: 15 specs, 35 functions, 35 implemented, all consistent
+
+== public functions have Usage, Examples, See also and Result Errors sections
+public function rustdoc sections: ok
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+
+== lint standard v1
+lint standard v1: ok, 2 baseline exceptions
+lint standard v1: ok, self-test, 2 baseline exceptions
+
+== C lint v1
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `release` profile [optimized] target(s) in 0.07s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/capi/examples/example.c.
+1512 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work/capi/tests/smoke.c.
+5633 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== batch benchmark document and README contracts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running benches/batch.rs (target/debug/build/ricemath-nbody/cec75f6011ffbcb3/out/batch-cec75f6011ffbcb3)
+
+running 3 tests
+test measurements ... ignored, manual release benchmark; run with --ignored --nocapture
+test document_has_all_measurements_and_commands ... ok
+test readme_explains_simd_and_equal_bits ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== SIMD clippy and batch parity (runtime and forced scalar)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+   Compiling ricemath-nbody v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.75s
+     Running unittests src/lib.rs (target/debug/build/ricemath-nbody/f51d98da03277f88/out/ricemath_nbody-f51d98da03277f88)
+
+running 17 tests
+test error::tests::checks ... ok
+test error::tests::errors_display ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::inverse_and_hyperbolic_functions_use_libm ... ok
+test float::tests::libm_functions_are_used ... ok
+test gravity::tests::third_law_and_errors ... ok
+test gravity::tests::zero_softened_distance_is_rejected ... ok
+test jacobi::mutation_tests::hyperbolic_seed_stays_in_range ... ok
+test jacobi::mutation_tests::nonfinite_anomaly_is_rejected ... ok
+test jacobi::mutation_tests::parabolic_anomaly_matches_exact_roots ... ok
+test jacobi::mutation_tests::parabolic_seed_keeps_the_last_newton_update ... ok
+test jacobi::mutation_tests::stumpff_signed_zeros_use_the_series_in_both_types ... ok
+test jacobi::mutation_tests::stumpff_threshold_reconstructs_trigonometric_values ... ok
+test jacobi::mutation_tests::stumpff_zero_has_exact_limits ... ok
+test stages::tests::kick_and_drift ... ok
+test tests::version_is_set ... ok
+test vector::tests::helpers ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batch.rs (target/debug/build/ricemath-nbody/4289e3d57b8e1f51/out/batch-4289e3d57b8e1f51)
+
+running 5 tests
+test kernel_matches_runtime_detection ... ok
+test wrong_length_errors_and_writes_nothing ... ok
+test changeover_lanes_match_scalar ... ok
+test semi_major_axis_lanes_match_scalar ... ok
+test extreme_lanes_match_scalar ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/changeover.rs (target/debug/build/ricemath-nbody/8a205839e2be69b2/out/changeover-8a205839e2be69b2)
+
+running 2 tests
+test monotonic_symmetric_derivative_and_hill_properties ... ok
+test generated_rows_f64_and_f32 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/collision.rs (target/debug/build/ricemath-nbody/8edac8cca7b25c8e/out/collision-8edac8cca7b25c8e)
+
+running 2 tests
+test collision_and_merger_properties ... ok
+test collision_fixtures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/composition.rs (target/debug/build/ricemath-nbody/321fc088939f3cc6/out/composition-321fc088939f3cc6)
+
+running 6 tests
+test negative_softening ... ok
+test zero_dt_keeps_bits ... ok
+test free_body_coasts ... ok
+test circular_orbit_order ... ok
+test time_reversal ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-nbody/f79708a72f3f2737/out/doc_examples-f79708a72f3f2737)
+
+running 46 tests
+nearest pair = (0, 1), separation = 2.23606797749979 m
+Jacobi positions = [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]] m; velocities = [[0.0, 1.0, 0.0], [0.0, 0.0, 0.0]] m/s
+body = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]] m, [[0.0, 1.0, 0.0], [0.0, 1.0, 0.0]] m/s
+closest approach = 2 s, distance = 1 m
+acc = [[0.001, 0.0, 0.0], [-1.0, 0.0, 0.0]] m/s²; G E = -0.0005 m⁵/s⁴
+G P = [0.0, 2.0, 0.0] m⁴/s³; G L = [0.0, 0.0, 2.0] m⁵/s³
+center = [1.0, 0.0, 0.0] m, [0.0, 1.0, 0.0] m/s; pos = [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]] m
+test body_and_jacobi_coordinates_block_1 ... ok
+test close_encounter_detection_block_1 ... ok
+test gravitational_accelerations_and_energy_block_1 ... ok
+test momentum_and_center_of_mass_frame_block_1 ... ok
+test readme_example_accelerations ... ok
+test readme_example_angular_momentum ... ok
+test readme_example_changeover_weight ... ok
+test readme_example_changeover_weight_derivative ... ok
+test readme_example_center_of_mass ... ok
+test readme_example_closest_pair ... ok
+test readme_example_energy ... ok
+test readme_example_from_jacobi ... ok
+test readme_example_hill_radius ... ok
+test readme_example_inertia_tensor ... ok
+G E: -0.0005, -0.0005000000112044013, -0.000500000011207857 m⁵/s⁴
+positions = [[0.0014161067634507758, 0.0010917741688139548, 0.0], [-0.41610676345077596, 0.9082258311860443, 0.0]] m; velocities = [[0.000908377660454539, 0.0014180934584853602, 0.0], [-0.9083776604545412, -0.4180934584853611, 0.0]] m/s
+test readme_example_kepler_drift ... ok
+test leapfrog_and_yoshida_orbits_block_1 ... ok
+test readme_example_linear_closest_approach ... ok
+test readme_example_linear_collision_time ... ok
+test guide_rust_blocks_match_test_bodies ... ok
+test readme_example_merge_pair ... ok
+test readme_example_leapfrog_kdk ... ok
+test readme_example_min_crossing_time ... ok
+test readme_example_min_free_fall_time ... ok
+test readme_example_moment_of_inertia ... ok
+test readme_example_leapfrog_dkd ... ok
+test readme_example_leapfrog_kdk_compensated ... ok
+test readme_example_moment_of_inertia_rate ... ok
+test readme_example_min_pair_period ... ok
+test readme_example_mutual_hill_radius ... ok
+test readme_example_momentum ... ok
+test readme_example_pair_eccentricity ... ok
+test readme_example_pair_semi_major_axis ... ok
+test readme_example_to_center_of_mass_frame ... ok
+test readme_example_to_jacobi ... ok
+test readme_example_virial_ratio ... ok
+test readme_quick_start_programs ... ok
+test readme_example_suzuki4 ... ok
+test readme_example_yoshida4 ... ok
+test readme_task_groups_have_indexed_guides ... ok
+free-fall scale = 2 s; crossing scale = 2 s
+Hill radius at periapsis = 0.1 m; virial ratio = 1
+test time_scales_hill_radius_and_virial_ratio_block_1 ... ok
+test readme_example_wisdom_holman ... ok
+test readme_example_triple_jump6 ... ok
+test readme_and_guide_links_resolve ... ok
+test readme_example_suzuki6 ... ok
+test readme_example_triple_jump8 ... ok
+test readme_rust_blocks_match_test_bodies ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/encounter.rs (target/debug/build/ricemath-nbody/174ff947507d17d6/out/encounter-174ff947507d17d6)
+
+running 6 tests
+test closest_pair_and_ties ... ok
+test near_miss ... ok
+test translation ... ok
+test fixture_path_properties ... ok
+test replay_closest_pair ... ok
+test replay_linear_closest_approach ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/energy_drift.rs (target/debug/build/ricemath-nbody/bb3d514fe2b3ab3a/out/energy_drift-bb3d514fe2b3ab3a)
+
+running 7 tests
+test leapfrog_kdk_energy_long_run ... ok
+test leapfrog_dkd_energy_long_run ... ok
+test triple_jump6_energy_long_run ... ok
+test compensated_leapfrog_not_worse_than_plain ... ok
+test yoshida4_energy_long_run ... ok
+test suzuki4_energy_long_run ... ok
+test wisdom_holman_energy_long_run ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.95s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-nbody/572504526e0eb95f/out/fixtures-572504526e0eb95f)
+
+running 2 tests
+test both_files_hold_the_plan ... ok
+test the_oracle_passes_every_row ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+     Running tests/float.rs (target/debug/build/ricemath-nbody/6f559ac715139b8c/out/float-6f559ac715139b8c)
+
+running 4 tests
+test float_conversion_needs_no_lint_exception ... ok
+test narrowing_handles_extremes_and_special_values ... ok
+test narrowing_rounds_boundaries_to_nearest_even ... ok
+test narrowing_matches_independent_decimal_rounding ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-nbody/3c37483b938d3b88/out/fn_docs-3c37483b938d3b88)
+
+running 6 tests
+test comments_strings_and_restricted_functions_are_ignored ... ok
+test crate_passes_documentation_check ... ok
+test example_headings_and_neighbor_docs_do_not_satisfy_sections ... ok
+test complete_non_result_docs_pass_without_errors_section ... ok
+test result_requires_errors_across_lines_and_attributes ... ok
+test missing_sections_report_file_line_and_each_heading ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/gravity.rs (target/debug/build/ricemath-nbody/46a1f2e35e66302f/out/gravity-46a1f2e35e66302f)
+
+running 4 tests
+test softening_circular_energy_and_f32 ... ok
+test third_law ... ok
+test translation_and_mass_scaling ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/gravity_tiled_nhp07.rs (target/debug/build/ricemath-nbody/a14e2680bc2b374e/out/gravity_tiled_nhp07-a14e2680bc2b374e)
+
+running 3 tests
+test nhp07_edge_cases ... ok
+test nhp07_doc_entry_is_built_with_signature ... ok
+test nhp07_matches_reference_for_every_tile ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/gravity_tree_bh86.rs (target/debug/build/ricemath-nbody/7152ae39b12ce416/out/gravity_tree_bh86-7152ae39b12ce416)
+
+running 4 tests
+test bh86_built_set_matches_owner_decision ... ok
+test bh86_edge_cases ... ok
+test bh86_expansion_doc_entry_has_signature_and_citation ... ok
+test bh86_matches_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/hybrid.rs (target/debug/build/ricemath-nbody/167050d725c746e2/out/hybrid-167050d725c746e2)
+
+running 5 tests
+test bad_arguments_are_rejected_and_zero_steps_keep_the_state ... ok
+test negative_time_returns_to_the_start ... ok
+test f32_follows_the_reference ... ok
+test error_falls_with_the_step ... ok
+test encounter_matches_reference_and_beats_no_switching ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/inertia.rs (target/debug/build/ricemath-nbody/11a80a942a3889ba/out/inertia-11a80a942a3889ba)
+
+running 2 tests
+test inertia_properties_and_validation_both_types ... ok
+test inertia_oracle_both_types ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/invariants.rs (target/debug/build/ricemath-nbody/c8b6866fc925d9db/out/invariants-c8b6866fc925d9db)
+
+running 6 tests
+test frame_has_zero_momentum_and_center ... ok
+test leapfrog_conserves_momentum_and_angular_momentum ... ok
+test translation_preserves_momentum_and_center_velocity_bits ... ok
+test zero_mass_has_no_center_and_leaves_state_unchanged ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/jacobi.rs (target/debug/build/ricemath-nbody/e27c525d2c2653e5/out/jacobi-e27c525d2c2653e5)
+
+running 9 tests
+test center_of_mass ... ok
+test arithmetic_overflow ... ok
+test reduced_mass_kinetic_energy ... ok
+test round_trip ... ok
+test two_body_difference_bits ... ok
+test single_body_and_test_particle ... ok
+test validation_order_and_output_lengths ... ok
+test zero_first_mass ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/kepler_drift.rs (target/debug/build/ricemath-nbody/7622262f24210dff/out/kepler_drift-7622262f24210dff)
+
+running 5 tests
+test existing_systems_and_radial_motion ... ok
+test validation_order_and_extreme_zero_step ... ok
+test zero_step_preserves_input_bits ... ok
+test conserved_quantities_reversal_and_determinant ... ok
+test generated_f64_and_f32_rows ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/leapfrog.rs (target/debug/build/ricemath-nbody/699c4cb2100eed17/out/leapfrog-699c4cb2100eed17)
+
+running 8 tests
+test input_checks_precede_mutation_in_argument_order ... ok
+test coincident_bodies_and_short_workspace ... ok
+test workspace_holds_last_force_evaluation ... ok
+test zero_steps_and_zero_dt_preserve_state_bits ... ok
+test time_reversal ... ok
+test eccentric_binary_energy_error_converges_at_second_order ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/leapfrog_compensated.rs (target/debug/build/ricemath-nbody/9b2514cec1103a7a/out/leapfrog_compensated-9b2514cec1103a7a)
+
+running 6 tests
+test validation_precedes_mutation_and_checks_compensation_in_order ... ok
+test zero_steps_preserves_corrections_and_evaluates_force ... ok
+test corrections_persist_across_calls ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test circular_orbit_reduces_f32_position_error ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-nbody/b273dc40ab3703f4/out/lint_standard-b273dc40ab3703f4)
+
+running 4 tests
+test nested_expect_counts_only_lint_names ... ok
+test each_nested_expect_requires_its_own_reason ... ok
+test nested_allow_is_rejected ... ok
+test repository_and_forbidden_mutation_self_test_pass ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/mutants_1_jacobi_encounter.rs (target/debug/build/ricemath-nbody/8463e6813cc054a6/out/mutants_1_jacobi_encounter-8463e6813cc054a6)
+
+running 14 tests
+test closest_approach_preserves_negative_zero_at_both_limits ... ok
+test closest_approach_rejects_nonfinite_distance ... ok
+test collision_includes_tangency_zero_radius_and_zero_duration ... ok
+test degenerate_scales_keep_their_error_values ... ok
+test interior_closest_approach_uses_the_perpendicular_distance ... ok
+test kepler_requires_a_finite_final_radius ... ok
+test massless_pair_does_not_hide_a_finite_free_fall_time ... ok
+test parabolic_pair_does_not_hide_a_bound_period ... ok
+test radial_hyperbolic_drift_conserves_energy_and_angular_momentum ... ok
+test radial_parabolic_drift_matches_exact_motion ... ok
+test stationary_pair_does_not_hide_a_finite_crossing_time ... ok
+test underflowed_pair_radius_is_rejected ... ok
+test wisdom_holman_zero_steps_preserves_scratch ... ok
+test zero_changeover_radius_is_valid ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_jacobi_timescales.rs (target/debug/build/ricemath-nbody/db09f55a44944e1d/out/mutants_2_jacobi_timescales-db09f55a44944e1d)
+
+running 4 tests
+test crossing_self_pairs_and_zero_separation_f32 ... ok
+test crossing_self_pairs_and_zero_separation_f64 ... ok
+test overflowing_kepler_seed_keeps_the_convergence_error ... ok
+test underflowed_kepler_radius_is_rejected ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_float.rs (target/debug/build/ricemath-nbody/81a20af811be6c5f/out/mutants_3_float-81a20af811be6c5f)
+
+running 3 tests
+test nan_payload_high_bits_are_kept ... ok
+test quiet_nan_stays_a_quiet_nan ... ok
+test signed_infinities_and_zeros_keep_their_sign ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_float_jacobi.rs (target/debug/build/ricemath-nbody/dc0fc317f7f92772/out/mutants_4_float_jacobi-dc0fc317f7f92772)
+
+running 6 tests
+test hidden_bit_and_sign_are_set_without_overlap ... ok
+test kepler_drift_out_of_range_reports_no_value ... ok
+test kepler_drift_circular_orbit_quarter_and_tiny_steps ... ok
+test nan_and_infinity_conversion_keep_the_exponent_and_payload_bits ... ok
+test min_crossing_time_ignores_pairs_with_equal_velocities ... ok
+test subnormal_and_normal_paths_agree_at_the_least_normal_exponent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_float_jacobi.rs (target/debug/build/ricemath-nbody/291c2fc740b5066c/out/mutants_7_float_jacobi-291c2fc740b5066c)
+
+running 3 tests
+test f64_to_f32_special_values_keep_exact_bits ... ok
+test kepler_drift_zero_step_and_invalid_inputs ... ok
+test min_crossing_time_pair_of_two_bodies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_float_jacobi.rs (target/debug/build/ricemath-nbody/9b928250a06e0ce3/out/mutants_8_float_jacobi-9b928250a06e0ce3)
+
+running 3 tests
+test f64_to_f32_boundaries_keep_exact_bits ... ok
+test kepler_drift_edges ... ok
+test min_crossing_time_three_bodies_and_identical_pair ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/oracle_lint_refactor.rs (target/debug/build/ricemath-nbody/fcb75d7f188409ee/out/oracle_lint_refactor-fcb75d7f188409ee)
+
+running 2 tests
+test generator_rows_preserve_route_checks_and_tolerance_rounding ... ok
+test ruff_runner_preserves_text_capture_and_nonzero_exit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/pair_elements.rs (target/debug/build/ricemath-nbody/7c8408462f2e1f4b/out/pair_elements-7c8408462f2e1f4b)
+
+running 2 tests
+test multiple_pairs_and_validation ... ok
+test generated_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-nbody/8de332731a1ffce6/out/readme_for_users-8de332731a1ffce6)
+
+running 3 tests
+test starts_with_the_crate_name_and_a_description ... ok
+test has_no_repository_work_text ... ok
+test has_the_user_sections_in_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-nbody/e9f6a9d51eb60984/out/replay_guard-e9f6a9d51eb60984)
+
+running 4 tests
+test a_relative_error_of_1e_12_fails ... ok
+test a_wrong_input_name_fails ... ok
+test a_value_for_an_error_row_fails ... ok
+test a_first_order_step_fails_the_leapfrog_rows ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/suzuki.rs (target/debug/build/ricemath-nbody/94147fcee8ada2a5/out/suzuki-94147fcee8ada2a5)
+
+running 3 tests
+test validation_and_zero_steps_preserve_state ... ok
+test energy_error_order_and_time_reversal ... ok
+test replay_both_precisions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-nbody/981f308dea729513/out/sverif-981f308dea729513)
+
+running 56 tests
+test both_types::changeover_derivative_both_types ... ok
+test both_types::collision_and_merger_both_types ... ok
+test both_types::gravity_third_law_scaling_translation_both_types ... ok
+test both_types::jacobi_round_trip_both_types ... ok
+test boundary_matrix::d3_1_unchecked_helpers_both_types ... ok
+test boundary_matrix::d3_18_kepler_failure_is_no_value_both_types ... ok
+test boundary_matrix::d3_20_energy_sign_and_candidates_both_types ... ok
+test boundary_matrix::f6_invariants_overflow_returns_ok_infinite ... ignored, F6 implementation failure: Ok with an infinite value at the largest finite input (not fixed here)
+test boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write ... ignored, F7 implementation failure: integrator overflow at dt = MAX writes state and reports InvalidInput (not fixed here)
+test boundary_matrix::f8_tangent_contact_is_a_collision ... ignored, F8 implementation failure: tangent contact at |d| = radius_sum gives None (not fixed here)
+test boundary_matrix::d3_endpoints_both_types ... ok
+test closed_form_domain_edges ... ok
+test closed_form_domain_edges_test_particles_and_pairs ... ok
+test boundary_matrix::d3_9_zero_step_both_types ... ok
+test boundary_matrix::d3_4_singleton_and_massless_both_types ... ok
+test energy_coincident_bodies_no_value_ ... ok
+test documentation_audit_binding_declarations_are_mapped ... ok
+test cgo_binding_has_every_function ... ok
+test boundary_matrix::d3_7_competing_faults_both_types ... ok
+test documentation_audit_core_items_are_inventoried ... ok
+test boundary_matrix::d3_nonfinite_and_length_matrix_f64 ... ok
+test boundary_matrix::d3_nonfinite_and_length_matrix_f32 ... ok
+test hill_radius_error_variants ... ok
+test momentum_rejects_nonfinite_and_length_mismatch ... ok
+test provenance_marks_cited_papers_not_read ... ok
+test r3::d4_10_jacobi_center_two_body_reduced_mass_both_types ... ok
+test r3::d4_11_closest_approach_exchange_translation_endpoints_both_types ... ok
+test r3::d4_13_changeover_derivative_tight_both_types ... ok
+test r3::d4_14_tangency_and_zero_mass_merger_both_types ... ok
+test r3::d4_15_inertia_symmetry_trace_rate_translation_both_types ... ok
+test fresh_kepler_drift_has_no_library_errors ... ok
+test r3::d4_17_wisdom_holman_two_body_kepler_both_types ... ok
+test fresh_points_cover_every_spec_function ... ok
+test r3::d4_18_compensated_split_calls_both_types ... ok
+test fresh_integrators_f32 ... ok
+test r3::d4_20_vector_and_stage_symmetry_both_types ... ok
+test r3::d4_1_3_softening_scaling_circular_both_types ... ok
+test r3::d4_4_center_frame_both_types ... ok
+test r3::d4_6_compensated_reversal_and_zero_steps_both_types ... ok
+test fresh_integrators_f64 ... ok
+test r3::d4_6_signed_reversal_both_types ... ok
+test r3::d4_8_9_weight_sums_both_types ... ok
+test r3::d4_9_suzuki_energy_order_eccentric_both_types ... ok
+test r3::f3_d4_14_tangent_contact_with_rounded_distance ... ignored, F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)
+test r3::f3_d4_8_triple_jump8_f32_order_ratio ... ignored, F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)
+test root_exports_every_spec_function ... ok
+test root_paths_name_the_later_functions_for_f32_and_f64 ... ok
+test vector_and_stage_order_probes_f32 ... ok
+test vector_and_stage_order_probes_f64 ... ok
+test r3::d4_7_9_order_ratios_both_types ... ok
+test r3::d4_17_hierarchical_energy_both_types ... ok
+test r3::d4_18_compensated_f32_improvement ... ok
+test r3::d4_5_integrators_conserve_momenta_both_types ... ok
+test fresh_points_f32 ... ok
+test fresh_points_f64 ... ok
+test boundary_matrix::d3_boundary_matrix_both_types ... ok
+
+test result: ok. 51 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/timescales.rs (target/debug/build/ricemath-nbody/39a20b245bdc4a74/out/timescales-39a20b245bdc4a74)
+
+running 4 tests
+test route_p_boundary_errors_and_validation_order ... ok
+test route_p_scaling_and_circular_orbit ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/units.rs (target/debug/build/ricemath-nbody/15dd9a3eb0e3819b/out/units-15dd9a3eb0e3819b)
+
+running 4 tests
+test errors_do_not_panic ... ok
+test henon_units_from_physical_values ... ok
+test round_trip_gives_start_value ... ok
+test henon_matches_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/version_tree.rs (target/debug/build/ricemath-nbody/02a5d3b2e53afcfd/out/version_tree-02a5d3b2e53afcfd)
+
+running 2 tests
+test manifests_and_citation_state_the_crate_version ... ok
+test lock_entries_of_own_packages_state_the_crate_version ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wisdom_holman.rs (target/debug/build/ricemath-nbody/9e0f1001210b4fa2/out/wisdom_holman-9e0f1001210b4fa2)
+
+running 2 tests
+test energy_error_below_leapfrog ... ok
+test generated_f64_and_f32_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Doc-tests ricemath_nbody
+
+running 58 tests
+test src/batch.rs - batch::changeover_weight_batch (line 72) ... ok
+test src/composition.rs - composition::suzuki4 (line 382) ... ok
+test src/batch/kernel.rs - batch::kernel::batch_kernel (line 18) ... ok
+test src/batch.rs - batch::changeover_weight_derivative_batch (line 127) ... ok
+test src/batch.rs - batch::pair_semi_major_axis_batch (line 183) ... ok
+test src/composition.rs - composition::triple_jump8 (line 328) ... ok
+test src/composition.rs - composition::suzuki6 (line 425) ... ok
+test src/composition.rs - composition::triple_jump6 (line 259) ... ok
+test src/encounter.rs - encounter::closest_pair (line 50) ... ok
+test src/encounter.rs - encounter::changeover_weight_derivative (line 430) ... ok
+test src/encounter.rs - encounter::changeover_weight (line 374) ... ok
+test src/composition.rs - composition::yoshida4 (line 190) ... ok
+test src/encounter.rs - encounter::linear_closest_approach (line 118) ... ok
+test src/encounter.rs - encounter::mutual_hill_radius (line 488) ... ok
+test src/gravity.rs - gravity::energy (line 151) ... ok
+test src/gravity.rs - gravity::accelerations (line 56) ... ok
+test src/gravity_tiled.rs - gravity_tiled::accelerations_tiled_nhp07 (line 19) ... ok
+test src/encounter.rs - encounter::merge_pair (line 293) ... ok
+test src/encounter.rs - encounter::linear_collision_time (line 206) ... ok
+test src/invariants.rs - invariants::angular_momentum (line 113) ... ok
+test src/invariants.rs - invariants::center_of_mass (line 174) ... ok
+test src/hybrid.rs - hybrid::hybrid_c99 (line 394) ... ok
+test src/invariants.rs - invariants::momentum (line 60) ... ok
+test src/hybrid.rs - hybrid::hybrid_dll98 (line 456) ... ok
+test src/invariants.rs - invariants::to_center_of_mass_frame (line 244) ... ok
+test src/invariants.rs - invariants::moment_of_inertia (line 295) ... ok
+test src/invariants.rs - invariants::inertia_tensor (line 384) ... ok
+test src/invariants.rs - invariants::moment_of_inertia_rate (line 338) ... ok
+test src/jacobi.rs - jacobi::from_jacobi (line 204) ... ok
+test src/jacobi.rs - jacobi::to_jacobi (line 141) ... ok
+test src/jacobi.rs - jacobi::kepler_drift (line 315) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_dkd (line 143) ... ok
+test src/jacobi.rs - jacobi::wisdom_holman (line 421) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_kdk (line 58) ... ok
+test src/lib.rs - (line 23) ... ok
+test src/leapfrog.rs - leapfrog::leapfrog_kdk_compensated (line 226) ... ok
+test src/lib.rs - (line 33) ... ok
+test src/stages.rs - stages::drift (line 75) ... ok
+test src/timescales.rs - timescales::hill_radius (line 206) ... ok
+test src/timescales.rs - timescales::min_free_fall_time (line 65) ... ok
+test src/timescales.rs - timescales::virial_ratio (line 273) ... ok
+test src/stages.rs - stages::kick (line 22) ... ok
+test src/timescales.rs - timescales::min_crossing_time (line 134) ... ok
+test src/tree.rs - tree::TreeNode (line 17) ... ok
+test src/tree.rs - tree::TreeNode<T>::EMPTY (line 37) ... ok
+test src/tree.rs - tree::TreeWork (line 56) ... ok
+test src/tree.rs - tree::accelerations_tree_bh86 (line 222) ... ok
+test src/units.rs - units::UnitSystem (line 18) ... ok
+test src/units.rs - units::UnitSystem<T>::from_physical (line 195) ... ok
+test src/vector.rs - vector::add (line 17) ... ok
+test src/units.rs - units::UnitSystem<T>::to_physical (line 169) ... ok
+test src/units.rs - units::henon_units_hm86 (line 54) ... ok
+test src/vector.rs - vector::cross (line 207) ... ok
+test src/units.rs - units::to_henon_hm86 (line 103) ... ok
+test src/vector.rs - vector::scale (line 111) ... ok
+test src/vector.rs - vector::dot (line 159) ... ok
+test src/vector.rs - vector::norm (line 256) ... ok
+test src/vector.rs - vector::sub (line 64) ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 1.04s; merged doctests compilation took 1.01s
+   Compiling ricemath-nbody v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-138628-7bfd8cc239204c6498157d94aac23abf/demand-c97725485b1c47adbf92c7660d1cbad5-20261217-111715/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running tests/batch.rs (target/debug/build/ricemath-nbody/4289e3d57b8e1f51/out/batch-4289e3d57b8e1f51)
+
+running 5 tests
+test kernel_matches_runtime_detection ... ok
+test wrong_length_errors_and_writes_nothing ... ok
+test changeover_lanes_match_scalar ... ok
+test semi_major_axis_lanes_match_scalar ... ok
+test extreme_lanes_match_scalar ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
