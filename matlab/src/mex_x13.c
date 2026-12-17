@@ -48,8 +48,8 @@ static int32_t forces(int kind, const mxArray *const *prhs, mxArray **out, int s
     *out = mxCreateNumericMatrix(m, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     if (kind == 0) {
         const size_t tile = tile_count(prhs[5]);
-        code = single ? rm_nbody_accelerations_tiled_nhp07_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), m, (float)scalar(prhs[4]), tile, (float *)mxGetData(*out), m, det)
-                      : rm_nbody_accelerations_tiled_nhp07((const double *)mxGetData(prhs[1]), n, (const double *)mxGetData(prhs[2]), m, scalar(prhs[4]), tile, (double *)mxGetData(*out), m, det);
+        code = single ? rm_nbody_accelerations_tiled_nhp07_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), n, (float)scalar(prhs[4]), tile, (float *)mxGetData(*out), n, det)
+                      : rm_nbody_accelerations_tiled_nhp07((const double *)mxGetData(prhs[1]), n, (const double *)mxGetData(prhs[2]), n, scalar(prhs[4]), tile, (double *)mxGetData(*out), n, det);
         return code;
     }
     const size_t cells = 16u * n + 128u;
@@ -63,8 +63,8 @@ static int32_t forces(int kind, const mxArray *const *prhs, mxArray **out, int s
         mexErrMsgIdAndTxt("ricemath:nbody:invalid_input", "out of memory");
     }
     memset(nodes, 0, cells * node_size);
-    code = single ? rm_nbody_accelerations_tree_bh86_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), m, (float)scalar(prhs[4]), (float)scalar(prhs[5]), nodes, cells, order, n, (float *)mxGetData(*out), m, det)
-                  : rm_nbody_accelerations_tree_bh86((const double *)mxGetData(prhs[1]), n, (const double *)mxGetData(prhs[2]), m, scalar(prhs[4]), scalar(prhs[5]), nodes, cells, order, n, (double *)mxGetData(*out), m, det);
+    code = single ? rm_nbody_accelerations_tree_bh86_f32((const float *)mxGetData(prhs[1]), n, (const float *)mxGetData(prhs[2]), n, (float)scalar(prhs[4]), (float)scalar(prhs[5]), nodes, cells, order, n, (float *)mxGetData(*out), n, det)
+                  : rm_nbody_accelerations_tree_bh86((const double *)mxGetData(prhs[1]), n, (const double *)mxGetData(prhs[2]), n, scalar(prhs[4]), scalar(prhs[5]), nodes, cells, order, n, (double *)mxGetData(*out), n, det);
     free(nodes);
     free(order);
     return code;
@@ -86,16 +86,16 @@ static int32_t units(int kind, const mxArray *const *prhs, mxArray **plhs, int s
     plhs[2] = column(m, cls, prhs[3]);
     if (kind == 3) {
         plhs[3] = column(n, cls, prhs[1]);
-        code = single ? rm_nbody_to_henon_hm86_f32((float *)mxGetData(plhs[3]), n, (float *)mxGetData(plhs[1]), m, (float *)mxGetData(plhs[2]), m, (float *)mxGetData(plhs[0]), det)
-                      : rm_nbody_to_henon_hm86((double *)mxGetData(plhs[3]), n, (double *)mxGetData(plhs[1]), m, (double *)mxGetData(plhs[2]), m, (double *)mxGetData(plhs[0]), det);
+        code = single ? rm_nbody_to_henon_hm86_f32((float *)mxGetData(plhs[3]), n, (float *)mxGetData(plhs[1]), n, (float *)mxGetData(plhs[2]), n, (float *)mxGetData(plhs[0]), det)
+                      : rm_nbody_to_henon_hm86((double *)mxGetData(plhs[3]), n, (double *)mxGetData(plhs[1]), n, (double *)mxGetData(plhs[2]), n, (double *)mxGetData(plhs[0]), det);
         return code;
     }
     if (kind == 4) {
-        return single ? rm_nbody_to_physical_f32((float)scalar(prhs[4]), (float)scalar(prhs[5]), (float)scalar(prhs[6]), (float *)mxGetData(plhs[1]), m, (float *)mxGetData(plhs[2]), m, det)
-                      : rm_nbody_to_physical(scalar(prhs[4]), scalar(prhs[5]), scalar(prhs[6]), (double *)mxGetData(plhs[1]), m, (double *)mxGetData(plhs[2]), m, det);
+        return single ? rm_nbody_to_physical_f32((float)scalar(prhs[4]), (float)scalar(prhs[5]), (float)scalar(prhs[6]), (float *)mxGetData(plhs[1]), n, (float *)mxGetData(plhs[2]), n, det)
+                      : rm_nbody_to_physical(scalar(prhs[4]), scalar(prhs[5]), scalar(prhs[6]), (double *)mxGetData(plhs[1]), n, (double *)mxGetData(plhs[2]), n, det);
     }
-    return single ? rm_nbody_from_physical_f32((float)scalar(prhs[4]), (float)scalar(prhs[5]), (float)scalar(prhs[6]), (float *)mxGetData(plhs[1]), m, (float *)mxGetData(plhs[2]), m, det)
-                  : rm_nbody_from_physical(scalar(prhs[4]), scalar(prhs[5]), scalar(prhs[6]), (double *)mxGetData(plhs[1]), m, (double *)mxGetData(plhs[2]), m, det);
+    return single ? rm_nbody_from_physical_f32((float)scalar(prhs[4]), (float)scalar(prhs[5]), (float)scalar(prhs[6]), (float *)mxGetData(plhs[1]), n, (float *)mxGetData(plhs[2]), n, det)
+                  : rm_nbody_from_physical(scalar(prhs[4]), scalar(prhs[5]), scalar(prhs[6]), (double *)mxGetData(plhs[1]), n, (double *)mxGetData(plhs[2]), n, det);
 }
 
 /* outs = ricemath_nbody_x13_mex(kind, mu, pos, vel, p1, p2, p3); kind 0 and 1 take p1 and p2 only. */

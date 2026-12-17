@@ -11,7 +11,9 @@ function out = ricemath_nbody_x13_run(kind, mu, pos, vel, p)
         error('ricemath:nbody:invalid_input', 'pos and vel must be n-by-3 and mu n values');
     end
     cls = 'double';
-    if all(cellfun(@(x) isa(x, 'single'), {mu, pos, vel})) || (isempty(mu) && isa(p(1), 'single'))
+    given = {mu, pos, vel};
+    given = given(~cellfun(@isempty, given));
+    if (isempty(given) && isa(p(1), 'single')) || (~isempty(given) && all(cellfun(@(x) isa(x, 'single'), given)))
         cls = 'single';
     end
     flat = @(x) reshape(cast(full(x), cls).', [], 1);
