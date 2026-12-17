@@ -7,3 +7,4 @@ Plan: read the current perl tests, Guard, gate.sh Perl steps, and the timescales
 - 2026-12-17T10:17:02Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-9f7dee981aaa41f8893e884a0cac01c6.md.
 - 2026-12-17T10:18:02Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-9f7dee981aaa41f8893e884a0cac01c6.md.
 - 2026-12-17T10:19:05Z launcher: no commit for 61 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-9f7dee981aaa41f8893e884a0cac01c6.md.
+- 2026-12-17T10:20:37Z launcher: no commit for 60 s; 305 s elapsed. Files changed so far: docs/worker-notes/demand-9f7dee981aaa41f8893e884a0cac01c6.md, perl/t/01-smoke.t, perl/t/02-part2.t, perl/t/03-part3.t, perl/t/04-hybrid.t, perl/t/10-replay.t, perl/t/20-docs.t, perl/t/22-pod.t, perl/t/lib/Guard.pm.
