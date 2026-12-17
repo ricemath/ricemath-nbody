@@ -102,7 +102,7 @@ def _tree(
 def _henon(cfunc: Callable[..., int], scalar: Scalar, *args: object) -> tuple[float, ...]:
     """Run one Henon-unit C function: `henon_units_hm86` or `to_henon_hm86`."""
     out, detail = (scalar * 3)(), ErrorDetail()
-    if len(args) == 3:
+    if isinstance(args[0], (int, float)):
         status = cfunc(*args, out, ct.byref(detail))
         names = ["total_mass", "virial_radius", "g", "out"]
     else:
