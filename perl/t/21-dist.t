@@ -20,6 +20,8 @@ my ($available) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, $make ) } File::Spec->path;
 $available = $make if File::Spec->file_name_is_absolute($make) && -x $make;
 plan skip_all => "make is missing ($make)" if !$available;
+plan skip_all => 'repository checkout required'
+    if !-e File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
 
 # Given a temporary copy outside the checkout, when packaged, then distcheck and dist succeed.
 my $source = File::Spec->rel2abs( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
@@ -53,7 +55,7 @@ my $success = eval {
     is( system( $available, 'distcheck' ),   0,  'make distcheck succeeds' );
     is( system( $available, 'dist' ),        0,  'make dist succeeds' );
     my @tarballs = glob 'Math-RiceMath-Nbody-*.tar.gz';
-    is( scalar @tarballs, 1, 'one distribution tarball was created' );
+    is( \@tarballs, ['Math-RiceMath-Nbody-v0.1.1.tar.gz'], 'the v0.1.1 tarball was created' );
     ok( -s $tarballs[0], 'distribution tarball is nonempty' ) if @tarballs;
     alarm 0;
     1;

@@ -3,12 +3,21 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use Guard ();
+
+BEGIN {
+    my $why = Guard::missing(qw(platypus library));
+    plan skip_all => $why if defined $why;
+}
 
 use Math::RiceMath::Nbody ();
 
 # Expected bits: one run of the Rust fixture_results example (hex f64 bits; f32 via pack 'f').
 my $RESULTS = $ENV{RICEMATH_NBODY_RESULTS} || 'target/perl/fixture_results.tsv';
-my @NAMES   = qw(kick drift add sub scale dot cross norm closest_pair linear_closest_approach
+plan skip_all => 'Rust fixture results file required (repository checkout)' if !-r $RESULTS;
+my @NAMES = qw(kick drift add sub scale dot cross norm closest_pair linear_closest_approach
     linear_collision_time merge_pair changeover_weight changeover_weight_derivative
     mutual_hill_radius accelerations energy yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6);
 my %IS_NAME = map { $_ => 1 } @NAMES;
@@ -164,7 +173,7 @@ subtest 'a missing library throws LibraryNotFound' => sub {
 subtest 'every exported name has POD' => sub {
     my $text = do { local ( @ARGV, $/ ) = $INC{'Math/RiceMath/Nbody.pm'}; <> };
     is( scalar @Math::RiceMath::Nbody::EXPORT_OK, 2 * ( @NAMES + 21 ), 'two names per function' );
-    like( $text, qr/^=item\s+[^\n]*\b\Q$_\E\b/mx, "POD for $_" )
+    like( $text, qr/^=(?:item|head2)\s+[^\n]*\b\Q$_\E\b/mx, "POD for $_" )
         for @Math::RiceMath::Nbody::EXPORT_OK;
     like( $text, qr/^=head1[ ]ERRORS/mx, 'POD for ERRORS' );
 };

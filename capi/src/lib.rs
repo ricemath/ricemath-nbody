@@ -22,6 +22,9 @@
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std;
 
+mod hybrid;
+pub use hybrid::*;
+
 use core::ffi::c_char;
 use ricemath_nbody::composition::{suzuki4, suzuki6};
 use ricemath_nbody::{

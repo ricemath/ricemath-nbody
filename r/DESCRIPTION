@@ -1,0 +1,12 @@
+Package: nbody
+Type: Package
+Title: N-Body Gravity Functions
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@ricemath.com")
+Description: Works out how bodies move when they pull on each other with gravity.
+    It calls the C library of ricemath-nbody.
+License: MIT + file LICENSE
+Encoding: UTF-8
+SystemRequirements: the C library ricemath_nbody_capi (static library)
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

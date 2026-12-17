@@ -4,7 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 # Tool folders this gate uses, once, before any build.
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
 export RICEMATH_REPO_TESTS=1
@@ -29,14 +29,16 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
-  perltidy podchecker prove python3 ruff \
-  rustup staticcheck tsc; do
+  perltidy podchecker prove python3 R Rscript ruff \
+  qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
+require_target aarch64-unknown-linux-gnu
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
@@ -343,6 +345,21 @@ ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
+step "batch benchmark document and README contracts"
+cargo test --offline --locked $J --bench batch
+
+step "SIMD clippy and batch parity (runtime and forced scalar)"
+cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J --features simd
+RICEMATH_NBODY_FORCE_SCALAR=1 cargo test --offline --locked $J --features simd --test batch
+cargo test --offline --locked $J --no-default-features --features simd --test batch
+
+step "SIMD ARM64 clippy and batch parity under qemu-aarch64"
+cargo clippy --offline --locked $J --all-targets --features simd --target aarch64-unknown-linux-gnu -- -D warnings
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+  cargo test --offline --locked $J --features simd --target aarch64-unknown-linux-gnu --test batch
+
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
@@ -453,6 +470,8 @@ else echo "SKIPPED: gnatprove is missing"; fi
 step "Ada: AUnit tests (Float and Long_Float)"
 if ada_have gprbuild && ada_aunit; then
   gprbuild -q -P ada/tests/ricemath_nbody_tests.gpr
+  mkdir -p target/wasm
+  cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_results > target/wasm/hybrid_results.tsv
   "$RICEMATH_ADA_OBJ/bin/run_tests"
 else echo "SKIPPED: gprbuild with AUnit is missing"; fi
 unset RICEMATH_ADA_OBJ
@@ -465,6 +484,8 @@ node wasm/tests/check-types.mjs target/wasm/ricemath_nbody_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/fixture_results.tsv
 NBODY_WASM="$PWD/target/wasm/ricemath_nbody_wasm.wasm" node --test wasm/tests/readme.mjs
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_results > target/wasm/hybrid_results.tsv
+node wasm/tests/hybrid.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/hybrid_results.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_nbody_wasm.wasm > target/wasm/example.actual
@@ -505,7 +526,7 @@ esac
 
 step "Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)"
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_HYBRID="$PWD/target/wasm/hybrid_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel install in a fresh virtual environment, pyo3 module in use, replay"
 python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -527,6 +548,14 @@ mkdir -p target/wheel-run
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
 )
+
+step "R: package install, tests with testthat (r/), replay of the fixture rows"
+cargo build --offline --locked $J --release -p ricemath-nbody-capi
+mkdir -p target/r/lib
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/r/fixture_results.tsv
+R CMD INSTALL --no-test-load --library=target/r/lib r
+R_LIBS="$PWD/target/r/lib" RICEMATH_NBODY_RESULTS="$PWD/target/r/fixture_results.tsv" Rscript -e 'library(testthat); library(nbody); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+git ls-files --others --exclude-standard r | grep -E '\.(o|so)$' && fail "build files in r/" || true
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
@@ -551,7 +580,18 @@ step "Perl: tests under prove"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/perl/fixture_results.tsv
-RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+RICEMATH_REQUIRE_PERL_DEPS=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball smoke test (outside the repository)"
+PWD_REPO="$PWD"
+PERL_SRC_TMP=$(mktemp -d)
+PERL_UNPACK_TMP=$(mktemp -d)
+cp -R perl "$PERL_SRC_TMP/perl"
+(cd "$PERL_SRC_TMP/perl" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$PERL_SRC_TMP/perl/Math-RiceMath-Nbody-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Nbody-v0.1.1" && perl Makefile.PL && make distmeta >/dev/null \
+  && RICEMATH_NBODY_LIB="$PWD_REPO/target/release/libricemath_nbody_capi.so" make test)
+rm -r "$PERL_SRC_TMP" "$PERL_UNPACK_TMP"
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
@@ -574,8 +614,9 @@ MATLAB_T0=$SECONDS
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_mex.mex
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_hybrid.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nbody_hybrid_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+RICEMATH_NBODY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'matlab/hybrid', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"

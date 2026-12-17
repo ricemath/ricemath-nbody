@@ -1,0 +1,7 @@
+# The C library of the repository: build it first (cargo build --release -p ricemath-nbody-capi),
+# or set RICEMATH_NBODY_CAPI_DIR to the folder that holds libricemath_nbody_capi.a
+# and RICEMATH_NBODY_CAPI_INCLUDE to the folder that holds ricemath_nbody.h.
+CAPI_DIR = $(or $(RICEMATH_NBODY_CAPI_DIR),../../target/release)
+CAPI_INC = $(or $(RICEMATH_NBODY_CAPI_INCLUDE),../../capi/include)
+PKG_CPPFLAGS = -I$(CAPI_INC)
+PKG_LIBS = $(CAPI_DIR)/libricemath_nbody_capi.a -ldl -lpthread -lm

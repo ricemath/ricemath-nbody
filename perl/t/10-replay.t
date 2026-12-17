@@ -6,7 +6,21 @@ use Carp qw(croak);
 use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/lib";
+use Guard ();
+
+BEGIN {
+    my $why = Guard::missing(qw(platypus library));
+    plan skip_all => $why if defined $why;
+}
+use File::Spec ();
+use FindBin    ();
+use lib "$FindBin::Bin/lib";
 use Replay ();
+
+# The replay results come from tools/gate.sh; without that file this test skips with the reason.
+plan skip_all => 'RICEMATH_NBODY_RESULTS does not name a results file'
+    if !$ENV{RICEMATH_REPLAY_PROBE}
+    && !( defined $ENV{RICEMATH_NBODY_RESULTS} && -f $ENV{RICEMATH_NBODY_RESULTS} );
 
 my $path = $ENV{RICEMATH_NBODY_RESULTS}
     or croak 'RICEMATH_NBODY_RESULTS must name the Rust fixture results file';
@@ -14,6 +28,7 @@ my $path = $ENV{RICEMATH_NBODY_RESULTS}
 subtest 'an unset fixture variable fails and names the variable' => sub {
     my $code = q{delete $ENV{RICEMATH_NBODY_RESULTS}; do $ARGV[0];}
         . q{exit( $@ =~ /RICEMATH_NBODY_RESULTS/ ? 0 : 1 );};
+    local $ENV{RICEMATH_REPLAY_PROBE} = 1;
     is( system(
             $^X, ( map {"-I$_"} grep { !ref } @INC ), '-e', $code, "$FindBin::Bin/10-replay.t"
         ),

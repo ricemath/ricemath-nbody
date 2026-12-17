@@ -1,0 +1,2 @@
+useDynLib(nbody, .registration = TRUE)
+exportPattern("^nbody_")

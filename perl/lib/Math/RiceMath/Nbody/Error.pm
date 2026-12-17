@@ -3,7 +3,7 @@ package Math::RiceMath::Nbody::Error;
 use strict;
 use warnings;
 
-our $VERSION = '0.1.2';
+our $VERSION = 'v0.1.2';
 
 use overload '""' => sub { $_[0]->message }, 'bool' => sub {1}, fallback => 1;
 

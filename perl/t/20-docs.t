@@ -4,9 +4,20 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use Guard ();
+
+BEGIN {
+    my $why = Guard::missing(qw(platypus library repo));
+    plan skip_all => $why if defined $why;
+}
 use File::Spec            ();
 use FindBin               ();
 use Math::RiceMath::Nbody ();
+
+plan skip_all => 'repository checkout required'
+    if !-e File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
 
 sub read_text {
     my ($path) = @_;

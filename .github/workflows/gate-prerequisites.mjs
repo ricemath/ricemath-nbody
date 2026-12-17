@@ -12,9 +12,9 @@ const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
-  'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
 function runGate(options = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'nbody-gate-'));
@@ -393,6 +393,10 @@ const setupPackages = [
   ['apt-get', 'binutils-mingw-w64-x86-64', ['x86_64-w64-mingw32-objdump']],
   ['apt-get', 'wine', ['wine']],
   ['apt-get', 'wine64', ['wine64']],
+  ['apt-get', 'qemu-user', ['qemu-aarch64']],
+  ['apt-get', 'r-base-core', ['R', 'Rscript']],
+  ['apt-get', 'r-cran-testthat', ['testthat']],
+  ['apt-get', 'gcc-aarch64-linux-gnu', ['aarch64-linux-gnu-gcc']],
   ['apt-get', 'libffi-platypus-perl', ['FFI::Platypus']],
   ['apt-get', 'libtest2-suite-perl', ['Test2::V0']],
   ['apt-get', 'libperl-critic-perl', ['perlcritic']],
@@ -497,4 +501,58 @@ test('setup coverage includes gate modules and runner utilities', () => {
 test('Given MISS_HIT removed from setup, when it runs, then coverage names mh_style', () => {
   const broken = setupCalls(setupSource.replace(/miss_hit==[0-9.]+/, ''));
   assert.throws(() => checkSetup(broken), /setup must install mh_style, mh_lint, mh_metric/);
+});
+
+// Release workflow: the crates.io token is the organisation secret, used in one step only.
+const releasePath = join(root, '.github/workflows/release.yml');
+
+function releaseProblems(text) {
+  const problems = [];
+  if (text.includes('id-token')) problems.push('id-token present');
+  if (text.includes('crates-io-auth-action')) problems.push('crates-io-auth-action present');
+  if (!/^on:\n {2}push:\n {4}tags: \["v\*"\]\n(?! {2}\w)/m.test(text)) problems.push('trigger is not the v* tag only');
+  if (!/^permissions:\n {2}contents: read\n/m.test(text)) problems.push('top permissions are not contents: read');
+  const start = text.indexOf('\n  publish-crate:\n');
+  const job = start < 0 ? '' : text.slice(start + 1);
+  if (job === '') problems.push('no publish-crate job');
+  if (!/^ {4}needs: check$/m.test(job)) problems.push('needs: check missing');
+  if (!/^ {4}environment: crates-io$/m.test(job)) problems.push('environment: crates-io missing');
+  if (!/^ {6}contents: read$/m.test(job)) problems.push('job contents: read missing');
+  for (const m of text.matchAll(/uses:\s+\S+@(\S+)/g)) {
+    if (!/^[0-9a-f]{40}$/.test(m[1])) problems.push(`unpinned action ${m[1]}`);
+  }
+  if (!/id: exists[\s\S]*found=false/.test(job)) problems.push('version-exists step missing');
+  if ((text.match(/secrets\./g) ?? []).length !== 1) problems.push('secrets. must occur exactly once');
+  const step = /^ {6}- run: cargo publish --locked\n((?: {8}.*\n?)*)/m.exec(job);
+  if (step === null) {
+    problems.push('cargo publish step missing');
+  } else {
+    if (!step[1].includes("if: steps.exists.outputs.found == 'false'")) problems.push('found == false condition missing');
+    if (!/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/m.test(step[1])) {
+      problems.push('token env missing in cargo publish step');
+    }
+  }
+  return problems;
+}
+
+const releaseText = readFileSync(releasePath, 'utf8');
+
+test('Given release.yml, when checked, then it uses the organisation token only in the publish step', () => {
+  assert.deepEqual(releaseProblems(releaseText), []);
+});
+
+test('Given the token at job level, when checked, then the release check fails', () => {
+  const bad = releaseText.replace('    environment: crates-io\n',
+    '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
+  assert.notEqual(bad, releaseText);
+  assert.notDeepEqual(releaseProblems(bad), []);
+});
+
+test('Given the token in a second step, when checked, then the release check fails', () => {
+  const bad = `${releaseText}      - run: echo\n        env:\n          CARGO_REGISTRY_TOKEN: \${{ secrets.CARGO_REGISTRY_TOKEN }}\n`;
+  assert.notDeepEqual(releaseProblems(bad), []);
+});
+
+test('Given the OIDC form, when checked, then the release check fails', () => {
+  assert.notDeepEqual(releaseProblems(`${releaseText}      id-token: write\n`), []);
 });

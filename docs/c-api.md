@@ -1,6 +1,6 @@
 # ricemath-nbody, for C
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
 
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
@@ -8,7 +8,9 @@ This C library has no formula of its own. It calls the Rust core, and each resul
 
 ## Install
 
-The C library is in this repository only. It is in no package registry. Build it from a checkout, from the repository root:
+Use a prebuilt archive from the releases page below.
+The C library is in no package registry.
+To build from source, run this command from the repository root:
 
 ```sh
 cargo build --release -p ricemath-nbody-capi
@@ -31,6 +33,53 @@ Or link the shared library and set its search path when you run the program:
 cc -std=c99 -I capi/include prog.c -L target/release -lricemath_nbody_capi -lm
 LD_LIBRARY_PATH=target/release ./a.out
 ```
+
+## Prebuilt archives
+
+Download the archives from [GitHub Releases](https://github.com/ricemath/ricemath-nbody/releases).
+The release workflow builds archives for these targets:
+
+| Target | System | Format |
+| --- | --- | --- |
+| `x86_64-unknown-linux-gnu` | Linux x86-64 (Ubuntu 24.04) | `.tar.gz` |
+| `aarch64-unknown-linux-gnu` | Linux ARM64 (Ubuntu 24.04) | `.tar.gz` |
+| `x86_64-apple-darwin` | macOS Intel | `.tar.gz` |
+| `aarch64-apple-darwin` | macOS Apple silicon | `.tar.gz` |
+| `x86_64-pc-windows-msvc` | Windows x86-64 (MSVC) | `.zip` |
+
+The name is `ricemath-nbody-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-nbody-capi-<version>-<target>.zip`.
+Each archive has one folder with the same base name.
+The folder contains `include/ricemath_nbody.h` and `lib/`.
+The `lib/` folder contains the shared library and the static library.
+On Windows, it contains the DLL and its `.dll.lib` import library.
+It also contains the static `.lib` library when the build produces it.
+Each archive includes `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
+
+Download `SHA256SUMS.txt` and all five archives into one folder.
+Run this command in that folder before extraction:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+Each archive must show `OK`.
+For one downloaded archive, check only its checksum line:
+
+```sh
+grep 'ricemath-nbody-capi-<version>-<target>.tar.gz$' SHA256SUMS.txt | sha256sum -c -
+```
+
+Use `.zip` in that command for Windows.
+Extract the archive for your target.
+Use its `include/` folder and `lib/` folder with your C compiler.
+The Linux libraries need glibc from Ubuntu 24.04 or a compatible system.
+The Windows libraries use the MSVC runtime.
+
+A push of a `v<version>` or `c-v<version>` tag can attach these files to a release.
+The tag version must match both Cargo manifests.
+A manual workflow run builds artifacts only.
+It does not create or change a release.
 
 ## Quick start
 
