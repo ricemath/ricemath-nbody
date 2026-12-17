@@ -7,6 +7,7 @@
 //! scalars and vectors in the order of the Rust parameters, then the slices (3 values per body, except
 //! `mu`). Results are in field order, f64 each.
 pub mod hybrid;
+pub mod x13;
 
 use core::cell::RefCell;
 use core::ffi::{CStr, c_char};

@@ -486,6 +486,8 @@ node wasm/tests/replay.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/fixt
 NBODY_WASM="$PWD/target/wasm/ricemath_nbody_wasm.wasm" node --test wasm/tests/readme.mjs
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_results > target/wasm/hybrid_results.tsv
 node wasm/tests/hybrid.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/hybrid_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example x13_results > target/wasm/x13_results.tsv
+node wasm/tests/x13.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/x13_results.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_nbody_wasm.wasm > target/wasm/example.actual

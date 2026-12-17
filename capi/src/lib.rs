@@ -24,6 +24,8 @@ extern crate std;
 
 mod hybrid;
 pub use hybrid::*;
+mod x13;
+pub use x13::*;
 
 use core::ffi::c_char;
 use ricemath_nbody::composition::{suzuki4, suzuki6};
