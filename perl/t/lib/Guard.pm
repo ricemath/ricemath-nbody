@@ -42,3 +42,21 @@ sub missing {
 }
 
 1;
+
+=head1 NAME
+
+Guard - skip a Perl test with a reason when a needed item is absent
+
+=head1 SYNOPSIS
+
+    use Guard;
+    my $why = Guard::missing(qw(platypus library));
+    plan skip_all => $why if defined $why;
+
+=head1 DESCRIPTION
+
+C<missing> checks the named items (C<platypus>, C<library>, C<repo>) and returns the
+reasons they are absent, or undef when all are present. Under C<RICEMATH_REQUIRE_PERL_DEPS>
+a missing item is a croak instead, so that tools/gate.sh never skips.
+
+=cut
