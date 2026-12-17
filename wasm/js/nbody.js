@@ -7,6 +7,7 @@
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call_f32
  * @property {(nested: number, single: number) => number} rm_nbody_wasm_hybrid
+ * @property {(kind: number, single: number) => number} rm_nbody_wasm_x13
  * @property {() => number} rm_nbody_wasm_result_ptr
  * @property {() => number} rm_nbody_wasm_result_len
  * @property {() => number} rm_nbody_wasm_error_ptr
@@ -186,9 +187,34 @@ export async function load(source) {
       if (args.length !== count) bad("wrong argument count for a hybrid method");
       return result("pos vel", send(flatten(args), () => exports.rm_nbody_wasm_hybrid(nested, single)));
     };
-    return {members: Object.freeze({...members, call}), hybrid: Object.freeze({c99: hybrid(0, 8), dll98: hybrid(1, 10)})};
+    /** @param {number} kind @param {number} count @param {(v: number[], a: Input[]) => Result} shape @returns {(...args: Input[]) => Result} */
+    const x13 = (kind, count, shape) => (...args) => {
+      if (args.length !== count) bad("wrong argument count for an x13 function");
+      return shape(send(flatten(args), () => exports.rm_nbody_wasm_x13(kind, single)), args);
+    };
+    const frozen = (/** @type {number[]} */ v) => Object.freeze(v);
+    const unit = (/** @type {number[]} */ v) => ({length: v[0], mass: v[1], time: v[2]});
+    /** @param {number[]} v @param {Input[]} a */
+    const posVel = (v, a) => { const k = 3 * Number(a[0]); return Object.freeze({pos: frozen(v.slice(0, k)), vel: frozen(v.slice(k))}); };
+    const tree = Object.freeze({
+      accelerationsBarnesHut: x13(1, 5, (v) => frozen(v)),
+      accelerationsTiled: x13(0, 5, (v) => frozen(v)),
+    });
+    const units = Object.freeze({
+      henon: x13(2, 3, (v) => Object.freeze(unit(v))),
+      toHenon: x13(3, 4, (v, a) => {
+        const n = Number(a[0]);
+        return Object.freeze({...unit(v), mu: frozen(v.slice(3, 3 + n)),
+          pos: frozen(v.slice(3 + n, 3 + 4 * n)), vel: frozen(v.slice(3 + 4 * n))});
+      }),
+      toPhysical: x13(4, 6, posVel),
+      fromPhysical: x13(5, 6, posVel),
+    });
+    return {members: Object.freeze({...members, call}), hybrid: Object.freeze({c99: hybrid(0, 8), dll98: hybrid(1, 10)}), tree, units};
   }
   const f64 = precision("rm_nbody_wasm_call"), f32 = precision("rm_nbody_wasm_call_f32");
   return Object.freeze({version, exports, functionNames, f64: f64.members, f32: f32.members,
-    hybrid: Object.freeze({f64: f64.hybrid, f32: f32.hybrid})});
+    hybrid: Object.freeze({f64: f64.hybrid, f32: f32.hybrid}),
+    tree: Object.freeze({f64: f64.tree, f32: f32.tree}),
+    units: Object.freeze({f64: f64.units, f32: f32.units})});
 }

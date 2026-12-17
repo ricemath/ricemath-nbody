@@ -182,16 +182,7 @@ fn tree<T: Float>(
         return Err(invalid(6, "nodes", "the pointer is not aligned"));
     }
     tree_overlap(
-        mu,
-        mu_len,
-        pos,
-        pos_len,
-        nodes,
-        node_bytes,
-        order,
-        order_len,
-        acc,
-        acc_len,
+        mu, mu_len, pos, pos_len, nodes, node_bytes, order, order_len, acc, acc_len,
     )?;
     write_cells(node_ptr, nodes_len);
     write_order(order, order_len);
@@ -223,14 +214,19 @@ fn write3<T>(out: *mut T, value: [T; 3]) -> R {
 
 fn henon<T: Float>(total_mass: T, virial_radius: T, g: T, out: *mut T) -> R {
     nn(out, 3, "out")?;
-    run(
-        || henon_units_hm86(total_mass, virial_radius, g),
-        HENON,
-    )
-    .and_then(|unit| write3(out, [unit.length, unit.mass, unit.time]))
+    run(|| henon_units_hm86(total_mass, virial_radius, g), HENON)
+        .and_then(|unit| write3(out, [unit.length, unit.mass, unit.time]))
 }
 
-fn changed_three<T>(mu: *mut T, mu_len: usize, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize, out: *mut T) -> R {
+fn changed_three<T>(
+    mu: *mut T,
+    mu_len: usize,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+    out: *mut T,
+) -> R {
     nn(mu, 0, "mu")?;
     nn(pos, 2, "pos")?;
     nn(vel, 4, "vel")?;
@@ -247,7 +243,15 @@ fn changed_three<T>(mu: *mut T, mu_len: usize, pos: W<T>, pos_len: usize, vel: W
     disjoint(vel_m, out_m, 6, "out")
 }
 
-fn to_henon<T: Float>(mu: *mut T, mu_len: usize, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize, out: *mut T) -> R {
+fn to_henon<T: Float>(
+    mu: *mut T,
+    mu_len: usize,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+    out: *mut T,
+) -> R {
     changed_three(mu, mu_len, pos, pos_len, vel, vel_len, out)?;
     // SAFETY: non-null, and no changed array overlaps another array.
     let mu_s = unsafe { slm(mu, mu_len) };
@@ -264,7 +268,16 @@ fn scale_ptrs<T>(pos: W<T>, vel: W<T>) -> R {
     nn(vel, 5, "vel")
 }
 
-fn scale<T: Float>(length: T, mass: T, time: T, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize, to_caller: bool) -> R {
+fn scale<T: Float>(
+    length: T,
+    mass: T,
+    time: T,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+    to_caller: bool,
+) -> R {
     scale_ptrs(pos, vel)?;
     disjoint(mem(pos, pos_len), mem(vel, vel_len), 5, "vel")?;
     // SAFETY: non-null, and `pos` does not overlap `vel`.
@@ -365,11 +378,27 @@ bind!(
     length: f32, mass: f32, time: f32, pos: W<f32>, pos_len: usize, vel: W<f32>, vel_len: usize,
 );
 
-fn scale_to<T: Float>(length: T, mass: T, time: T, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize) -> R {
+fn scale_to<T: Float>(
+    length: T,
+    mass: T,
+    time: T,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+) -> R {
     scale(length, mass, time, pos, pos_len, vel, vel_len, true)
 }
 
-fn scale_from<T: Float>(length: T, mass: T, time: T, pos: W<T>, pos_len: usize, vel: W<T>, vel_len: usize) -> R {
+fn scale_from<T: Float>(
+    length: T,
+    mass: T,
+    time: T,
+    pos: W<T>,
+    pos_len: usize,
+    vel: W<T>,
+    vel_len: usize,
+) -> R {
     scale(length, mass, time, pos, pos_len, vel, vel_len, false)
 }
 
