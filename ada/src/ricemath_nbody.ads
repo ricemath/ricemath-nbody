@@ -6,7 +6,7 @@ package Ricemath_Nbody
 is
 
    --  The version of the crate: the version of Cargo.toml.
-   Version : constant String := "0.1.1";
+   Version : constant String := "0.1.2";
 
    --  The variants of the Rust Error enum, and Ok for no error.
    type Status_Kind is (Ok, Invalid_Input, No_Value);

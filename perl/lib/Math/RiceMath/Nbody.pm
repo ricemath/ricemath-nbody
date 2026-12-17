@@ -3,7 +3,7 @@ package Math::RiceMath::Nbody;
 use strict;
 use warnings;
 
-our $VERSION = 'v0.1.1';
+our $VERSION = 'v0.1.2';
 
 use Carp ();
 use Exporter 'import';
@@ -229,7 +229,7 @@ Math::RiceMath::Nbody - Gravity and N-body calculations for Perl, from a verifie
 
 =head1 VERSION
 
-This document describes version v0.1.1.
+This document describes version v0.1.2.
 
 =head1 SYNOPSIS
 

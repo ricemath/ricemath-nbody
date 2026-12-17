@@ -55,7 +55,7 @@ my $success = eval {
     is( system( $available, 'distcheck' ),   0,  'make distcheck succeeds' );
     is( system( $available, 'dist' ),        0,  'make dist succeeds' );
     my @tarballs = glob 'Math-RiceMath-Nbody-*.tar.gz';
-    is( \@tarballs, ['Math-RiceMath-Nbody-v0.1.1.tar.gz'], 'the v0.1.1 tarball was created' );
+    is( \@tarballs, ['Math-RiceMath-Nbody-v0.1.2.tar.gz'], 'the v0.1.2 tarball was created' );
     ok( -s $tarballs[0], 'distribution tarball is nonempty' ) if @tarballs;
     alarm 0;
     1;
