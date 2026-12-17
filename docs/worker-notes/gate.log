@@ -2787,3 +2787,15 @@ All checks passed!
 
 == Python: pyo3 package python/pyo3 (clippy -D warnings, cdylib build, workspace metadata)
     Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.94s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.09s
+
+== Python: wheel build with maturin (abi3 pyo3 module and the ctypes layer)
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
