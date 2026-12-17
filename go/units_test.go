@@ -9,36 +9,34 @@ import (
 
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Max(math.Abs(b), 1e-3) }
 
-func nearVectors(a, b [][3]float64) bool {
-	return slices.EqualFunc(a, b, func(x, y [3]float64) bool { return near(x[0], y[0]) && near(x[1], y[1]) && near(x[2], y[2]) })
+// flat joins a system into one row for each body: mu, pos, vel.
+func flat(mu []float64, pos, vel [][3]float64) (out []float64) {
+	for i := range mu {
+		out = append(append(append(out, mu[i]), pos[i][:]...), vel[i][:]...)
+	}
+	return out
 }
 
 // Given the mpmath reference of tests/data/units.tsv, when ToHenonHM86 scales the system, then it
 // agrees to 1e-12, and ToPhysical returns the center-of-mass start values.
 func TestToHenonHM86MatchesReference(t *testing.T) {
 	rows := dataRows(t, "units.tsv")
-	var in, want [3][][3]float64 // mu (in part 0), pos, vel
+	var mu, want []float64
+	var pos, vel [][3]float64
 	for _, v := range rows[:len(rows)-1] {
-		for k, at := range []int{0, 1, 4} {
-			in[k] = append(in[k], [3]float64(v[at:at+3]))
-			want[k] = append(want[k], [3]float64(v[at+7:at+10]))
-		}
-	}
-	mu, pos, vel := make([]float64, len(in[0])), in[1], in[2]
-	for i := range mu {
-		mu[i] = in[0][i][0]
+		mu, pos, vel = append(mu, v[0]), append(pos, [3]float64(v[1:4])), append(vel, [3]float64(v[4:7]))
+		want = append(want, v[7:14]...)
 	}
 	startPos, startVel := slices.Clone(pos), slices.Clone(vel)
 	require(t, ToCenterOfMassFrame(mu, startPos, startVel) == nil, "frame")
 	u, err := ToHenonHM86(mu, pos, vel)
 	unit := rows[len(rows)-1]
 	require(t, err == nil && near(u.Mass, unit[0]) && near(u.Length, unit[1]) && near(u.Time, unit[2]), u)
-	require(t, slices.EqualFunc(mu, want[0], func(m float64, w [3]float64) bool { return near(m, w[0]) }), "mu")
-	require(t, nearVectors(pos, want[1]) && nearVectors(vel, want[2]), "state")
+	require(t, slices.EqualFunc(flat(mu, pos, vel), want, near), "state")
 	e, err := Energy(mu, pos, vel, 0)
 	require(t, err == nil && math.Abs(e+0.25) < 1e-13, e)
 	require(t, u.ToPhysical(pos, vel) == nil, "to physical")
-	require(t, nearVectors(pos, startPos) && nearVectors(vel, startVel), "round trip")
+	require(t, slices.EqualFunc(flat(mu, pos, vel), flat(mu, startPos, startVel), near), "round trip")
 }
 
 func TestHenonUnitsHM86(t *testing.T) {
@@ -48,32 +46,31 @@ func TestHenonUnitsHM86(t *testing.T) {
 	w, err := HenonUnitsHM86[float32](1, 4, 1)
 	require(t, err == nil && w.Time == 8, w)
 	for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1)} {
-		for k, name := range []string{"total_mass", "virial_radius", "g"} {
-			v := [3]float64{1, 1, 1}
-			v[k] = bad
-			_, err = HenonUnitsHM86(v[0], v[1], v[2])
+		for err, name := range map[error]string{
+			errOf(HenonUnitsHM86(bad, 1, 1)): "total_mass",
+			errOf(HenonUnitsHM86(1, bad, 1)): "virial_radius",
+			errOf(HenonUnitsHM86(1, 1, bad)): "g",
+		} {
 			require(t, inputName(err) == name, err)
 		}
 	}
-	_, err = HenonUnitsHM86(1, 1e300, 1)
-	require(t, errors.Is(err, ErrNoValue), err)
+	require(t, errors.Is(errOf(HenonUnitsHM86(1, 1e300, 1)), ErrNoValue), "time")
 }
 
 func TestUnitsErrors(t *testing.T) {
-	pos, vel := [][3]float64{{-1, 0, 0}, {1, 0, 0}}, make([][3]float64, 2)
-	for _, mu := range [][]float64{{0, 0}, {}, {-1, 2}} {
-		_, err := ToHenonHM86(mu, pos, vel)
-		require(t, inputName(err) == "mu", err)
+	mu, pos, vel := []float64{1, 1}, [][3]float64{{-1, 0, 0}, {1, 0, 0}}, make([][3]float64, 2)
+	for err, name := range map[error]string{
+		errOf(ToHenonHM86([]float64{0, 0}, pos, vel)):        "mu",
+		errOf(ToHenonHM86(nil, pos, vel)):                    "mu",
+		errOf(ToHenonHM86([]float64{-1, 2}, pos, vel)):       "mu",
+		errOf(ToHenonHM86(mu, pos, vel[:1])):                 "vel",
+		UnitSystem[float64]{0, 1, 1}.ToPhysical(pos, vel):    "length",
+		UnitSystem[float64]{1, -1, 1}.FromPhysical(pos, vel): "mass",
+	} {
+		require(t, inputName(err) == name, err)
 	}
-	_, err := ToHenonHM86([]float64{1, 1}, pos, vel[:1])
-	require(t, inputName(err) == "vel", err)
 	fast := [][3]float64{{0, 9, 0}, {0, -9, 0}}
-	_, err = ToHenonHM86([]float64{1, 1}, pos, fast)
-	require(t, errors.Is(err, ErrNoValue), err)
-	err = UnitSystem[float64]{0, 1, 1}.ToPhysical(pos, vel)
-	require(t, inputName(err) == "length", err)
-	err = UnitSystem[float64]{1, -1, 1}.FromPhysical(pos, vel)
-	require(t, inputName(err) == "mass", err)
-	err = UnitSystem[float64]{1e300, 1, 1e-10}.ToPhysical(pos, fast)
+	require(t, errors.Is(errOf(ToHenonHM86(mu, pos, fast)), ErrNoValue), "unbound")
+	err := UnitSystem[float64]{1e300, 1, 1e-10}.ToPhysical(pos, fast)
 	require(t, errors.Is(err, ErrNoValue) && pos[1][0] == 1 && fast[0][1] == 9, err)
 }

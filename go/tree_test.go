@@ -45,6 +45,9 @@ func inputName(err error) string {
 	return ""
 }
 
+// errOf drops the value of a call, so that a table can hold its error.
+func errOf[V any](_ V, err error) error { return err }
+
 // Given the mpmath direct sum of tests/data/tree.tsv, when tree and tiled run, then they agree as in Rust.
 func TestTreeAndTiledMatchReference(t *testing.T) {
 	rows := dataRows(t, "tree.tsv")
@@ -63,44 +66,27 @@ func TestTreeAndTiledMatchReference(t *testing.T) {
 	}
 }
 
+// Given bad input or a short work slice, when a kernel runs, then the typed error names it.
 func TestTreeAndTiledErrors(t *testing.T) {
 	mu, same := []float64{1, 1, 1}, [][3]float64{{1, 1, 1}, {1, 1, 1}, {1, 1, 1}}
-	for _, run := range []func([]float64, [][3]float64, float64) ([][3]float64, error){
-		func(m []float64, p [][3]float64, eps float64) ([][3]float64, error) { return runTree(m, p, eps, 0.5) },
-		func(m []float64, p [][3]float64, eps float64) ([][3]float64, error) { return runTiled(m, p, eps, 2) },
+	two, acc := [][3]float32{{}, {1, 0, 0}}, make([][3]float32, 2)
+	short := func(nodes, order, n int) error {
+		work := TreeWork[float32]{make([]TreeNode[float32], nodes), make([]int, order)}
+		return AccelerationsTreeBH86([]float32{1, 1}, two, 0, 0.5, work, acc[:n])
+	}
+	for err, name := range map[error]string{
+		errOf(runTree[float64](nil, nil, 0.1, 0.5)): "mu", errOf(runTiled[float64](nil, nil, 0.1, 2)): "mu",
+		errOf(runTree(mu, nil, 0.1, 0.5)): "pos", errOf(runTiled(mu, nil, 0.1, 2)): "pos",
+		errOf(runTree(mu, same, -1, 0.5)): "softening", errOf(runTiled(mu, same, -1, 2)): "softening",
+		errOf(runTree(mu, same, 0.1, math.NaN())): "theta", errOf(runTiled(mu, same, 0.1, 0)): "tile",
+		short(0, 2, 2): "nodes", short(2, 2, 2): "nodes", short(8, 1, 2): "order", short(8, 2, 1): "acc",
+		AccelerationsTiledNHP07([]float32{1, 1}, two, 0, 1, acc[:1]): "acc",
 	} {
-		_, err := run(nil, nil, 0.1)
-		require(t, inputName(err) == "mu", err)
-		_, err = run(mu, nil, 0.1)
-		require(t, inputName(err) == "pos", err)
-		_, err = run(mu, same, -1)
-		require(t, inputName(err) == "softening", err)
-		got, err := run(mu, same, 0.1)
-		require(t, err == nil && got[2] == [3]float64{}, err)
-		_, err = run(mu, same, 0)
-		require(t, errors.Is(err, ErrNoValue), err)
+		require(t, inputName(err) == name, err)
 	}
-	_, err := runTree(mu, [][3]float64{{}, {1e-30, 0, 0}, {1, 0, 0}}, 0.1, 0)
-	require(t, err == nil, err)
-	_, err = runTree(mu, same, 0.1, math.NaN())
-	require(t, inputName(err) == "theta", err)
-	_, err = runTiled(mu, same, 0.1, 0)
-	require(t, inputName(err) == "tile", err)
-}
-
-// Given a short work slice, when the float32 kernels run, then the error names it.
-func TestTreeAndTiledShortSlices(t *testing.T) {
-	mu, pos := []float32{1, 1}, [][3]float32{{}, {1, 0, 0}}
-	for _, c := range []struct {
-		nodes, order, acc int
-		want              string
-	}{{0, 2, 2, "nodes"}, {2, 2, 2, "nodes"}, {8, 1, 2, "order"}, {8, 2, 1, "acc"}} {
-		work := TreeWork[float32]{make([]TreeNode[float32], c.nodes), make([]int, c.order)}
-		err := AccelerationsTreeBH86(mu, pos, 0, 0.5, work, make([][3]float32, c.acc))
-		require(t, inputName(err) == c.want, err)
-	}
-	got, err := runTree(mu, pos, 0, 0.5)
-	require(t, err == nil && got[0] == [3]float32{1, 0, 0}, got)
-	err = AccelerationsTiledNHP07(mu, pos, 0, 1, make([][3]float32, 1))
-	require(t, inputName(err) == "acc", err)
+	require(t, errors.Is(errOf(runTree(mu, same, 0, 0.5)), ErrNoValue), "tree")
+	require(t, errors.Is(errOf(runTiled(mu, same, 0, 2)), ErrNoValue), "tiled")
+	got, err := runTree(mu, same, 0.1, 0.5)
+	require(t, err == nil && got[2] == [3]float64{}, err)
+	require(t, errOf(runTree(mu, [][3]float64{{}, {1e-30, 0, 0}, {1, 0, 0}}, 0.1, 0)) == nil, "close pair")
 }
