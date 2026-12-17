@@ -19,7 +19,9 @@ my %check = (
         };
         return if defined $found;
         my $why = ref $@ && $@->can('message') ? $@->message : 'FFI::Platypus is not installed';
-        return "the C library is not found ($why)";
+        return 'the ricemath C library is not found: set RICEMATH_NBODY_LIB to the library file;'
+            . ' get the library from https://github.com/ricemath/ricemath-nbody/releases'
+            . " ($why)";
     },
     repo => sub {
         my $git = File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, '.git' );
