@@ -6,6 +6,10 @@ use crate::vector::{dot, sub};
 
 const MAX_DEPTH: u8 = 64;
 const NONE: usize = usize::MAX;
+const TOO_SMALL: Error = Error::InvalidInput {
+    name: "nodes",
+    reason: "too small for the tree",
+};
 
 /// One cell of the octree, in caller memory; make the slice from [`TreeNode::EMPTY`].
 /// Units: lengths in `L`, cell mass `G m` in `L^3/t^2`. Valid range: any content.
@@ -62,11 +66,6 @@ pub struct TreeWork<'a, T> {
     /// Body indices, sorted by cell.
     pub order: &'a mut [usize],
 }
-
-const TOO_SMALL: Error = Error::InvalidInput {
-    name: "nodes",
-    reason: "too small for the tree",
-};
 
 fn octant<T: Float>(p: [T; 3], center: [T; 3]) -> u8 {
     let above = p.iter().zip(center).rev();
@@ -206,10 +205,12 @@ fn walk<T: Float>(
             at = node.next;
         }
     }
-    let finite = a.iter().all(|x| x.is_finite());
-    finite.then_some(a).ok_or(Error::NoValue {
-        reason: "coincident bodies with softening 0, or not finite",
-    })
+    a.iter()
+        .all(|x| x.is_finite())
+        .then_some(a)
+        .ok_or(Error::NoValue {
+            reason: "coincident bodies with softening 0, or not finite",
+        })
 }
 
 /// The accelerations of all bodies by the Barnes-Hut tree method, written into `acc`.
@@ -234,7 +235,8 @@ fn walk<T: Float>(
 /// # See also
 /// [`crate::accelerations`]: the direct pair sum.
 /// # Units
-/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`. Valid:
+/// `mu = G m` in `L^3/t^2`; `pos`, `softening` in `L`; `theta` none; `acc` in `L/t^2`.
+/// # Domain
 /// `mu` nonempty, finite, `>= 0`; `pos` finite; `softening`, `theta` finite, `>= 0`; `f32`, `f64`.
 /// Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 pub fn accelerations_tree_bh86<T: Float>(
