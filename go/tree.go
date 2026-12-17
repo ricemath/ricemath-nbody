@@ -23,7 +23,7 @@ type TreeWork[T Float] struct {
 }
 
 // buildTree fills the subtree at at for Order[start:end] and returns the index after it.
-func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int, center [3]T, half T, depth int) (int, error) {
+func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int, center [3]T, half T, depth int) (next int, err error) {
 	if at >= len(work.Nodes) {
 		return 0, &InvalidInputError{"nodes", "too small for the tree"}
 	}
@@ -44,7 +44,7 @@ func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int
 			com[c] += s / total
 		}
 	}
-	next := at + 1
+	next = at + 1
 	if spread && depth < treeMaxDepth {
 		key := func(i int) (o int) {
 			for c, x := range pos[i] {
@@ -61,7 +61,6 @@ func buildTree[T Float](mu []T, pos [][3]T, work TreeWork[T], at, start, end int
 			for c := range sub {
 				sub[c] += choose(o&(1<<c) == 0, -half, half) * 0.5
 			}
-			var err error
 			if next, err = buildTree(mu, pos, work, next, start+begin, start+stop, sub, half*0.5, depth+1); err != nil {
 				return 0, err
 			}
@@ -105,10 +104,9 @@ func walkTree[T Float](mu []T, pos [][3]T, work TreeWork[T], i, k int, e2, theta
 	return a
 }
 
-// AccelerationsTreeBH86 writes the Barnes-Hut accelerations into acc: a cell of side s at distance
-// d, not holding the body, is one point mass when s < theta*d. Units are those of [Accelerations].
-// InvalidInputError checks mu, pos, softening, theta, work.Order, acc, then work.Nodes;
-// NoValueError means a result is not finite. acc is then unspecified.
+// AccelerationsTreeBH86 writes Barnes-Hut accelerations into acc, in the units of [Accelerations]: a
+// cell of side s at distance d, not holding the body, is one point mass when s < theta*d. It checks
+// mu, pos, softening, theta, work.Order, acc, then work.Nodes. After an error acc is unspecified.
 // Citation: Barnes and Hut 1986, Nature 324:446; read: none; locator missing.
 func AccelerationsTreeBH86[T Float](mu []T, pos [][3]T, softening, theta T, work TreeWork[T], acc [][3]T) error {
 	err := cmp.Or(checkMu(mu), checkVectors("pos", pos, len(mu)), checkSoftening(softening),
