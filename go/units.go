@@ -37,7 +37,8 @@ func ToHenonHM86[T Float](mu []T, pos, vel [][3]T) (none UnitSystem[T], err erro
 	for _, m := range mu {
 		mass += m
 	}
-	if err := cmp.Or(checkPositive("mu", mass), ToCenterOfMassFrame(mu, pos, vel)); err != nil {
+	err = cmp.Or(checkPositive("mu", mass), ToCenterOfMassFrame(mu, pos, vel))
+	if err != nil {
 		return none, err
 	}
 	e, err := Energy(mu, pos, vel, 0)
