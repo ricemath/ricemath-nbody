@@ -11,12 +11,28 @@ import struct
 import sys
 from pathlib import Path
 
-FUNCS = (
-    "accelerations energy momentum angular_momentum center_of_mass to_center_of_mass_frame "
-    "leapfrog_kdk leapfrog_dkd yoshida4 triple_jump6 triple_jump8 to_jacobi from_jacobi "
-    "closest_pair linear_closest_approach hill_radius min_free_fall_time min_crossing_time "
-    "virial_ratio"
-).split()
+FUNCS = [
+    "accelerations",
+    "energy",
+    "momentum",
+    "angular_momentum",
+    "center_of_mass",
+    "to_center_of_mass_frame",
+    "leapfrog_kdk",
+    "leapfrog_dkd",
+    "yoshida4",
+    "triple_jump6",
+    "triple_jump8",
+    "to_jacobi",
+    "from_jacobi",
+    "closest_pair",
+    "linear_closest_approach",
+    "hill_radius",
+    "min_free_fall_time",
+    "min_crossing_time",
+    "virial_ratio",
+    "split",
+]
 MAXN = 64
 NARGS = 16
 # Record: 8 int32 (function, short code, n, np, nv, nw, index, error kind),
@@ -28,33 +44,33 @@ SHORT = {"short_pos": 1, "short_vel": 2, "short_acc": 3, "short_out": 3}
 KIND = {"-": 0, "InvalidInput": 1, "NoValue": 2}
 
 
-def systems(path):
+def systems(path: Path) -> dict[str, tuple[int, list[float]]]:
     """Map system name to (n, values)."""
     out = {}
     for line in path.read_text().splitlines():
-        if line.startswith("#") or line.startswith("system"):
+        if line.startswith(("#", "system")):
             continue
         name, n, vals = line.split("\t")
         out[name] = (int(n), numbers(vals))
     return out
 
 
-def pad(values, size):
+def pad(values: list[float], size: int) -> list[float]:
     """Fill a list with zeros up to size."""
     return values + [0.0] * (size - len(values))
 
 
-def numbers(text):
-    """The comma separated numbers of a field; a dash is none."""
+def numbers(text: str) -> list[float]:
+    """Return the comma separated numbers of a field; a dash is none."""
     return [] if text in ("-", "") else [float(x) for x in text.split(",")]
 
 
-def convert(cases, syst, out):
+def convert(cases: Path, syst: dict[str, tuple[int, list[float]]], out: Path) -> int:
     """Write one data file; return the row count."""
     count = 0
     with out.open("wb") as fh:
         for line in cases.read_text().splitlines():
-            if line.startswith("#") or line.startswith("function"):
+            if line.startswith(("#", "function")):
                 continue
             f = line.split("\t")
             fn, label, args, sysid, idx, want = f[0], f[1], numbers(f[2]), f[3], int(f[4]), f[5]
@@ -78,16 +94,16 @@ def convert(cases, syst, out):
             pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
             vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
             rec = HEAD.pack(FUNCS.index(fn), sc, n, np_, nv, nw, idx, KIND[want.split(":")[0]])
-            rec += struct.pack("<%dd" % NUM, *(
-                pad(args, NARGS) + [o, scale, k] + pad(mu, MAXN)
-                + pad(pos, 3 * MAXN) + pad(vel, 3 * MAXN)))
+            rec += struct.pack(f"<{NUM}d", *(
+                [*pad(args, NARGS), o, scale, k, *pad(mu, MAXN),
+                 *pad(pos, 3 * MAXN), *pad(vel, 3 * MAXN)]))
             assert len(rec) == RECORD
             fh.write(rec)
             count += 1
     return count
 
 
-def main():
+def main() -> None:
     """Entry point."""
     fixtures, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
