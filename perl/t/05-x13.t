@@ -32,11 +32,13 @@ sub rows {
 }
 
 sub bits {
-    return [ map { unpack 'H16', pack 'd>', $_ } @_ ];
+    my @values = @_;
+    return [ map { unpack 'H16', pack 'd>', $_ } @values ];
 }
 
 sub flat {
-    return map { ref $_ ? @{$_} : $_ } @_;
+    my @values = @_;
+    return map { ref $_ ? @{$_} : $_ } @values;
 }
 
 sub zeros {
@@ -74,14 +76,14 @@ my %RUN = (
         my $u  = $f->{to_henon}->( $mu, $p, $q );
         return ( @{$u}{qw(length mass time)}, @{$mu}, flat( @{$p}, @{$q} ) );
     },
-    4 => sub { return scale( 'to_physical', @_ ) },
+    4 => sub { return scale( 'to_physical',   @_ ) },
     5 => sub { return scale( 'from_physical', @_ ) },
 );
 
 sub scale {
     my ( $name, $f, $v ) = @_;
     my $n = $v->[0];
-    my $p = rows( $v, 4,         $n );
+    my $p = rows( $v, 4,          $n );
     my $q = rows( $v, 4 + 3 * $n, $n );
     $f->{$name}->( { length => $v->[1], mass => $v->[2], time => $v->[3] }, $p, $q );
     return flat( @{$p}, @{$q} );
@@ -120,8 +122,9 @@ for my $line (@lines) {
 }
 
 # Errors name the failing argument.
-my $acc   = zeros(2);
-my $error = dies { accelerations_tiled_nhp07( [ 1, 1 ], [ [ 0, 0, 0 ], [ 1, 0, 0 ] ], 0, 0, $acc ) };
+my $acc = zeros(2);
+my $error
+    = dies { accelerations_tiled_nhp07( [ 1, 1 ], [ [ 0, 0, 0 ], [ 1, 0, 0 ] ], 0, 0, $acc ) };
 isa_ok( $error, ['Math::RiceMath::Nbody::Error::InvalidInput'], 'tile 0' );
 is( $error->field, 'tile', 'tile 0 names the argument' );
 

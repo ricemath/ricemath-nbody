@@ -69,7 +69,8 @@ sub _finish {
 sub _node_size {
     my ($suffix) = @_;
     return Math::RiceMath::Nbody::FFI::ffi()
-        ->function( "rm_nbody_tree_node_size$suffix" => [] => 'size_t' )->call;
+        ->function( "rm_nbody_tree_node_size$suffix" => [] => 'size_t' )
+        ->call;
 }
 
 # Args: mu, pos, softening, tile, acc.
@@ -134,7 +135,7 @@ sub _to_henon {
     Carp::croak('to_henon_hm86: expected 3 arguments') if @args != 3;
     my ( $mu, $pos, $vel ) = @args;
     Carp::croak('expected an array reference') if ref $mu ne 'ARRAY';
-    my $call = _call_new($suffix);
+    my $call    = _call_new($suffix);
     my $mu_slot = $helper{pointer}->( $call, pack $call->{pack} . q{*}, @{$mu} );
     _size( $call, scalar @{$mu} );
     $helper{input}->( $call, 'w', $_ ) for $pos, $vel;
