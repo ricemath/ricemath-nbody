@@ -10,16 +10,13 @@ The Perl module `Math::RiceMath::Nbody` has 43 functions. Each one has a double 
 
 The module is on CPAN. Install it with `cpanm`. See [the module on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Nbody).
 
-The module calls the C library of this repository. Get the library in one of two ways:
-
-- Download a prebuilt `libricemath_nbody_capi` shared library from [the releases page](https://github.com/ricemath/ricemath-nbody/releases). Set `RICEMATH_NBODY_LIB` to its absolute path before the first call.
-- Install the library in a system location where the loader finds it.
-
-Then install the module:
+`cpanm` installs the C library through the runtime dependency `Alien::RiceMath`, along with the Perl module:
 
 ```sh
 cpanm Math::RiceMath::Nbody
 ```
+
+To use an existing C library, set `RICEMATH_NBODY_LIB` to its absolute path before the first call. Prebuilt libraries are available from [the releases page](https://github.com/ricemath/ricemath-nbody/releases).
 
 To build from source, use a checkout of this repository. The library is built with Cargo.
 
@@ -31,10 +28,10 @@ perl -Iperl/lib perl/examples/example.pl
 ```
 
 - Perl version: 5.20 or newer.
-- Dependency: FFI::Platypus 2.00 or newer. Install it first if your Perl does not have it.
+- Dependencies: Alien::RiceMath and FFI::Platypus 2.00 or newer. `cpanm` installs them.
 - Platforms: Linux (`libricemath_nbody_capi.so`) and macOS (`libricemath_nbody_capi.dylib`).
-- The module looks for the library in `target/release/` of the checkout. For another place, set `RICEMATH_NBODY_LIB` to the absolute path of the shared library before the first call.
-- To install the module itself, run `perl Makefile.PL`, `make` and `make install` in the `perl/` folder. This does not build or copy the C library.
+- The loader checks `RICEMATH_NBODY_LIB`, Alien::RiceMath, the installed share directory, FFI::CheckLib, system directories, then `target/release/` of the checkout. The Alien step accepts only this module's platform library filenames.
+- To install the module itself, run `perl Makefile.PL`, `make` and `make install` in the `perl/` folder. These commands do not install prerequisites; use `cpanm` to install the C library through Alien::RiceMath, or set `RICEMATH_NBODY_LIB` to an existing library.
 
 Import line. There are no default exports, so name the functions you need:
 
