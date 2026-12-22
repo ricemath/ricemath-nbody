@@ -28,3 +28,4 @@ any other GPL or LGPL code. Their existence may be named; their text and code ma
 
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes or of an N-body package while writing this repository. Nothing was downloaded.
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
