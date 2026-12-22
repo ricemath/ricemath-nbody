@@ -38,17 +38,5 @@ They use the output of the `fixture_results` example. No catalog feature is need
 
 ## crates.io
 
-`release.yml` publishes the crate by trusted publishing. It uses no stored token.
-The job `check` runs the tests and a package check. The job `publish-crate` runs only for a pushed `v*` tag.
-
-Values to change in the `env` block of `release.yml`:
-
-- `LIB_CRATE_INDEX_PATH`: the crates.io index path of the crate, for example `ri/ce/ricemath-nbody`.
-- `LIB_TOOLCHAIN`: the pinned Rust toolchain.
-
-Steps the owner does by hand:
-
-1. Create the GitHub environment `crates-io` in the repository settings.
-2. On crates.io, open the crate settings, then Trusted Publishing. Add this repository, the workflow file `release.yml` and the environment `crates-io`.
-3. Push one `v*` tag. The publish runs without the token.
-4. After that run works, delete the repository secret `CARGO_REGISTRY_TOKEN`.
+The `release.yml` workflow is separate from these platform templates.
+These files do not change the crate publication process.
