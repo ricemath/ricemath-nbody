@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
+use CPAN::Meta         ();
 use Config             ();
 use Cwd                qw(getcwd);
 use ExtUtils::Manifest ();
@@ -52,6 +53,10 @@ my $success = eval {
     is( [ ExtUtils::Manifest::manicheck() ], [], 'every MANIFEST entry exists' );
     is( [ ExtUtils::Manifest::filecheck() ], [], 'MANIFEST includes every source file' );
     is( system( $^X, 'Makefile.PL' ),        0,  'perl Makefile.PL succeeds' );
+    # Given generated metadata, when read, then Alien is a runtime prerequisite.
+    my $meta = CPAN::Meta->load_file('MYMETA.json');
+    my $runtime = $meta->prereqs->{runtime}{requires};
+    ok( exists $runtime->{'Alien::RiceMath'}, 'Alien::RiceMath is a runtime prerequisite' );
     is( system( $available, 'distcheck' ),   0,  'make distcheck succeeds' );
     is( system( $available, 'dist' ),        0,  'make dist succeeds' );
     my @tarballs = glob 'Math-RiceMath-Nbody-*.tar.gz';

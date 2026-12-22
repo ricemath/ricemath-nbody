@@ -23,3 +23,4 @@ examples/example.pl
 t/20-docs.t
 t/21-dist.t
 t/22-pod.t
+t/06-loader.t
