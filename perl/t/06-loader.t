@@ -43,7 +43,7 @@ sub touch_file {
 
 my $temp = tempdir( CLEANUP => 1, TMPDIR => 1 );
 local $INC{'Alien/RiceMath.pm'} = __FILE__;
-local $ENV{RICEMATH_NBODY_LIB} = undef;
+local $ENV{RICEMATH_NBODY_LIB}  = undef;
 
 for my $os (qw(linux darwin MSWin32)) {
     my @names = Math::RiceMath::Nbody::FFI::library_names($os);
