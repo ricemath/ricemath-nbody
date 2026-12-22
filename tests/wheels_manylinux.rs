@@ -10,8 +10,8 @@ fn read(path: &str) -> String {
 #[test]
 fn platform_workflows_are_local_and_portable() {
     // Given all workflows, when inspected, then actions are pinned and runners are supported.
-    for entry in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows"))
-        .unwrap()
+    for entry in
+        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows")).unwrap()
     {
         let path = entry.unwrap().path();
         if path.extension().is_none_or(|extension| extension != "yml") {
@@ -46,7 +46,9 @@ fn release_matrix_comes_from_pinned_template() {
     let source = read("docs/sources/ci-template/c-release.yml");
     assert_eq!(
         read(".github/workflows/c-release.yml"),
-        source.replace("ricemath-roots", "ricemath-nbody").replace("ricemath_roots", "ricemath_nbody")
+        source
+            .replace("ricemath-roots", "ricemath-nbody")
+            .replace("ricemath_roots", "ricemath_nbody")
     );
 }
 
@@ -56,7 +58,14 @@ fn wheels_use_template_builds_and_nbody_replay() {
     let text = read(".github/workflows/wheels.yml");
     let source = read("docs/sources/ci-template/wheels.yml");
     let matrix = |value: &str| {
-        value.split_once("        include:\n").unwrap().1.split_once("    steps:\n").unwrap().0.to_owned()
+        value
+            .split_once("        include:\n")
+            .unwrap()
+            .1
+            .split_once("    steps:\n")
+            .unwrap()
+            .0
+            .to_owned()
     };
     assert_eq!(matrix(&text), matrix(&source));
     assert_eq!(text.matches("--example fixture_results").count(), 2);
@@ -64,12 +73,27 @@ fn wheels_use_template_builds_and_nbody_replay() {
     assert_eq!(text.matches("python/tests/test_pyo3_wheel.py").count(), 2);
     assert!(text.contains("export RUSTUP_TOOLCHAIN=stable"));
     assert!(text.contains("RUSTUP_TOOLCHAIN: stable"));
-    assert_eq!(text.matches("-m maturin build --release --locked --out ../wheelhouse").count(), 2);
-    for forbidden in ["catalog", "pyrmathroots", "ricemath-roots", "wheel_replay.py"] {
+    assert_eq!(
+        text.matches("-m maturin build --release --locked --out ../wheelhouse")
+            .count(),
+        2
+    );
+    for forbidden in [
+        "catalog",
+        "pyrmathroots",
+        "ricemath-roots",
+        "wheel_replay.py",
+    ] {
         assert!(!text.contains(forbidden), "{forbidden}");
     }
     let publish = text.split_once("\n  publish:\n").unwrap().1;
-    for required in ["name: pypi", "https://pypi.org/p/pyrmathnbody", "id-token: write", "pyrmathnbody-*", "packages-dir: dist"] {
+    for required in [
+        "name: pypi",
+        "https://pypi.org/p/pyrmathnbody",
+        "id-token: write",
+        "pyrmathnbody-*",
+        "packages-dir: dist",
+    ] {
         assert!(publish.contains(required), "{required}");
     }
 }

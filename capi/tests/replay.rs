@@ -177,7 +177,7 @@ fn flat<T: Float>(a: &[[T; 3]]) -> Vec<T> {
 
 /// A detail struct filled with one value, so that a call that does not write it is seen.
 fn filled(byte: u8, word: u32) -> RmNbodyErrorDetail {
-    let text = i8::from_ne_bytes([byte]);
+    let text = core::ffi::c_char::from_ne_bytes([byte]);
     RmNbodyErrorDetail {
         code: i32::try_from(word).unwrap_or(0),
         set: word,

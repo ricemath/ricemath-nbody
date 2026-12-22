@@ -75,21 +75,25 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     assert!(workflow.contains("permissions:\n  contents: read\n"));
     assert!(pinned_actions(&workflow));
     assert!(guarded_release(&workflow));
+    for required in [
+        "LIB_CAPI_PACKAGE: ricemath-nbody-capi",
+        "LIB_CAPI_FILE: ricemath_nbody_capi",
+        "LIB_HEADER: ricemath_nbody.h",
+    ] {
+        assert!(workflow.contains(required), "missing {required}");
+    }
     let build = job(&workflow, "build").ok_or("missing build")?;
     for target in TARGETS {
         assert!(build.contains(target), "missing {target}");
     }
     for required in [
         "fail-fast: false",
-        "cargo build --locked --release",
-        "ricemath-nbody-capi",
-        "libricemath_nbody_capi.so",
-        "libricemath_nbody_capi.dylib",
-        "libricemath_nbody_capi.a",
-        "ricemath_nbody_capi.dll.lib",
-        "ricemath_nbody_capi.dll",
-        "ricemath_nbody_capi.lib",
-        "include/ricemath_nbody.h",
+        "cargo build --offline --locked --release",
+        "-p \"$LIB_CAPI_PACKAGE\"",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
+        "${LIB_CAPI_FILE}.dll.lib",
+        "capi/include/\"$LIB_HEADER\"",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
         "actions/upload-artifact@",
         "if-no-files-found: error",
