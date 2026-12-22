@@ -61,6 +61,7 @@ package body Expansion_Checks is
       package Ti is new R.Tiled;
       package Un is new R.Units;
       use type R.Vector_Array;
+      use type R.Vector_3;
 
       procedure Tree_And_Tiled (Tree_Tol : Long_Float);
       procedure Units_Replay (Tol : Long_Float);
@@ -86,6 +87,7 @@ package body Expansion_Checks is
               [others => [others => 0.0]];
             Nodes : Tr.Node_Array (0 .. 511) := [others => Tr.Empty_Node];
             Order : Tr.Index_Array (0 .. Count - 1) := [others => 0];
+            Tiles : constant Tr.Index_Array := [1, 5, 16, 48, 1000];
             TR_R  : Tr.Result;
             TI_R  : Ti.Result;
 
@@ -131,7 +133,7 @@ package body Expansion_Checks is
             TR_R := Tr.Accelerations_Tree_Bh86 (Mu, Pos, 0.05, 1.0e6, Nodes,
                                                 Order, Acc);
             Assert (TR_R.Kind = Ok, "tree wide angle");
-            for Tile in [1, 5, 16, 48, 1000] loop
+            for Tile of Tiles loop
                TI_R := Ti.Accelerations_Tiled_Nhp07 (Mu, Pos, 0.05, Tile,
                                                      Acc);
                Assert (TI_R.Kind = Ok, "tiled run");
@@ -235,7 +237,15 @@ package body Expansion_Checks is
       procedure Edge_Cases is
          Mu1   : constant R.Real_Array := [1.0];
          Mu3   : constant R.Real_Array := [1.0, 1.0, 1.0];
-         Same  : constant R.Vector_Array := [others => [1.0, 1.0, 1.0]];
+         Same  : constant R.Vector_Array (0 .. 2) :=
+           [others => [1.0, 1.0, 1.0]];
+         Zero3 : constant R.Vector_Array (0 .. 2) :=
+           [others => [0.0, 0.0, 0.0]];
+         No_M  : constant R.Real_Array (1 .. 0) := [];
+         No_P  : constant R.Vector_Array (1 .. 0) := [];
+         No_O  : Tr.Index_Array (1 .. 0) := [];
+         No_A  : R.Vector_Array (1 .. 0) := [];
+         Big   : R.Vector_Array (0 .. 0) := [[2.0, 0.0, 0.0]];
          Nodes : Tr.Node_Array (0 .. 63) := [others => Tr.Empty_Node];
          Small : Tr.Node_Array (0 .. 1) := [others => Tr.Empty_Node];
          Order : Tr.Index_Array (0 .. 2) := [others => 0];
@@ -253,9 +263,11 @@ package body Expansion_Checks is
          P     : R.Vector_Array (0 .. 0) := [[0.0, 0.0, 0.0]];
          V     : R.Vector_Array (0 .. 0) := [[0.0, 0.0, 0.0]];
          Q     : Un.Result;
+         Bads  : constant R.Real_Array := [0.0, -1.0, Nan];
       begin
          --  Tree.
-         T := Tr.Accelerations_Tree_Bh86 ([], [], 0.1, 0.5, Nodes, [], []);
+         T := Tr.Accelerations_Tree_Bh86 (No_M, No_P, 0.1, 0.5, Nodes, No_O,
+                                          No_A);
          Assert (T.Kind = Invalid_Input and then T.State.Name = "mu",
                  "tree mu");
          T := Tr.Accelerations_Tree_Bh86 (Mu1, [[1.0, 1.0, 1.0]], 0.0, 0.5,
@@ -264,7 +276,7 @@ package body Expansion_Checks is
                  "tree one body");
          T := Tr.Accelerations_Tree_Bh86 (Mu3, Same, 0.1, 0.5, Nodes, Order,
                                           Acc3);
-         Assert (T.Kind = Ok and then Acc3 = [others => [0.0, 0.0, 0.0]],
+         Assert (T.Kind = Ok and then Acc3 = Zero3,
                  "tree coincident with softening");
          T := Tr.Accelerations_Tree_Bh86 (Mu3, Same, 0.0, 0.5, Nodes, Order,
                                           Acc3);
@@ -299,16 +311,16 @@ package body Expansion_Checks is
          I := Ti.Accelerations_Tiled_Nhp07 (Mu3, Same, 0.0, 2, Acc3);
          Assert (I.Kind = No_Value, "tiled coincident");
          I := Ti.Accelerations_Tiled_Nhp07 (Mu3, Same, 0.1, 2, Acc3);
-         Assert (I.Kind = Ok and then Acc3 = [others => [0.0, 0.0, 0.0]],
+         Assert (I.Kind = Ok and then Acc3 = Zero3,
                  "tiled coincident with softening");
-         I := Ti.Accelerations_Tiled_Nhp07 ([], [], 0.1, 4, []);
+         I := Ti.Accelerations_Tiled_Nhp07 (No_M, No_P, 0.1, 4, No_A);
          Assert (I.Kind = Invalid_Input and then I.State.Name = "mu",
                  "tiled mu");
          I := Ti.Accelerations_Tiled_Nhp07 (Mu2, Two, -1.0, 1, Acc2);
          Assert (I.Kind = Invalid_Input and then I.State.Name = "softening",
                  "tiled softening");
          --  Units.
-         for Bad of [0.0, -1.0, Nan] loop
+         for Bad of Bads loop
             Q := Un.Henon_Units_Hm86 (Bad, 1.0, 1.0);
             Assert (Q.Kind = Invalid_Input
                     and then Q.State.Name = "total_mass", "total_mass");
@@ -327,7 +339,7 @@ package body Expansion_Checks is
          Assert (Q.Kind = Invalid_Input and then Q.State.Name = "time",
                  "time");
          Q := Un.To_Physical ((Length => Real'Last, Mass => 1.0, Time => 1.0),
-                              [[2.0, 0.0, 0.0]], V);
+                              Big, V);
          Assert (Q.Kind = No_Value, "overflow");
          --  Two bodies at rest, not bound by the energy: both unbound.
          M := [1.0];
