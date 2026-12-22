@@ -63,10 +63,14 @@ sub _alien_path {
     my ($names) = @_;
     my @libs = eval {
         require Alien::RiceMath;
-        Alien::RiceMath->dynamic_libs;
+        Alien::RiceMath->can('library_for')
+            ? Alien::RiceMath->library_for('ricemath_nbody_capi')
+            : Alien::RiceMath->dynamic_libs;
     };
+    my %accepted = map { $_ => 1 } @{$names};
     for my $path (@libs) {
-        return $path if defined $path && -f $path;
+        next         if !defined $path || !-f $path;
+        return $path if $accepted{ File::Basename::basename($path) };
     }
     return;
 }

@@ -267,22 +267,25 @@ system. The module has 43 functions. Each function has a double precision name a
 single precision name that ends in C<_f32>.
 
 The module has no formulas of its own. It calls the verified Rust core through the
-C<ricemath-nbody-capi> C shared library. The binding uses L<FFI::Platypus>. Get a
-prebuilt library from L<https://github.com/ricemath/ricemath-nbody/releases>, or set the
-environment variable C<RICEMATH_NBODY_LIB> to the absolute path of the library.
+C<ricemath-nbody-capi> C shared library. The binding uses L<FFI::Platypus>.
+C<cpanm> installs the C library through L<Alien::RiceMath>. To use an existing
+library, set C<RICEMATH_NBODY_LIB> to its absolute path before the first call.
 
 A vector is an array reference of three numbers. A list of bodies is an array reference of
 vectors.
 
 =head1 INSTALLATION
 
-Install the prebuilt C<ricemath-nbody-capi> shared library from
-L<https://github.com/ricemath/ricemath-nbody/releases>. Or set C<RICEMATH_NBODY_LIB> to
-the absolute path of the library before the first call. Then install the module:
+Install the module with C<cpanm>. It installs the C library through the runtime
+dependency L<Alien::RiceMath>:
 
     cpanm Math::RiceMath::Nbody
 
-The module needs Perl 5.20 or newer, and L<FFI::Platypus> 2.00 or newer.
+The module needs Perl 5.20 or newer, L<Alien::RiceMath>, and L<FFI::Platypus> 2.00 or
+newer. To use an existing C library, set C<RICEMATH_NBODY_LIB> to its absolute path
+before the first call. Prebuilt libraries are available from
+L<https://github.com/ricemath/ricemath-nbody/releases>. With the variable set and
+FFI::Platypus installed, C<make test> also works without Alien::RiceMath.
 
 =head1 EXPORTS
 
