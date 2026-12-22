@@ -1,6 +1,7 @@
 with Document_Checks;
 with Encounter_Checks;
 with Jacobi_Checks;
+with Expansion_Checks;
 with Gravity_Checks;
 with Hybrid_Checks;
 with Ada.Text_IO;
@@ -684,6 +685,7 @@ package body Nbody_Tests is
       pragma Unreferenced (T);
    begin
       Gravity_Checks.Check;
+      Expansion_Checks.Check;
    end Test_Gravity;
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
