@@ -63,6 +63,11 @@ is
          others => <>);
    end Henon_Units_Hm86;
 
+   function Check (U : Unit_System; Pos, Vel : Vector_Array) return Error;
+   function Apply
+     (U : Unit_System; Pos, Vel : in out Vector_Array; FP, FV : Real)
+      return Result;
+
    function Check (U : Unit_System; Pos, Vel : Vector_Array) return Error is
       E : Error := Positive_Check ("length", U.Length);
    begin
@@ -104,14 +109,14 @@ is
       if not All_Good then
          return Failure (No_Value_Error ("a converted value is not finite"));
       end if;
-      for P of Pos loop
-         for X of P loop
-            X := X * FP;
+      for I in Pos'Range loop
+         for C in 1 .. 3 loop
+            Pos (I) (C) := Pos (I) (C) * FP;
          end loop;
       end loop;
-      for P of Vel loop
-         for X of P loop
-            X := X * FV;
+      for I in Vel'Range loop
+         for C in 1 .. 3 loop
+            Vel (I) (C) := Vel (I) (C) * FV;
          end loop;
       end loop;
       return (State => Good, Units => U, others => <>);
