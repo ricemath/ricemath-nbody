@@ -7,8 +7,26 @@ fn read(path: &str) -> String {
     fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap()
 }
 
+fn repository_workflows_available() -> bool {
+    if Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github/workflows")
+        .is_dir()
+    {
+        return true;
+    }
+    assert!(
+        std::env::var_os("RICEMATH_REPO_TESTS").is_none(),
+        "repository workflows are missing"
+    );
+    eprintln!("SKIP: workflow contracts require the repository checkout");
+    false
+}
+
 #[test]
 fn platform_workflows_are_local_and_portable() {
+    if !repository_workflows_available() {
+        return;
+    }
     // Given all workflows, when inspected, then actions are pinned and runners are supported.
     for entry in
         fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows")).unwrap()
@@ -35,6 +53,9 @@ fn platform_workflows_are_local_and_portable() {
 
 #[test]
 fn release_matrix_comes_from_pinned_template() {
+    if !repository_workflows_available() {
+        return;
+    }
     // Given the pinned template, when adapted, then only this library's env values differ.
     let source = read("docs/sources/ci-template/release-ci.yml");
     let expected = source
@@ -54,6 +75,9 @@ fn release_matrix_comes_from_pinned_template() {
 
 #[test]
 fn wheels_use_template_builds_and_nbody_replay() {
+    if !repository_workflows_available() {
+        return;
+    }
     // Given every wheel platform, when built, then its installed wheel runs the nbody replay.
     let text = read(".github/workflows/wheels.yml");
     let source = read("docs/sources/ci-template/wheels.yml");

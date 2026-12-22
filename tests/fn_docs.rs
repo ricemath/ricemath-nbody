@@ -105,7 +105,9 @@ fn example_headings_and_neighbor_docs_do_not_satisfy_sections() {
     assert!(!output.status.success());
     let Some(output) = check(&format!(
         "{DOCS}fn private() {{}}\npub fn undocumented() {{}}"
-    ));
+    )) else {
+        return;
+    };
     assert!(!output.status.success());
 }
 
@@ -114,7 +116,9 @@ fn complete_non_result_docs_pass_without_errors_section() {
     // Given complete docs and Result only in the body, when checked, then the item passes.
     let Some(output) = check(&format!(
         "{DOCS}#[must_use]\npub const fn valid() {{ let _: Result<(), ()> = Ok(()); }}"
-    ));
+    )) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 }
 
