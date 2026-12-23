@@ -14,6 +14,30 @@ module ricemath_nbody
   public :: rm_leapfrog_kdk, rm_leapfrog_dkd, rm_yoshida4, rm_triple_jump6, rm_triple_jump8
   public :: rm_to_jacobi, rm_from_jacobi, rm_closest_pair, rm_linear_closest_approach
   public :: rm_hill_radius, rm_min_free_fall_time, rm_min_crossing_time, rm_virial_ratio
+  ! Numbers with an uncertainty: rm_hill_radius also accepts type(measured) arguments.
+  public :: measured, measured_out, rm_hill_radius_u, rm_note_text
+  integer, parameter, public :: rm_bad_std_dev = 6, rm_bad_correlation = 7, rm_unavailable = 8
+  integer, parameter, public :: rm_note_none = 0, rm_note_near_limit = 1, rm_note_unavailable = 2
+
+  ! One measured number: a value and its standard deviation (0 is an exact input).
+  type :: measured
+    real(c_double) :: value = 0
+    real(c_double) :: std_dev = 0
+  end type
+
+  ! One output: value, std_dev, the note (0 none, otherwise kind + 256 * (input + 1)) and the
+  ! gradient, one entry for each input in the order of the arguments.
+  type :: measured_out
+    real(c_double) :: value = 0
+    real(c_double) :: std_dev = 0
+    integer :: note = 0
+    real(c_double) :: gradient(4) = 0
+  end type
+
+  ! The plain procedure and the uncertain one have the same name.
+  interface rm_hill_radius
+    module procedure rm_hill_radius, rm_hill_radius_u
+  end interface
 
   interface
     function c_version() bind(C, name="rm_nbody_version") result(p)
@@ -203,6 +227,16 @@ module ricemath_nbody
       real(c_double), value :: soft
       type(c_ptr), value :: det
       integer(c_int32_t) :: s
+    end function
+    function c_hill_radius_propagate(v, s, corr, ov, os, on, og, det) &
+        bind(C, name="rm_nbody_hill_radius_propagate") result(st)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: v(*), s(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: ov(*), os(*), og(*)
+      integer(c_int32_t), intent(inout) :: on(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: st
     end function
     function c_strlen(p) bind(C, name="strlen") result(n)
       import :: c_ptr, c_size_t
@@ -417,5 +451,49 @@ contains
     status = c_virial_ratio(mu, size(mu, kind=c_size_t), pos, size(pos, 2, kind=c_size_t), &
                             vel, size(vel, 2, kind=c_size_t), softening, ratio, c_null_ptr)
   end subroutine
+
+  ! Hill radius with uncertainty. One measured number for each input, in the order of the plain
+  ! procedure. corr (optional) is the 4 x 4 correlation matrix; the default is the identity.
+  ! A note is not a failure: status is 0 and out%note holds near_limit; read it after each call.
+  ! On an error out is zero and status is the status of the C library.
+  subroutine rm_hill_radius_u(a, e, mu_body, mu_central, out, status, corr)
+    type(measured), intent(in) :: a, e, mu_body, mu_central
+    type(measured_out), intent(out) :: out
+    integer, intent(out) :: status
+    real(c_double), intent(in), target, optional :: corr(4, 4)
+    real(c_double) :: v(4), s(4), ov(1), os(1), og(4)
+    integer(c_int32_t) :: on(1)
+    type(c_ptr) :: cp
+    v = [a%value, e%value, mu_body%value, mu_central%value]
+    s = [a%std_dev, e%std_dev, mu_body%std_dev, mu_central%std_dev]
+    ov = 0
+    os = 0
+    og = 0
+    on = 0
+    cp = c_null_ptr
+    if (present(corr)) cp = c_loc(corr)
+    status = c_hill_radius_propagate(v, s, cp, ov, os, on, og, c_null_ptr)
+    if (status /= 0) return
+    out%value = ov(1)
+    out%std_dev = os(1)
+    out%note = on(1)
+    out%gradient = og
+  end subroutine
+
+  ! The text of a note: empty for none, "near_limit: input N" (N counts from 1) or "unavailable".
+  function rm_note_text(note) result(text)
+    integer, intent(in) :: note
+    character(len=:), allocatable :: text
+    character(len=12) :: digits
+    select case (modulo(note, 256))
+    case (1)
+      write (digits, '(i0)') note / 256
+      text = 'near_limit: input ' // trim(digits)
+    case (2)
+      text = 'unavailable'
+    case default
+      text = ''
+    end select
+  end function
 
 end module ricemath_nbody
