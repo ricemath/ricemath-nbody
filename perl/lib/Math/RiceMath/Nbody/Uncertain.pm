@@ -20,7 +20,10 @@ my %INPUT = (
 my @UNIT = qw(length mass time);
 
 # Slots of one output: value, std_dev, note, then one gradient entry for each input.
-sub accepts { my ($name) = @_; return exists $INPUT{$name} }
+sub accepts {
+    my ($name) = @_;
+    return exists $INPUT{$name};
+}
 
 sub has_record {
     my @args = @_;
@@ -50,15 +53,17 @@ sub _split {
 sub _throw {
     my ( $name, $code, $detail ) = @_;
     my $kind = Math::RiceMath::Nbody::FFI::kind($code);
-    my %field = (
+    my %kind_name = ( 6 => 'bad_std_dev', 7 => 'bad_correlation', 8 => 'unavailable' );
+    my $kind_name = $kind_name{$kind} // Math::RiceMath::Nbody::FFI::kind_name($code);
+    my $position  = ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef;
+    my %field     = (
         status    => $code,
         kind      => $kind,
         set       => $detail->set,
         field     => unpack( 'Z*', $detail->field ),
         reason    => unpack( 'Z*', $detail->reason ),
-        kind_name => $kind == 6 ? 'bad_std_dev' : $kind == 7 ? 'bad_correlation'
-        : $kind == 8 ? 'unavailable' : Math::RiceMath::Nbody::FFI::kind_name($code),
-        position => ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef,
+        kind_name => $kind_name,
+        position  => $position,
     );
     $field{message} = "$name: $field{reason} (field $field{field}, status $code)";
     return Math::RiceMath::Nbody::Error->class_for_kind($kind)->throw(%field);
@@ -79,8 +84,8 @@ sub call {
     }
     my $n_out = $name eq 'henon_units_hm86' ? 3 : 1;
     my @keep;
-    my $size  = length pack $pack, 0;
-    my @ptr   = (
+    my $size = length pack $pack, 0;
+    my @ptr  = (
         _pointer( \@keep, pack $pack . q{*}, @value ),
         _pointer( \@keep, pack $pack . q{*}, @sd ),
         undef,
@@ -112,15 +117,15 @@ sub call {
             my $w = "near_limit: $names[ ( $note >> 8 ) - 1 ]";
             push @warning, $w if !grep { $_ eq $w } @warning;
         }
-        push @row,
-            {
-            value   => $out_value[$i],
-            std_dev => $out_sd[$i],
-            gradient => [ @grad[ $i * @names .. ( $i + 1 ) * @names - 1 ] ],
-            };
+        my @g   = @grad[ $i * @names .. ( $i + 1 ) * @names - 1 ];
+        my %one = ( value => $out_value[$i], std_dev => $out_sd[$i], gradient => \@g );
+        push @row, \%one;
     }
     Carp::carp($_) for @warning;
-    my %result = $name eq 'henon_units_hm86' ? ( map { $UNIT[$_] => $row[$_] } 0 .. 2 ) : %{ $row[0] };
+    my %result = %{ $row[0] // {} };
+    if ( $n_out == 3 ) {
+        %result = map { $UNIT[$_] => $row[$_] } 0 .. 2;
+    }
     $result{warnings} = \@warning;
     $result{unavailable} = \%unavailable if %unavailable;
     return \%result;
