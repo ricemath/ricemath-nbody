@@ -58,4 +58,22 @@ is
    --  Errors: as From_Physical.
    function To_Physical
      (U : Unit_System; Pos, Vel : in out Vector_Array) return Result;
+
+   --  Numbers with an uncertainty; see Encounter. Length, Mass and Time
+   --  each have a Measured_Out with their own note and gradient. The
+   --  plain function above does not change.
+   type Result_U
+     (Kind          : Status_Kind := Ok;
+      Name_Length   : Text_Length := 0;
+      Reason_Length : Text_Length := 0)
+   is record
+      State  : Error (Kind, Name_Length, Reason_Length);
+      Length : Measured_Out;
+      Mass   : Measured_Out;
+      Time   : Measured_Out;
+   end record;
+   No_Corr : constant Real_Array (1 .. 0) := [];
+   function Henon_Units_Hm86
+     (Total_Mass, Virial_Radius, G : Measured;
+      Corr                         : Real_Array := No_Corr) return Result_U;
 end Ricemath_Nbody.Generic_Real.Units;
