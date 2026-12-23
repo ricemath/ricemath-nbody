@@ -78,3 +78,38 @@ The inputs are the same for both codes; the old code is a copy of the pair loop 
 
 The four-pair version was slower in every run on this machine, so it is not in the library.
 The result bits of the two codes were equal in the tests of `tests/gravity_four_pairs.rs`.
+
+## Plain call baseline
+
+Library version 0.1.2, source head `97543876`; rustc 1.100.1
+(20ddd0171 2026-11-25), release profile, default features.
+No library source changes were made for this measurement.
+
+These three calls match the existing batch benchmark candidates. The repository
+has no caller usage counts; this selection represents the frequently repeated
+scalar kernels, rather than a measured popularity ranking.
+
+| Plain function | f32 ns/call | f64 ns/call |
+|---|---|---|
+| changeover_weight | 16.096 | 16.860 |
+| changeover_weight_derivative | 16.915 | 19.292 |
+| pair_semi_major_axis | 22.597 | 27.293 |
+
+Each number is the median of five samples of 1,010,000 calls. Before timing,
+each function gets 101 warm-up calls. Setup and allocation are outside the
+timed region. Radius inputs cycle across 101 points from 0.15 to 0.95,
+with r_crit = 1 for the changeover calls. The pair call uses mu = 1,
+dr = [radius, 1, 0] and dv = [0, 0.3, 0.1]. Inputs are rounded to each float
+type. Arguments and results pass through `black_box`. Each call checks its
+Result; the reported time includes that check and loop overhead. Error paths
+and uncertainty propagation are not timed. These local timings vary with load,
+compiler and processor; they are a baseline rather than a speed guarantee.
+
+Repeat with the stable test harness, without an added dependency:
+
+```sh
+nice -n 10 cargo test --offline --locked -j 2 --release --bench plain_calls -- --ignored --nocapture
+```
+
+The timing test is ignored in ordinary checks. The gate compiles it with clippy
+and runs its harness without the timing test.
