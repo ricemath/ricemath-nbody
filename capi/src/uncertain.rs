@@ -177,7 +177,9 @@ unsafe fn read_arrays<T: Float, const N: usize>(
     nn(values, 0, "values")?;
     nn(std_devs, 1, "std_devs")?;
     // SAFETY: both pointers are non-null and the caller gives `N` values.
-    let (v, s) = unsafe { (sl(values, N), sl(std_devs, N)) };
+    let v = unsafe { sl(values, N) };
+    // SAFETY: as above.
+    let s = unsafe { sl(std_devs, N) };
     let mut a = Arrays {
         values: [T::ZERO; N],
         sds: [T::ZERO; N],
@@ -208,19 +210,30 @@ unsafe fn write_row<T: Float>(
     out: Outs<T>,
 ) {
     // SAFETY: the caller checked the pointers and gives one slot for each output.
-    unsafe {
-        out.0.add(row).write(o.value);
-        out.1.add(row).write(o.std_dev);
-        out.2.add(row).write(o.note);
-        if !out.3.is_null() {
-            for j in 0..n_in {
-                let g = grad.and_then(|g| g.get(j).copied());
-                out.3
-                    .add(row * n_in + j)
-                    .write(g.unwrap_or_else(|| T::from_f64(f64::NAN)));
-            }
+    unsafe { wr(out.0, row, o.value) };
+    // SAFETY: as above.
+    unsafe { wr(out.1, row, o.std_dev) };
+    // SAFETY: as above.
+    unsafe { wr(out.2, row, o.note) };
+    if !out.3.is_null() {
+        for j in 0..n_in {
+            let g = grad.and_then(|g| g.get(j).copied());
+            // SAFETY: `out_grad` has one slot for each output and input.
+            unsafe {
+                wr(
+                    out.3,
+                    row * n_in + j,
+                    g.unwrap_or_else(|| T::from_f64(f64::NAN)),
+                )
+            };
         }
     }
+}
+
+/// Writes `v` at slot `i` of `p`.
+unsafe fn wr<T>(p: *mut T, i: usize, v: T) {
+    // SAFETY: the caller gives a valid slot.
+    unsafe { p.wrapping_add(i).write(v) }
 }
 
 fn check_outs<T>(out: &Outs<T>) -> R {
@@ -238,8 +251,8 @@ unsafe fn single_u<T: Float, const N: usize>(
     nn(out, i32::try_from(N).unwrap_or(0), "out")?;
     let r = guard(|| {
         let mut ms = [Measured::exact(T::ZERO); N];
-        for (i, m) in inputs.iter().enumerate() {
-            ms[i] = measured(*m, i)?;
+        for (i, (slot, m)) in ms.iter_mut().zip(inputs.iter()).enumerate() {
+            *slot = measured(*m, i)?;
         }
         call(ms).map_err(|e| ufault(&e, &names, None, 0))
     })?;
@@ -268,7 +281,7 @@ unsafe fn single_p<T: Float, const N: usize>(
     Ok(())
 }
 
-/// Slopes of the three Henon units for (total_mass, virial_radius, g).
+/// Slopes of the three Henon units for (`total_mass`, `virial_radius`, `g`).
 fn unit_system_gradient<T: Float>(values: &[T; 3], time: T) -> [[f64; 3]; 3] {
     let [m, r, g] = values.map(Float::to_f64);
     let t = time.to_f64();
@@ -284,7 +297,9 @@ const HENON: [&str; 3] = ["total_mass", "virial_radius", "g"];
 /// An error when no output is left.
 fn some_left<T: Float>(s: &UnitSystemU<T>) -> Result<(), Fault> {
     match [&s.length, &s.mass, &s.time].map(|f| f.as_ref().err().copied()) {
-        [Some(_), Some(_), Some(e)] => Err(ufault(&UncertainError::Unavailable(e), &HENON, None, 0)),
+        [Some(_), Some(_), Some(e)] => {
+            Err(ufault(&UncertainError::Unavailable(e), &HENON, None, 0))
+        }
         _ => Ok(()),
     }
 }
@@ -392,21 +407,46 @@ macro_rules! export_pair {
     };
 }
 
-export_pair!(rm_nbody_hill_radius_u, rm_nbody_hill_radius_f32_u, rm_nbody_hill_radius_propagate,
-    rm_nbody_hill_radius_f32_propagate, timescales::hill_radius_u, timescales::hill_radius_propagate,
-    4, [a, e, mu_body, mu_central]);
-export_pair!(rm_nbody_changeover_weight_u, rm_nbody_changeover_weight_f32_u,
-    rm_nbody_changeover_weight_propagate, rm_nbody_changeover_weight_f32_propagate,
-    encounter::changeover_weight_u, encounter::changeover_weight_propagate, 2, [r, r_crit]);
-export_pair!(rm_nbody_changeover_weight_derivative_u, rm_nbody_changeover_weight_derivative_f32_u,
+export_pair!(
+    rm_nbody_hill_radius_u,
+    rm_nbody_hill_radius_f32_u,
+    rm_nbody_hill_radius_propagate,
+    rm_nbody_hill_radius_f32_propagate,
+    timescales::hill_radius_u,
+    timescales::hill_radius_propagate,
+    4,
+    [a, e, mu_body, mu_central]
+);
+export_pair!(
+    rm_nbody_changeover_weight_u,
+    rm_nbody_changeover_weight_f32_u,
+    rm_nbody_changeover_weight_propagate,
+    rm_nbody_changeover_weight_f32_propagate,
+    encounter::changeover_weight_u,
+    encounter::changeover_weight_propagate,
+    2,
+    [r, r_crit]
+);
+export_pair!(
+    rm_nbody_changeover_weight_derivative_u,
+    rm_nbody_changeover_weight_derivative_f32_u,
     rm_nbody_changeover_weight_derivative_propagate,
     rm_nbody_changeover_weight_derivative_f32_propagate,
-    encounter::changeover_weight_derivative_u, encounter::changeover_weight_derivative_propagate,
-    2, [r, r_crit]);
-export_pair!(rm_nbody_mutual_hill_radius_u, rm_nbody_mutual_hill_radius_f32_u,
-    rm_nbody_mutual_hill_radius_propagate, rm_nbody_mutual_hill_radius_f32_propagate,
-    encounter::mutual_hill_radius_u, encounter::mutual_hill_radius_propagate,
-    5, [a1, a2, mu1, mu2, mu_central]);
+    encounter::changeover_weight_derivative_u,
+    encounter::changeover_weight_derivative_propagate,
+    2,
+    [r, r_crit]
+);
+export_pair!(
+    rm_nbody_mutual_hill_radius_u,
+    rm_nbody_mutual_hill_radius_f32_u,
+    rm_nbody_mutual_hill_radius_propagate,
+    rm_nbody_mutual_hill_radius_f32_propagate,
+    encounter::mutual_hill_radius_u,
+    encounter::mutual_hill_radius_propagate,
+    5,
+    [a1, a2, mu1, mu2, mu_central]
+);
 
 macro_rules! export_henon {
     ($u:ident, $p:ident, $t:ty) => {
@@ -415,25 +455,56 @@ macro_rules! export_henon {
         /// # Safety
         /// `out` is null or valid for one struct; `detail` is null or a writable struct.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $u(total_mass: RmMeasuredOf<$t>, virial_radius: RmMeasuredOf<$t>,
-            g: RmMeasuredOf<$t>, out: *mut RmNbodyUnitSystemOutOf<$t>,
-            detail: *mut RmNbodyErrorDetail) -> i32 {
+        pub unsafe extern "C" fn $u(
+            total_mass: RmMeasuredOf<$t>,
+            virial_radius: RmMeasuredOf<$t>,
+            g: RmMeasuredOf<$t>,
+            out: *mut RmNbodyUnitSystemOutOf<$t>,
+            detail: *mut RmNbodyErrorDetail,
+        ) -> i32 {
             // SAFETY: the C caller keeps the contract of this function.
-            finish(unsafe { henon_u_impl(total_mass, virial_radius, g, out) }, detail)
+            finish(
+                unsafe { henon_u_impl(total_mass, virial_radius, g, out) },
+                detail,
+            )
         }
         /// Lower-level form of `henon_units_hm86`: three outputs (length, mass, time).
         ///
         /// # Safety
         /// The arrays have 3 (`corr`: 9) values; output arrays have 3 slots (`out_grad`: 9).
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $p(values: *const $t, std_devs: *const $t, corr: *const $t,
-            out_value: *mut $t, out_std_dev: *mut $t, out_note: *mut i32, out_grad: *mut $t,
-            detail: *mut RmNbodyErrorDetail) -> i32 {
+        pub unsafe extern "C" fn $p(
+            values: *const $t,
+            std_devs: *const $t,
+            corr: *const $t,
+            out_value: *mut $t,
+            out_std_dev: *mut $t,
+            out_note: *mut i32,
+            out_grad: *mut $t,
+            detail: *mut RmNbodyErrorDetail,
+        ) -> i32 {
             // SAFETY: the C caller keeps the contract of this function.
-            finish(unsafe { henon_p_impl::<$t>(values, std_devs, corr,
-                (out_value, out_std_dev, out_note, out_grad)) }, detail)
+            finish(
+                unsafe {
+                    henon_p_impl::<$t>(
+                        values,
+                        std_devs,
+                        corr,
+                        (out_value, out_std_dev, out_note, out_grad),
+                    )
+                },
+                detail,
+            )
         }
     };
 }
-export_henon!(rm_nbody_henon_units_hm86_u, rm_nbody_henon_units_hm86_propagate, f64);
-export_henon!(rm_nbody_henon_units_hm86_f32_u, rm_nbody_henon_units_hm86_f32_propagate, f32);
+export_henon!(
+    rm_nbody_henon_units_hm86_u,
+    rm_nbody_henon_units_hm86_propagate,
+    f64
+);
+export_henon!(
+    rm_nbody_henon_units_hm86_f32_u,
+    rm_nbody_henon_units_hm86_f32_propagate,
+    f32
+);
