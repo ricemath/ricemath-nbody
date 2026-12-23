@@ -52,7 +52,10 @@
       <build><plugins>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId><artifactId>maven-gpg-plugin</artifactId><version>3.2.7</version>
-          <configuration><bestPractices>true</bestPractices></configuration>
+          <configuration>
+            <bestPractices>true</bestPractices>
+            <gpgArguments><arg>--pinentry-mode</arg><arg>loopback</arg></gpgArguments>
+          </configuration>
           <executions><execution><id>sign</id><phase>verify</phase><goals><goal>sign</goal></goals></execution></executions>
         </plugin>
         <plugin>

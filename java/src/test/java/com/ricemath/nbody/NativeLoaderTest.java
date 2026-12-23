@@ -50,7 +50,10 @@ public final class NativeLoaderTest {
                 "-Djava.library.path=", "-Djava.io.tmpdir=" + root,
                 "-cp", System.getProperty("java.class.path"), NativeLoaderTest.class.getName(), "child")
                 .inheritIO().start();
-            require(child.waitFor() == 0, "jar child succeeds");
+            boolean finished = child.waitFor(20, java.util.concurrent.TimeUnit.SECONDS);
+            if (!finished) child.destroyForcibly().waitFor();
+            require(finished, "jar child finishes within 20 seconds");
+            require(child.exitValue() == 0, "jar child succeeds");
             try (var files = Files.list(root)) {
                 require(files.findAny().isEmpty(), "extracted directory removed at shutdown");
             }
