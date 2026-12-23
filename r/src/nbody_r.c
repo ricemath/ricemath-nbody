@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "ricemath_nbody.h"
+#include "ricemath_nbody_uncertain.h"
 
 #define MAXARG 12
 
@@ -371,6 +372,7 @@ SEXP nb_version(void)
 
 static const R_CallMethodDef CALLS[] = {
     {"nb_run", (DL_FUNC)&nb_run, 2},
+    {"nb_propagate", (DL_FUNC)&nb_propagate, 4},
     {"nb_version", (DL_FUNC)&nb_version, 0},
     {NULL, NULL, 0},
 };
