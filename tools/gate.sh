@@ -403,7 +403,7 @@ for path in ("name", "description", "developers/developer/name", "scm/connection
              "scm/developerConnection", "scm/url"):
     assert value(path), "missing Maven Central metadata: " + path
 assert {e.text for e in root.findall("m:licenses/m:license/m:name", ns)} == {"MIT", "Apache-2.0"}
-assert not root.findall(".//m:dependencies/m:dependency", ns), "Java runtime must have no dependencies"
+assert not root.findall(".//m:dependencies/m:dependency", ns), "Java runtime requires zero dependencies"
 plugins = {e.findtext("m:artifactId", namespaces=ns): e for e in root.findall("m:build/m:plugins/m:plugin", ns)}
 for name, goal in (("maven-source-plugin", "jar-no-fork"), ("maven-javadoc-plugin", "jar")):
     assert goal in [e.text for e in plugins[name].findall(".//m:goal", ns)]
@@ -413,7 +413,6 @@ PY_POM
 step "Java: compile with warnings as errors and test every C export from the jar"
 require_tool javac
 require_tool java
-require_tool jar
 
 mkdir -p target/java target/java-tests
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java

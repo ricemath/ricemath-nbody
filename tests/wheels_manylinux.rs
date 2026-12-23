@@ -146,10 +146,20 @@ fn maven_distribution_is_tag_gated_and_replays_each_platform() {
         "already on Maven Central",
         "mvn --batch-mode",
     ] {
-        assert!(publish.contains(required), "missing publish guard: {required}");
+        assert!(
+            publish.contains(required),
+            "missing publish guard: {required}"
+        );
     }
-    for required in ["merge-multiple: true", "com.ricemath.nbody.NBodyTest", "-Djava.library.path="] {
-        assert!(text.contains(required), "missing jar replay step: {required}");
+    for required in [
+        "merge-multiple: true",
+        "com.ricemath.nbody.NBodyTest",
+        "-Djava.library.path=",
+    ] {
+        assert!(
+            text.contains(required),
+            "missing jar replay step: {required}"
+        );
     }
     assert!(!text.contains("uses: ricemath/"));
 }
