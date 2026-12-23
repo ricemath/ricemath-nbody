@@ -42,6 +42,9 @@ use crate::error::{Error, check_mu, check_softening, check_vectors, invalid, no_
 use crate::float::Float;
 use crate::vector::{dot, norm, scale, sub};
 
+/// Tells you the shortest time in which two bodies would fall together. You need it to choose a
+/// safe step size.
+///
 /// The smallest pair time `r * sqrt(r / (mu_i + mu_j))` over pairs with positive total mass.
 ///
 /// # Usage
@@ -68,6 +71,13 @@ use crate::vector::{dot, norm, scale, sub};
 /// assert!((t - 2.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Choose `dt` as a small fraction of this time. [`crate::min_crossing_time`] and
+/// [`crate::min_pair_period`] give other time scales. Run [`crate::closest_pair`] when you also
+/// want to know which pair it is. Background: [Free-fall
+/// time](https://en.wikipedia.org/wiki/Free-fall_time).
 ///
 /// # See also
 ///
@@ -109,6 +119,9 @@ pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error
     finite_value(best.ok_or_else(|| no_value("no pair has positive total mass"))?)
 }
 
+/// Tells you the shortest time in which two bodies would reach each other at their present
+/// speeds. You need it to choose a safe step size.
+///
 /// The smallest crossing time `sqrt(dot(dr, dr) / dot(dv, dv))` over pairs with
 /// positive squared relative speed.
 ///
@@ -138,6 +151,12 @@ pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error
 /// assert!((t - 2.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use it with [`crate::min_free_fall_time`] to choose `dt`. [`crate::linear_closest_approach`]
+/// gives more detail for one pair. Background: [Free-fall
+/// time](https://en.wikipedia.org/wiki/Free-fall_time).
 ///
 /// # See also
 ///
@@ -182,6 +201,9 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
     finite_value(best.ok_or_else(|| no_value("no pair has positive squared relative speed"))?)
 }
 
+/// Tells you the size of the zone in which a body's own pull wins over the central body, at its
+/// closest point to the centre.
+///
 /// The Hill radius at periapsis: `(a * (1 - e)) * cbrt(mu_body / (3 * mu_central))`.
 ///
 /// # Usage
@@ -209,6 +231,12 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 /// assert!((r - 0.1).abs() <= 8.0 * f64::EPSILON * 0.1);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::mutual_hill_radius`] is the version for two bodies. [`crate::pair_semi_major_axis`]
+/// and [`crate::pair_eccentricity`] give `a` and `e` from a state. Background: [Hill
+/// sphere](https://en.wikipedia.org/wiki/Hill_sphere).
 ///
 /// # See also
 ///
@@ -246,6 +274,9 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
     finite_value((a * (T::ONE - e)) * q.cbrt())
 }
 
+/// Tells you whether a system is in balance. A value near 1 means balance. You need it to check
+/// a start state.
+///
 /// The virial ratio `2 K / |W|`: `sum mu_i |v_i|^2` divided by
 /// `sum_{i<j} mu_i mu_j / sqrt(|r_j - r_i|^2 + softening^2)`.
 ///
@@ -277,6 +308,12 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
 /// assert!((q - 1.0).abs() <= 4.0 * f64::EPSILON);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use it to check a start state. [`crate::energy`] gives the two parts as one sum, and
+/// [`crate::moment_of_inertia_rate`] shows if the system grows. Background: [Virial
+/// theorem](https://en.wikipedia.org/wiki/Virial_theorem).
 ///
 /// # See also
 ///
@@ -341,6 +378,8 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
     }
 }
 
+/// Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
+///
 /// The signed two-body semi-major axis, `1 / (2/r - v²/mu_pair)`.
 /// # Usage
 /// Supply finite `mu_pair = G(m_i + m_j) > 0`, nonzero `dr` in `L` and `dv` in `L/t`.
@@ -350,6 +389,12 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 /// [`Error::NoValue`] for zero reciprocal axis or unrepresentable intermediate or result.
 /// # Examples
 /// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is one.
+/// # How it fits
+///
+/// [`crate::pair_eccentricity`] gives the shape of the same orbit. [`crate::min_pair_period`]
+/// turns `a` into a time. [`crate::hill_radius`] takes `a` as input. Background: [Semi-major
+/// axis](https://en.wikipedia.org/wiki/Semi-major_axis).
+///
 /// # See also
 /// [`pair_eccentricity`] measures orbit shape; [`min_pair_period`] finds an orbit time scale.
 ///
@@ -373,6 +418,8 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
     finite_value(T::ONE / w)
 }
 
+/// Tells you how stretched the orbit of two bodies is. 0 is a circle.
+///
 /// The norm of the two-body eccentricity vector.
 /// # Usage
 /// Inputs and units follow [`pair_semi_major_axis`]. The result is dimensionless:
@@ -382,6 +429,12 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 /// [`Error::NoValue`] for unrepresentable radius, intermediate arithmetic or result.
 /// # Examples
 /// With `mu_pair = 1`, `dr = [1, 0, 0]`, `dv = [0, 1, 0]`, the result is zero.
+/// # How it fits
+///
+/// [`crate::pair_semi_major_axis`] gives the size of the same orbit. [`crate::hill_radius`]
+/// takes `e` as input. [`crate::kepler_drift`] moves the pair along the orbit. Background:
+/// [Orbital eccentricity](https://en.wikipedia.org/wiki/Orbital_eccentricity).
+///
 /// # See also
 /// [`pair_semi_major_axis`] measures orbit size; [`min_pair_period`] finds a bound orbit scale.
 ///
@@ -409,6 +462,8 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
     finite_value(norm([x / mu_pair, y / mu_pair, z / mu_pair]))
 }
 
+/// Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
+///
 /// The shortest Kepler period among bound pairs with positive total mass.
 /// # Usage
 /// Supply finite nonnegative `mu = G m`, positions in `L` and velocities in `L/t`.
@@ -420,6 +475,12 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 /// [`Error::NoValue`] for no bound pair, zero radius or unrepresentable arithmetic or minimum.
 /// # Examples
 /// A unit circular pair with total `mu = 1` has period `TAU`.
+/// # How it fits
+///
+/// Choose `dt` as a small fraction of this period. [`crate::min_free_fall_time`] and
+/// [`crate::min_crossing_time`] give other time scales. Background: [Orbital
+/// period](https://en.wikipedia.org/wiki/Orbital_period).
+///
 /// # See also
 /// [`pair_semi_major_axis`] and [`pair_eccentricity`] describe one pair.
 ///

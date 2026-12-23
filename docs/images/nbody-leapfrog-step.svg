@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 190" width="700" height="190" role="img">
+<title>One kick-drift-kick leapfrog step</title>
+<desc>Four boxes in a row show one step of leapfrog_kdk: a half kick that changes the velocity, a full drift that changes the position, a new force calculation, and a second half kick. Illustration, not to scale.</desc>
+<rect x="15" y="50" width="150" height="80" rx="8" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="2"/>
+<text x="90.0" y="82" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">Kick</text>
+<text x="90.0" y="108" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">v += (dt/2) a</text>
+<path d="M168 90 L190 90" stroke="currentColor" stroke-width="2" fill="none"/><path d="M190 90 l-7 -5 m7 5 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="193" y="50" width="150" height="80" rx="8" fill="#e08a1e" fill-opacity="0.25" stroke="#e08a1e" stroke-width="2"/>
+<text x="268.0" y="82" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">Drift</text>
+<text x="268.0" y="108" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">x += dt v</text>
+<path d="M346 90 L368 90" stroke="currentColor" stroke-width="2" fill="none"/><path d="M368 90 l-7 -5 m7 5 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="371" y="50" width="150" height="80" rx="8" fill="#6aa84f" fill-opacity="0.25" stroke="#6aa84f" stroke-width="2"/>
+<text x="446.0" y="82" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">New force</text>
+<text x="446.0" y="108" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">a = a(x)</text>
+<path d="M524 90 L546 90" stroke="currentColor" stroke-width="2" fill="none"/><path d="M546 90 l-7 -5 m7 5 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="549" y="50" width="150" height="80" rx="8" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="2"/>
+<text x="624.0" y="82" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">Kick</text>
+<text x="624.0" y="108" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">v += (dt/2) a</text>
+<text x="350" y="30" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">One step of size dt (leapfrog_kdk)</text>
+<text x="350" y="165" text-anchor="middle" font-size="13" fill="currentColor" font-family="sans-serif">x = position, v = velocity, a = acceleration. Illustration, not to scale.</text>
+</svg>

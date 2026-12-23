@@ -39,6 +39,9 @@ use crate::error::{Error, check_mu, check_vectors, no_value};
 use crate::float::Float;
 use crate::vector::{add, cross, dot, scale, sub};
 
+/// Tells you the total push of the system in each direction. You need it to check that a run
+/// does not drift.
+///
 /// `G` times the momentum: `sum_i mu_i vel_i`, summed in body order.
 ///
 /// # Usage
@@ -62,6 +65,13 @@ use crate::vector::{add, cross, dot, scale, sub};
 /// let p = momentum(&[2.0_f64], &[[1.0, -2.0, 0.5]]).unwrap();
 /// assert_eq!(p, [2.0, -4.0, 1.0]); // Exact products.
 /// ```
+///
+/// # How it fits
+///
+/// Check it next to [`crate::energy`] and [`crate::angular_momentum`].
+/// [`crate::center_of_mass`] gives the same sum as a velocity.
+/// [`crate::to_center_of_mass_frame`] makes it zero. Background:
+/// [Momentum](https://en.wikipedia.org/wiki/Momentum).
 ///
 /// # See also
 ///
@@ -91,6 +101,9 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
     Ok(p)
 }
 
+/// Tells you how much the system spins about the origin. You need it to check that a run keeps
+/// its spin.
+///
 /// `G` times the angular momentum: `sum_i mu_i (pos_i x vel_i)`.
 ///
 /// # Usage
@@ -116,6 +129,12 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 ///     .unwrap();
 /// assert_eq!(l, [0.0, 0.0, 6.0]); // Exact products and sums.
 /// ```
+///
+/// # How it fits
+///
+/// Check it next to [`crate::momentum`] and [`crate::energy`]. Call
+/// [`crate::to_center_of_mass_frame`] first to measure the spin about the balance point.
+/// Background: [Angular momentum](https://en.wikipedia.org/wiki/Angular_momentum).
 ///
 /// # See also
 ///
@@ -151,6 +170,9 @@ pub fn angular_momentum<T: Float>(
     Ok(h)
 }
 
+/// Tells you the balance point of the system and how fast it moves. You need it to know where
+/// the system is as a whole.
+///
 /// The center-of-mass position and velocity, `[sum mu_i pos_i / M, sum mu_i vel_i / M]`.
 ///
 /// # Usage
@@ -177,6 +199,12 @@ pub fn angular_momentum<T: Float>(
 ///     &[[0.0, 0.0, 0.0], [2.0, 4.0, 6.0]], &[[1.0, 0.0, 0.0]; 2]).unwrap();
 /// assert_eq!(c, [[1.0, 2.0, 3.0], [1.0, 0.0, 0.0]]); // Exact means.
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::to_center_of_mass_frame`] uses it to shift a system. [`crate::momentum`] is the
+/// same sum without the division. [`crate::to_jacobi`] also gives the center of mass, as entry
+/// 0. Background: [Center of mass](https://en.wikipedia.org/wiki/Center_of_mass).
 ///
 /// # See also
 ///
@@ -221,6 +249,9 @@ pub fn center_of_mass<T: Float>(
     Ok([s.map(|x| x / total), p.map(|x| x / total)])
 }
 
+/// Moves the system so that its balance point sits at the origin and does not move. You need it
+/// before you compare runs.
+///
 /// Moves the system to its center-of-mass frame: `pos_i -= R`, `vel_i -= V`.
 ///
 /// # Usage
@@ -249,6 +280,12 @@ pub fn center_of_mass<T: Float>(
 /// assert_eq!(pos, [[0.0; 3]]); // Exact subtraction of the single body center.
 /// assert_eq!(vel, [[0.0; 3]]);
 /// ```
+///
+/// # How it fits
+///
+/// Call it once before the first step of a run. It uses [`crate::center_of_mass`] inside.
+/// Afterwards [`crate::momentum`] is zero up to rounding. Background: [Center-of-momentum
+/// frame](https://en.wikipedia.org/wiki/Center-of-momentum_frame).
 ///
 /// # See also
 ///
@@ -282,6 +319,9 @@ pub fn to_center_of_mass_frame<T: Float>(
     Ok(())
 }
 
+/// Tells you how spread out the mass is around the balance point. You need it to see if the
+/// system grows or shrinks.
+///
 /// `G` times the scalar moment of inertia about the center of mass.
 ///
 /// # Usage
@@ -298,6 +338,12 @@ pub fn to_center_of_mass_frame<T: Float>(
 /// assert_eq!(i, 2.0); // Exact centered squares.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+/// # How it fits
+///
+/// [`crate::moment_of_inertia_rate`] is its rate of change. [`crate::inertia_tensor`] is the
+/// same idea as a 3 by 3 table. Both use [`crate::center_of_mass`] inside. Background: [Moment
+/// of inertia](https://en.wikipedia.org/wiki/Moment_of_inertia).
+///
 /// # See also
 /// [`moment_of_inertia_rate`], [`inertia_tensor`].
 ///
@@ -325,6 +371,9 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
     Ok(result)
 }
 
+/// Tells you how fast the spread of the mass changes. You need it to see if the system expands
+/// or falls in.
+///
 /// `G` times the time derivative of the scalar moment about the center of mass.
 ///
 /// # Usage
@@ -341,6 +390,11 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 /// assert_eq!(moment_of_inertia_rate(&[1.0; 2], &r, &r)?, 4.0); // Exact products.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+/// # How it fits
+///
+/// Use it with [`crate::moment_of_inertia`] and [`crate::virial_ratio`] to see if a system
+/// expands or collapses. Background: [Dot product](https://en.wikipedia.org/wiki/Dot_product).
+///
 /// # See also
 /// [`moment_of_inertia`], [`center_of_mass`].
 ///
@@ -371,6 +425,9 @@ pub fn moment_of_inertia_rate<T: Float>(
     Ok(T::TWO * result)
 }
 
+/// Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the
+/// system is stretched.
+///
 /// `G` times the symmetric inertia tensor about the center of mass.
 ///
 /// # Usage
@@ -387,6 +444,12 @@ pub fn moment_of_inertia_rate<T: Float>(
 /// assert_eq!(t, [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 2.0]]);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+/// # How it fits
+///
+/// Use it instead of [`crate::moment_of_inertia`] when the direction matters. Both use
+/// [`crate::center_of_mass`] inside. Background: [Moment of
+/// inertia](https://en.wikipedia.org/wiki/Moment_of_inertia).
+///
 /// # See also
 /// [`moment_of_inertia`], [`moment_of_inertia_rate`].
 ///

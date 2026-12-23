@@ -29,6 +29,8 @@ use crate::error::{Error, check_finite, check_vectors, invalid, no_value};
 use crate::float::Float;
 use crate::vector::{add, cross, dot, scale, sub};
 
+/// Tells you which two bodies are nearest to each other. You need it to find a close meeting.
+///
 /// The first pair `(i, j)` with the smallest squared separation, and its distance.
 ///
 /// # Usage
@@ -53,6 +55,13 @@ use crate::vector::{add, cross, dot, scale, sub};
 /// assert_eq!((i, j), (0, 1));
 /// assert_eq!(d.to_bits(), 5.0_f64.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// Use it before each step to see if a close meeting is near.
+/// [`crate::linear_closest_approach`] looks ahead in time for a chosen pair.
+/// [`crate::min_free_fall_time`] turns the distances into a time scale. Background: [Euclidean
+/// distance](https://en.wikipedia.org/wiki/Euclidean_distance).
 ///
 /// # See also
 ///
@@ -96,6 +105,9 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
     Err(no_value("the minimum pair distance is not finite"))
 }
 
+/// Tells you when two bodies pass closest, when you let them fly straight. You need it to
+/// screen a pair for a close meeting.
+///
 /// The time and distance of closest approach of two straight paths over `[0, dt]`.
 ///
 /// # Usage
@@ -123,6 +135,12 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 /// assert_eq!(t.to_bits(), 2.0_f64.to_bits());
 /// assert_eq!(d.to_bits(), 1.0_f64.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// Use it to screen a pair that [`crate::closest_pair`] found. [`crate::linear_collision_time`]
+/// answers the question for bodies with a size. Use [`crate::min_crossing_time`] to look at all
+/// pairs. Background: [Cross product](https://en.wikipedia.org/wiki/Cross_product).
 ///
 /// # See also
 ///
@@ -185,6 +203,9 @@ pub fn linear_closest_approach<T: Float>(
     }
 }
 
+/// Tells you when two balls first touch, when you let them fly straight. You get no time when
+/// they do not touch.
+///
 /// Returns the first time two spheres collide while their centers follow straight paths.
 ///
 /// `radius_sum` and `dt` must be finite and nonnegative; vectors must be finite. The
@@ -211,6 +232,13 @@ pub fn linear_closest_approach<T: Float>(
 /// assert!((time - 2.0).abs() < 1e-12);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use it after [`crate::closest_pair`] has found a close pair. [`crate::merge_pair`] joins the
+/// two bodies after contact. [`crate::linear_closest_approach`] gives the smallest distance
+/// when the bodies are points. Background: [Quadratic
+/// equation](https://en.wikipedia.org/wiki/Quadratic_equation).
 ///
 /// # See also
 ///
@@ -273,6 +301,9 @@ pub fn linear_collision_time<T: Float>(
     Ok(if t <= dt { Some(t) } else { None })
 }
 
+/// Joins two bodies into one and keeps the total mass and the total push. You need it when two
+/// bodies collide.
+///
 /// Merges two bodies while conserving their total mass parameter and momentum.
 ///
 /// The combined position and velocity are weighted by `mu2 / (mu1 + mu2)`.
@@ -300,6 +331,13 @@ pub fn linear_collision_time<T: Float>(
 /// assert!(vel.iter().all(|v| v.abs() < 1e-12));
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Call it when [`crate::linear_collision_time`] reports a contact. Then remove the two old
+/// bodies from your lists and add the new one. [`crate::center_of_mass`] uses the same
+/// averages. Background: [Inelastic
+/// collision](https://en.wikipedia.org/wiki/Inelastic_collision).
 ///
 /// # See also
 ///
@@ -355,6 +393,9 @@ pub fn merge_pair<T: Float>(
     ))
 }
 
+/// Tells you how much of a force to treat as a close force and how much as a far force. It
+/// rises smoothly from 0 to 1 as the distance grows.
+///
 /// Smooth fifth degree changeover weight for a hybrid encounter split.
 ///
 /// The transition runs from zero at `r = 0.1 * r_crit` to one at `r = r_crit`.
@@ -375,6 +416,12 @@ pub fn merge_pair<T: Float>(
 /// use ricemath_nbody::encounter::changeover_weight;
 /// assert_eq!(changeover_weight(1.0_f64, 1.0).unwrap().to_bits(), 1.0_f64.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::changeover_weight_derivative`] gives its slope. Use it with
+/// [`crate::mutual_hill_radius`] or your own choice of `r_crit`. The drawing in this section
+/// shows the curve. Background: [Smoothstep](https://en.wikipedia.org/wiki/Smoothstep).
 ///
 /// # See also
 ///
@@ -413,6 +460,9 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     }
 }
 
+/// Tells you how fast `changeover_weight` changes with distance. You need it when a force must
+/// stay consistent across the changeover.
+///
 /// Derivative with respect to radius of [`changeover_weight`].
 ///
 /// # Usage
@@ -431,6 +481,11 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
 /// use ricemath_nbody::encounter::changeover_weight_derivative;
 /// assert_eq!(changeover_weight_derivative(0.05_f64, 1.0).unwrap().to_bits(), 0.0_f64.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// It belongs to [`crate::changeover_weight`]. Use both when the force and its change with
+/// distance must agree. Background: [Smoothstep](https://en.wikipedia.org/wiki/Smoothstep).
 ///
 /// # See also
 ///
@@ -470,6 +525,9 @@ pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Erro
     }
 }
 
+/// Tells you how close two planets must be before their pull on each other matters more than
+/// the star. You need it to judge if two orbits are safe.
+///
 /// Mutual Hill radius for two bodies orbiting a central mass.
 ///
 /// # Usage
@@ -490,6 +548,12 @@ pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Erro
 /// let radius = mutual_hill_radius(1.0_f64, 1.0, 0.0, 0.0, 1.0).unwrap();
 /// assert_eq!(radius.to_bits(), 0.0_f64.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// Use [`crate::hill_radius`] for one body. Use this result to choose `r_crit` for
+/// [`crate::changeover_weight`], or to judge an orbit pair before [`crate::wisdom_holman`].
+/// Background: [Hill sphere](https://en.wikipedia.org/wiki/Hill_sphere).
 ///
 /// # See also
 ///

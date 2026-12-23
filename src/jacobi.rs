@@ -116,6 +116,9 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
     check_result(total_mass, out)
 }
 
+/// Describes each body relative to the group of bodies before it. You need it for systems such
+/// as a star with planets.
+///
 /// Converts body positions and velocities to Jacobi coordinates without allocation.
 ///
 /// # Usage
@@ -146,6 +149,12 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 /// assert_eq!(p, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
 /// assert_eq!(v, [[0.0; 3]; 2]);
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::from_jacobi`] undoes it. [`crate::wisdom_holman`] uses these coordinates inside.
+/// [`crate::center_of_mass`] gives only entry 0. Background: [Jacobi
+/// coordinates](https://en.wikipedia.org/wiki/Jacobi_coordinates).
 ///
 /// # See also
 ///
@@ -179,6 +188,8 @@ pub fn to_jacobi<T: Float>(
     forward(mu, vel, out_vel)
 }
 
+/// Turns the Jacobi coordinates back into the position and velocity of each body.
+///
 /// Converts Jacobi positions and velocities back to body coordinates without allocation.
 ///
 /// # Usage
@@ -209,6 +220,12 @@ pub fn to_jacobi<T: Float>(
 /// assert_eq!(p, [[0.0; 3], [2.0, 0.0, 0.0]]);
 /// assert_eq!(v, [[0.0; 3]; 2]);
 /// ```
+///
+/// # How it fits
+///
+/// Use it after [`crate::to_jacobi`] or after your own work in Jacobi coordinates.
+/// [`crate::wisdom_holman`] calls it at the end of a run. Background: [Jacobi
+/// coordinates](https://en.wikipedia.org/wiki/Jacobi_coordinates).
 ///
 /// # See also
 ///
@@ -289,6 +306,9 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
     Err(no_value("the universal Kepler iteration did not converge"))
 }
 
+/// Tells you where two bodies are after some time, when only their own pull counts. You need it
+/// for a body on an orbit.
+///
 /// Advances a two-body relative state by the universal-variable f and g functions.
 ///
 /// Returns `[position, velocity]` after the signed time `dt`, with gravitational
@@ -319,6 +339,13 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 /// assert!((vel[0] + 0.1_f64.sin()).abs() < 1e-12);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::wisdom_holman`] calls it for every body, in Jacobi coordinates from
+/// [`crate::to_jacobi`]. Use [`crate::pair_semi_major_axis`] and [`crate::pair_eccentricity`]
+/// to describe the same orbit. Background: [Universal variable
+/// formulation](https://en.wikipedia.org/wiki/Universal_variable_formulation).
 ///
 /// # See also
 ///
@@ -406,6 +433,9 @@ fn perturbation<T: Float>(
     check_result(mass, work)
 }
 
+/// Moves a system with one heavy body and light bodies on orbits forward in time, and it takes
+/// big steps. You need it for planets around a star.
+///
 /// Advances a hierarchical system with Jacobi Wisdom-Holman kick-drift-kick splitting.
 /// # Usage
 /// Body 0 has positive mass; all masses are finite and nonnegative. All slices have
@@ -426,6 +456,12 @@ fn perturbation<T: Float>(
 /// assert_eq!(p, [[1.0, 0.0, 0.0]]);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+/// # How it fits
+///
+/// It builds on [`crate::to_jacobi`], [`crate::kepler_drift`] and [`crate::from_jacobi`]. Use
+/// [`crate::leapfrog_kdk`] when the bodies are not one heavy body with light ones. Background:
+/// [Symplectic integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 /// [`to_jacobi`], [`from_jacobi`]; [`crate::leapfrog_kdk`] uses Cartesian drifts.
 ///
