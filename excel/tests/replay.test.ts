@@ -106,7 +106,9 @@ await test("Given native results, when bound Excel functions run, then bits and 
     binding("missingMember");
   }, /missingMember/);
   for (const member of members) binding(member);
-  assert.deepEqual(Object.keys(adapters).sort(), Object.keys(f).sort());
+  // The _u forms have no fixture rows; excel/tests/uncertain.test.ts replays the reference table.
+  const plain = Object.keys(f).filter((name) => !name.endsWith("_u"));
+  assert.deepEqual(Object.keys(adapters).sort(), plain.sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
     assert.ok(name && label && args && expected && status && detail);

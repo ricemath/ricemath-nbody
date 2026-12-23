@@ -199,7 +199,7 @@ static XLOPER12 *unc_invoke(FARPROC plain, FARPROC address, size_t n, const doub
     return uncertain ? e.five(v[0], v[1], v[2], v[3], v[4], u[0], u[1], u[2], u[3], u[4]) : e.p5(v[0], v[1], v[2], v[3], v[4]);
 }
 static int unc_close(double got, double want) { return fabs(got - want) <= 1e-12 * fmax(1.0, fabs(want)); }
-static size_t unc_list(char *field, double *out) { size_t n = 0; for (char *part = strtok(field, ","); part != NULL && n < 5; part = strtok(NULL, ",")) { out[n++] = strtod(part, NULL); } return n; }
+static size_t unc_list(char *field, double *out) { size_t n = 0; for (const char *part = strtok(field, ","); part != NULL && n < 5; part = strtok(NULL, ",")) { out[n++] = strtod(part, NULL); } return n; }
 static unsigned uncertain_reference(HMODULE library, const char *path) {
     FILE *file = fopen(path, "r");
     char line[2048]; unsigned bad = 0; unsigned rows = 0;
