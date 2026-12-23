@@ -17,32 +17,38 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `composition::triple_jump6` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `composition::triple_jump8` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `composition::yoshida4` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
-| `encounter::changeover_weight` | In scope | finite r >= 0; finite r_crit > 0; output in [0, 1] |
 | `encounter::changeover_weight_derivative` | In scope | finite r >= 0; finite r_crit > 0; finite output |
+| `encounter::changeover_weight` | In scope | finite r >= 0; finite r_crit > 0; output in [0, 1] |
 | `encounter::closest_pair` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `encounter::linear_closest_approach` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `encounter::linear_collision_time` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `encounter::merge_pair` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `encounter::mutual_hill_radius` | In scope | finite a1, a2, mu_central > 0; finite mu1, mu2 >= 0; finite output |
+| `encounter_u::changeover_weight_derivative_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::changeover_weight_derivative_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::changeover_weight_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::changeover_weight_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::mutual_hill_radius_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::mutual_hill_radius_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
 | `float::Float::abs` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::acos` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::asin` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::asinh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
-| `float::Float::atan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::atan2` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::atan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::atanh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::cbrt` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::copysign` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::cos` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::cosh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
-| `float::Float::exp` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::exp_m1` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::exp` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::from_f64` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::hypot` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::is_finite` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::is_nan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
-| `float::Float::ln` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::ln_1p` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::ln` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::max` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::min` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `float::Float::round` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
@@ -60,8 +66,8 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `invariants::angular_momentum` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::center_of_mass` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::inertia_tensor` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
-| `invariants::moment_of_inertia` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::moment_of_inertia_rate` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::moment_of_inertia` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::momentum` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::to_center_of_mass_frame` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `jacobi::from_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
@@ -69,8 +75,8 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `jacobi::to_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `jacobi::wisdom_holman` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `leapfrog::leapfrog_dkd` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
-| `leapfrog::leapfrog_kdk` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `leapfrog::leapfrog_kdk_compensated` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `leapfrog::leapfrog_kdk` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `stages::drift` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `stages::kick` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `timescales::hill_radius` | In scope | finite a, mu_central > 0; finite 0 <= e < 1; finite mu_body >= 0; finite output |
@@ -80,11 +86,19 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `timescales::pair_eccentricity` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `timescales::pair_semi_major_axis` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `timescales::virial_ratio` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales_u::hill_radius_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `timescales_u::hill_radius_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
 | `tree::accelerations_tree_bh86` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `uncertain::exact` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::new` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::std_dev` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::value` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
 | `units::UnitSystem::from_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `units::UnitSystem::to_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `units::henon_units_hm86` | In scope | finite total_mass, virial_radius, g > 0; computed time finite and > 0; returns length, mass, time |
 | `units::to_henon_hm86` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `units_u::henon_units_hm86_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `units_u::henon_units_hm86_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
 | `vector::add` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::cross` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::dot` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
