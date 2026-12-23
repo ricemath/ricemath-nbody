@@ -550,6 +550,7 @@ cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_
 node wasm/tests/hybrid.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/hybrid_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example x13_results > target/wasm/x13_results.tsv
 node wasm/tests/x13.mjs target/wasm/ricemath_nbody_wasm.wasm target/wasm/x13_results.tsv
+node wasm/tests/uncertain.mjs target/wasm/ricemath_nbody_wasm.wasm tests/data/uncertain_reference.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_nbody_wasm.wasm > target/wasm/example.actual
