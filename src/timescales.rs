@@ -40,7 +40,7 @@
 
 use crate::error::{Error, check_mu, check_softening, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, check_corr, check_sds, finish, near_high, near_low, std_dev_of, warn};
+use crate::uncertain::{Measured, Propagated, Uncertain, UncertainError, check_corr, check_sds, finish, near_high, near_low, warn};
 use crate::vector::{dot, norm, scale, sub};
 
 /// Tells you the shortest time in which two bodies would fall together. You need it to choose a
@@ -544,3 +544,4 @@ fn pair_radius<T: Float>(dr: [T; 3]) -> Result<T, Error> {
         Err(no_value("the pair radius is not finite and above 0"))
     }
 }
+include!("timescales_u.rs");

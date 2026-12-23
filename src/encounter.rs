@@ -27,7 +27,7 @@
 
 use crate::error::{Error, check_finite, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, check_corr, check_sds, finish, near_high, near_low, std_dev_of, warn};
+use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, check_corr, check_sds, finish, near_low, std_dev_of, warn};
 use crate::vector::{add, cross, dot, scale, sub};
 
 /// Tells you which two bodies are nearest to each other. You need it to find a close meeting.
@@ -608,3 +608,4 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
         Err(no_value("the encounter quantity is not finite"))
     }
 }
+include!("encounter_u.rs");

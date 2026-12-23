@@ -7,7 +7,7 @@
 
 use crate::error::{Error, check_len, check_mu, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, check_corr, check_sds, finish, near_high, near_low, std_dev_of, warn};
+use crate::uncertain::{Field, Measured, Unavailable, Uncertain, UncertainError, check_corr, check_sds, near_low, std_dev_of, warn};
 use crate::gravity::energy;
 use crate::invariants::to_center_of_mass_frame;
 
@@ -222,3 +222,4 @@ impl<T: Float> UnitSystem<T> {
         Ok(())
     }
 }
+include!("units_u.rs");
