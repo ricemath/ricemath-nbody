@@ -1,0 +1,225 @@
+name: Maven Central jar
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_nbody_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_nbody_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_nbody_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_nbody_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_nbody_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build on the native runner
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+          FILE: ${{ matrix.file }}
+        run: |
+          cargo fetch --locked --target "$TARGET"
+          cargo build --offline --locked --release --target "$TARGET" -p ricemath-nbody-capi
+          mkdir -p "staged/native/$PLATFORM"
+          cp "target/$TARGET/release/$FILE" "staged/native/$PLATFORM/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.target }}
+          path: staged/
+          if-no-files-found: error
+
+  jar:
+    needs: native
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select the runner JDK
+        id: jdk
+        run: &select-jdk |
+          # Use a preinstalled JDK; no third-party installer or unpinned download.
+          variable="JAVA_HOME_25_${RUNNER_ARCH}"
+          selected="${!variable:-}"
+          test -n "$selected" || { echo "JDK 25 is missing: $variable" >&2; exit 1; }
+          if [[ "$RUNNER_OS" == Windows ]]; then selected=$(cygpath -u "$selected"); fi
+          echo "JAVA_HOME=$selected" >> "$GITHUB_ENV"
+          echo "$selected/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/src/main/resources
+      - name: Check the native set and build all three jars
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import tomllib
+          import xml.etree.ElementTree as ET
+          root = ET.parse('java/pom.xml').getroot()
+          version = root.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          assert version == tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
+          expected = {'linux-x86_64', 'linux-aarch64', 'macos-x86_64', 'macos-aarch64', 'windows-x86_64'}
+          native = Path('java/src/main/resources/native')
+          assert {p.name for p in native.iterdir()} == expected
+          assert len(list(native.glob('*/*'))) == len(expected)
+          PY
+          mkdir -p java/src/main/resources/META-INF
+          cp LICENSE-MIT LICENSE-APACHE NOTICE java/src/main/resources/META-INF/
+          mvn --batch-mode --no-transfer-progress -f java/pom.xml package
+          test -s java/target/ricemath-nbody-*-sources.jar
+          test -s java/target/ricemath-nbody-*-javadoc.jar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven-jars
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix: *platforms
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select the runner JDK
+        run: *select-jdk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maven-jars
+          path: jars
+      - name: Replay the distributed jar without a library override
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
+          binding="$PWD/jars/ricemath-nbody-$version.jar"
+          mkdir -p target/java-tests
+          separator=:
+          if [[ "$RUNNER_OS" == Windows ]]; then separator=';'; binding=$(cygpath -w "$binding"); fi
+          javac --release 22 -Xlint:all -Werror -cp "$binding" -d target/java-tests tests/java/*.java java/src/test/java/com/ricemath/nbody/*.java
+          unset RICEMATH_NBODY_LIB JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          classpath="target/java-tests${separator}${binding}"
+          java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$classpath" com.ricemath.nbody.NBodyTest
+          java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$classpath" com.ricemath.nbody.NativeLoaderTest cleanup
+          java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$classpath" com.ricemath.nbody.NativeLoaderTest missing
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    environment: maven-central
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check secrets and skip an existing version
+        id: central
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          for variable in CENTRAL_USERNAME CENTRAL_PASSWORD MAVEN_GPG_KEY MAVEN_GPG_PASSPHRASE; do
+            test -n "${!variable}" || { echo "Maven Central secrets are not set: $variable" >&2; exit 1; }
+          done
+          python3 - <<'PY'
+          import os
+          import urllib.error
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          root = ET.parse('java/pom.xml').getroot()
+          version = root.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          assert os.environ['GITHUB_REF_NAME'] == 'v' + version, 'tag and pom version differ'
+          url = f'https://repo.maven.apache.org/maven2/com/ricemath/ricemath-nbody/{version}/ricemath-nbody-{version}.pom'
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=30):
+                  print(f'{version} is already on Maven Central; nothing to publish')
+              publish = 'false'
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              publish = 'true'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'publish={publish}\n')
+          PY
+      - name: Select the runner JDK
+        if: steps.central.outputs.publish == 'true'
+        run: *select-jdk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.central.outputs.publish == 'true'
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/src/main/resources
+      - name: Sign and publish to Maven Central
+        if: steps.central.outputs.publish == 'true'
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/nbody-gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$MAVEN_GPG_KEY" | gpg --batch --import
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          # Maven resolves credentials from the environment; the file contains no secret values.
+          Path(os.environ['RUNNER_TEMP'], 'central-settings.xml').write_text('''<settings>
+          <servers><server><id>central</id><username>${env.CENTRAL_USERNAME}</username>
+          <password>${env.CENTRAL_PASSWORD}</password></server></servers></settings>''')
+          PY
+          mkdir -p java/src/main/resources/META-INF
+          cp LICENSE-MIT LICENSE-APACHE NOTICE java/src/main/resources/META-INF/
+          mvn --batch-mode --no-transfer-progress --settings "$RUNNER_TEMP/central-settings.xml" -f java/pom.xml -Pcentral deploy
