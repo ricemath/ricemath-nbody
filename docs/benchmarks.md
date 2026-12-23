@@ -63,3 +63,18 @@ It skips the timing test. To check the documents alone, run:
 ```sh
 nice -n 10 cargo test --offline --locked -j 2 --bench batch
 ```
+
+## Four pairs at once in `accelerations` (hand timing, not in the batch table)
+
+This test times the direct pair sum of [`accelerations`] in `f64` with 100 and 1,000 bodies.
+Method: `cargo test --offline --locked -j 2 --release --test gravity_four_pairs -- --ignored --nocapture`.
+Each sample runs three calls; the value is the median of five samples, in nanoseconds per pair.
+The inputs are the same for both codes; the old code is a copy of the pair loop before the change.
+
+| Bodies | Old pair loop ns/pair | Four-pair blocked loop ns/pair |
+|---|---|---|
+| 100 | 11.5 to 16.4 | 14.8 to 25.5 |
+| 1000 | 15.0 to 16.4 | 19.3 to 25.0 |
+
+The four-pair version was slower in every run on this machine, so it is not in the library.
+The result bits of the two codes were equal in the tests of `tests/gravity_four_pairs.rs`.
