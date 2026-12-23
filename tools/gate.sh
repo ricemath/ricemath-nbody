@@ -30,7 +30,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 R Rscript ruff \
-  gfortran fpm javac java jar \
+  gfortran fpm javac java \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
