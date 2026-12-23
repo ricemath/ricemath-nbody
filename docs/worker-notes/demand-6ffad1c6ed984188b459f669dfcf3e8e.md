@@ -1,0 +1,1 @@
+- fixed Octave test_uncertain chained indexing; 10/10 pass
