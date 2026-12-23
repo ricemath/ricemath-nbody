@@ -116,19 +116,30 @@ pub fn accelerations<T: Float>(
         let Some((ai, tail)) = core::mem::take(&mut rest).split_first_mut() else {
             break;
         };
-        let mut later = mu.iter().zip(pos).skip(i + 1);
-        for chunk in tail.chunks_mut(BLOCK) {
-            // First the terms of up to BLOCK pairs, in pair order; then the sums, in the same order.
-            let mut terms = [([T::ZERO; 3], T::ZERO, T::ZERO); BLOCK];
-            for (term, (&mj, &pj)) in terms.iter_mut().zip(later.by_ref()) {
-                let d = sub(pj, pi);
-                let d2 = softened_d2(d, e2)?;
-                let r = d2.sqrt();
-                let f = T::ONE / (d2 * r);
-                *term = (d, mj * f, mi * f);
+        let (mj_all, pj_all) = (&mu[i + 1..], &pos[i + 1..]);
+        for ((chunk, mjs), pjs) in tail
+            .chunks_mut(BLOCK)
+            .zip(mj_all.chunks(BLOCK))
+            .zip(pj_all.chunks(BLOCK))
+        {
+            // First the terms of up to BLOCK pairs, with no early exit, so the compiler can overlap
+            // them; then the check; then the sums, in pair order.
+            let mut d = [[T::ONE; 3]; BLOCK];
+            let mut d2 = [T::ONE; BLOCK];
+            for ((dk, d2k), &pj) in d.iter_mut().zip(d2.iter_mut()).zip(pjs) {
+                *dk = sub(pj, pi);
+                *d2k = dot(*dk, *dk) + e2;
             }
-            for (aj, &(d, fi, fj)) in chunk.iter_mut().zip(terms.iter()) {
-                for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(&d) {
+            if d2.iter().zip(pjs).any(|(&x, _)| !(x > T::ZERO)) {
+                return Err(no_value("two bodies at the same position and softening 0"));
+            }
+            let mut f = [T::ZERO; BLOCK];
+            for (fk, &x) in f.iter_mut().zip(d2.iter()) {
+                *fk = T::ONE / (x * x.sqrt());
+            }
+            for (((aj, dk), &fk), &mj) in chunk.iter_mut().zip(d.iter()).zip(f.iter()).zip(mjs) {
+                let (fi, fj) = (mj * fk, mi * fk);
+                for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(dk) {
                     *a = *a + fi * dc;
                     *b = *b - fj * dc;
                 }
