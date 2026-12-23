@@ -22,18 +22,20 @@ class Aff:
     """Test class: a value with first-order sources; the operators keep correlations."""
 
     def __init__(self, nominal: float, grads: dict | None = None) -> None:
-        self.nominal, self.grads = nominal, grads or {}
+        self.nominal, self.grads, self.raw = nominal, grads or {}, None
 
     @classmethod
     def var(cls, nominal: float, std_dev: float) -> "Aff":
         """A new independent measured number."""
         obj = cls(nominal)
-        obj.grads = {id(obj): (1.0, std_dev)}
+        obj.grads, obj.raw = {id(obj): (1.0, std_dev)}, std_dev
         return obj
 
     @property
     def std_dev(self) -> float:
         """Standard deviation from the independent sources."""
+        if self.raw is not None:
+            return self.raw
         return math.sqrt(sum((g * s) ** 2 for g, s in self.grads.values()))
 
     def _mix(self, other: "Aff", sign: float) -> "Aff":
@@ -62,7 +64,8 @@ def test_given_plain_numbers_when_called_then_type_same_and_no_uncertain_import(
         "import sys, pyrmathnbody as n; n.hill_radius(1.0, 0.1, 1e-3, 1.0); "
         "sys.exit('pyrmathuncertain' in sys.modules)"
     )
-    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+    env = {"PYTHONPATH": str(Path(nb.__file__).parent.parent)}
+    assert subprocess.run([sys.executable, "-c", code], env=env, check=False).returncode == 0
 
 
 def test_given_zero_std_dev_when_called_then_value_has_plain_bits() -> None:
