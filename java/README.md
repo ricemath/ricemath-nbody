@@ -228,5 +228,5 @@ Tree node size and alignment are queried from the library before allocating a co
 65 cells per body bound the tree depth. Henon methods return `[length, mass, time]`.
 `hybridC99` uses uint32 steps and substeps. `hybridDll98` uses uint32 steps, uint8 substeps,
 levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
-Tiled forces require positive tile size. Tree opening angle must be finite and positive.
+Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
 All formulas and citations remain those of the core specifications and module documentation.

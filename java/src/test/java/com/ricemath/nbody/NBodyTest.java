@@ -81,11 +81,20 @@ public final class NBodyTest {
         if (value instanceof Number n) return new double[]{n.doubleValue()};
         if (value instanceof NBody.ClosestPair pair) return new double[]{pair.first(), pair.second(), pair.distance()};
         if (value instanceof NBody.ClosestApproach pair) return new double[]{pair.time(), pair.distance()};
-        if (value instanceof NBody.CenterOfMass c) return concat(c.position(), c.velocity());
-        if (value instanceof NBody.CenterOfMassF32 c) return concat(flatten(c.position()), flatten(c.velocity()));
-        if (value instanceof NBody.JacobiResult c) return concat(c.position(), c.velocity());
-        if (value instanceof NBody.JacobiResultF32 c) return concat(flatten(c.position()), flatten(c.velocity()));
+        if (value instanceof NBody.CenterOfMass c) return state(c.position(), c.velocity());
+        if (value instanceof NBody.CenterOfMassF32 c) return state(flatten(c.position()), flatten(c.velocity()));
+        if (value instanceof NBody.JacobiResult c) return state(c.position(), c.velocity());
+        if (value instanceof NBody.JacobiResultF32 c) return state(flatten(c.position()), flatten(c.velocity()));
         throw new AssertionError("unknown result " + value);
+    }
+
+    static double[] state(double[] pos, double[] vel) {
+        double[] result = new double[pos.length + vel.length];
+        for (int j = 0; j < pos.length / 3; j++) {
+            System.arraycopy(pos, 3 * j, result, 6 * j, 3);
+            System.arraycopy(vel, 3 * j, result, 6 * j + 3, 3);
+        }
+        return result;
     }
 
     static double[] concat(double[] a, double[] b) {
@@ -109,7 +118,7 @@ public final class NBodyTest {
         }
     }
 
-    static double[] replay(String function, String arguments, double[] system, boolean single) throws Exception {
+    static double[] replay(String function, String label, String arguments, double[] system, boolean single) throws Exception {
         int n = system.length / 7;
         double[] mu = new double[n], pos = new double[3 * n], vel = new double[3 * n];
         for (int j = 0; j < n; j++) {
@@ -117,10 +126,28 @@ public final class NBodyTest {
             System.arraycopy(system, 7 * j + 1, pos, 3 * j, 3);
             System.arraycopy(system, 7 * j + 4, vel, 3 * j, 3);
         }
+        if (label.equals("short_pos")) pos = java.util.Arrays.copyOf(pos, Math.max(0, pos.length - 3));
+        if (label.equals("short_vel")) vel = java.util.Arrays.copyOf(vel, Math.max(0, vel.length - 3));
         Object m = precision(mu, single), p = precision(pos, single), v = precision(vel, single);
         double[] args = numbers(arguments);
-        Object zero = scalar(0, single);
-        String name = function.replaceAll("_([a-z0-9])", "$1");
+        if (label.equals("short_acc") || label.equals("short_out")) {
+            // Work/output arrays are private in the public API; verify these C-only error cases at the bridge.
+            try (var arena = java.lang.foreign.Arena.ofConfined()) {
+                var ms = single ? Native.in(arena, (float[]) m) : Native.in(arena, (double[]) m);
+                var ps = single ? Native.in(arena, (float[]) p) : Native.in(arena, (double[]) p);
+                var vs = single ? Native.in(arena, (float[]) v) : Native.in(arena, (double[]) v);
+                var out = Native.out(arena, n, 3, single);
+                var detail = Native.detail(arena);
+                String symbol = "rm_nbody_" + function + (single ? "_f32" : "");
+                int code;
+                if (function.equals("accelerations")) code = Native.call(symbol, ms, (long) n, ps, (long) n, scalar(args[0], single), out, (long) n - 1, detail);
+                else if (label.equals("short_out")) code = Native.call(symbol, ms, (long) n, ps, (long) n, vs, (long) n, out, (long) n - 1, Native.out(arena, n, 3, single), (long) n - 1, detail);
+                else code = Native.call(symbol, ms, (long) n, ps, (long) n, vs, (long) n, out, (long) n - 1, scalar(args[0], single), scalar(args[1], single), (int) args[2], detail);
+                Native.check(code, detail);
+                throw new AssertionError("C accepted short workspace");
+            }
+        }
+        String name;
         var matcher = Pattern.compile("_([a-z0-9])").matcher(function);
         StringBuilder camel = new StringBuilder();
         while (matcher.find()) matcher.appendReplacement(camel, matcher.group(1).toUpperCase(java.util.Locale.ROOT));
@@ -133,7 +160,7 @@ public final class NBodyTest {
             case "angular_momentum", "center_of_mass", "to_jacobi", "from_jacobi" -> flatten(invoke(name, m, p, v));
             case "to_center_of_mass_frame" -> {
                 invoke(name, m, p, v);
-                yield concat(flatten(p), flatten(v));
+                yield state(flatten(p), flatten(v));
             }
             case "min_free_fall_time" -> flatten(invoke(name, m, p));
             case "min_crossing_time" -> flatten(invoke(name, p, v));
@@ -147,9 +174,9 @@ public final class NBodyTest {
                 precision(java.util.Arrays.copyOfRange(args, 9, 12), single), scalar(args[12], single)));
             case "leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8" -> {
                 invoke(name, m, p, v, scalar(args[0], single), scalar(args[1], single), (long) args[2]);
-                yield concat(flatten(p), flatten(v));
+                yield state(flatten(p), flatten(v));
             }
-            default -> throw new AssertionError("unhandled reference function " + function + zero);
+            default -> throw new AssertionError("unhandled reference function " + function);
         };
     }
 
@@ -174,7 +201,7 @@ public final class NBodyTest {
                 if (!key.equals(previous)) {
                     result = null;
                     fault = null;
-                    try { result = replay(f[0], f[2], systems.getOrDefault(f[3], new double[0]), single); }
+                    try { result = replay(f[0], f[1], f[2], systems.getOrDefault(f[3], new double[0]), single); }
                     catch (NBodyException e) { fault = e; }
                     previous = key;
                 }
