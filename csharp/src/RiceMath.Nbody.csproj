@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>RiceMath.Nbody</AssemblyName>
+    <RootNamespace>RiceMath.Nbody</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Gravitational N-body functions of ricemath-nbody for .NET.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RiceMath.Nbody.Tests" />
+  </ItemGroup>
+</Project>

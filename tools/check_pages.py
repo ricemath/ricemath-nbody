@@ -15,7 +15,7 @@ _SPEC = (
     "|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|Perl=docs/perl.md"
     "|Java=java/README.md|Ada=docs/ada.md|Kotlin~=#kotlin|Fortran=fortran/README.md"
     "|MATLAB and Octave=docs/matlab.md"
-    "|C# and .NET~=#csharp|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
+    "|C# and .NET=csharp/README.md|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
 ).replace("~", " (under construction)")
 _LANGS = [x.split("=") for x in _SPEC.split(SEP)]
 UC = "docs/pages/under-construction.md"
@@ -37,7 +37,7 @@ BANNED = (
 ).split(SEP)
 PAGES = (
     "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md|fortran/README.md"
-    "|java/README.md|docs/*.md|docs/pages/*.md"
+    "|java/README.md|csharp/README.md|docs/*.md|docs/pages/*.md"
 ).split(SEP)
 OWN = ("docs/pages/functions.md", "docs/pages/under-construction.md")
 TECH = "## Technical notes"
