@@ -5,13 +5,13 @@ argument is not a number. An uncertain number is any object with the attributes 
 `std_dev` (for example pyrmathuncertain.Uncertain). The package does not import such a package.
 """
 
+import contextlib
 import ctypes as ct
 import importlib
 import inspect
 import math
 import warnings
 from collections.abc import Callable
-
 
 # Functions in scope (docs/uncertainty-scope.md) with a Python binding, and their input names.
 SCOPE = {
@@ -68,20 +68,21 @@ def _correlation(items: list) -> list | None:
 def _propagate(name: str, names: list[str], items: list) -> tuple[float, list[float]]:
     """Call rm_nbody_<name>_propagate; return the value and gradient, warn on near_limit."""
     n = len(items)
-    cfunc = getattr(LIB, f"rm_nbody_{name}_propagate")
+    # The C library is loaded here, not at import: a plain call never needs it.
+    functions = importlib.import_module("._functions", __package__)
+    native = importlib.import_module("._native", __package__)
+    error_detail = functions.ErrorDetail
+    cfunc = getattr(native.LIB, f"rm_nbody_{name}_propagate")
     dp = ct.POINTER(ct.c_double)
-    declare(
-        cfunc,
-        argtypes=[dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(ErrorDetail)],
-        restype=ct.c_int32,
-    )
+    cfunc.argtypes = [dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(error_detail)]
+    cfunc.restype = ct.c_int32
     value = (ct.c_double * n)(*(float(x.nominal if _is_uncertain(x) else x) for x in items))
     sds = (ct.c_double * n)(*(float(x.std_dev) if _is_uncertain(x) else 0.0 for x in items))
     corr = _correlation(items)
     flat = (ct.c_double * (n * n))(*(v for row in corr for v in row)) if corr else None
     out_value, out_sd, note = ct.c_double(), ct.c_double(), ct.c_int32()
     grad = (ct.c_double * n)()
-    detail = ErrorDetail()
+    detail = error_detail()
     status = cfunc(
         value,
         sds,
@@ -93,7 +94,8 @@ def _propagate(name: str, names: list[str], items: list) -> tuple[float, list[fl
         ct.byref(detail),
     )
     if status:
-        raise _ERRORS.get(status & 255, UnknownError)(status, detail, names)
+        error_class = getattr(functions, _ERROR_NAMES.get(status & 255, "UnknownError"))
+        raise error_class(status, detail, names)
     if note.value & 255 == 1:
         text = f"near_limit: input {names[(note.value >> 8) - 1]} is within 2 standard deviations"
         warnings.warn(text, NearLimitWarning, stacklevel=4)
@@ -120,10 +122,9 @@ def wrap(name: str, plain: Callable[..., object]) -> Callable[..., object]:
                 result = result + g * (x - x.nominal)
         return result
 
-    declare(
-        call,
-        __name__=name,
-        __doc__=plain.__doc__,
-        __signature__=inspect.signature(plain),
-    )
+    call.__name__ = name
+    call.__doc__ = plain.__doc__
+    # A compiled function without a text signature keeps the generic one.
+    with contextlib.suppress(TypeError, ValueError):
+        call.__signature__ = inspect.signature(plain)  # type: ignore[attr-defined]
     return call
