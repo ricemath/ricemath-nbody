@@ -34,6 +34,9 @@ Ops.uncertain <- function(e1, e2) {
     stop("not supported"))
 }
 
+# A class of another package registers its methods; the test class does the same.
+registerS3method("Ops", "uncertain", Ops.uncertain)
+
 test_that("plain numbers: type and bits are as before", {
   expect_identical(nbody_changeover_weight(0.5, 1), nbody_changeover_weight(0.5, 1))
   expect_type(nbody_hill_radius(1, 0.1, 1e-3, 1), "double")
