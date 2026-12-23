@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Java: methods with `Measured` arguments and the ending `Propagate` take and return numbers with an uncertainty (`Uncertain`, `UnitSystemUncertain`).
+
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
 - Pin existing plain Rust and C signatures and scalar result bits; document uncertainty scope and plain call timings.
