@@ -25,6 +25,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.Nbody.Tests" />
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(NativeStage)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)native/" CopyToOutputDirectory="Never" Visible="false" />
+    <None Include="$(NativeStage)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)native/%(Filename)%(Extension)" CopyToOutputDirectory="Never" Visible="false" />
   </ItemGroup>
 </Project>
