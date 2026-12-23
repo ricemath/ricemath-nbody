@@ -5,10 +5,9 @@ argument is not a number. An uncertain number is any object with the attributes 
 `std_dev` (for example pyrmathuncertain.Uncertain). The package does not import such a package.
 """
 
-import contextlib
 import ctypes as ct
+import functools
 import importlib
-import inspect
 import math
 import warnings
 from collections.abc import Callable
@@ -75,8 +74,9 @@ def _propagate(name: str, names: list[str], items: list[Any]) -> tuple[float, li
     error_detail = functions.ErrorDetail
     cfunc: Any = getattr(native.LIB, f"rm_nbody_{name}_propagate")
     dp = ct.POINTER(ct.c_double)
-    cfunc.argtypes =  # noqa [dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(error_detail)]
-    cfunc.restype = ct.c_int32
+    signature = [dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(error_detail)]
+    for attr, setting in (("argtypes", signature), ("restype", ct.c_int32)):
+        setattr(cfunc, attr, setting)
     value = (ct.c_double * n)(*(float(x.nominal if _is_uncertain(x) else x) for x in items))
     sds = (ct.c_double * n)(*(float(x.std_dev) if _is_uncertain(x) else 0.0 for x in items))
     corr = _correlation(items)
@@ -123,9 +123,6 @@ def wrap(name: str, plain: Callable[..., object]) -> Callable[..., object]:
                 result = result + g * (x - x.nominal)
         return result
 
+    functools.update_wrapper(call, plain)
     call.__name__ = name
-    call.__doc__ = plain.__doc__
-    # A compiled function without a text signature keeps the generic one.
-    with contextlib.suppress(TypeError, ValueError):
-        call.__signature__ = inspect.signature(plain)  # type: ignore[attr-defined]
     return call
