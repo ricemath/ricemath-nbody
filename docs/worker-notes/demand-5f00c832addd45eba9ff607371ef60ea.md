@@ -6,3 +6,4 @@ Tried SoA four-pair kernel: slower still. Restored old pair loop in src/gravity.
 - 2026-12-23T12:22:36Z launcher: no commit for 60 s; 312 s elapsed. Files changed so far: docs/worker-notes/demand-5f00c832addd45eba9ff607371ef60ea.md, src/gravity.rs.
 - 2026-12-23T12:23:41Z launcher: no commit for 61 s; 376 s elapsed. Files changed so far: docs/worker-notes/demand-5f00c832addd45eba9ff607371ef60ea.md, src/gravity.rs.
 - 2026-12-23T12:24:43Z launcher: no commit for 60 s; 438 s elapsed. Files changed so far: docs/worker-notes/demand-5f00c832addd45eba9ff607371ef60ea.md, src/gravity.rs.
+- 2026-12-23T12:25:46Z launcher: no commit for 60 s; 501 s elapsed. Files changed so far: docs/worker-notes/demand-5f00c832addd45eba9ff607371ef60ea.md, src/gravity.rs.
