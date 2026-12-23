@@ -24,7 +24,7 @@ fn henon_core<T: Float>(
     let mut warning = None;
     for (i, name) in HENON_NAMES.into_iter().enumerate() {
         if near_low(values[i].to_f64(), u[i], 0.0, true) {
-            warning = warn(name);
+            warning = Some(warn(name));
             break;
         }
     }

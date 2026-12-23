@@ -54,9 +54,9 @@ fn changeover_core<T: Float>(
     let inner = changeover_inner_gradient(deriv, r, rc, y);
     let mut warning = None;
     if near_low(r, u[0], 0.0, false) {
-        warning = warn("r");
+        warning = Some(warn("r"));
     } else if near_low(rc, u[1], 0.0, true) {
-        warning = warn("r_crit");
+        warning = Some(warn("r_crit"));
     }
     // Seams y = 0 and y = 1: the branch is decided by y; its std_dev comes from r and r_crit.
     let gy = [1.0 / (0.9 * rc), -r / (0.9 * rc * rc)];
@@ -89,7 +89,7 @@ fn changeover_core<T: Float>(
             step = step.max((inner1 - outer).abs());
         }
         if warning.is_none() {
-            warning = warn("r");
+            warning = Some(warn("r"));
         }
         if step > 0.01 * u_side {
             return Err(UncertainError::Unavailable(Unavailable {
@@ -290,7 +290,7 @@ fn mutual_core<T: Float>(
     ];
     for (i, (name, strict_low)) in limits.into_iter().enumerate() {
         if near_low(values[i].to_f64(), u[i], 0.0, strict_low) {
-            warning = warn(name);
+            warning = Some(warn(name));
             break;
         }
     }

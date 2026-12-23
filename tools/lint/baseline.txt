@@ -2,5 +2,5 @@
 # exception adds its line in the same change.
 src/lib.rs 1
 src/uncertain.rs 1
-src/encounter_u.rs 1
-src/units_u.rs 1
+src/encounter.rs 1
+src/units.rs 1

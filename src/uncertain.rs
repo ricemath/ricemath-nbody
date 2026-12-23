@@ -279,8 +279,8 @@ pub(crate) fn check_corr<T: Float, const N: usize>(
     let mut l = [[0.0_f64; N]; N];
     for j in 0..N {
         let mut d = a[j][j];
-        for k in 0..j {
-            d -= l[j][k] * l[j][k];
+        for lk in &l[j][..j] {
+            d -= lk * lk;
         }
         if d < -tol {
             return bad("is not positive semidefinite");
@@ -385,9 +385,9 @@ pub(crate) fn near_high(v: f64, sd: f64, bound: f64) -> bool {
     v + 2.0 * sd >= bound
 }
 
-pub(crate) fn warn(input: &'static str) -> Option<Warning> {
-    Some(Warning {
+pub(crate) fn warn(input: &'static str) -> Warning {
+    Warning {
         kind: WarningKind::NearLimit,
         input,
-    })
+    }
 }

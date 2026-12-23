@@ -26,13 +26,13 @@ fn hill_core<T: Float>(
     ];
     let mut warning = None;
     if near_low(a, u[0], 0.0, true) {
-        warning = warn("a");
+        warning = Some(warn("a"));
     } else if near_low(e, u[1], 0.0, false) || near_high(e, u[1], 1.0) {
-        warning = warn("e");
+        warning = Some(warn("e"));
     } else if near_low(mb, u[2], 0.0, false) {
-        warning = warn("mu_body");
+        warning = Some(warn("mu_body"));
     } else if near_low(mc, u[3], 0.0, true) {
-        warning = warn("mu_central");
+        warning = Some(warn("mu_central"));
     }
     finish(value, g, &u, corr.as_ref(), warning, strict, &HILL_REASONS)
 }

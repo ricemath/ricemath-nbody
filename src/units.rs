@@ -5,6 +5,11 @@
 //! The crate is unit-neutral (`mu = G m`); a [`UnitSystem`] only records the size of the three
 //! base units, so the caller converts. No table of physical constants is used: the caller gives `g`.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "fixed-size arrays indexed by loops bounded by their const length"
+)]
+
 use crate::error::{Error, check_len, check_mu, check_vectors, invalid, no_value};
 use crate::float::Float;
 use crate::gravity::energy;
