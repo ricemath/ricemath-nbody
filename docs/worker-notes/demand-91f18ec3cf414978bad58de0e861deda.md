@@ -1,2 +1,3 @@
 - Plan: port src/uncertain.rs, encounter_u.rs, timescales_u.rs, units_u.rs to Go (go/uncertain.go, go/uncertain_funcs.go), replay TSV in go test, docs/go.md section.
 - Go port, tests, docs done; running gate
+- 2026-12-23T12:16:26Z launcher: no commit for 60 s; 221 s elapsed. Files changed so far: CHANGELOG.md, docs/go.md, docs/worker-notes/demand-91f18ec3cf414978bad58de0e861deda.md, go/uncertain.go, go/uncertain_funcs.go.
