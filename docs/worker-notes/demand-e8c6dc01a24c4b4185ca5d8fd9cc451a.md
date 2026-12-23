@@ -1,0 +1,3 @@
+# Worker notes demand-e8c6dc01a24c4b4185ca5d8fd9cc451a
+- Plan: speed up src/gravity.rs accelerations by computing 4 pairs at once, sums added in the same order, so bits do not change.
+- Add a copy-of-old-code bit-equality test (f32/f64, special values) in tests/, time benchmark before/after, record in docs/benchmarks.md, update docs/pages/functions.md and CHANGELOG.md.
