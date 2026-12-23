@@ -236,8 +236,6 @@ is
         Henon_Units_Hm86 (Total_Mass.Value, Virial_Radius.Value, G.Value);
       Outputs : Measured_Outs (0 .. 2);
       Status  : Integer := 0;
-      Kind    : Integer;
-      E       : Error;
    begin
       if Plain.Kind = Ok then
          Propagate
@@ -247,21 +245,24 @@ is
             Corr, Outputs, Status);
       end if;
       if Plain.Kind /= Ok or else Status /= 0 then
-         Kind := Status mod 256;
-         E :=
-           (if Plain.Kind /= Ok
-            then Plain.State
-            elsif Kind = 6
-            then Invalid ("std_dev", "must be finite and not negative")
-            elsif Kind = 7
-            then Invalid ("corr", "is not a valid correlation matrix")
-            else No_Value_Error ("every output is unavailable"));
-         return
-           (Kind          => E.Kind,
-            Name_Length   => E.Name_Length,
-            Reason_Length => E.Reason_Length,
-            State         => E,
-            others        => <>);
+         declare
+            Kind : constant Integer := Status mod 256;
+            E    : constant Error :=
+              (if Plain.Kind /= Ok
+               then Plain.State
+               elsif Kind = 6
+               then Invalid ("std_dev", "must be finite and not negative")
+               elsif Kind = 7
+               then Invalid ("corr", "is not a valid correlation matrix")
+               else No_Value_Error ("every output is unavailable"));
+         begin
+            return
+              (Kind          => E.Kind,
+               Name_Length   => E.Name_Length,
+               Reason_Length => E.Reason_Length,
+               State         => E,
+               others        => <>);
+         end;
       end if;
       --  The values of the plain Ada call: same bits as the plain result.
       Outputs (0).Value := Plain.Units.Length;

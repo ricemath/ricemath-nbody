@@ -21,6 +21,13 @@ is
    function Changeover
      (Radius, R_Crit : Real; Derivative : Boolean) return Result;
    function Cube_Root (X : Real) return Real;
+   function Failure_U (Plain : Result; Status : Integer) return Result_U;
+   function Uncertain
+     (Id       : Function_Id;
+      Plain    : Result;
+      Inputs   : Real_Array;
+      Std_Devs : Real_Array;
+      Corr     : Real_Array) return Result_U;
    function Vector_Check (Name : String; A : Vector_3) return Error is
    begin
       for X of A loop
