@@ -22,37 +22,45 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "data" / "uncertain_reference.tsv"
 
 
-def _y(r, rc):
+def _y(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+    """Scaled distance of the quintic."""
     return (r - rc / 10) / (rc * mpmath.mpf(9) / 10)
 
 
-def weight(r, rc):
+def weight(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+    """Quintic changeover weight."""
     y = _y(r, rc)
     return y**3 * (10 - 15 * y + 6 * y**2)
 
 
-def weight_derivative(r, rc):
+def weight_derivative(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+    """Radial slope of the weight."""
     y = _y(r, rc)
     return (30 * y**2 - 60 * y**3 + 30 * y**4) / (rc * mpmath.mpf(9) / 10)
 
 
-def mutual_hill(a1, a2, m1, m2, mc):
+def mutual_hill(a1: mpmath.mpf, a2: mpmath.mpf, m1: mpmath.mpf, m2: mpmath.mpf, mc: mpmath.mpf) -> mpmath.mpf:
+    """Mutual Hill radius."""
     return (a1 + a2) / 2 * mpmath.cbrt((m1 + m2) / (3 * mc))
 
 
-def hill(a, e, mb, mc):
+def hill(a: mpmath.mpf, e: mpmath.mpf, mb: mpmath.mpf, mc: mpmath.mpf) -> mpmath.mpf:
+    """Hill radius."""
     return a * (1 - e) * mpmath.cbrt(mb / (3 * mc))
 
 
-def henon_length(m, r, g):
+def henon_length(_m: mpmath.mpf, r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+    """Length unit."""
     return r
 
 
-def henon_mass(m, r, g):
+def henon_mass(m: mpmath.mpf, _r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+    """Mass unit."""
     return m
 
 
-def henon_time(m, r, g):
+def henon_time(m: mpmath.mpf, r: mpmath.mpf, g: mpmath.mpf) -> mpmath.mpf:
+    """Time unit."""
     return mpmath.sqrt(r**3 / (g * m))
 
 
@@ -80,11 +88,13 @@ FUNCTIONS = [
 ]
 
 
-def fmt(x) -> str:
+def fmt(x: mpmath.mpf) -> str:
+    """Text of a number with 25 digits."""
     return mpmath.nstr(x, 25)
 
 
 def main() -> None:
+    """Write the reference file."""
     mp.dps = 50
     rows = [
         "# uncertain_reference.py v1; mpmath " + mpmath.__version__ + "; precision 50; "
