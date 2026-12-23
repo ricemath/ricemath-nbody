@@ -13,6 +13,10 @@ public final class NativeLoaderTest {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length != 0 && args[0].equals("platform")) {
+            System.out.print(Native.platform());
+            return;
+        }
         if (args.length != 0 && args[0].equals("child")) {
             require(NBody.class.getProtectionDomain().getCodeSource().getLocation().getPath().endsWith(".jar"),
                 "binding must come from the jar");
