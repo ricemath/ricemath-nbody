@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Loads the C library and calls its functions. This class is not part of the public API. */
+@SuppressWarnings("restricted") // FFM calls use validated C signatures and confined arenas.
 final class Native {
     /** Name of the system property that names the library file. */
     static final String PROPERTY = "ricemath.nbody.lib";
@@ -105,7 +106,7 @@ final class Native {
     private static SymbolLookup fromPath(String path, String source) {
         try {
             return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
-        } catch (IllegalArgumentException | java.nio.file.InvalidPathException e) {
+        } catch (IllegalArgumentException e) {
             throw loadFault(source + " is " + path);
         }
     }
