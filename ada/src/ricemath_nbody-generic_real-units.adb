@@ -68,24 +68,31 @@ is
       return Result;
 
    function Check (U : Unit_System; Pos, Vel : Vector_Array) return Error is
-      E : Error := Positive_Check ("length", U.Length);
    begin
-      if E.Kind = Ok then
-         E := Positive_Check ("mass", U.Mass);
-      end if;
-      if E.Kind = Ok then
-         E := Positive_Check ("time", U.Time);
-      end if;
-      if E.Kind = Ok then
-         E := Gr.Check_Vectors ("pos", Pos, Pos'Length);
-      end if;
-      if E.Kind = Ok then
-         E := Gr.Check_Len ("vel", Vel'Length, Pos'Length);
-      end if;
-      if E.Kind = Ok then
-         E := Gr.Check_Vectors ("vel", Vel, Pos'Length);
-      end if;
-      return E;
+      for E of
+        (Positive_Check ("length", U.Length),
+         Positive_Check ("mass", U.Mass),
+         Positive_Check ("time", U.Time))
+      loop
+         if E.Kind /= Ok then
+            return E;
+         end if;
+      end loop;
+      declare
+         E : constant Error := Gr.Check_Vectors ("pos", Pos, Pos'Length);
+      begin
+         if E.Kind /= Ok then
+            return E;
+         end if;
+      end;
+      declare
+         E : constant Error := Gr.Check_Len ("vel", Vel'Length, Pos'Length);
+      begin
+         if E.Kind /= Ok then
+            return E;
+         end if;
+      end;
+      return Gr.Check_Vectors ("vel", Vel, Pos'Length);
    end Check;
 
    --  Multiplies Pos by FP and Vel by FV; nothing changes on an error.
