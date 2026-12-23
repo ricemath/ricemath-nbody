@@ -77,6 +77,16 @@ fn henon_core<T: Float>(
 /// assert!(u.time.unwrap().std_dev > 0.0);
 /// ```
 ///
+/// # Units
+///
+/// Each `std_dev` has the unit of its input (for a temperature a difference); the value and its
+/// `std_dev` have the unit of the plain result.
+///
+/// # Domain
+///
+/// The same as the plain function: a nominal value outside its range is an error. Each `std_dev`
+/// is finite and not negative.
+///
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
@@ -112,6 +122,16 @@ pub fn henon_units_hm86_u<T: Float>(
 /// let u = henon_units_hm86_propagate([1.0_f64, 1.0, 1.0], [0.01, 0.0, 0.0], None).unwrap();
 /// assert!(u.time.unwrap().std_dev > 0.0);
 /// ```
+///
+/// # Units
+///
+/// Each `std_dev` has the unit of its input (for a temperature a difference); the value and its
+/// `std_dev` have the unit of the plain result.
+///
+/// # Domain
+///
+/// The same as the plain function: a nominal value outside its range is an error. Each `std_dev`
+/// is finite and not negative.
 ///
 /// # Float types
 ///

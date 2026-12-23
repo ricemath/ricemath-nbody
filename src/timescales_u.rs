@@ -65,6 +65,16 @@ fn hill_core<T: Float>(
 /// assert!(r.std_dev > 0.0);
 /// ```
 ///
+/// # Units
+///
+/// Each `std_dev` has the unit of its input (for a temperature a difference); the value and its
+/// `std_dev` have the unit of the plain result.
+///
+/// # Domain
+///
+/// The same as the plain function: a nominal value outside its range is an error. Each `std_dev`
+/// is finite and not negative.
+///
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
@@ -102,6 +112,16 @@ pub fn hill_radius_u<T: Float>(
 /// let p = hill_radius_propagate([1.0_f64, 0.1, 3e-6, 1.0], [0.01, 0.0, 0.0, 0.0], None).unwrap();
 /// assert!(p.gradient[0] > 0.0);
 /// ```
+///
+/// # Units
+///
+/// Each `std_dev` has the unit of its input (for a temperature a difference); the value and its
+/// `std_dev` have the unit of the plain result.
+///
+/// # Domain
+///
+/// The same as the plain function: a nominal value outside its range is an error. Each `std_dev`
+/// is finite and not negative.
 ///
 /// # Float types
 ///
