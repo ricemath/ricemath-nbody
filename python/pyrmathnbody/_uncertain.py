@@ -12,15 +12,6 @@ import math
 import warnings
 from collections.abc import Callable
 
-from ._functions import (
-    ErrorDetail,
-    InvalidInputError,
-    NoValueError,
-    NullPointerError,
-    PanicError,
-    UnknownError,
-)
-from ._native import LIB, declare
 
 # Functions in scope (docs/uncertainty-scope.md) with a Python binding, and their input names.
 SCOPE = {
@@ -29,14 +20,14 @@ SCOPE = {
     "changeover_weight": ["r", "r_crit"],
     "changeover_weight_derivative": ["r", "r_crit"],
 }
-_ERRORS = {
-    1: InvalidInputError,
-    2: NoValueError,
-    3: NullPointerError,
-    4: PanicError,
-    6: InvalidInputError,
-    7: InvalidInputError,
-    8: NoValueError,
+_ERROR_NAMES = {
+    1: "InvalidInputError",
+    2: "NoValueError",
+    3: "NullPointerError",
+    4: "PanicError",
+    6: "InvalidInputError",
+    7: "InvalidInputError",
+    8: "NoValueError",
 }
 
 
