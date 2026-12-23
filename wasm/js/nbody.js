@@ -8,6 +8,8 @@
  * @property {(functionNumber: number) => number} rm_nbody_wasm_call_f32
  * @property {(nested: number, single: number) => number} rm_nbody_wasm_hybrid
  * @property {(kind: number, single: number) => number} rm_nbody_wasm_x13
+ * @property {(kind: number, single: number) => number} rm_nbody_wasm_uncertain
+ * @property {() => number} rm_nbody_wasm_unavailable_reason
  * @property {() => number} rm_nbody_wasm_result_ptr
  * @property {() => number} rm_nbody_wasm_result_len
  * @property {() => number} rm_nbody_wasm_error_ptr
@@ -83,6 +85,21 @@ const table = [
   ["pairEccentricity", "pair_eccentricity", "mu_pair dr dv", "scalar"],
   ["minPairPeriod", "min_pair_period", "n mu pos vel", "scalar"],
 ];
+
+// Members with an uncertain form: kind of rm_nbody_wasm_uncertain, input names, output names.
+/** @type {Record<string, [number, string[], string[]]>} */
+const uncertainKinds = {
+  hillRadius: [0, ["a", "e", "mu_body", "mu_central"], []],
+  changeoverWeight: [1, ["r", "r_crit"], []],
+  changeoverWeightDerivative: [2, ["r", "r_crit"], []],
+  mutualHillRadius: [3, ["a1", "a2", "mu1", "mu2", "mu_central"], []],
+};
+
+/** A simple record `{ value, stdDev }`; arrays, typed arrays and null are not records.
+ * @param {unknown} x @returns {x is {value: number, stdDev?: number}} */
+function isRecord(x) {
+  return typeof x === "object" && x !== null && !Array.isArray(x) && !ArrayBuffer.isView(x);
+}
 
 /** @param {string} reason @returns {never} */
 function bad(reason) { throw new NbodyError(STATUS.BAD_CALL, "bad_call", "", reason); }
@@ -175,9 +192,51 @@ export async function load(source) {
     const flatten = (/** @type {Input[]} */ args) => args.flatMap(arg => typeof arg === "number" ? [arg] : Array.from(arg));
     /** @type {Record<string, (...args: Input[]) => Result>} */
     const members = {};
+    /** Uncertain call: one record or plain number for each input; the inputs are independent.
+     * @param {string} member @param {number} kind @param {string[]} names @param {Input[]} args @returns {Result} */
+    function uncertain(member, kind, names, args) {
+      const flat = [];
+      args.forEach((arg, i) => {
+        const input = names[i];
+        if (typeof arg === "number") { flat.push(arg, 0); return; }
+        if (isRecord(arg) && arg.constructor?.name === "Uncertain") {
+          bad(`${member}: argument ${input} is an Uncertain object, its correlations would be lost; pass { value, stdDev }`);
+        }
+        if (!isRecord(arg) || typeof arg.value !== "number" || !("stdDev" in arg)) {
+          bad(`${member}: argument ${input} is not a number or a record { value, stdDev }`);
+        }
+        flat.push(arg.value, Number(arg.stdDev));
+      });
+      const v = send(flat, () => exports.rm_nbody_wasm_uncertain(kind, single));
+      const reason = text(exports.rm_nbody_wasm_unavailable_reason());
+      const width = 4 + (kind === 4 ? 3 : names.length);
+      /** @type {string[]} */
+      const warnings = [];
+      /** @type {Record<string, string>} */
+      const unavailable = {};
+      /** @param {number} row @param {string} output */
+      const output = (row, output) => {
+        const o = row * width;
+        if (v[o + 3]) { unavailable[output] = reason; return null; }
+        if (v[o + 2]) {
+          const message = `near_limit: ${names[v[o + 2] - 1]}`;
+          if (!warnings.includes(message)) warnings.push(message);
+        }
+        return Object.freeze({value: v[o], stdDev: v[o + 1], gradient: Object.freeze(v.slice(o + 4, o + width))});
+      };
+      const fields = kind === 4 ? ["length", "mass", "time"].map((f, i) => [f, output(i, f)]) : null;
+      const body = fields ? Object.fromEntries(fields) : output(0, member);
+      const done = {...body, warnings: Object.freeze(warnings)};
+      if (Object.keys(unavailable).length) done.unavailable = Object.freeze(unavailable);
+      for (const w of warnings) console.warn(w);
+      return Object.freeze(done);
+    }
     for (const [member, name, arguments_, layout] of table) {
+      const known = uncertainKinds[member];
       members[member] = (...args) => {
         if (args.length !== arguments_.split(" ").length) bad(`wrong argument count for ${member}`);
+        // The record is looked for only after the plain path finds an argument that is not a number.
+        if (known && args.some(arg => typeof arg !== "number" && isRecord(arg))) return uncertain(member, known[0], known[1], args);
         return result(layout, call(name, flatten(args)));
       };
     }
@@ -201,7 +260,10 @@ export async function load(source) {
       accelerationsTiled: x13(0, 5, (v) => frozen(v)),
     });
     const units = Object.freeze({
-      henon: x13(2, 3, (v) => Object.freeze(unit(v))),
+      henon: (...args) => {
+        if (args.length === 3 && args.some(arg => typeof arg !== "number" && isRecord(arg))) return uncertain("henon", 4, ["total_mass", "virial_radius", "g"], args);
+        return x13(2, 3, (v) => Object.freeze(unit(v)))(...args);
+      },
       toHenon: x13(3, 4, (v, a) => {
         const n = Number(a[0]);
         return Object.freeze({...unit(v), mu: frozen(v.slice(3, 3 + n)),

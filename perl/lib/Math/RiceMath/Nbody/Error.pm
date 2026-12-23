@@ -15,7 +15,10 @@ our %CLASS_OF_KIND = (
     2 => 'NoValue',
     3 => 'NullPointer',
     4 => 'Panic',
-    5 => 'UnknownError'
+    5 => 'UnknownError',
+    6 => 'BadStdDev',
+    7 => 'BadCorrelation',
+    8 => 'Unavailable',
 );
 
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- installs accessors and subclasses

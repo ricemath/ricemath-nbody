@@ -7,6 +7,7 @@
 //! scalars and vectors in the order of the Rust parameters, then the slices (3 values per body, except
 //! `mu`). Results are in field order, f64 each.
 pub mod hybrid;
+pub mod uncertain;
 pub mod x13;
 
 use core::cell::RefCell;
@@ -76,6 +77,15 @@ pub enum Fault {
     BadCall(&'static str),
     /// A core error, with the C code and detail of the C library.
     Core(ricemath_nbody_capi::Fault),
+    /// An error of an uncertain call: the C code, the input field and the reason.
+    Named {
+        /// The C code.
+        code: i32,
+        /// The input field.
+        field: &'static str,
+        /// The reason.
+        reason: &'static str,
+    },
 }
 
 type Res<X> = Result<X, Fault>;
@@ -565,6 +575,18 @@ fn bad_detail(why: &str) -> RmNbodyErrorDetail {
     d
 }
 
+fn named_detail(code: i32, field: &str, reason: &str) -> RmNbodyErrorDetail {
+    let mut d = blank();
+    d.code = code;
+    for (dst, text) in [(&mut d.field[..], field), (&mut d.reason[..], reason)] {
+        let room = dst.len().saturating_sub(1);
+        for (slot, b) in dst.iter_mut().zip(text.bytes().take(room)) {
+            *slot = c_char::from_ne_bytes([b]);
+        }
+    }
+    d
+}
+
 thread_local! {
     static STATE: RefCell<State> = const { RefCell::new(State { args: Vec::new(), out: Vec::new(), detail: blank() }) };
 }
@@ -580,6 +602,11 @@ fn run(call: impl FnOnce(&[f64], &mut Vec<f64>) -> Result<(), Fault>) -> i32 {
             Ok(()) => blank(),
             Err(Fault::BadCall(why)) => bad_detail(why),
             Err(Fault::Core(f)) => f.detail(),
+            Err(Fault::Named {
+                code,
+                field,
+                reason,
+            }) => named_detail(code, field, reason),
         };
         detail.code
     })
@@ -649,7 +676,12 @@ pub extern "C" fn rm_nbody_wasm_status_name(status: i32) -> u32 {
     if status == RM_NBODY_WASM_BAD_CALL {
         return addr(c"bad_call".as_ptr());
     }
-    addr(ricemath_nbody_capi::rm_nbody_error_kind_name(status))
+    match status & 255 {
+        6 => addr(c"bad_std_dev".as_ptr()),
+        7 => addr(c"bad_correlation".as_ptr()),
+        8 => addr(c"unavailable".as_ptr()),
+        _ => addr(ricemath_nbody_capi::rm_nbody_error_kind_name(status)),
+    }
 }
 
 /// The address of the zero-terminated version of the core crate.

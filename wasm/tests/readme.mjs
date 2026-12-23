@@ -16,7 +16,7 @@ const lines = readme.split("\n");
 const types = readFileSync(join(root, "wasm/js/nbody.d.ts"), "utf8");
 
 const sections = [
-  "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy",
+  "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Uncertainty", "## Accuracy",
   "## Release notes", "## Help", "## Technical notes",
 ];
 

@@ -7,8 +7,9 @@ our $VERSION = 'v0.1.2';
 
 use Carp ();
 use Exporter 'import';
-use Math::RiceMath::Nbody::Error ();
-use Math::RiceMath::Nbody::FFI   ();
+use Math::RiceMath::Nbody::Error     ();
+use Math::RiceMath::Nbody::FFI       ();
+use Math::RiceMath::Nbody::Uncertain ();
 
 # Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.
 # Out: o1 scalar, o2 time and distance, o3 vector, o7 merged body, pair, coll.
@@ -179,6 +180,11 @@ sub _make {
     my $cname = "rm_nbody_$name$suffix";
     return sub {
         Carp::croak( "$name: expected " . scalar(@kind) . ' arguments' ) if @_ != @kind;
+
+        # A record is looked for only when an argument is not a plain number.
+        return Math::RiceMath::Nbody::Uncertain::call( $name, $suffix, @_ )
+            if Math::RiceMath::Nbody::Uncertain::accepts($name)
+            && Math::RiceMath::Nbody::Uncertain::has_record(@_);
         my $call = {
             types  => [],
             args   => [],

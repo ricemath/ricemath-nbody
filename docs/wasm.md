@@ -264,6 +264,20 @@ norm_f32 5
 hillRadius 257 invalid_input a must be finite and above 0
 ```
 
+## Numbers with an uncertainty
+
+Plain calls do not change: same signature, same errors, same result bits. The section is for callers who want an uncertainty.
+
+Replace a number by a record `{ value, stdDev }` in `hillRadius`, `changeoverWeight`, `changeoverWeightDerivative`, `mutualHillRadius` or `units.f64.henon`. The module export `rm_nbody_wasm_uncertain(kind, single)` does the work (source: [wasm/src/uncertain.rs](../wasm/src/uncertain.rs)); the wrapper looks for a record only after it finds that an argument is not a number. The `.d.ts` file has the plain signature first and the overload with `MaybeMeasured` after it.
+
+```js
+const plain = m.f64.hillRadius(1, 0.1, 0.001, 1);
+const measured = m.f64.hillRadius({ value: 1, stdDev: 0.01 }, 0.1, 0.001, 1);
+// measured.value is equal to plain, bit for bit; measured.stdDev is 0.0006240251469155712
+```
+
+The inputs count as independent. If they are linked, use `measured.gradient` with your own correlation matrix: variance is the sum over i and j of `g[i] g[j] u[i] u[j] r[i][j]`. A near limit gives the result with `warnings` (`near_limit: <input>`) and a `console.warn` call. An output that cannot be given is `null` and `unavailable` has the reason. An `Uncertain` object gives an error, because its correlations would be lost. The tests are [wasm/tests/uncertain.mjs](../wasm/tests/uncertain.mjs); they compare with `tests/data/uncertain_reference.tsv`.
+
 ## Tests and proof of equal bits
 
 Run `nice -n 10 tools/gate.sh`. Its WebAssembly step builds the release module,

@@ -275,6 +275,11 @@ fn result_line(
         Ok(()) if error == "-" => (0, "-".to_string()),
         Ok(()) => return Err(format!("{at}: expected {error}, got Ok")),
         Err(Fault::BadCall(why)) => return Err(format!("{at}: BadCall: {why}")),
+        Err(Fault::Named {
+            code,
+            field,
+            reason,
+        }) => return Err(format!("{at}: Named {code} {field}: {reason}")),
         Err(Fault::Core(c)) => {
             let d = c.detail();
             let field = text(&d.field);
