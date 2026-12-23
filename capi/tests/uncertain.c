@@ -97,7 +97,7 @@ static void replay(const char *path) {
     while (fgets(line, sizeof line, f)) {
         char *fld[7];
         int i = 0;
-        row r;
+        row r = {{0}, {0}, 0, {0}, 0, 0, {0}};
         char *p = line;
         if (line[0] == '#' || !strncmp(line, "function", 8)) continue;
         for (;;) { fld[i++] = p; p = strchr(p, '\t'); if (!p || i == 7) break; *p++ = 0; }
