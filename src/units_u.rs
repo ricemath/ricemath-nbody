@@ -19,7 +19,7 @@ fn henon_core<T: Float>(
     corr: Option<[[f64; 3]; 3]>,
 ) -> Result<UnitSystemU<T>, UncertainError> {
     let system = henon_units_hm86(values[0], values[1], values[2])?;
-    let [m, r, g] = values.map(|v| v.to_f64());
+    let [m, r, g] = values.map(Float::to_f64);
     let t = system.time.to_f64();
     let mut warning = None;
     for (i, name) in HENON_NAMES.into_iter().enumerate() {

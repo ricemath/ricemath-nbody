@@ -15,7 +15,7 @@ fn hill_core<T: Float>(
     strict: bool,
 ) -> Result<Propagated<T, 4>, UncertainError> {
     let value = hill_radius(values[0], values[1], values[2], values[3])?;
-    let [a, e, mb, mc] = values.map(|v| v.to_f64());
+    let [a, e, mb, mc] = values.map(Float::to_f64);
     let q = mb / (3.0 * mc);
     let cq = libm::cbrt(q);
     let g = [

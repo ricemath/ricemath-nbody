@@ -274,10 +274,10 @@ fn mutual_core<T: Float>(
     strict: bool,
 ) -> Result<Propagated<T, 5>, UncertainError> {
     let value = mutual_hill_radius(values[0], values[1], values[2], values[3], values[4])?;
-    let [a1, a2, m1, m2, mc] = values.map(|v| v.to_f64());
+    let [a1, a2, m1, m2, mc] = values.map(Float::to_f64);
     let q = (m1 + m2) / (3.0 * mc);
     let cq = libm::cbrt(q);
-    let half_sum = (a1 + a2) / 2.0;
+    let half_sum = f64::midpoint(a1, a2);
     let dm = half_sum / (3.0 * mc * 3.0 * cq * cq);
     let g = [cq / 2.0, cq / 2.0, dm, dm, -(half_sum * cq) / (3.0 * mc)];
     let mut warning = None;
