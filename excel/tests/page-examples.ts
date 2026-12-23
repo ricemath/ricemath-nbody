@@ -20,8 +20,12 @@ export function replayFormula(formula: string): string {
   try {
     const result = handler(...args);
     if (result === false) return "FALSE";
-    const values = typeof result === "number" ? [result] : (result as number[][]).flat();
-    return values.map((value) => String(Number(value.toPrecision(12)))).join(" ");
+    const values = typeof result === "number" ? [result] : (result as (number | string)[][]).flat();
+    return values
+      .map((value) =>
+        typeof value === "string" ? JSON.stringify(value) : String(Number(value.toPrecision(12))),
+      )
+      .join(" ");
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
     if (!code) throw error;

@@ -19,14 +19,14 @@ function command(dir: string, ...args: string[]): ReturnType<typeof spawnSync> {
     encoding: "utf8",
   });
 }
-await test("Given JSDoc, when metadata is checked, then 43 typed functions match", (): void => {
+await test("Given JSDoc, when metadata is checked, then 47 typed functions match", (): void => {
   fixture((dir) => {
     assert.equal(command(dir, "functions-json", "--check").status, 0);
     const metadata = JSON.parse(readFileSync(join(dir, "generated/functions.json"), "utf8")) as {
       functions: { id: string; parameters: { type: string; dimensionality: string }[] }[];
     };
-    assert.equal(metadata.functions.length, 43);
-    assert.equal(new Set(metadata.functions.map((f) => f.id)).size, 43);
+    assert.equal(metadata.functions.length, 47);
+    assert.equal(new Set(metadata.functions.map((f) => f.id)).size, 47);
     assert.deepEqual(
       metadata.functions
         .find((f) => f.id === "KICK")

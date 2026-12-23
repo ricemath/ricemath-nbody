@@ -538,7 +538,7 @@ export const pair_eccentricity = (mu_pair: number, dr: R, dv: R): number =>
 export const min_pair_period = (mu: R, pos: R, vel: R): number =>
   call(() => engine().f64.minPairPeriod(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
 
-/** One row of an uncertain call: value, std_dev, note. */
+// One row of an uncertain call: value, std_dev, note.
 type Row = (number | string)[][];
 interface Measured {
   readonly value: number;
