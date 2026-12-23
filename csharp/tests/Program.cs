@@ -8,6 +8,18 @@ using RiceMath.Nbody.Tests;
 string root = FindRoot();
 int failures = 0;
 
+// With no variable set, the tests use the library that `cargo build --release` puts in target/release.
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_NBODY_LIB")))
+{
+    string file = OperatingSystem.IsWindows() ? "ricemath_nbody_capi.dll"
+        : OperatingSystem.IsMacOS() ? "libricemath_nbody_capi.dylib" : "libricemath_nbody_capi.so";
+    string built = Path.Combine(root, "target", "release", file);
+    if (File.Exists(built))
+    {
+        Environment.SetEnvironmentVariable("RICEMATH_NBODY_LIB", built);
+    }
+}
+
 void Run(string name, Action test)
 {
     try
