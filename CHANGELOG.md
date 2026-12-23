@@ -4,6 +4,8 @@
 
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
+- Ada: `Measured` overloads of `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86`, with a `Note` and `Image`. Fortran: `rm_hill_radius` also accepts `measured`. COBOL: copybook `RMUNCERT.cpy` with `-U` entries and an example program. Plain calls do not change.
+
 - Pin existing plain Rust and C signatures and scalar result bits; document uncertainty scope and plain call timings.
 
 - The optional `simd` feature selects AVX2 batch kernels at run time. Results keep scalar bits. ARM64 uses NEON kernels.

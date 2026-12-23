@@ -264,6 +264,33 @@ The value of the uncertain result has the same bits as the plain result. A std_d
 
 `Meas.Output.Note` is `No_Note`, `Near_Limit` or `Unavailable`. `Near_Limit` means that an input is within 2 standard deviations of its limit: the result is complete and the status is `Ok`. `Meas.Output.Input` is the position of the input, counted from zero. `R.Image (Meas.Output)` gives the text of the note, empty when there is none. `R.Value_Of (Meas.Output)` gives the value and raises `R.Unavailable_Output` when the output is unavailable. Read the note after every call.
 
+### Image
+
+Call: `R.Image (Item)` returns a String.
+Types: `Item` is a `Measured_Out`.
+Units: none; the text has no unit.
+Result: the text of the note, for example `near_limit: input 0`, or an empty string when there is no note.
+Errors: none.
+Example: `Ada.Text_IO.Put_Line (R.Image (Meas.Output));`
+
+### Value_Of
+
+Call: `R.Value_Of (Item)` returns a Real.
+Types: `Item` is a `Measured_Out`.
+Units: the unit of the output.
+Result: the value of the output.
+Errors: raises `R.Unavailable_Output` when the note is `Unavailable`.
+Example: `V : constant Long_Float := R.Value_Of (Meas.Output);`
+
+### Propagate
+
+Call: `R.Propagate (Id, Values, Std_Devs, Corr, Outputs, Status)` calls the C function with the ending `_propagate`. The uncertain overloads use it; most programs do not call it.
+Types: `Id` is a `Function_Id`; the other inputs are `Real_Array`; `Outputs` is a `Measured_Outs`.
+Units: each std_dev has the unit of its input.
+Result: `Outputs` and `Status` (0 is success, otherwise the status of the C library).
+Errors: status 6 for a bad std_dev, 7 for a bad correlation matrix and 8 when the only output is unavailable.
+Example: `R.Propagate (R.Changeover_Weight_Id, [0.5, 1.0], [0.01, 0.02], [], Outs, St);`
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
