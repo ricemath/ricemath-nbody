@@ -53,7 +53,7 @@ def _correlation(items: list[Any]) -> list | None:
     if not callable(cov_fn):
         return None
     try:
-        cov = cov_fn([items[i] for i in idx])
+        cov: Any = cov_fn([items[i] for i in idx])
     except (TypeError, ValueError):
         return None
     corr = [[1.0 if i == j else 0.0 for j in range(len(items))] for i in range(len(items))]
