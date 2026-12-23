@@ -4,7 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "ricemath_nbody.h"
+#include "ricemath_nbody_uncertain.h"
 #include <float.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 static Excel12v excel;
@@ -176,6 +178,50 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, X
 #define SHAPE27(name) \
 static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], c->p[5], c->n[5], c->s[0], c->s[1], (uint32_t)c->s[2], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); collect(c, 4); collect(c, 5); return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, pos_c, vel_c}), ((double[]) {softening, dt, steps}), "mvvvvv", 2, core_##name); }
+/* Uncertain forms: one row of value, std_dev and note. An empty std_dev cell is 0 for Excel. */
+static _Thread_local XCHAR note_buffer[96];
+static XLOPER12 *measured_row(int32_t status, const rm_measured_out *out, const char *const *inputs) {
+    if (status != 0) {
+        int32_t kind = rm_nbody_error_kind(status);
+        if (kind == RM_NBODY_UNAVAILABLE) { return error(xlerrNA); }
+        if (kind == RM_NBODY_BAD_STD_DEV || kind == RM_NBODY_BAD_CORRELATION) { return error(xlerrNum); }
+        return error(kind == RM_NBODY_INVALID_INPUT || kind == RM_NBODY_NO_VALUE ? xlerrNum : xlerrValue);
+    }
+    if (capacity < 3) {
+        XLOPER12 *grown = realloc(cells, 3 * sizeof(XLOPER12));
+        if (grown == NULL) { return error(xlerrValue); }
+        cells = grown; capacity = 3;
+    }
+    char message[90] = {0};
+    int32_t kind = out->note % 256;
+    if (kind == RM_NBODY_NOTE_NEAR_LIMIT) { (void)snprintf(message, sizeof(message), "near_limit: %s", inputs[out->note / 256 - 1]); }
+    if (kind == RM_NBODY_NOTE_UNAVAILABLE) { (void)snprintf(message, sizeof(message), "%s", rm_nbody_note_text(out->note)); }
+    size_t len = strlen(message);
+    note_buffer[0] = (XCHAR)len;
+    for (size_t i = 0; i < len; ++i) { note_buffer[i + 1] = (unsigned char)message[i]; }
+    for (size_t i = 0; i < 2; ++i) {
+        if (kind == RM_NBODY_NOTE_UNAVAILABLE) { cells[i].xltype = xltypeErr; cells[i].val.err = xlerrNA; }
+        else { cells[i].xltype = xltypeNum; cells[i].val.num = i == 0 ? out->value : out->std_dev; }
+    }
+    cells[2].xltype = xltypeStr; cells[2].val.str = note_buffer;
+    result.xltype = xltypeMulti; result.val.array.lparray = cells;
+    result.val.array.rows = 1; result.val.array.columns = 3;
+    return &result;
+}
+#define UNC_WEIGHT(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double r, double r_crit, double u_r, double u_r_crit); XLOPER12 *WINAPI xll_##name(double r, double r_crit, double u_r, double u_r_crit) { \
+    static const char *const inputs[] = {"r", "r_crit"}; rm_measured_out out = {0}; \
+    int32_t status = rm_nbody_##name((rm_measured){r, u_r}, (rm_measured){r_crit, u_r_crit}, &out, NULL); return measured_row(status, &out, inputs); }
+#define UNC_HILL(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double e, double mu_body, double mu_central, double u_a, double u_e, double u_mu_body, double u_mu_central); \
+XLOPER12 *WINAPI xll_##name(double a, double e, double mu_body, double mu_central, double u_a, double u_e, double u_mu_body, double u_mu_central) { \
+    static const char *const inputs[] = {"a", "e", "mu_body", "mu_central"}; rm_measured_out out = {0}; \
+    int32_t status = rm_nbody_##name((rm_measured){a, u_a}, (rm_measured){e, u_e}, (rm_measured){mu_body, u_mu_body}, (rm_measured){mu_central, u_mu_central}, &out, NULL); return measured_row(status, &out, inputs); }
+#define UNC_MUTUAL(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a1, double a2, double mu1, double mu2, double mu_central, double u_a1, double u_a2, double u_mu1, double u_mu2, double u_mu_central); \
+XLOPER12 *WINAPI xll_##name(double a1, double a2, double mu1, double mu2, double mu_central, double u_a1, double u_a2, double u_mu1, double u_mu2, double u_mu_central) { \
+    static const char *const inputs[] = {"a1", "a2", "mu1", "mu2", "mu_central"}; rm_measured_out out = {0}; \
+    int32_t status = rm_nbody_##name((rm_measured){a1, u_a1}, (rm_measured){a2, u_a2}, (rm_measured){mu1, u_mu1}, (rm_measured){mu2, u_mu2}, (rm_measured){mu_central, u_mu_central}, &out, NULL); return measured_row(status, &out, inputs); }
 #define STAGE(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h) { return calculate(a, b, h, rm_nbody_##name, NULL); }
 #define VECTOR(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return calculate(a, b, 0, NULL, rm_nbody_##name); }
 #define UDF(name, id, shape, help, args) shape(name)
@@ -235,6 +281,9 @@ int WINAPI xlAutoOpen(void) {
 #define SHAPE25_TYPE "QBQQB$"
 #define SHAPE26_TYPE "QQQQQQQBB$"
 #define SHAPE27_TYPE "QQQQQQQBBB$"
+#define UNC_WEIGHT_TYPE "QBBBB$"
+#define UNC_HILL_TYPE "QBBBBBBBB$"
+#define UNC_MUTUAL_TYPE "QBBBBBBBBBB$"
 #define STAGE_TYPE "QQQB$"
 #define VECTOR_TYPE "QQQ$"
 #define UDF(name, id, shape, help, args) ok &= register_udf(&module, "xll_" #name, shape##_TYPE, "NBODY." #id, help, args);

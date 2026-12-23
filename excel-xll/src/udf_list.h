@@ -41,3 +41,7 @@ UDF(min_pair_period, MIN_PAIR_PERIOD, SHAPE22, "Min pair period in consistent L 
 UDF(kepler_drift, KEPLER_DRIFT, SHAPE25, "Kepler drift in consistent L and t units.", "gm (L^3/t^2),pos (L),vel (L/t),dt (t)")
 UDF(wisdom_holman, WISDOM_HOLMAN, SHAPE26, "Wisdom holman in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),jpos (L),jvel (L/t),dt (t),steps (integer)")
 UDF(leapfrog_kdk_compensated, LEAPFROG_KDK_COMPENSATED, SHAPE27, "Leapfrog kdk compensated in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),pos_c (L),vel_c (L/t),softening (L),dt (t),steps (integer)")
+UDF(changeover_weight_u, CHANGEOVER_WEIGHT_U, UNC_WEIGHT, "Changeover weight with standard deviations: one row, value, std_dev, note.", "r (L),r_crit (L),std_dev of r (L),std_dev of r_crit (L)")
+UDF(changeover_weight_derivative_u, CHANGEOVER_WEIGHT_DERIVATIVE_U, UNC_WEIGHT, "Changeover weight derivative with standard deviations: one row, value, std_dev, note.", "r (L),r_crit (L),std_dev of r (L),std_dev of r_crit (L)")
+UDF(mutual_hill_radius_u, MUTUAL_HILL_RADIUS_U, UNC_MUTUAL, "Mutual hill radius with standard deviations: one row, value, std_dev, note.", "a1 (L),a2 (L),mu1 (L^3/t^2),mu2 (L^3/t^2),mu_central (L^3/t^2),std_dev of a1,std_dev of a2,std_dev of mu1,std_dev of mu2,std_dev of mu_central")
+UDF(hill_radius_u, HILL_RADIUS_U, UNC_HILL, "Hill radius with standard deviations: one row, value, std_dev, note.", "a (L),e (dimensionless),mu_body (L^3/t^2),mu_central (L^3/t^2),std_dev of a,std_dev of e,std_dev of mu_body,std_dev of mu_central")
