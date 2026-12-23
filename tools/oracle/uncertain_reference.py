@@ -39,7 +39,9 @@ def weight_derivative(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
     return (30 * y**2 - 60 * y**3 + 30 * y**4) / (rc * mpmath.mpf(9) / 10)
 
 
-def mutual_hill(a1: mpmath.mpf, a2: mpmath.mpf, m1: mpmath.mpf, m2: mpmath.mpf, mc: mpmath.mpf) -> mpmath.mpf:
+def mutual_hill(
+    a1: mpmath.mpf, a2: mpmath.mpf, m1: mpmath.mpf, m2: mpmath.mpf, mc: mpmath.mpf
+) -> mpmath.mpf:
     """Mutual Hill radius."""
     return (a1 + a2) / 2 * mpmath.cbrt((m1 + m2) / (3 * mc))
 
