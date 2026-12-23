@@ -381,11 +381,7 @@ step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
-# JAVA_BINDING_BEGIN
-step "Java: compile with warnings as errors and test every C export from the jar"
-require_tool javac
-require_tool java
-require_tool jar
+step "Java: Maven Central metadata and Cargo version"
 python3 -I - <<'PY_POM'
 from pathlib import Path
 import tomllib
@@ -413,6 +409,12 @@ for name, goal in (("maven-source-plugin", "jar-no-fork"), ("maven-javadoc-plugi
     assert goal in [e.text for e in plugins[name].findall(".//m:goal", ns)]
 print("pom.xml: Maven Central metadata, source/javadoc jars and Cargo version PASS")
 PY_POM
+# JAVA_BINDING_BEGIN
+step "Java: compile with warnings as errors and test every C export from the jar"
+require_tool javac
+require_tool java
+require_tool jar
+
 mkdir -p target/java target/java-tests
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java
 javac --release 22 -Xlint:all -Werror -cp target/java -d target/java-tests java/src/test/java/com/ricemath/nbody/*.java
