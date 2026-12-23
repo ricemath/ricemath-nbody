@@ -13,7 +13,7 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
-  'gfortran', 'fpm', 'javac', 'java',
+  'gfortran', 'fpm', 'javac', 'java', 'dotnet',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
