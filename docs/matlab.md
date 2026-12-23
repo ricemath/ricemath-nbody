@@ -1612,6 +1612,34 @@ The wrapper can still throw for nonnumeric or complex inputs, wrong shapes, or i
 
 `double` means 64-bit floating point. `single` means 32-bit floating point. Both use the same functions. A `single` input converts all numeric arguments to `single`. Large integer step counts may round in single precision. Results are packed columns; scalar and fixed-vector calls can expand over arrays. `version` returns text. The two-output error object has `status`, `kind_name`, `message` and any supplied `field` and `reason`. On success `err` is empty.
 
+## Uncertainty
+
+Plain calls do not change: same signature, same error messages, same result and the same bits, and no new argument.
+
+To add an uncertainty, replace a number by a scalar struct with the fields `value` and `std_dev`. You can mix structs and plain numbers; a plain number is an exact input (`std_dev` 0). The functions are `hill_radius`, `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius` and `henon_units_hm86`. Plain call and uncertain call side by side:
+
+```matlab
+plain = ricemath.nbody.hill_radius(1, 0.1, 0.001, 1);
+measured = ricemath.nbody.hill_radius(struct('value', 1, 'std_dev', 0.01), 0.1, 0.001, 1);
+fprintf('%.6g\n', plain);
+fprintf('%.6g %.6g\n', measured.value, measured.std_dev);
+```
+
+```text
+0.0624025
+0.0624025 0.000624025
+```
+
+- The result is a struct with `value`, `std_dev`, `gradient` (one partial derivative for each input, in the order of the plain function) and `warnings`. `value` has the same bits as the plain result.
+- The inputs count as independent. If they are linked, use `gradient` with your own correlation matrix: the variance is the sum over i and j of `g(i) * g(j) * u(i) * u(j) * r(i,j)`.
+- `std_dev` has the unit of its input. A `std_dev` that is negative, infinite or NaN gives an error that names `std_dev`.
+- If an input plus or minus 2 standard deviations leaves its range, the call gives the full result, adds `near_limit: <input>` to `warnings` and calls `warning` with the identifier `ricemath:nbody:near_limit`. A nominal value outside the range is an error, as in the plain call.
+- An output that cannot be given is `NaN`, and `unavailable` maps the output name to the reason.
+- An array of structs is not supported and gives an error.
+- An `Uncertain` value of the RiceMath uncertain library is a handle in a plain double. The call cannot recognize it, so its correlations are lost without a message. Pass a struct with `value` and `std_dev`.
+
+The tests are in `matlab/tests/test_uncertain.m`; they compare with `tests/data/uncertain_reference.tsv`.
+
 ## Accuracy
 
 The binding preserves the bits of the core calculation. Tests compare the results with calculations at 60 decimal digits and with NumPy and SciPy results. The report covers 19 functions. Its largest scaled error is 4.607 million for double precision and 470700 for single precision. These are multiples of machine precision times the case scale, not relative errors. Machine precision is about 2.22 × 10⁻¹⁶ for double and 1.19 × 10⁻⁷ for single. Difficult close pairs and large absolute coordinates can lose more digits.

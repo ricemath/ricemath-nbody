@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- JavaScript, Perl and MATLAB: the five scalar functions accept `{ value, stdDev }` records (a struct with `value` and `std_dev` in MATLAB). Plain calls do not change.
+
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
 - Pin existing plain Rust and C signatures and scalar result bits; document uncertainty scope and plain call timings.
