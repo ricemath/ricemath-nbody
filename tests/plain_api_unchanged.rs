@@ -145,7 +145,6 @@ fn numeric_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
         let vel = [[zero; 3], [zero, x, x]];
         let [origin, position] = pos;
         let [rest, velocity] = vel;
-        let unit = henon_units_hm86(two + x, one + x, two)?;
         let results = [
             ("encounter::changeover_weight", changeover_weight(x, one)?),
             (
@@ -160,9 +159,6 @@ fn numeric_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
                 "timescales::hill_radius",
                 hill_radius(two, x, one + x, T::from(100))?,
             ),
-            ("units::henon_units_hm86.length", unit.length),
-            ("units::henon_units_hm86.mass", unit.mass),
-            ("units::henon_units_hm86.time", unit.time),
             ("gravity::energy", energy(&mu, &pos, &vel, x)?),
             (
                 "timescales::min_free_fall_time",
@@ -214,20 +210,20 @@ fn numeric_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
         for (name, value) in results {
             records.insert(format!("bits:{name}:{kind}:{point}"), value.bits());
         }
-        records.insert(
-            format!("bits:float::Float::to_f64:{kind}:{point}"),
-            x.to_f64().bits(),
-        );
     }
     Ok(())
 }
 
-fn float_records<T: Bits>(kind: &str, records: &mut Records) {
+fn float_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
     for point in 1_u16..=3 {
         let x = T::from(point) / T::from(5);
         let two = T::TWO;
         let one = T::ONE;
+        let unit = henon_units_hm86(two + x, one + x, two)?;
         let results = [
+            ("units::henon_units_hm86.length", unit.length),
+            ("units::henon_units_hm86.mass", unit.mass),
+            ("units::henon_units_hm86.time", unit.time),
             ("float::Float::from_f64", T::from_f64(x.to_f64())),
             ("float::Float::abs", x.abs()),
             ("float::Float::min", x.min(two)),
@@ -262,6 +258,7 @@ fn float_records<T: Bits>(kind: &str, records: &mut Records) {
             x.to_f64().bits(),
         );
     }
+    Ok(())
 }
 
 fn current_records() -> Result<Records, Box<dyn Error>> {
@@ -273,8 +270,8 @@ fn current_records() -> Result<Records, Box<dyn Error>> {
     );
     numeric_records::<f32>("f32", &mut records)?;
     numeric_records::<f64>("f64", &mut records)?;
-    float_records::<f32>("f32", &mut records);
-    float_records::<f64>("f64", &mut records);
+    float_records::<f32>("f32", &mut records)?;
+    float_records::<f64>("f64", &mut records)?;
     Ok(records)
 }
 
