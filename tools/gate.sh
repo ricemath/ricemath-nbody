@@ -520,6 +520,7 @@ rm -rf "$go_tmp"
 ada_have() { command -v "$1" >/dev/null 2>&1; }
 ada_aunit() { gprls -P ada/tests/ricemath_nbody_tests.gpr >/dev/null 2>&1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
+export RICEMATH_CAPI_DIR="$PWD/target/release"
 
 step "Ada: build with warnings as errors"
 if ada_have gprbuild; then
@@ -548,8 +549,16 @@ if ada_have gprbuild && ada_aunit; then
   mkdir -p target/wasm
   cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example hybrid_results > target/wasm/hybrid_results.tsv
   "$RICEMATH_ADA_OBJ/bin/run_tests"
+  "$RICEMATH_ADA_OBJ/bin/plain_literals"
 else echo "SKIPPED: gprbuild with AUnit is missing"; fi
-unset RICEMATH_ADA_OBJ
+unset RICEMATH_ADA_OBJ RICEMATH_CAPI_DIR
+
+step "COBOL: uncertain example and test (cobol/tests/uncertain.cob)"
+if command -v cobc >/dev/null 2>&1; then
+  mkdir -p target/cobol
+  cobc -x -j -free -Wall -Werror -I cobol/copy cobol/tests/uncertain.cob \
+    target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/cobol/uncertain
+else echo "SKIPPED: cobc is missing"; fi
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-nbody-wasm

@@ -227,4 +227,54 @@ is
          Units  => (Length => Length, Mass => Mass, Time => Time),
          others => <>);
    end To_Henon_Hm86;
+
+   function Henon_Units_Hm86
+     (Total_Mass, Virial_Radius, G : Measured; Corr : Real_Array := No_Corr)
+      return Result_U
+   is
+      Plain   : constant Result :=
+        Henon_Units_Hm86 (Total_Mass.Value, Virial_Radius.Value, G.Value);
+      Outputs : Measured_Outs (0 .. 2);
+      Status  : Integer := 0;
+   begin
+      if Plain.Kind = Ok then
+         Propagate
+           (Henon_Units_Hm86_Id,
+            [Total_Mass.Value, Virial_Radius.Value, G.Value],
+            [Total_Mass.Std_Dev, Virial_Radius.Std_Dev, G.Std_Dev],
+            Corr,
+            Outputs,
+            Status);
+      end if;
+      if Plain.Kind /= Ok or else Status /= 0 then
+         declare
+            Kind : constant Integer := Status mod 256;
+            E    : constant Error :=
+              (if Plain.Kind /= Ok
+               then Plain.State
+               elsif Kind = 6
+               then Invalid ("std_dev", "must be finite and not negative")
+               elsif Kind = 7
+               then Invalid ("corr", "is not a valid correlation matrix")
+               else No_Value_Error ("every output is unavailable"));
+         begin
+            return
+              (Kind          => E.Kind,
+               Name_Length   => E.Name_Length,
+               Reason_Length => E.Reason_Length,
+               State         => E,
+               others        => <>);
+         end;
+      end if;
+      --  The values of the plain Ada call: same bits as the plain result.
+      Outputs (0).Value := Plain.Units.Length;
+      Outputs (1).Value := Plain.Units.Mass;
+      Outputs (2).Value := Plain.Units.Time;
+      return
+        (State  => Good,
+         Length => Outputs (0),
+         Mass   => Outputs (1),
+         Time   => Outputs (2),
+         others => <>);
+   end Henon_Units_Hm86;
 end Ricemath_Nbody.Generic_Real.Units;

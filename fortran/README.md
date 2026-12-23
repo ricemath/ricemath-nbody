@@ -240,6 +240,33 @@ Not in this language: suzuki4, suzuki6, changeover_weight, changeover_weight_der
 
 - First Fortran module.
 
+## Numbers with an uncertainty
+
+This section is optional. Plain calls do not change: same arguments, same result, same status.
+
+The type `measured` holds a value and a standard deviation (`std_dev`; 0 is an exact input). The name `rm_hill_radius` is a generic name: with plain reals it is the plain procedure, with `measured` arguments it is the uncertain one. Give one `measured` for each input, in the order of the plain procedure. The optional last argument `corr` is the 4 x 4 correlation matrix (the identity when it is missing).
+
+```fortran
+use ricemath_nbody
+real(c_double) :: radius
+type(measured_out) :: out
+integer :: status
+
+! Plain call.
+call rm_hill_radius(1.0d0, 0.2d0, 0.0003d0, 1.3d0, radius, status)
+
+! Uncertain call.
+call rm_hill_radius(measured(1.0d0, 0.01d0), measured(0.2d0, 0.02d0), &
+                    measured(0.0003d0, 1.0d-5), measured(1.3d0, 0.03d0), out, status)
+! out%value, out%std_dev, out%gradient(1:4), out%note
+```
+
+The value of the uncertain result has the same bits as the plain result. A std_dev that is negative, infinite or NaN gives a status of kind 6 (`rm_bad_std_dev`).
+
+### How to read the note
+
+`out%note` is 0 when there is nothing to report. A near_limit note means that an input is within 2 standard deviations of its limit: the result is complete and `status` is 0. `rm_note_text(out%note)` gives the text, for example `near_limit: input 2` (inputs are counted from 1). Read the note after every call.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

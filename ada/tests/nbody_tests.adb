@@ -1,5 +1,6 @@
 with Document_Checks;
 with Encounter_Checks;
+with Uncertain_Checks;
 with Jacobi_Checks;
 with Expansion_Checks;
 with Gravity_Checks;
@@ -691,6 +692,7 @@ package body Nbody_Tests is
       pragma Unreferenced (T);
    begin
       Encounter_Checks.Check;
+      Uncertain_Checks.Check;
    end Test_Encounter;
    procedure Test_Jacobi (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

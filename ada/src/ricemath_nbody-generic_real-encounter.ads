@@ -58,4 +58,28 @@ is
    --  No_Value if the result is not finite.
    function Mutual_Hill_Radius
      (A1, A2, Mu1, Mu2, Mu_Central : Real) return Result;
+
+   --  Numbers with an uncertainty. The plain functions above do not
+   --  change. Each overload takes one Measured (value, std_dev) for each
+   --  input, in the order of the plain function. Corr is the correlation
+   --  matrix, row-major, or empty for independent inputs.
+   --  Errors of the plain call are the same errors. A std_dev that is
+   --  negative, infinite or NaN gives Invalid_Input "std_dev". Output.Note
+   --  holds the near_limit warning; the status is still Ok.
+   type Result_U
+     (Kind          : Status_Kind := Ok;
+      Name_Length   : Text_Length := 0;
+      Reason_Length : Text_Length := 0)
+   is record
+      State  : Error (Kind, Name_Length, Reason_Length);
+      Output : Measured_Out;
+   end record;
+   No_Corr : constant Real_Array (1 .. 0) := [];
+   function Changeover_Weight
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U;
+   function Changeover_Weight_Derivative
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U;
+   function Mutual_Hill_Radius
+     (A1, A2, Mu1, Mu2, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U;
 end Ricemath_Nbody.Generic_Real.Encounter;

@@ -148,6 +148,7 @@ test('only repository-file and optional XLL skip paths remain', () => {
     'else echo "SKIPPED: gnatcheck is missing"; fi',
     'else echo "SKIPPED: gnatprove is missing"; fi',
     'else echo "SKIPPED: gprbuild with AUnit is missing"; fi',
+    'else echo "SKIPPED: cobc is missing"; fi',
     '  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL requires $XLL_CC"; return 1; fi',
     '  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL requires Rust target $XLL_TARGET"; return 1; fi',
     '  else echo "SKIPPED: XLL clang-tidy is missing"; fi',

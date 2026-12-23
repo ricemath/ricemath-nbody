@@ -21,6 +21,13 @@ is
    function Changeover
      (Radius, R_Crit : Real; Derivative : Boolean) return Result;
    function Cube_Root (X : Real) return Real;
+   function Failure_U (Plain : Result; Status : Integer) return Result_U;
+   function Uncertain
+     (Id       : Function_Id;
+      Plain    : Result;
+      Inputs   : Real_Array;
+      Std_Devs : Real_Array;
+      Corr     : Real_Array) return Result_U;
    function Vector_Check (Name : String; A : Vector_3) return Error is
    begin
       for X of A loop
@@ -321,4 +328,80 @@ is
         Value
           (Cube_Root ((Mu1 + Mu2) / (3.0 * Mu_Central)) * ((A1 + A2) / 2.0));
    end Mutual_Hill_Radius;
+
+   --  The error of a failed uncertain call. The plain call gives the errors
+   --  of kind 1 and 2, so the texts are the same.
+   function Failure_U (Plain : Result; Status : Integer) return Result_U is
+      Kind : constant Integer := Status mod 256;
+      E    : constant Error :=
+        (if Plain.Kind /= Ok
+         then Plain.State
+         elsif Kind = 6
+         then Invalid ("std_dev", "must be finite and not negative")
+         elsif Kind = 7
+         then Invalid ("corr", "is not a valid correlation matrix")
+         else No_Value_Error ("the output has no valid std_dev"));
+   begin
+      return
+        (Kind          => E.Kind,
+         Name_Length   => E.Name_Length,
+         Reason_Length => E.Reason_Length,
+         State         => E,
+         Output        => <>);
+   end Failure_U;
+
+   function Uncertain
+     (Id       : Function_Id;
+      Plain    : Result;
+      Inputs   : Real_Array;
+      Std_Devs : Real_Array;
+      Corr     : Real_Array) return Result_U
+   is
+      Outputs : Measured_Outs (0 .. 0);
+      Status  : Integer;
+   begin
+      if Plain.Kind /= Ok then
+         return Failure_U (Plain, 0);
+      end if;
+      Propagate (Id, Inputs, Std_Devs, Corr, Outputs, Status);
+      if Status /= 0 then
+         return Failure_U (Plain, Status);
+      end if;
+      --  The value of the plain Ada call: same bits as the plain result.
+      Outputs (0).Value := Plain.Values (0);
+      return (State => Good, Output => Outputs (0), others => <>);
+   end Uncertain;
+
+   function Changeover_Weight
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U
+   is (Uncertain
+         (Changeover_Weight_Id,
+          Changeover_Weight (Radius.Value, R_Crit.Value),
+          [Radius.Value, R_Crit.Value],
+          [Radius.Std_Dev, R_Crit.Std_Dev],
+          Corr));
+
+   function Changeover_Weight_Derivative
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U
+   is (Uncertain
+         (Changeover_Weight_Derivative_Id,
+          Changeover_Weight_Derivative (Radius.Value, R_Crit.Value),
+          [Radius.Value, R_Crit.Value],
+          [Radius.Std_Dev, R_Crit.Std_Dev],
+          Corr));
+
+   function Mutual_Hill_Radius
+     (A1, A2, Mu1, Mu2, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U
+   is (Uncertain
+         (Mutual_Hill_Radius_Id,
+          Mutual_Hill_Radius
+            (A1.Value, A2.Value, Mu1.Value, Mu2.Value, Mu_Central.Value),
+          [A1.Value, A2.Value, Mu1.Value, Mu2.Value, Mu_Central.Value],
+          [A1.Std_Dev,
+           A2.Std_Dev,
+           Mu1.Std_Dev,
+           Mu2.Std_Dev,
+           Mu_Central.Std_Dev],
+          Corr));
 end Ricemath_Nbody.Generic_Real.Encounter;
