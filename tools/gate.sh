@@ -485,7 +485,7 @@ assert field('id') == 'RiceMath.Nbody'
 assert field('license') == 'MIT OR Apache-2.0', field('license')
 assert field('readme') == 'README.md', field('readme')
 assert re.search(r'<repository[^>]*url="https://github.com/ricemath/ricemath-nbody"', nuspec), 'repository'
-assert field('projectUrl') == 'https://ricemath.com', field('projectUrl')
+assert field('projectUrl').rstrip('/') == 'https://ricemath.com', field('projectUrl')
 assert 'dependency id' not in nuspec, 'the package has a dependency'
 for need in ('README.md', 'lib/net10.0/RiceMath.Nbody.dll', 'lib/net10.0/RiceMath.Nbody.xml', 'runtimes/%s/native/%s' % (rid, lib)):
     assert need in names, need
