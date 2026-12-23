@@ -13,7 +13,7 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
-  'gfortran', 'fpm', 'javac', 'java',
+  'gfortran', 'fpm', 'javac', 'java', 'dotnet',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
 
@@ -395,6 +395,7 @@ const setupPackages = [
   ['apt-get', 'wine', ['wine']],
   ['apt-get', 'wine64', ['wine64']],
   ['apt-get', 'qemu-user', ['qemu-aarch64']],
+  ['apt-get', 'dotnet-sdk-10.0', ['dotnet']],
   ['apt-get', 'r-base-core', ['R', 'Rscript']],
   ['apt-get', 'r-cran-testthat', ['testthat']],
   ['apt-get', 'gcc-aarch64-linux-gnu', ['aarch64-linux-gnu-gcc']],

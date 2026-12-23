@@ -30,7 +30,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 R Rscript ruff \
-  gfortran fpm javac java \
+  gfortran fpm javac java dotnet \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -436,6 +436,17 @@ for mode in cleanup missing; do
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/java-tests:target/ricemath-nbody.jar com.ricemath.nbody.NativeLoaderTest "$mode"
 done
 # JAVA_BINDING_END
+
+# CSHARP_BINDING_BEGIN
+step "C#: build with warnings as errors, check the format and run the tests"
+require_tool dotnet
+mkdir -p target/csharp/no-source
+# The restore uses an empty folder as its only package source: no package is downloaded.
+dotnet restore csharp/tests/RiceMath.Nbody.Tests.csproj --source target/csharp/no-source
+dotnet build csharp/tests/RiceMath.Nbody.Tests.csproj --no-restore -c Release -warnaserror
+dotnet format csharp/tests/RiceMath.Nbody.Tests.csproj --verify-no-changes --no-restore
+dotnet target/csharp/bin/RiceMath.Nbody.Tests/Release/net10.0/RiceMath.Nbody.Tests.dll
+# CSHARP_BINDING_END
 
 mkdir -p target/capi
 step "C library: C99 smoke test"
