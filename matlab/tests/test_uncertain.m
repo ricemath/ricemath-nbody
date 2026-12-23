@@ -1,5 +1,6 @@
 function test_uncertain()
-    % TEST_UNCERTAIN  Structs with value and std_dev for the five scalar functions, run through run_tests().
+    % TEST_UNCERTAIN  Structs with value and std_dev for the five scalar functions.
+    % It runs through run_tests().
     % Copyright (c) 2026 Kevin J. Rice
     disp('run this file through run_tests()');
 end
@@ -30,7 +31,8 @@ end
 %!endfunction
 
 %!test
-%! % Given the reference table, when each uncertain call runs, then value, std_dev and gradient agree.
+%! % Given the reference table, when each uncertain call runs,
+%! % then value, std_dev and gradient agree.
 %! lines = strsplit(strtrim(fileread('tests/data/uncertain_reference.tsv')), "\n");
 %! count = 0;
 %! for k = 1:numel(lines)
@@ -40,7 +42,8 @@ end
 %!   f = strsplit(lines{k}, "\t");
 %!   v = str2double(strsplit(f{3}, ','));
 %!   s = str2double(strsplit(f{4}, ','));
-%!   args = arrayfun(@(i) struct('value', v(i), 'std_dev', s(i)), 1:numel(v), 'UniformOutput', false);
+%!   args = arrayfun(@(i) struct('value', v(i), 'std_dev', s(i)), 1:numel(v), ...
+%!                   'UniformOutput', false);
 %!   got = call_row(f{1}, args);
 %!   want = plain_row(f{1}, v);
 %!   assert(num2hex(got.value), num2hex(want));
@@ -72,7 +75,8 @@ end
 %!error <std_dev> ricemath.nbody.hill_radius(1, struct('value', 0.2, 'std_dev', Inf), 0.0003, 1.3)
 %!error <std_dev> ricemath.nbody.hill_radius(1, struct('value', 0.2, 'std_dev', NaN), 0.0003, 1.3)
 %!error <field a> ricemath.nbody.hill_radius(struct('value', -1, 'std_dev', 0.1), 0.2, 0.0003, 1.3)
-%!error <array of structs> ricemath.nbody.changeover_weight(struct('value', {0.5, 0.6}, 'std_dev', {0.1, 0.1}), 1)
+%!error <array of structs> ricemath.nbody.changeover_weight( ...
+%!  struct('value', {0.5, 0.6}, 'std_dev', {0.1, 0.1}), 1)
 %!error <value and std_dev> ricemath.nbody.changeover_weight(struct('value', 0.5), 1)
 
 %!test
