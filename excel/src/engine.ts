@@ -21,16 +21,20 @@ export function setErrorFactory(factory: ErrorFactory): void {
   errorFactory = factory;
 }
 
+// Kinds of the uncertain forms: 6 bad std_dev and 7 bad correlation are bad input; 8 unavailable.
+function errorCode(kind: number): ExcelErrorCode {
+  if (kind === STATUS.INVALID_INPUT || kind === STATUS.NO_VALUE || kind === 6 || kind === 7)
+    return ExcelErrorCode.num;
+  return kind === 8 ? ExcelErrorCode.na : ExcelErrorCode.value;
+}
+
 export function call<T>(fn: () => T): T {
   try {
     return fn();
   } catch (error: unknown) {
     if (!(error instanceof NbodyError)) throw error;
     const kind = error.status % 256;
-    const code =
-      kind === STATUS.INVALID_INPUT || kind === STATUS.NO_VALUE
-        ? ExcelErrorCode.num
-        : ExcelErrorCode.value;
+    const code = errorCode(kind);
     throw errorFactory(code, `${error.input ? `${error.input}: ` : ""}${error.reason}`);
   }
 }

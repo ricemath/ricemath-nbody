@@ -8,7 +8,7 @@ const fail = (message) => {
   throw new Error(message);
 };
 const shape = (type) => ({
-  type: type.includes("false") ? "any" : "number",
+  type: /false|string/.test(type) ? "any" : "number",
   dimensionality: /\[\]\[\]|^R$/.test(type.trim()) ? "matrix" : "scalar",
 });
 function metadata() {
@@ -41,7 +41,17 @@ function metadata() {
           if (!text) fail(`${id}: missing @param ${name} text`);
           return { name, description: text, ...shape(type) };
         });
-      functions.push({ id, name: id, description, parameters, result: shape(signature[2].trim()) });
+      const named = signature[2].trim();
+      const aliased = /^[A-Z]\w*$/.test(named)
+        ? new RegExp(`type ${named} = ([^;]+);`).exec(source)?.[1]
+        : undefined;
+      functions.push({
+        id,
+        name: id,
+        description,
+        parameters,
+        result: shape(aliased && /string/.test(aliased) ? aliased : named),
+      });
     }
   }
   if (!functions.length || new Set(functions.map((f) => f.id)).size !== functions.length)

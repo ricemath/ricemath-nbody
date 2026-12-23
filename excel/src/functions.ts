@@ -537,3 +537,99 @@ export const pair_eccentricity = (mu_pair: number, dr: R, dv: R): number =>
  * @returns t. */
 export const min_pair_period = (mu: R, pos: R, vel: R): number =>
   call(() => engine().f64.minPairPeriod(mu.flat().length, mu.flat(), pos.flat(), vel.flat()));
+
+/** One row of an uncertain call: value, std_dev, note. */
+type Row = (number | string)[][];
+interface Measured {
+  readonly value: number;
+  readonly stdDev: number;
+}
+interface Outcome extends Measured {
+  readonly warnings: readonly string[];
+}
+const measured = (values: readonly number[], devs: readonly number[]): Measured[] =>
+  values.map((value, i) => ({ value, stdDev: devs[i] ?? 0 }));
+const row = (result: Outcome): Row => [[result.value, result.stdDev, result.warnings.join("; ")]];
+/** Changeover weight with standard deviations.
+ * @customfunction CHANGEOVER_WEIGHT_U
+ * @param r Finite separation in L, at least zero.
+ * @param r_crit Finite critical radius in L, greater than zero.
+ * @param u_r Standard deviation of r in L; an empty cell is 0.
+ * @param u_r_crit Standard deviation of r_crit in L; an empty cell is 0.
+ * @returns One row: weight, std_dev, note (empty or near_limit). */
+export function changeover_weight_u(r: number, r_crit: number, u_r: number, u_r_crit: number): Row {
+  const [x, y] = measured([r, r_crit], [u_r, u_r_crit]) as [Measured, Measured];
+  return call(() => row(engine().f64.changeoverWeight(x, y)));
+}
+/** Radial derivative of the changeover weight with standard deviations.
+ * @customfunction CHANGEOVER_WEIGHT_DERIVATIVE_U
+ * @param r Finite separation in L, at least zero.
+ * @param r_crit Finite critical radius in L, greater than zero.
+ * @param u_r Standard deviation of r in L; an empty cell is 0.
+ * @param u_r_crit Standard deviation of r_crit in L; an empty cell is 0.
+ * @returns One row: slope in 1/L, std_dev, note (empty or near_limit). */
+export function changeover_weight_derivative_u(
+  r: number,
+  r_crit: number,
+  u_r: number,
+  u_r_crit: number,
+): Row {
+  const [x, y] = measured([r, r_crit], [u_r, u_r_crit]) as [Measured, Measured];
+  return call(() => row(engine().f64.changeoverWeightDerivative(x, y)));
+}
+/** Mutual Hill radius with standard deviations.
+ * @customfunction MUTUAL_HILL_RADIUS_U
+ * @param a1 Finite positive semimajor axis in L.
+ * @param a2 Finite positive semimajor axis in L.
+ * @param mu1 Finite nonnegative G times mass in L^3/t^2.
+ * @param mu2 Finite nonnegative G times mass in L^3/t^2.
+ * @param mu_central Finite positive G times mass in L^3/t^2.
+ * @param u_a1 Standard deviation of a1 in L; an empty cell is 0.
+ * @param u_a2 Standard deviation of a2 in L; an empty cell is 0.
+ * @param u_mu1 Standard deviation of mu1 in L^3/t^2; an empty cell is 0.
+ * @param u_mu2 Standard deviation of mu2 in L^3/t^2; an empty cell is 0.
+ * @param u_mu_central Standard deviation of mu_central in L^3/t^2; an empty cell is 0.
+ * @returns One row: radius in L, std_dev in L, note (empty or near_limit). */
+export function mutual_hill_radius_u(
+  a1: number,
+  a2: number,
+  mu1: number,
+  mu2: number,
+  mu_central: number,
+  u_a1: number,
+  u_a2: number,
+  u_mu1: number,
+  u_mu2: number,
+  u_mu_central: number,
+): Row {
+  const m = measured([a1, a2, mu1, mu2, mu_central], [u_a1, u_a2, u_mu1, u_mu2, u_mu_central]);
+  return call(() =>
+    row(engine().f64.mutualHillRadius(...(m as [Measured, Measured, Measured, Measured, Measured]))),
+  );
+}
+/** Hill radius at periapsis with standard deviations.
+ * @customfunction HILL_RADIUS_U
+ * @param a Finite positive semimajor axis in L.
+ * @param e Finite dimensionless eccentricity in [0, 1).
+ * @param mu_body Finite nonnegative G times mass in L^3/t^2.
+ * @param mu_central Finite positive G times mass in L^3/t^2.
+ * @param u_a Standard deviation of a in L; an empty cell is 0.
+ * @param u_e Standard deviation of e; an empty cell is 0.
+ * @param u_mu_body Standard deviation of mu_body in L^3/t^2; an empty cell is 0.
+ * @param u_mu_central Standard deviation of mu_central in L^3/t^2; an empty cell is 0.
+ * @returns One row: radius in L, std_dev in L, note (empty or near_limit). */
+export function hill_radius_u(
+  a: number,
+  e: number,
+  mu_body: number,
+  mu_central: number,
+  u_a: number,
+  u_e: number,
+  u_mu_body: number,
+  u_mu_central: number,
+): Row {
+  const m = measured([a, e, mu_body, mu_central], [u_a, u_e, u_mu_body, u_mu_central]);
+  return call(() =>
+    row(engine().f64.hillRadius(...(m as [Measured, Measured, Measured, Measured]))),
+  );
+}
