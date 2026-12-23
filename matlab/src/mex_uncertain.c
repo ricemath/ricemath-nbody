@@ -61,6 +61,71 @@ static void bad_call(const char *text)
     raise(text, 1, &(rm_nbody_error_detail){0});
 }
 
+static const entry *find_entry(const char *name)
+{
+    const entry *e = NULL;
+    for (size_t i = 0; i < sizeof TABLE / sizeof TABLE[0]; i++) {
+        if (strcmp(TABLE[i].name, name) == 0) {
+            e = &TABLE[i];
+        }
+    }
+    return e;
+}
+
+static int arrays_ok(const entry *e, const mxArray *prhs[])
+{
+    int ok = 1;
+    for (int k = 1; k <= 2; k++) {
+        ok = ok && mxIsDouble(prhs[k]) && !mxIsComplex(prhs[k]) && !mxIsSparse(prhs[k]) &&
+             mxGetNumberOfElements(prhs[k]) == e->inputs;
+    }
+    return ok;
+}
+
+/* Keep the output at position pos when the caller asked for it; free it otherwise. */
+static void give(mxArray *plhs[], int nlhs, int pos, mxArray *out)
+{
+    if (nlhs > pos) {
+        plhs[pos] = out;
+    } else {
+        mxDestroyArray(out);
+    }
+}
+
+static void run(const entry *e, const char *name, int nlhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_nbody_error_detail det;
+    mxArray *value = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
+    mxArray *sd = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
+    mxArray *note = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
+    mxArray *grad = mxCreateDoubleMatrix((mwSize)e->outputs, (mwSize)e->inputs, mxREAL);
+    int32_t raw[3] = {0, 0, 0};
+    /* The library writes the gradient row-major (outputs x inputs). */
+    double rows[15] = {0.0};
+    int32_t code;
+    (void)memset(&det, 0, sizeof det);
+    code = e->call(mxGetPr(prhs[1]), mxGetPr(prhs[2]), NULL, mxGetPr(value), mxGetPr(sd), raw, rows,
+                   &det);
+    if (code != 0) {
+        mxDestroyArray(value);
+        mxDestroyArray(sd);
+        mxDestroyArray(note);
+        mxDestroyArray(grad);
+        raise(name, code, &det);
+        return;
+    }
+    for (size_t i = 0; i < e->outputs; i++) {
+        mxGetPr(note)[i] = (double)raw[i];
+        for (size_t j = 0; j < e->inputs; j++) {
+            mxGetPr(grad)[i + j * e->outputs] = rows[i * e->inputs + j];
+        }
+    }
+    plhs[0] = value;
+    give(plhs, nlhs, 1, sd);
+    give(plhs, nlhs, 2, note);
+    give(plhs, nlhs, 3, grad);
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -73,66 +138,14 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         bad_call("the function name is too long");
         return;
     }
-    for (size_t i = 0; i < sizeof TABLE / sizeof TABLE[0]; i++) {
-        if (strcmp(TABLE[i].name, name) == 0) {
-            e = &TABLE[i];
-        }
-    }
+    e = find_entry(name);
     if (e == NULL) {
         bad_call("unknown uncertain function");
         return;
     }
-    for (int k = 1; k <= 2; k++) {
-        if (!mxIsDouble(prhs[k]) || mxIsComplex(prhs[k]) || mxIsSparse(prhs[k]) ||
-            mxGetNumberOfElements(prhs[k]) != e->inputs) {
-            bad_call("values and std_devs must be real double arrays with one entry per input");
-            return;
-        }
+    if (!arrays_ok(e, prhs)) {
+        bad_call("values and std_devs must be real double arrays with one entry per input");
+        return;
     }
-    {
-        rm_nbody_error_detail det;
-        mxArray *value = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
-        mxArray *sd = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
-        mxArray *note = mxCreateDoubleMatrix(1, (mwSize)e->outputs, mxREAL);
-        mxArray *grad = mxCreateDoubleMatrix((mwSize)e->outputs, (mwSize)e->inputs, mxREAL);
-        double notes[3] = {0.0, 0.0, 0.0};
-        int32_t raw[3] = {0, 0, 0};
-        /* The library writes the gradient row-major (outputs x inputs). */
-        double rows[15] = {0.0};
-        int32_t code;
-        (void)memset(&det, 0, sizeof det);
-        code = e->call(mxGetPr(prhs[1]), mxGetPr(prhs[2]), NULL, mxGetPr(value), mxGetPr(sd), raw,
-                       rows, &det);
-        if (code != 0) {
-            mxDestroyArray(value);
-            mxDestroyArray(sd);
-            mxDestroyArray(note);
-            mxDestroyArray(grad);
-            raise(name, code, &det);
-            return;
-        }
-        for (size_t i = 0; i < e->outputs; i++) {
-            notes[i] = (double)raw[i];
-            for (size_t j = 0; j < e->inputs; j++) {
-                mxGetPr(grad)[i + j * e->outputs] = rows[i * e->inputs + j];
-            }
-        }
-        (void)memcpy(mxGetPr(note), notes, e->outputs * sizeof(double));
-        plhs[0] = value;
-        if (nlhs > 1) {
-            plhs[1] = sd;
-        } else {
-            mxDestroyArray(sd);
-        }
-        if (nlhs > 2) {
-            plhs[2] = note;
-        } else {
-            mxDestroyArray(note);
-        }
-        if (nlhs > 3) {
-            plhs[3] = grad;
-        } else {
-            mxDestroyArray(grad);
-        }
-    }
+    run(e, name, nlhs, plhs, prhs);
 }

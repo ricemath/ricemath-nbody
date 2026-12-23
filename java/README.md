@@ -227,6 +227,24 @@ for the mathematical definitions and limits.
 
 **In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
 
+## Numbers with an uncertainty
+
+Plain calls do not change: same signatures, same results, no new argument. If you want an uncertainty,
+give one `Measured(value, stdDev)` for each input, in the order of the plain method.
+
+```java
+double plain = NBody.hillRadius(1.0, 0.1, 1e-3, 1.0);
+Uncertain u = NBody.hillRadius(new Measured(1.0, 0.01), Measured.exact(0.1),
+    new Measured(1e-3, 1e-5), Measured.exact(1.0));
+System.out.println(u.value() + " +/- " + u.stdDev()); // value has the bits of the plain call
+```
+
+The same names work for `hillRadius`, `changeoverWeight`, `changeoverWeightDerivative`,
+`mutualHillRadius` and `henonUnitsHm86` (which gives a `UnitSystemUncertain`). The ending `Propagate`
+takes arrays and an optional correlation matrix. `u.warnings()` holds a near_limit warning when an input
+is within 2 standard deviations of its limit; `u.isAvailable()` is false for an output that jumps, and
+reading it throws `NBodyException` with the reason. A bad `stdDev` throws an exception of kind `BAD_STD_DEV`.
+
 ## Release notes
 
 The Java binding covers all C functions, including tiled and tree forces, hybrid integrators and Henon units.
@@ -241,7 +259,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 ## Technical notes
 
 The Java gate compiles every source with `--release 22 -Xlint:all -Werror`, builds a jar with the
-local native library, and runs `NBodyTest` from that jar with no library override. It also checks
+local native library, and runs `NBodyTest` and `UncertainTest` from that jar with no library override. It also checks
 missing-platform errors, extraction cleanup, Maven metadata and the Cargo version.
 The tests compare every exported function in the C headers with reflected Java signatures, replay
 independent O/X fixtures without changing their bounds, and check tree, unit and hybrid reference data.

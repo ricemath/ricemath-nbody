@@ -3,6 +3,7 @@
 ## Unreleased
 
 - JavaScript, Perl and MATLAB: the five scalar functions accept `{ value, stdDev }` records (a struct with `value` and `std_dev` in MATLAB). Plain calls do not change.
+- Java: methods with `Measured` arguments and the ending `Propagate` take and return numbers with an uncertainty (`Uncertain`, `UnitSystemUncertain`).
 
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
