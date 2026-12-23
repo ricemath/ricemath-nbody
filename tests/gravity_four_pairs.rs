@@ -40,7 +40,9 @@ fn old_accelerations<T: Float>(
     if acc.iter().flatten().all(|x| x.is_finite()) {
         Ok(())
     } else {
-        Err(Error::NoValue { reason: "old: overflow" })
+        Err(Error::NoValue {
+            reason: "old: overflow",
+        })
     }
 }
 
@@ -56,7 +58,15 @@ fn lcg(state: &mut u64) -> f64 {
 /// Values of the given count with a mix of ordinary, zero, signed zero, subnormal and large inputs.
 fn inputs(n: usize, seed: u64) -> (Vec<f64>, Vec<[f64; 3]>) {
     let mut s = seed;
-    let mu = (0..n).map(|k| if k % 7 == 3 { 0.0 } else { 0.5 + lcg(&mut s).abs() }).collect();
+    let mu = (0..n)
+        .map(|k| {
+            if k % 7 == 3 {
+                0.0
+            } else {
+                0.5 + lcg(&mut s).abs()
+            }
+        })
+        .collect();
     let pos = (0..n)
         .map(|k| match k % 11 {
             5 => [-0.0, 0.0, -0.0],
@@ -117,10 +127,22 @@ fn blocked_sums_have_the_old_bits_for_f32() -> Result<(), String> {
 fn special_values_keep_the_old_result() -> Result<(), String> {
     // Given infinite, NaN, zero-distance and overflowing inputs, when both codes run, then they agree.
     let cases: [(Vec<f64>, Vec<[f64; 3]>, f64); 4] = [
-        (vec![1.0, f64::INFINITY, 1.0, 1.0, 1.0], vec![[0.0; 3]; 5], 0.0),
-        (vec![1.0, 1.0, 1.0, 1.0, 1.0], vec![[f64::NAN, 0.0, 0.0]; 5], 0.0),
+        (
+            vec![1.0, f64::INFINITY, 1.0, 1.0, 1.0],
+            vec![[0.0; 3]; 5],
+            0.0,
+        ),
+        (
+            vec![1.0, 1.0, 1.0, 1.0, 1.0],
+            vec![[f64::NAN, 0.0, 0.0]; 5],
+            0.0,
+        ),
         (vec![1.0, 1.0, 1.0, 1.0, 1.0], vec![[0.0; 3]; 5], 0.0),
-        (vec![f64::MAX, f64::MAX, 1.0, 1.0, 1.0], vec![[0.0; 3], [1e-300, 0.0, 0.0], [1.0; 3], [2.0; 3], [3.0; 3]], 0.0),
+        (
+            vec![f64::MAX, f64::MAX, 1.0, 1.0, 1.0],
+            vec![[0.0; 3], [1e-300, 0.0, 0.0], [1.0; 3], [2.0; 3], [3.0; 3]],
+            0.0,
+        ),
     ];
     for (mu, pos, s) in &cases {
         same_bits(mu, pos, *s)?;
@@ -152,7 +174,10 @@ fn time_old_and_new_accelerations() -> Result<(), String> {
         }
         old_t.sort_by(f64::total_cmp);
         new_t.sort_by(f64::total_cmp);
-        println!("n={n} old_ns_per_pair={:.3} new_ns_per_pair={:.3}", old_t[2], new_t[2]);
+        println!(
+            "n={n} old_ns_per_pair={:.3} new_ns_per_pair={:.3}",
+            old_t[2], new_t[2]
+        );
     }
     Ok(())
 }
