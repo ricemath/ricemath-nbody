@@ -169,3 +169,24 @@ smoke comparison, not a stable speed ranking. Choose pure Go by default for port
 API and a standard-library-only build. Choose cgo when the exact Rust results are required and the
 C toolchain and static library are available. Equal bits in these fixtures do not guarantee equal
 bits for every pure Go input.
+
+## Numbers with an uncertainty
+
+Plain calls do not change: same signature, same errors, same result bits. A function with the ending `U`
+takes one `nbody.Measured` (value and standard deviation) for each input, in the order of the plain function.
+
+```go
+plain, err := nbody.HillRadius(1.0, 0.2, 3e-4, 1.3)
+r, err := nbody.HillRadiusU(
+	nbody.Measured[float64]{Value: 1.0, StdDev: 0.01},
+	nbody.Measured[float64]{Value: 0.2, StdDev: 0.02},
+	nbody.Measured[float64]{Value: 3e-4, StdDev: 1e-5},
+	nbody.Measured[float64]{Value: 1.3, StdDev: 0.03},
+)
+// r.Value has the bits of plain; r.StdDev is the propagated standard deviation;
+// r.Warning is "near_limit: <input>" when an input is within 2 standard deviations of its range limit.
+```
+
+The ending `Propagate` takes slices and an optional correlation matrix and returns the full gradient.
+A standard deviation that is negative, infinite or NaN gives `*nbody.BadStdDevError`; an output with no correct
+standard deviation gives `*nbody.UnavailableError` (for `HenonUnitsHM86U`, NaN and the `Err` field of that output).

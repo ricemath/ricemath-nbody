@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
+
 - Pin existing plain Rust and C signatures and scalar result bits; document uncertainty scope and plain call timings.
 
 - The optional `simd` feature selects AVX2 batch kernels at run time. Results keep scalar bits. ARM64 uses NEON kernels.

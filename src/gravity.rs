@@ -20,9 +20,6 @@ use crate::error::{Error, check_len, check_mu, check_softening, check_vectors, n
 use crate::float::Float;
 use crate::vector::{dot, sub};
 
-/// The number of pairs whose terms are computed before their sums are added (the sums keep the pair order).
-const BLOCK: usize = 4;
-
 /// The squared softened distance of one pair, or [`Error::NoValue`] when it is not above 0.
 fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
     let d2 = dot(d, d) + e2;
@@ -116,22 +113,15 @@ pub fn accelerations<T: Float>(
         let Some((ai, tail)) = core::mem::take(&mut rest).split_first_mut() else {
             break;
         };
-        let mut later = mu.iter().zip(pos).skip(i + 1);
-        for chunk in tail.chunks_mut(BLOCK) {
-            // First the terms of up to BLOCK pairs, in pair order; then the sums, in the same order.
-            let mut terms = [([T::ZERO; 3], T::ZERO, T::ZERO); BLOCK];
-            for (term, (&mj, &pj)) in terms.iter_mut().zip(later.by_ref()) {
-                let d = sub(pj, pi);
-                let d2 = softened_d2(d, e2)?;
-                let r = d2.sqrt();
-                let f = T::ONE / (d2 * r);
-                *term = (d, mj * f, mi * f);
-            }
-            for (aj, &(d, fi, fj)) in chunk.iter_mut().zip(terms.iter()) {
-                for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(&d) {
-                    *a = *a + fi * dc;
-                    *b = *b - fj * dc;
-                }
+        for ((&mj, &pj), aj) in mu.iter().zip(pos).skip(i + 1).zip(tail.iter_mut()) {
+            let d = sub(pj, pi);
+            let d2 = softened_d2(d, e2)?;
+            let r = d2.sqrt();
+            let f = T::ONE / (d2 * r);
+            let (fi, fj) = (mj * f, mi * f);
+            for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(&d) {
+                *a = *a + fi * dc;
+                *b = *b - fj * dc;
             }
         }
         rest = tail;
