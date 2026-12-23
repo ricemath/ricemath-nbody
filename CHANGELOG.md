@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Java: methods with `Measured` arguments and the ending `Propagate` take and return numbers with an uncertainty (`Uncertain`, `UnitSystemUncertain`).
+
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
 - Ada: `Measured` overloads of `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86`, with a `Note` and `Image`. Fortran: `rm_hill_radius` also accepts `measured`. COBOL: copybook `RMUNCERT.cpy` with `-U` entries and an example program. Plain calls do not change.

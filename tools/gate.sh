@@ -431,6 +431,8 @@ jar --create --file target/ricemath-nbody.jar -C target/java .
 # Explicit overrides and inherited loader paths must not supply the replay library.
 env -u RICEMATH_NBODY_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
   java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/ricemath-nbody.jar com.ricemath.nbody.NBodyTest
+env -u RICEMATH_NBODY_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/ricemath-nbody.jar com.ricemath.nbody.UncertainTest
 for mode in cleanup missing; do
   env -u RICEMATH_NBODY_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/java-tests:target/ricemath-nbody.jar com.ricemath.nbody.NativeLoaderTest "$mode"

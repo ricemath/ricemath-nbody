@@ -13,12 +13,18 @@ public enum ErrorKind {
     /** The library gave a kind that this package does not know. */
     UNKNOWN_ERROR,
     /** The native library file could not be loaded. */
-    LIBRARY_NOT_FOUND;
+    LIBRARY_NOT_FOUND,
+    /** A standard deviation is negative, infinite or NaN. */
+    BAD_STD_DEV,
+    /** The correlation matrix is not valid. */
+    BAD_CORRELATION,
+    /** The output is unavailable near the nominal point; the reason says why. */
+    UNAVAILABLE;
 
     /**
      * Maps the kind number of the C library to the enum.
      *
-     * @param number the kind number, from 1 to 5
+     * @param number the kind number, from 1 to 8
      * @return the kind
      */
     static ErrorKind fromNumber(int number) {
@@ -27,6 +33,9 @@ public enum ErrorKind {
             case 2 -> NO_VALUE;
             case 3 -> NULL_POINTER;
             case 4 -> PANIC;
+            case 6 -> BAD_STD_DEV;
+            case 7 -> BAD_CORRELATION;
+            case 8 -> UNAVAILABLE;
             default -> UNKNOWN_ERROR;
         };
     }

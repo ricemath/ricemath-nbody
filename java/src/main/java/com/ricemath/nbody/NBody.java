@@ -2620,4 +2620,153 @@ public final class NBody {
         }
     }
 
+
+    private static final String[] HILLRADIUS_NAMES = {"a", "e", "muBody", "muCentral"};
+
+    /**
+     * Hill radius, with a standard deviation for each input.
+     * The value has the bits of the plain call {@link #hillRadius(double, double, double, double, double)}.
+     * @param a the input a, a measured number
+     * @param e the input e, a measured number
+     * @param muBody the input muBody, a measured number
+     * @param muCentral the input muCentral, a measured number
+     * @return the uncertain result
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain hillRadius(Measured a, Measured e, Measured muBody, Measured muCentral) {
+        Measured[] m = {a, e, muBody, muCentral};
+        return hillRadiusPropagate(Propagation.values(m), Propagation.stdDevs(m), null);
+    }
+
+    /**
+     * Lower-level form of {@code hillRadius}: arrays and an optional correlation matrix.
+     *
+     * @param values the nominal values, in the order of the plain function
+     * @param stdDevs the standard deviations, same order
+     * @param corr the correlation matrix (n x n) or null for the identity
+     * @return the uncertain result with the gradient
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain hillRadiusPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagation.single("rm_nbody_hill_radius_propagate", HILLRADIUS_NAMES, values, stdDevs, corr);
+    }
+
+    private static final String[] CHANGEOVERWEIGHT_NAMES = {"r", "rCrit"};
+
+    /**
+     * Changeover weight, with a standard deviation for each input.
+     * The value has the bits of the plain call {@link #changeoverWeight(double, double, double)}.
+     * @param r the input r, a measured number
+     * @param rCrit the input rCrit, a measured number
+     * @return the uncertain result
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain changeoverWeight(Measured r, Measured rCrit) {
+        Measured[] m = {r, rCrit};
+        return changeoverWeightPropagate(Propagation.values(m), Propagation.stdDevs(m), null);
+    }
+
+    /**
+     * Lower-level form of {@code changeoverWeight}: arrays and an optional correlation matrix.
+     *
+     * @param values the nominal values, in the order of the plain function
+     * @param stdDevs the standard deviations, same order
+     * @param corr the correlation matrix (n x n) or null for the identity
+     * @return the uncertain result with the gradient
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain changeoverWeightPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagation.single("rm_nbody_changeover_weight_propagate", CHANGEOVERWEIGHT_NAMES, values, stdDevs, corr);
+    }
+
+    private static final String[] CHANGEOVERWEIGHTDERIVATIVE_NAMES = {"r", "rCrit"};
+
+    /**
+     * Derivative of the changeover weight, with a standard deviation for each input.
+     * The value has the bits of the plain call {@link #changeoverWeightDerivative(double, double, double)}.
+     * @param r the input r, a measured number
+     * @param rCrit the input rCrit, a measured number
+     * @return the uncertain result
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain changeoverWeightDerivative(Measured r, Measured rCrit) {
+        Measured[] m = {r, rCrit};
+        return changeoverWeightDerivativePropagate(Propagation.values(m), Propagation.stdDevs(m), null);
+    }
+
+    /**
+     * Lower-level form of {@code changeoverWeightDerivative}: arrays and an optional correlation matrix.
+     *
+     * @param values the nominal values, in the order of the plain function
+     * @param stdDevs the standard deviations, same order
+     * @param corr the correlation matrix (n x n) or null for the identity
+     * @return the uncertain result with the gradient
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain changeoverWeightDerivativePropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagation.single("rm_nbody_changeover_weight_derivative_propagate", CHANGEOVERWEIGHTDERIVATIVE_NAMES, values, stdDevs, corr);
+    }
+
+    private static final String[] MUTUALHILLRADIUS_NAMES = {"a1", "a2", "mu1", "mu2", "muCentral"};
+
+    /**
+     * Mutual Hill radius, with a standard deviation for each input.
+     * The value has the bits of the plain call {@link #mutualHillRadius(double, double, double, double, double, double)}.
+     * @param a1 the input a1, a measured number
+     * @param a2 the input a2, a measured number
+     * @param mu1 the input mu1, a measured number
+     * @param mu2 the input mu2, a measured number
+     * @param muCentral the input muCentral, a measured number
+     * @return the uncertain result
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain mutualHillRadius(Measured a1, Measured a2, Measured mu1, Measured mu2, Measured muCentral) {
+        Measured[] m = {a1, a2, mu1, mu2, muCentral};
+        return mutualHillRadiusPropagate(Propagation.values(m), Propagation.stdDevs(m), null);
+    }
+
+    /**
+     * Lower-level form of {@code mutualHillRadius}: arrays and an optional correlation matrix.
+     *
+     * @param values the nominal values, in the order of the plain function
+     * @param stdDevs the standard deviations, same order
+     * @param corr the correlation matrix (n x n) or null for the identity
+     * @return the uncertain result with the gradient
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static Uncertain mutualHillRadiusPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagation.single("rm_nbody_mutual_hill_radius_propagate", MUTUALHILLRADIUS_NAMES, values, stdDevs, corr);
+    }
+
+    private static final String[] HENON_NAMES = {"totalMass", "virialRadius", "g"};
+
+    /**
+     * Henon unit sizes with a standard deviation for each input.
+     * The values have the bits of the plain call {@link #henonUnitsHm86(double, double, double)}.
+     * An output that is unavailable gives {@code isAvailable() == false}; when no output is left, this throws.
+     *
+     * @param totalMass total mass, measured
+     * @param virialRadius virial radius, measured
+     * @param g gravity constant, measured
+     * @return the three units
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static UnitSystemUncertain henonUnitsHm86(Measured totalMass, Measured virialRadius, Measured g) {
+        Measured[] m = {totalMass, virialRadius, g};
+        return henonUnitsHm86Propagate(Propagation.values(m), Propagation.stdDevs(m), null);
+    }
+
+    /**
+     * Lower-level form of {@code henonUnitsHm86}: arrays and an optional correlation matrix.
+     *
+     * @param values the nominal values (total mass, virial radius, g)
+     * @param stdDevs the standard deviations, same order
+     * @param corr the correlation matrix (3 x 3) or null for the identity
+     * @return the three units
+     * @throws NBodyException when the input is invalid, or no output is available
+     */
+    public static UnitSystemUncertain henonUnitsHm86Propagate(double[] values, double[] stdDevs, double[][] corr) {
+        Uncertain[] r = Propagation.run("rm_nbody_henon_units_hm86_propagate", HENON_NAMES, 3, values, stdDevs, corr);
+        return new UnitSystemUncertain(r[0], r[1], r[2]);
+    }
 }
