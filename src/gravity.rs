@@ -20,9 +20,6 @@ use crate::error::{Error, check_len, check_mu, check_softening, check_vectors, n
 use crate::float::Float;
 use crate::vector::{dot, sub};
 
-/// The number of pairs whose terms are computed before their sums are added (the sums keep the pair order).
-const BLOCK: usize = 4;
-
 /// The squared softened distance of one pair, or [`Error::NoValue`] when it is not above 0.
 fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
     let d2 = dot(d, d) + e2;
@@ -116,33 +113,15 @@ pub fn accelerations<T: Float>(
         let Some((ai, tail)) = core::mem::take(&mut rest).split_first_mut() else {
             break;
         };
-        let (mj_all, pj_all) = (&mu[i + 1..], &pos[i + 1..]);
-        for ((chunk, mjs), pjs) in tail
-            .chunks_mut(BLOCK)
-            .zip(mj_all.chunks(BLOCK))
-            .zip(pj_all.chunks(BLOCK))
-        {
-            // First the terms of up to BLOCK pairs, with no early exit, so the compiler can overlap
-            // them; then the check; then the sums, in pair order.
-            let mut d = [[T::ONE; 3]; BLOCK];
-            let mut d2 = [T::ONE; BLOCK];
-            for ((dk, d2k), &pj) in d.iter_mut().zip(d2.iter_mut()).zip(pjs) {
-                *dk = sub(pj, pi);
-                *d2k = dot(*dk, *dk) + e2;
-            }
-            if d2.iter().zip(pjs).any(|(&x, _)| !(x > T::ZERO)) {
-                return Err(no_value("two bodies at the same position and softening 0"));
-            }
-            let mut f = [T::ZERO; BLOCK];
-            for (fk, &x) in f.iter_mut().zip(d2.iter()) {
-                *fk = T::ONE / (x * x.sqrt());
-            }
-            for (((aj, dk), &fk), &mj) in chunk.iter_mut().zip(d.iter()).zip(f.iter()).zip(mjs) {
-                let (fi, fj) = (mj * fk, mi * fk);
-                for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(dk) {
-                    *a = *a + fi * dc;
-                    *b = *b - fj * dc;
-                }
+        for ((&mj, &pj), aj) in mu.iter().zip(pos).skip(i + 1).zip(tail.iter_mut()) {
+            let d = sub(pj, pi);
+            let d2 = softened_d2(d, e2)?;
+            let r = d2.sqrt();
+            let f = T::ONE / (d2 * r);
+            let (fi, fj) = (mj * f, mi * f);
+            for ((a, b), &dc) in ai.iter_mut().zip(aj.iter_mut()).zip(&d) {
+                *a = *a + fi * dc;
+                *b = *b - fj * dc;
             }
         }
         rest = tail;
