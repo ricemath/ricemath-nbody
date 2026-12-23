@@ -144,7 +144,7 @@ package body Uncertain_Checks is
       Bad_Std   : constant E.Result_U :=
         E.Changeover_Weight ((0.5, -1.0), (1.0, 0.0));
       Bad_Nan   : constant E.Result_U :=
-        E.Changeover_Weight ((0.5, 0.0 / 0.0 * 0.0), (1.0, 0.0));
+        E.Changeover_Weight ((0.5, Number ("nan")), (1.0, 0.0));
       Outside   : constant E.Result_U :=
         E.Changeover_Weight ((-1.0, 0.0), (1.0, 0.0));
       Plain_Err : constant E.Result := E.Changeover_Weight (-1.0, 1.0);

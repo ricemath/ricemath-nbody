@@ -7,8 +7,16 @@ project Ricemath_Nbody_Tests is
    for Source_Dirs use (".", "../examples");
    for Object_Dir use Obj & "/tests";
    for Exec_Dir use Obj & "/bin";
-   for Main use ("run_tests.adb", "nbody_example.adb");
+   Capi := external ("RICEMATH_CAPI_DIR", "../../target/release");
+
+   for Main use ("run_tests.adb", "nbody_example.adb", "plain_literals.adb");
    for Create_Missing_Dirs use "True";
+
+   --  The uncertain overloads call the C library (the _propagate functions).
+   package Linker is
+      for Default_Switches ("Ada") use
+        ("-L" & Capi, "-lricemath_nbody_capi", "-ldl", "-lpthread", "-lm");
+   end Linker;
 
    package Compiler is
       for Default_Switches ("Ada") use
