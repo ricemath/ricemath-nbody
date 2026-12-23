@@ -244,7 +244,7 @@ FOLDERS = ("src/", "tests/", "examples/")
 # A name that ends in "/" is a folder; a name with "*" matches files in one folder only.
 EXTRA = ("PLAN.md", "spec/", "docs/*.md", "docs/guide/", "docs/validation-report.json",
          "tools/lint/", "tools/oracle/gen_fixtures.py", "go/cgo/nbodycgo.go", "go/vector.go",
-         "go/stages.go")
+         "go/stages.go", "capi/include/ricemath_nbody.h")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5000000
 
@@ -348,6 +348,7 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "batch benchmark document and README contracts"
 cargo test --offline --locked $J --bench batch
+cargo test --offline --locked $J --bench plain_calls
 
 step "SIMD clippy and batch parity (runtime and forced scalar)"
 cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
