@@ -1710,6 +1710,37 @@ buffers and detail record; no global error state is used.
 - `steps` is an unsigned 32-bit integer: use a whole number from 0 to 4294967295.
 - Perl numbers are double precision. A single precision result is widened to a Perl number.
 
+## Uncertainty
+
+Plain calls do not change: same signature, same error messages, same result and the same bits, and no new argument or module.
+
+To add an uncertainty, replace a number by a hash reference `{ value => ..., std_dev => ... }`. You can mix records and plain numbers; a plain number is an exact input (`std_dev` 0). The functions are `hill_radius`, `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius` and `henon_units_hm86`. Plain call and uncertain call side by side:
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Nbody qw(hill_radius);
+
+my $plain    = hill_radius( 1, 0.1, 0.001, 1 );
+my $measured = hill_radius( { value => 1, std_dev => 0.01 }, 0.1, 0.001, 1 );
+printf "%.6g\n",       $plain;
+printf "%.6g %.6g\n", $measured->{value}, $measured->{std_dev};
+```
+
+```text
+0.0624025
+0.0624025 0.000624025
+```
+
+- The result is a hash reference with `value`, `std_dev`, `gradient` (one partial derivative for each input, in the order of the plain function) and `warnings`. `value` has the same bits as the plain result.
+- The inputs count as independent. If they are linked, use `gradient` with your own correlation matrix: the variance is the sum over i and j of `g[i] * g[j] * u[i] * u[j] * r[i][j]`.
+- `std_dev` has the unit of its input. A `std_dev` that is negative, infinite or NaN throws an error that names `std_dev`.
+- If an input plus or minus 2 standard deviations leaves its range, the call gives the full result, adds `near_limit: <input>` to `warnings` and calls `carp`. A nominal value outside the range is an error, as in the plain call.
+- An output that cannot be given is `undef`, and `unavailable` maps the output name to the reason.
+- An `Uncertain` object of the RiceMath uncertain library throws an error, because its correlations would be lost. Pass `{ value => ..., std_dev => ... }`.
+
+The tests are in `perl/t/07-uncertain.t`; they compare with `tests/data/uncertain_reference.tsv`.
+
 ## Accuracy
 
 The tests compare each result with reference values that high-precision tools made: mpmath at 60 digits, and numpy and scipy in double precision. Each test row accepts an error of `k * eps * scale`: `eps` is the smallest step of the number type, `scale` is the size of the values in that row, and `k` is a factor for that row. The report counts the error in units of `eps * scale`. The largest error in the Rust validation report is 4.607e6 for `triple_jump8` in double precision (`f64`) and 4.707e5 for `triple_jump8` in single precision (`f32`). Both belong to the high-order steps, which can lose digits in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. The Perl module has no formulas of its own: it passes the numbers to the C library, which calls the Rust core. The replay test compares the Perl results with the results of the native C run, in the same number type.

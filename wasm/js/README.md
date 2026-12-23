@@ -1778,6 +1778,36 @@ The object `STATUS` has these values: `OK` 0, `INVALID_INPUT` 1, `NO_VALUE` 2, `
 
 All numbers are JavaScript numbers. The `f64` members compute in 64-bit floats. The `f32` members round the inputs to 32-bit floats, compute in 32-bit floats and widen the results. Counts are integers. The functions have no unit system: use one consistent set of units for all inputs. The mass inputs are the products `mu = G * m`. In TypeScript, `Values` is `readonly number[] | Float32Array | Float64Array`, and the module copies the input arrays.
 
+## Uncertainty
+
+Plain calls do not change. The signature, the type hints, the error messages, the result type and the result bits are the same as before, and no argument is new.
+
+To add an uncertainty, replace a number by a record `{ value, stdDev }`. You can mix records and plain numbers. A plain number is an exact input (`stdDev` 0). The next program makes the plain call and the uncertain call side by side for `hillRadius`.
+
+```js
+import { load } from "@ricemath/nbody";
+
+const m = await load();
+const plain = m.f64.hillRadius(1, 0.1, 0.001, 1);
+const measured = m.f64.hillRadius({ value: 1, stdDev: 0.01 }, 0.1, 0.001, 1);
+console.log(plain);
+console.log(measured.value, measured.stdDev);
+```
+
+```text
+0.06240251469155712
+0.06240251469155712 0.0006240251469155712
+```
+
+- The `value` of the uncertain result has the same bits as the plain result.
+- The result has `value`, `stdDev` and `gradient` (the partial derivative for each input, in the order of the plain function). The record is `{ value, stdDev, gradient, warnings }`.
+- The inputs count as independent. If they are not, use `gradient` with your own correlation matrix: the variance is the sum over i and j of `gradient[i] * gradient[j] * u[i] * u[j] * r[i][j]`, with `u` the standard deviations and `r` the correlations.
+- `stdDev` has the unit of its input. For a temperature it is a difference. A `stdDev` that is negative, infinite or NaN throws an `NbodyError` that names `std_dev`.
+- When an input plus or minus 2 standard deviations leaves its range, the result is complete, `warnings` has `near_limit: <input>` and the call also runs `console.warn`. A nominal value outside the range is an error, as in the plain call.
+- An output of `units.f64.henon` that cannot be given is `null`, and `unavailable` maps its name to the reason. A function with one output, or with no output left, throws an error.
+- An `Uncertain` object of the RiceMath uncertain library throws an error, because its correlations would be lost. Pass `{ value, stdDev }`.
+- Functions: `hillRadius`, `changeoverWeight`, `changeoverWeightDerivative`, `mutualHillRadius` and `units.f64.henon`.
+
 ## Accuracy
 
 The Rust core was compared with reference values that were worked out with 60 digits of precision, and with numpy and SciPy results for the trajectory checks. The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) lists 3,276 compared cases. The largest error in it is 4.607e6, in units of `eps * scale` (`eps` is the rounding step of the number type, `scale` is the size of the result), for `triple_jump8` in `f64`. High-order steps can have large rounding errors in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. This module gives the same bits as native Rust for the recorded test cases, including `f32` rounding, error statuses and NaN bits.

@@ -9,6 +9,22 @@ export type ClosestApproach = Readonly<{time: number; distance: number}>;
 export type MergeResult = Readonly<{mu: number; pos: Vector; vel: Vector}>;
 export type WisdomHolmanResult = StepResult & Readonly<{jpos: Vector; jvel: Vector}>;
 export type CompensatedResult = StepResult & Readonly<{pos_c: Vector; vel_c: Vector}>;
+/** One measured number: the value and its standard deviation (in the unit of the value). */
+export type Measured = Readonly<{ value: number; stdDev: number }>;
+/** A plain number (an exact input) or a measured number. */
+export type MaybeMeasured = number | Measured;
+/** Result of an uncertain call. `warnings` has `near_limit: <input>`; `unavailable` maps an output name to its reason. */
+export type UncertainResult = Readonly<{
+  value: number; stdDev: number; gradient: readonly number[];
+  warnings: readonly string[];
+}>;
+export type UncertainUnitResult = Readonly<{
+  length: Readonly<{ value: number; stdDev: number; gradient: readonly number[] }> | null;
+  mass: Readonly<{ value: number; stdDev: number; gradient: readonly number[] }> | null;
+  time: Readonly<{ value: number; stdDev: number; gradient: readonly number[] }> | null;
+  warnings: readonly string[];
+  unavailable?: Readonly<Record<string, string>>;
+}>;
 export declare const STATUS: Readonly<{
   OK: 0; INVALID_INPUT: 1; NO_VALUE: 2; NULL_POINTER: 3;
   PANIC: 4; UNKNOWN_ERROR: 5; BAD_CALL: 100;
@@ -32,6 +48,7 @@ export interface Functions {
   minFreeFallTime(n: number, mu: Values, pos: Values): number;
   minCrossingTime(n: number, pos: Values, vel: Values): number;
   hillRadius(a: number, e: number, mu_body: number, mu_central: number): number;
+  hillRadius(a: MaybeMeasured, e: MaybeMeasured, mu_body: MaybeMeasured, mu_central: MaybeMeasured): UncertainResult;
   virialRatio(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
   leapfrogKdk(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   leapfrogDkd(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
@@ -53,8 +70,11 @@ export interface Functions {
   linearCollisionTime(r1: Values, v1: Values, r2: Values, v2: Values, radius_sum: number, dt: number): number | null;
   mergePair(mu1: number, r1: Values, v1: Values, mu2: number, r2: Values, v2: Values): MergeResult;
   changeoverWeight(r: number, r_crit: number): number;
+  changeoverWeight(r: MaybeMeasured, r_crit: MaybeMeasured): UncertainResult;
   changeoverWeightDerivative(r: number, r_crit: number): number;
+  changeoverWeightDerivative(r: MaybeMeasured, r_crit: MaybeMeasured): UncertainResult;
   mutualHillRadius(a1: number, a2: number, mu1: number, mu2: number, mu_central: number): number;
+  mutualHillRadius(a1: MaybeMeasured, a2: MaybeMeasured, mu1: MaybeMeasured, mu2: MaybeMeasured, mu_central: MaybeMeasured): UncertainResult;
   suzuki4(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   suzuki6(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   momentOfInertia(n: number, mu: Values, pos: Values): number;
@@ -74,6 +94,8 @@ export interface ModuleExports extends WebAssembly.Exports {
   rm_nbody_wasm_call_f32(functionNumber: number): number;
   rm_nbody_wasm_hybrid(nested: number, single: number): number;
   rm_nbody_wasm_x13(kind: number, single: number): number;
+  rm_nbody_wasm_uncertain(kind: number, single: number): number;
+  rm_nbody_wasm_unavailable_reason(): number;
   rm_nbody_wasm_result_ptr(): number;
   rm_nbody_wasm_result_len(): number;
   rm_nbody_wasm_error_ptr(): number;
@@ -106,6 +128,7 @@ export interface TreeFunctions {
 export type UnitSystemResult = Readonly<{ length: number; mass: number; time: number }>;
 export interface UnitFunctions {
   henon(totalMass: number, virialRadius: number, g: number): UnitSystemResult;
+  henon(totalMass: MaybeMeasured, virialRadius: MaybeMeasured, g: MaybeMeasured): UncertainUnitResult;
   toHenon(n: number, mu: Values, pos: Values, vel: Values): Readonly<UnitSystemResult & { mu: readonly number[]; pos: readonly number[]; vel: readonly number[] }>;
   toPhysical(n: number, length: number, mass: number, time: number, pos: Values, vel: Values): HybridResult;
   fromPhysical(n: number, length: number, mass: number, time: number, pos: Values, vel: Values): HybridResult;

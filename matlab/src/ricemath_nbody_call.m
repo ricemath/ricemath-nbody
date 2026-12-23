@@ -11,6 +11,14 @@ function [result, err] = ricemath_nbody_call(name, varargin)
     %
     % Copyright (c) 2026 Kevin J. Rice
     args = varargin;
+    % A struct is looked for only when an argument is not a plain number.
+    if any(cellfun(@(a) ~(isnumeric(a) || islogical(a)) && isstruct(a), args)) && ...
+            any(strcmp(name, {'hill_radius', 'changeover_weight', ...
+                              'changeover_weight_derivative', ...
+                              'mutual_hill_radius', 'henon_units_hm86'}))
+        result = ricemath_nbody_uncertain_call(name, args);
+        return
+    end
     cls = 'double';
     for k = 1:numel(args)
         if ~(isnumeric(args{k}) || islogical(args{k})) || ~isreal(args{k})

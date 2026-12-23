@@ -7,7 +7,8 @@ our $VERSION = 'v0.1.2';
 
 use Carp ();
 use Exporter 'import';
-use Math::RiceMath::Nbody ();
+use Math::RiceMath::Nbody            ();
+use Math::RiceMath::Nbody::Uncertain ();
 
 our @EXPORT_OK = qw(
     accelerations_tiled_nhp07 accelerations_tiled_nhp07_f32
@@ -121,6 +122,8 @@ sub _unit {
 sub _henon {
     my ( $suffix, @args ) = @_;
     Carp::croak('henon_units_hm86: expected 3 arguments') if @args != 3;
+    return Math::RiceMath::Nbody::Uncertain::call( 'henon_units_hm86', $suffix, @args )
+        if Math::RiceMath::Nbody::Uncertain::has_record(@args);
     my $call = _call_new($suffix);
     $helper{input}->( $call, 's', $_ ) for @args;
     my $slot = _out3($call);

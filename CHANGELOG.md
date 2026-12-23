@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Python and R: the scalar functions in scope accept numbers with an uncertainty under the same name; plain calls do not change (`python/pyrmathnbody/_uncertain.py`, `r/R/nbody.R`).
+- JavaScript, Perl and MATLAB: the five scalar functions accept `{ value, stdDev }` records (a struct with `value` and `std_dev` in MATLAB). Plain calls do not change.
 - Java: methods with `Measured` arguments and the ending `Propagate` take and return numbers with an uncertainty (`Uncertain`, `UnitSystemUncertain`).
 
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
