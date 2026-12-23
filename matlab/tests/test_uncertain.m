@@ -24,7 +24,8 @@ end
 %!function plain = plain_row(fn, v)
 %! args = num2cell(v);
 %! if strncmp(fn, 'henon_units_hm86_', 17)
-%!   plain = ricemath.nbody.henon_units_hm86(args{:}).(fn(18:end));
+%!   whole = ricemath.nbody.henon_units_hm86(args{:});
+%!   plain = whole.(fn(18:end));
 %! else
 %!   plain = call_row(fn, args);
 %! end
