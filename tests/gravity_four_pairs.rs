@@ -22,8 +22,8 @@ fn old_accelerations<T: Float>(
             let d = sub(pj, pi);
             let d2 = dot(d, d) + e2;
             if !(d2 > T::ZERO) {
-                return Err(ricemath_nbody::Error::NoValue {
-                    what: "old: zero distance",
+                return Err(Error::NoValue {
+                    reason: "old: zero distance",
                 });
             }
             let r = d2.sqrt();
@@ -40,7 +40,7 @@ fn old_accelerations<T: Float>(
     if acc.iter().flatten().all(|x| x.is_finite()) {
         Ok(())
     } else {
-        Err(ricemath_nbody::Error::NoValue { what: "old: overflow" })
+        Err(Error::NoValue { reason: "old: overflow" })
     }
 }
 
@@ -124,6 +124,35 @@ fn special_values_keep_the_old_result() -> Result<(), String> {
     ];
     for (mu, pos, s) in &cases {
         same_bits(mu, pos, *s)?;
+    }
+    Ok(())
+}
+
+/// Hand benchmark (run with `--release --ignored --nocapture`): median of five samples, ns per pair.
+#[test]
+#[ignore = "timing run by hand, see docs/benchmarks.md"]
+fn time_old_and_new_accelerations() -> Result<(), String> {
+    for n in [100, 1000] {
+        let (mu, pos) = inputs(n, 5);
+        let mut acc = vec![[0.0_f64; 3]; n];
+        let pairs = (n * (n - 1) / 2) as f64;
+        let mut old_t = Vec::new();
+        let mut new_t = Vec::new();
+        for _ in 0..5 {
+            let start = std::time::Instant::now();
+            for _ in 0..3 {
+                old_accelerations(&mu, &pos, 0.1, &mut acc).map_err(|e| format!("{e:?}"))?;
+            }
+            old_t.push(start.elapsed().as_nanos() as f64 / (3.0 * pairs));
+            let start = std::time::Instant::now();
+            for _ in 0..3 {
+                accelerations(&mu, &pos, 0.1, &mut acc).map_err(|e| format!("{e:?}"))?;
+            }
+            new_t.push(start.elapsed().as_nanos() as f64 / (3.0 * pairs));
+        }
+        old_t.sort_by(f64::total_cmp);
+        new_t.sort_by(f64::total_cmp);
+        println!("n={n} old_ns_per_pair={:.3} new_ns_per_pair={:.3}", old_t[2], new_t[2]);
     }
     Ok(())
 }
