@@ -448,6 +448,53 @@ dotnet restore csharp/tests/RiceMath.Nbody.Tests.csproj --source target/csharp/n
 dotnet build csharp/tests/RiceMath.Nbody.Tests.csproj --no-restore -c Release -warnaserror
 dotnet format csharp/tests/RiceMath.Nbody.Tests.csproj --verify-no-changes --no-restore
 dotnet target/csharp/bin/RiceMath.Nbody.Tests/Release/net10.0/RiceMath.Nbody.Tests.dll
+step "C#: pack for this platform and replay against the local package"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) cs_rid=linux-x64; cs_lib=libricemath_nbody_capi.so ;;
+  Linux-aarch64|Linux-arm64) cs_rid=linux-arm64; cs_lib=libricemath_nbody_capi.so ;;
+  Darwin-x86_64) cs_rid=osx-x64; cs_lib=libricemath_nbody_capi.dylib ;;
+  Darwin-arm64) cs_rid=osx-arm64; cs_lib=libricemath_nbody_capi.dylib ;;
+  MINGW*-x86_64|MSYS*-x86_64) cs_rid=win-x64; cs_lib=ricemath_nbody_capi.dll ;;
+  *) fail "unsupported C# gate platform: $(uname -s)-$(uname -m)" ;;
+esac
+cs_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+# The package, the package folder and the package cache are new on each run.
+rm -rf target/csharp/native target/csharp/pkg target/csharp/packages
+mkdir -p "target/csharp/native/$cs_rid" target/csharp/pkg
+cp "target/release/$cs_lib" "target/csharp/native/$cs_rid/"
+dotnet pack csharp/src/RiceMath.Nbody.csproj -c Release -warnaserror -o target/csharp/pkg -p:NativeStage="$PWD/target/csharp/native"
+test -s "target/csharp/pkg/RiceMath.Nbody.$cs_version.nupkg" || fail "the package version is not the version of Cargo.toml: $cs_version"
+python3 -I - "target/csharp/pkg/RiceMath.Nbody.$cs_version.nupkg" "$cs_version" "$cs_rid" "$cs_lib" <<'PY'
+import re
+import sys
+import zipfile
+
+pkg, version, rid, lib = sys.argv[1:]
+z = zipfile.ZipFile(pkg)
+names = z.namelist()
+nuspec = z.read(next(n for n in names if n.endswith('.nuspec'))).decode()
+
+
+def field(tag):
+    m = re.search(r'<%s[^>]*>([^<]*)</%s>' % (tag, tag), nuspec)
+    return m.group(1) if m else None
+
+
+assert field('version') == version, ('version', field('version'))
+assert field('id') == 'RiceMath.Nbody'
+assert field('license') == 'MIT OR Apache-2.0', field('license')
+assert field('readme') == 'README.md', field('readme')
+assert re.search(r'<repository[^>]*url="https://github.com/ricemath/ricemath-nbody"', nuspec), 'repository'
+assert field('projectUrl') == 'https://ricemath.com', field('projectUrl')
+assert 'dependency id' not in nuspec, 'the package has a dependency'
+for need in ('README.md', 'lib/net10.0/RiceMath.Nbody.dll', 'lib/net10.0/RiceMath.Nbody.xml', 'runtimes/%s/native/%s' % (rid, lib)):
+    assert need in names, need
+PY
+# The only package source is the local folder; the library variables are not set.
+dotnet restore csharp/package-test/RiceMath.Nbody.PackageTest.csproj --packages target/csharp/packages --source target/csharp/pkg
+dotnet build csharp/package-test/RiceMath.Nbody.PackageTest.csproj --no-restore -c Release -warnaserror
+env -u RICEMATH_NBODY_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  dotnet target/csharp/bin/RiceMath.Nbody.PackageTest/Release/net10.0/RiceMath.Nbody.Tests.dll
 # CSHARP_BINDING_END
 
 mkdir -p target/capi

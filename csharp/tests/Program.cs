@@ -9,6 +9,8 @@ string root = FindRoot();
 int failures = 0;
 
 // With no variable set, the tests use the library that `cargo build --release` puts in target/release.
+// The package replay (PACKAGE_TEST) sets nothing: the library must come from the package.
+#if !PACKAGE_TEST
 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_NBODY_LIB")))
 {
     string file = OperatingSystem.IsWindows() ? "ricemath_nbody_capi.dll"
@@ -19,6 +21,7 @@ if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_NBODY_LIB"
         Environment.SetEnvironmentVariable("RICEMATH_NBODY_LIB", built);
     }
 }
+#endif
 
 void Run(string name, Action test)
 {
