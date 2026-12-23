@@ -383,10 +383,12 @@ public final class NBodyTest {
             close(flatten(invoke("changeoverWeightDerivative", zero, one))[0], 0, 0, "changeover derivative at zero");
             double hill = flatten(invoke("hillRadius", one, zero, scalar(2, single), one))[0];
             close(flatten(invoke("mutualHillRadius", one, one, one, one, one))[0], hill, tol, "mutual hill");
-            double inertia = flatten(invoke("momentOfInertia", mu, a))[0];
-            close(inertia, 14, 0, "moment of inertia");
-            close(flatten(invoke("momentOfInertiaRate", mu, a, a))[0], 28, 0, "inertia rate");
-            double[] tensor = flatten(invoke("inertiaTensor", mu, a));
+            Object pairMu = precision(new double[]{1, 1}, single);
+            Object pairPos = precision(new double[]{1, 2, 3, -1, -2, -3}, single);
+            double inertia = flatten(invoke("momentOfInertia", pairMu, pairPos))[0];
+            close(inertia, 28, 0, "moment of inertia");
+            close(flatten(invoke("momentOfInertiaRate", pairMu, pairPos, pairPos))[0], 56, 0, "inertia rate");
+            double[] tensor = flatten(invoke("inertiaTensor", pairMu, pairPos));
             close(tensor[0] + tensor[4] + tensor[8], 2 * inertia, 0, "inertia trace");
             Object radius = precision(new double[]{1, 0, 0}, single), speed = precision(new double[]{0, 1, 0}, single);
             close(flatten(invoke("pairSemiMajorAxis", one, radius, speed))[0], 1, tol, "circular semimajor axis");
