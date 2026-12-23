@@ -10,7 +10,13 @@
 #include "ricemath_nbody_uncertain.h"
 
 static int fails;
-#define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
+static void check(int ok, int line, const char *text) {
+    if (!ok) {
+        printf("FAIL line %d: %s\n", line, text);
+        fails++;
+    }
+}
+#define CHECK(c) check((c) != 0, __LINE__, #c)
 
 static int close_to(double got, double want) {
     return fabs(got - want) <= 1e-9 * fabs(want) + 1e-300;
@@ -331,7 +337,8 @@ static void *worker(void *arg) {
     for (i = 0; i < 2000; i++) {
         rm_measured_out o;
         rm_nbody_error_detail d;
-        rm_measured r = {0.5, 0.01}, rc = {1.0, 0.02};
+        rm_measured r = {0.5, 0.01};
+        rm_measured rc = {1.0, 0.02};
         if (rm_nbody_changeover_weight_u(r, rc, &o, &d) != 0 || !close_to(o.value, 0.3966874968246710)) {
             *bad = 1;
         }
