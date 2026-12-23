@@ -14,54 +14,56 @@ Run from the repository root: python3 -I tools/oracle/uncertain_reference.py
 from __future__ import annotations
 
 import pathlib
+from typing import Any
 
 import mpmath
-from mpmath import mp
 
+
+Num = Any
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "data" / "uncertain_reference.tsv"
 
 
-def _y(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def _y(r: Num, rc: Num) -> Num:
     """Scaled distance of the quintic."""
     return (r - rc / 10) / (rc * mpmath.mpf(9) / 10)
 
 
-def weight(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def weight(r: Num, rc: Num) -> Num:
     """Quintic changeover weight."""
     y = _y(r, rc)
     return y**3 * (10 - 15 * y + 6 * y**2)
 
 
-def weight_derivative(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def weight_derivative(r: Num, rc: Num) -> Num:
     """Radial slope of the weight."""
     y = _y(r, rc)
     return (30 * y**2 - 60 * y**3 + 30 * y**4) / (rc * mpmath.mpf(9) / 10)
 
 
 def mutual_hill(
-    a1: mpmath.mpf, a2: mpmath.mpf, m1: mpmath.mpf, m2: mpmath.mpf, mc: mpmath.mpf
-) -> mpmath.mpf:
+    a1: Num, a2: Num, m1: Num, m2: Num, mc: Num
+) -> Num:
     """Mutual Hill radius."""
     return (a1 + a2) / 2 * mpmath.cbrt((m1 + m2) / (3 * mc))
 
 
-def hill(a: mpmath.mpf, e: mpmath.mpf, mb: mpmath.mpf, mc: mpmath.mpf) -> mpmath.mpf:
+def hill(a: Num, e: Num, mb: Num, mc: Num) -> Num:
     """Hill radius."""
     return a * (1 - e) * mpmath.cbrt(mb / (3 * mc))
 
 
-def henon_length(_m: mpmath.mpf, r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+def henon_length(_m: Num, r: Num, _g: Num) -> Num:
     """Length unit."""
     return r
 
 
-def henon_mass(m: mpmath.mpf, _r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+def henon_mass(m: Num, _r: Num, _g: Num) -> Num:
     """Mass unit."""
     return m
 
 
-def henon_time(m: mpmath.mpf, r: mpmath.mpf, g: mpmath.mpf) -> mpmath.mpf:
+def henon_time(m: Num, r: Num, g: Num) -> Num:
     """Time unit."""
     return mpmath.sqrt(r**3 / (g * m))
 
@@ -90,14 +92,14 @@ FUNCTIONS = [
 ]
 
 
-def fmt(x: mpmath.mpf) -> str:
+def fmt(x: Num) -> str:
     """Text of a number with 25 digits."""
-    return mpmath.nstr(x, 25)
+    return str(mpmath.nstr(x, 25))
 
 
 def main() -> None:
     """Write the reference file."""
-    mp.dps = 50
+    mpmath.mp.dps = 50
     rows = [
         "# uncertain_reference.py v1; mpmath " + mpmath.__version__ + "; precision 50; "
         "identity correlation\n",
