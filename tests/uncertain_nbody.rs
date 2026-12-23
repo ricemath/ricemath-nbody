@@ -1,6 +1,6 @@
 //! Tests of the `_u` and `_propagate` forms of the encounter, timescales and units functions.
 //!
-//! Given a point, the value has the bits of the plain result; the std_dev follows the
+//! Given a point, the value has the bits of the plain result; the `std_dev` follows the
 //! first-order formula; limits and slopes that do not exist are reported, never hidden.
 
 use ricemath_nbody::encounter::*;
@@ -12,14 +12,14 @@ fn m(v: f64, s: f64) -> Measured<f64> {
     Measured::new(v, s).unwrap()
 }
 
-/// A small fixed-seed generator (xorshift) with a normal sample (Box-Muller).
+/// A small fixed-seed generator (xorshift) with a normal sample (`Box-Muller`).
 struct Rng(u64);
 impl Rng {
     fn uniform(&mut self) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64 + 1e-17
+        f64::from(u32::try_from(self.0 >> 32).expect("32 bits")) / 4_294_967_296.0 + 1e-10
     }
     fn normal(&mut self) -> f64 {
         let (a, b) = (self.uniform(), self.uniform());
@@ -29,10 +29,10 @@ impl Rng {
 
 fn monte_carlo(f: impl Fn(&mut Rng) -> f64) -> f64 {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-    let n = 20000;
+    let n: i32 = 20000;
     let xs: Vec<f64> = (0..n).map(|_| f(&mut rng)).collect();
-    let mean = xs.iter().sum::<f64>() / n as f64;
-    (xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0)).sqrt()
+    let mean = xs.iter().sum::<f64>() / f64::from(n);
+    (xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (f64::from(n) - 1.0)).sqrt()
 }
 
 #[test]
