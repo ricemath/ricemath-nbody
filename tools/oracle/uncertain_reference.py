@@ -97,9 +97,8 @@ def fmt(x: Num) -> str:
     return str(mpmath.nstr(x, 25))
 
 
-def main() -> None:
+def _write() -> None:
     """Write the reference file."""
-    mpmath.mp.dps = 50
     rows = [
         "# uncertain_reference.py v1; mpmath " + mpmath.__version__ + "; precision 50; "
         "identity correlation\n",
@@ -121,6 +120,12 @@ def main() -> None:
                 ]) + "\n"
             )
     OUT.write_text("".join(rows), encoding="utf-8")
+
+
+def main() -> None:
+    """Write the reference file at 50 digits."""
+    with mpmath.workdps(50):
+        _write()
 
 
 if __name__ == "__main__":
