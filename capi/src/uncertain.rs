@@ -224,8 +224,8 @@ unsafe fn write_row<T: Float>(
                     out.3,
                     row * n_in + j,
                     g.unwrap_or_else(|| T::from_f64(f64::NAN)),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -462,8 +462,8 @@ macro_rules! export_henon {
             out: *mut RmNbodyUnitSystemOutOf<$t>,
             detail: *mut RmNbodyErrorDetail,
         ) -> i32 {
-            // SAFETY: the C caller keeps the contract of this function.
             finish(
+                // SAFETY: the C caller keeps the contract of this function.
                 unsafe { henon_u_impl(total_mass, virial_radius, g, out) },
                 detail,
             )
@@ -483,8 +483,8 @@ macro_rules! export_henon {
             out_grad: *mut $t,
             detail: *mut RmNbodyErrorDetail,
         ) -> i32 {
-            // SAFETY: the C caller keeps the contract of this function.
             finish(
+                // SAFETY: the C caller keeps the contract of this function.
                 unsafe {
                     henon_p_impl::<$t>(
                         values,
