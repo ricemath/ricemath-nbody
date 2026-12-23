@@ -7,18 +7,20 @@ namespace RiceMath.Nbody;
 /// <summary>The functions of the library.</summary>
 public static partial class NBody
 {
-    public static void Accelerations(ReadOnlySpan<double> mu, ReadOnlySpan<double> pos, double softening)
+    public static double[] Accelerations(ReadOnlySpan<double> mu, ReadOnlySpan<double> pos, double softening)
     {
         NativeDetail detail = default;
         var acc = new double[3 * mu.Length];
         Check(Native.Accelerations(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, ref Mut(acc), (nuint)mu.Length, ref detail), in detail);
+        return acc;
     }
 
-    public static void Accelerations(ReadOnlySpan<float> mu, ReadOnlySpan<float> pos, float softening)
+    public static float[] Accelerations(ReadOnlySpan<float> mu, ReadOnlySpan<float> pos, float softening)
     {
         NativeDetail detail = default;
         var acc = new float[3 * mu.Length];
         Check(Native.AccelerationsF32(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, ref Mut(acc), (nuint)mu.Length, ref detail), in detail);
+        return acc;
     }
 
     public static double Energy(ReadOnlySpan<double> mu, ReadOnlySpan<double> pos, ReadOnlySpan<double> vel, double softening)
