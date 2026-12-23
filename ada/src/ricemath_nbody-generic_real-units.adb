@@ -49,8 +49,8 @@ is
          return E;
       end if;
       Time :=
-        Sqrt (Virial_Radius * Virial_Radius * Virial_Radius
-              / (G * Total_Mass));
+        Sqrt
+          (Virial_Radius * Virial_Radius * Virial_Radius / (G * Total_Mass));
       if not (Finite (Time) and then Time > 0.0) then
          return
            Failure
@@ -58,8 +58,7 @@ is
       end if;
       return
         (State  => Good,
-         Units  =>
-           (Length => Virial_Radius, Mass => Total_Mass, Time => Time),
+         Units  => (Length => Virial_Radius, Mass => Total_Mass, Time => Time),
          others => <>);
    end Henon_Units_Hm86;
 

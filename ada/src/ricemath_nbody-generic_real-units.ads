@@ -44,8 +44,7 @@ is
    --  result is not finite. On error the arrays are not scaled; they may
    --  be shifted to the center-of-mass frame.
    function To_Henon_Hm86
-     (Mu : in out Real_Array; Pos, Vel : in out Vector_Array)
-      return Result;
+     (Mu : in out Real_Array; Pos, Vel : in out Vector_Array) return Result;
 
    --  Formula: Pos = Pos / Length, Vel = Vel * Time / Length.
    --  Units: Pos L and Vel L/t on entry; system units on return.

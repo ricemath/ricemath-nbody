@@ -97,7 +97,9 @@ is
    --  Sets the mass and the center of mass of a cell; returns whether it
    --  must be split.
    function Weigh
-     (N : in out Node; Mu : Real_Array; Pos : Vector_Array;
+     (N     : in out Node;
+      Mu    : Real_Array;
+      Pos   : Vector_Array;
       Order : Index_Array) return Boolean
    is
       Total  : Real := 0.0;
@@ -141,11 +143,11 @@ is
       Fits  : out Boolean)
    is
       type Counts is array (0 .. 8) of Natural;
-      Count  : Counts := [others => 0];
-      Begins : Counts := [others => 0];
-      Cursor : Counts;
-      Half   : constant Real := N.Half * 0.5;
-      First  : constant Natural := Used;
+      Count    : Counts := [others => 0];
+      Begins   : Counts := [others => 0];
+      Cursor   : Counts;
+      Half     : constant Real := N.Half * 0.5;
+      First    : constant Natural := Used;
       Begin_At : Natural;
       function Key (K : Natural) return Natural
       is (Octant (Pos (Pos'First + Order (Order'First + K)), N.Center));
@@ -199,7 +201,7 @@ is
                for C in 1 .. 3 loop
                   Child.Center (C) :=
                     N.Center (C)
-                    + (if (B / 2 ** (C - 1)) mod 2 = 0 then -Half else Half);
+                    + (if (B / 2**(C - 1)) mod 2 = 0 then -Half else Half);
                end loop;
                Nodes (Nodes'First + Used) := Child;
             end;
@@ -272,13 +274,13 @@ is
 
    --  The acceleration of body I, at place K of Order, from one walk.
    function Walk
-     (Mu     : Real_Array;
-      Pos    : Vector_Array;
-      Nodes  : Node_Array;
-      Order  : Index_Array;
-      I, K   : Natural;
+     (Mu        : Real_Array;
+      Pos       : Vector_Array;
+      Nodes     : Node_Array;
+      Order     : Index_Array;
+      I, K      : Natural;
       E2, Theta : Real;
-      A      : out Vector_3) return Boolean
+      A         : out Vector_3) return Boolean
    is
       P    : constant Vector_3 := Pos (Pos'First + I);
       At_N : Integer := 0;
@@ -362,8 +364,15 @@ is
             I : constant Natural := Order (Order'First + K);
          begin
             if not Walk
-                     (Mu, Pos, Nodes, Order, I, K,
-                      Softening * Softening, Theta, A)
+                     (Mu,
+                      Pos,
+                      Nodes,
+                      Order,
+                      I,
+                      K,
+                      Softening * Softening,
+                      Theta,
+                      A)
             then
                return
                  Failure
