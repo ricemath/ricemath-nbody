@@ -94,15 +94,15 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 
 ## Seams and one-sided slopes
 
-These are mathematical branch limits, calculated independently from the formulas in src/, rather than finite differences of rounded library results. Set r_crit = 1 L and vary r. The inner branch uses y = (r - 0.1)/0.9, K = 10y^3 - 15y^4 + 6y^5; the outer branches are 0 and 1. The derivative call uses (30y^2 - 60y^3 + 30y^4)/0.9 inside and 0 outside. There are no table lookups in the five in-scope functions.
+These are mathematical branch limits, calculated independently from the formulas in src/, rather than finite differences of rounded library results. Set r_crit = 1 L and vary r. The inner branch uses y = (r - 0.1)/0.9, K = 10y^3 - 15y^4 + 6y^5; the outer branches are 0 and 1. The derivative call uses (30y^2 - 60y^3 + 30y^4)/0.9 inside and 0 outside. Slopes use the analytic derivatives evaluated at 50 digits. There are no table lookups in the five in-scope functions.
 
 For a typical caller with output std_dev = 0.001 in the output unit, the step threshold is 0.00001 (1%). A step at most this threshold is classified as a corner, otherwise as a jump. This convention labels even a smooth seam a corner; it does not assert a first-derivative discontinuity. The std_dev is an explicit example, not an estimate made by the library.
 
 | Function | Seam r (L) | Left value | Right value | Absolute step | Left slope | Right slope | Result |
 |---|---|---|---|---|---|---|---|
-| `changeover_weight` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 1.8924265955591780977378016516654705992207096596936e-107 | corner |
+| `changeover_weight` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
 | `changeover_weight` | r_crit | 1.0 | 1.0 | 0.0 | 0.0 | 0.0 | corner |
-| `changeover_weight_derivative` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | -1.2616177303727853984918677677769803994804731064624e-106 | corner |
+| `changeover_weight_derivative` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
 | `changeover_weight_derivative` | r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
 
 The weight slopes are per L; derivative-call slopes are per L squared. For other positive r_crit the weight slopes scale by 1/r_crit and the derivative slopes by 1/r_crit squared. All seam steps and slopes remain zero.
