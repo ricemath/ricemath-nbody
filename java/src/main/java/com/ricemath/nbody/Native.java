@@ -146,7 +146,9 @@ final class Native {
     }
 
     private static MemoryLayout layoutOf(Object arg) {
-        if (arg instanceof Long) {
+        if (arg instanceof Byte) {
+            return ValueLayout.JAVA_BYTE;
+        } else if (arg instanceof Long) {
             return ValueLayout.JAVA_LONG;
         } else if (arg instanceof Integer) {
             return ValueLayout.JAVA_INT;
