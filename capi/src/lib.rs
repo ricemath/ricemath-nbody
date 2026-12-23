@@ -26,6 +26,8 @@ mod hybrid;
 pub use hybrid::*;
 mod x13;
 pub use x13::*;
+mod uncertain;
+pub use uncertain::*;
 
 use core::ffi::c_char;
 use ricemath_nbody::composition::{suzuki4, suzuki6};
