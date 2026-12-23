@@ -73,12 +73,11 @@ fn put_one<T: Float, const N: usize>(out: &mut Vec<f64>, r: &Propagated<T, N>, n
 }
 
 fn put_field<T: Float>(out: &mut Vec<f64>, f: &Field<T>, grad: [f64; 3], names: &[&str]) {
-    match f {
-        Ok(u) => put_row(out, u, &grad, names),
-        Err(_) => {
-            out.extend([f64::NAN, f64::NAN, 0.0, 1.0]);
-            out.extend([f64::NAN; 3]);
-        }
+    if let Ok(u) = f {
+        put_row(out, u, &grad, names);
+    } else {
+        out.extend([f64::NAN, f64::NAN, 0.0, 1.0]);
+        out.extend([f64::NAN; 3]);
     }
 }
 
