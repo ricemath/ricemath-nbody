@@ -21,7 +21,7 @@ fn old_accelerations<T: Float>(
         for ((&mj, &pj), aj) in mu.iter().zip(pos).skip(i + 1).zip(tail.iter_mut()) {
             let d = sub(pj, pi);
             let d2 = dot(d, d) + e2;
-            if !(d2 > T::ZERO) {
+            if d2 <= T::ZERO {
                 return Err(Error::NoValue {
                     reason: "old: zero distance",
                 });
@@ -51,8 +51,8 @@ fn lcg(state: &mut u64) -> f64 {
     *state = state
         .wrapping_mul(6_364_136_223_846_793_005)
         .wrapping_add(1_442_695_040_888_963_407);
-    let top = (*state >> 11) as f64;
-    top / 4_503_599_627_370_496.0 - 1.0
+    let top = f64::from(u32::try_from(*state >> 32).unwrap_or(0));
+    top / 4_294_967_296.0 - 1.0
 }
 
 /// Values of the given count with a mix of ordinary, zero, signed zero, subnormal and large inputs.
@@ -115,8 +115,15 @@ fn blocked_sums_have_the_old_bits_for_f32() -> Result<(), String> {
     // Given the old and the new code in f32, when they run on the same inputs, then every bit is equal.
     for n in [2, 3, 5, 100, 1000] {
         let (mu, pos) = inputs(n, 9);
-        let mu32: Vec<f32> = mu.iter().map(|&x| x as f32).collect();
-        let pos32: Vec<[f32; 3]> = pos.iter().map(|p| p.map(|x| x as f32)).collect();
+        // Test data only: the decimal text of each value is rounded to f32 (no cast).
+        let mu32: Vec<f32> = mu
+            .iter()
+            .map(|x| x.to_string().parse().unwrap_or(0.0))
+            .collect();
+        let pos32: Vec<[f32; 3]> = pos
+            .iter()
+            .map(|p| p.map(|x| x.to_string().parse().unwrap_or(0.0)))
+            .collect();
         same_bits(&mu32, &pos32, 0.0_f32)?;
         same_bits(&mu32, &pos32, 0.5_f32)?;
     }
@@ -157,7 +164,7 @@ fn time_old_and_new_accelerations() -> Result<(), String> {
     for n in [100, 1000] {
         let (mu, pos) = inputs(n, 5);
         let mut acc = vec![[0.0_f64; 3]; n];
-        let pairs = (n * (n - 1) / 2) as f64;
+        let pairs = f64::from(u32::try_from(n * (n - 1) / 2).unwrap_or(0));
         let mut old_t = Vec::new();
         let mut new_t = Vec::new();
         for _ in 0..5 {
@@ -165,12 +172,12 @@ fn time_old_and_new_accelerations() -> Result<(), String> {
             for _ in 0..3 {
                 old_accelerations(&mu, &pos, 0.1, &mut acc).map_err(|e| format!("{e:?}"))?;
             }
-            old_t.push(start.elapsed().as_nanos() as f64 / (3.0 * pairs));
+            old_t.push(start.elapsed().as_secs_f64() * 1e9 / (3.0 * pairs));
             let start = std::time::Instant::now();
             for _ in 0..3 {
                 accelerations(&mu, &pos, 0.1, &mut acc).map_err(|e| format!("{e:?}"))?;
             }
-            new_t.push(start.elapsed().as_nanos() as f64 / (3.0 * pairs));
+            new_t.push(start.elapsed().as_secs_f64() * 1e9 / (3.0 * pairs));
         }
         old_t.sort_by(f64::total_cmp);
         new_t.sort_by(f64::total_cmp);
