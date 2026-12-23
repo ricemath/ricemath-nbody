@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python and R: the scalar functions in scope accept numbers with an uncertainty under the same name; plain calls do not change (`python/pyrmathnbody/_uncertain.py`, `r/R/nbody.R`).
 - Go: functions with the ending `U` and `Propagate` take and return numbers with an uncertainty (`go/uncertain.go`).
 
 - Pin existing plain Rust and C signatures and scalar result bits; document uncertainty scope and plain call timings.

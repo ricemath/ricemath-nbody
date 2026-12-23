@@ -1749,6 +1749,22 @@ Read the full [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/mai
 
 ## Help
 
+## Numbers with an uncertainty
+
+Plain calls do not change. A function of `hill_radius`, `mutual_hill_radius`, `changeover_weight` and
+`changeover_weight_derivative` also accepts any object with the attributes `nominal` and `std_dev`
+(for example `pyrmathuncertain.Uncertain`), in the same argument position.
+
+```python
+import pyrmathnbody as nb
+
+nb.hill_radius(1.0, 0.1, 1e-3, 1.0)                    # plain call
+nb.hill_radius(U(1.0, 0.01), U(0.1, 0.01), 1e-3, 1.0)  # U(value, std_dev): uncertain call
+```
+
+The value of the uncertain result has the bits of the plain result. Within 2 standard deviations of
+a limit the call gives the result and a `pyrmathnbody.NearLimitWarning` that names the input.
+
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
 
 ---

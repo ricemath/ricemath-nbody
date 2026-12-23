@@ -317,6 +317,20 @@ The first value of `mu` is above 0. You can leave out the three work lists.
 
 - First R package.
 
+## Numbers with an uncertainty
+
+Plain calls do not change. `nbody_hill_radius`, `nbody_mutual_hill_radius`,
+`nbody_changeover_weight` and `nbody_changeover_weight_derivative` also accept objects of the S3
+class `uncertain` (with the functions `nominal()` and `std_dev()` visible to the caller).
+
+```r
+nbody_hill_radius(1, 0.1, 1e-3, 1)                       # plain call
+nbody_hill_radius(u(1, 0.01), u(0.1, 0.01), 1e-3, 1)     # uncertain call, u(value, std_dev)
+```
+
+An input within 2 standard deviations of a limit gives the result and a warning of class
+`nbody_near_limit` that names the input.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

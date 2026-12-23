@@ -66,4 +66,4 @@ for _name in _uncertain.SCOPE:
     if _name in FUNCTIONS:
         FUNCTIONS[_name] = _uncertain.wrap(_name, FUNCTIONS[_name])
 
-globals().update(FUNCTIONS, __all__=[*FUNCTIONS, "NearLimitWarning"])
+globals().update(FUNCTIONS, __all__=list(FUNCTIONS))
