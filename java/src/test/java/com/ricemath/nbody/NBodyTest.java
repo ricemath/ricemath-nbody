@@ -45,7 +45,291 @@ public final class NBodyTest {
         System.out.println("apiCoverage: PASS (" + expected.size() + " C exports)");
     }
 
+    static double number(String s) {
+        return switch (s) {
+            case "nan" -> Double.NaN;
+            case "inf" -> Double.POSITIVE_INFINITY;
+            case "-inf" -> Double.NEGATIVE_INFINITY;
+            default -> Double.parseDouble(s);
+        };
+    }
+
+    static double[] numbers(String s) {
+        if (s.equals("-") || s.isEmpty()) return new double[0];
+        return java.util.Arrays.stream(s.split(",")).mapToDouble(NBodyTest::number).toArray();
+    }
+
+    static Object precision(double[] values, boolean single) {
+        if (!single) return values.clone();
+        float[] out = new float[values.length];
+        for (int j = 0; j < out.length; j++) out[j] = (float) values[j];
+        return out;
+    }
+
+    static Object scalar(double value, boolean single) {
+        if (single) return Float.valueOf((float) value);
+        return Double.valueOf(value);
+    }
+
+    static double[] flatten(Object value) {
+        if (value instanceof double[] d) return d;
+        if (value instanceof float[] f) {
+            double[] d = new double[f.length];
+            for (int j = 0; j < f.length; j++) d[j] = f[j];
+            return d;
+        }
+        if (value instanceof Number n) return new double[]{n.doubleValue()};
+        if (value instanceof NBody.ClosestPair pair) return new double[]{pair.first(), pair.second(), pair.distance()};
+        if (value instanceof NBody.ClosestApproach pair) return new double[]{pair.time(), pair.distance()};
+        if (value instanceof NBody.CenterOfMass c) return concat(c.position(), c.velocity());
+        if (value instanceof NBody.CenterOfMassF32 c) return concat(flatten(c.position()), flatten(c.velocity()));
+        if (value instanceof NBody.JacobiResult c) return concat(c.position(), c.velocity());
+        if (value instanceof NBody.JacobiResultF32 c) return concat(flatten(c.position()), flatten(c.velocity()));
+        throw new AssertionError("unknown result " + value);
+    }
+
+    static double[] concat(double[] a, double[] b) {
+        double[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    static Object invoke(String name, Object... arguments) throws Exception {
+        Class<?>[] types = new Class<?>[arguments.length];
+        for (int j = 0; j < types.length; j++) {
+            Object a = arguments[j];
+            types[j] = a instanceof Double ? double.class : a instanceof Float ? float.class
+                : a instanceof Long ? long.class : a instanceof Integer ? int.class : a.getClass();
+        }
+        try {
+            return NBody.class.getMethod(name, types).invoke(null, arguments);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof Exception cause) throw cause;
+            throw e;
+        }
+    }
+
+    static double[] replay(String function, String arguments, double[] system, boolean single) throws Exception {
+        int n = system.length / 7;
+        double[] mu = new double[n], pos = new double[3 * n], vel = new double[3 * n];
+        for (int j = 0; j < n; j++) {
+            mu[j] = system[7 * j];
+            System.arraycopy(system, 7 * j + 1, pos, 3 * j, 3);
+            System.arraycopy(system, 7 * j + 4, vel, 3 * j, 3);
+        }
+        Object m = precision(mu, single), p = precision(pos, single), v = precision(vel, single);
+        double[] args = numbers(arguments);
+        Object zero = scalar(0, single);
+        String name = function.replaceAll("_([a-z0-9])", "$1");
+        var matcher = Pattern.compile("_([a-z0-9])").matcher(function);
+        StringBuilder camel = new StringBuilder();
+        while (matcher.find()) matcher.appendReplacement(camel, matcher.group(1).toUpperCase(java.util.Locale.ROOT));
+        matcher.appendTail(camel);
+        name = camel.toString();
+        return switch (function) {
+            case "accelerations" -> flatten(invoke(name, m, p, scalar(args[0], single)));
+            case "energy", "virial_ratio" -> flatten(invoke(name, m, p, v, scalar(args[0], single)));
+            case "momentum" -> flatten(invoke(name, m, v));
+            case "angular_momentum", "center_of_mass", "to_jacobi", "from_jacobi" -> flatten(invoke(name, m, p, v));
+            case "to_center_of_mass_frame" -> {
+                invoke(name, m, p, v);
+                yield concat(flatten(p), flatten(v));
+            }
+            case "min_free_fall_time" -> flatten(invoke(name, m, p));
+            case "min_crossing_time" -> flatten(invoke(name, p, v));
+            case "closest_pair" -> flatten(invoke(name, p));
+            case "hill_radius" -> flatten(invoke(name, scalar(args[0], single), scalar(args[1], single),
+                scalar(args[2], single), scalar(args[3], single)));
+            case "linear_closest_approach" -> flatten(invoke(name,
+                precision(java.util.Arrays.copyOfRange(args, 0, 3), single),
+                precision(java.util.Arrays.copyOfRange(args, 3, 6), single),
+                precision(java.util.Arrays.copyOfRange(args, 6, 9), single),
+                precision(java.util.Arrays.copyOfRange(args, 9, 12), single), scalar(args[12], single)));
+            case "leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8" -> {
+                invoke(name, m, p, v, scalar(args[0], single), scalar(args[1], single), (long) args[2]);
+                yield concat(flatten(p), flatten(v));
+            }
+            default -> throw new AssertionError("unhandled reference function " + function + zero);
+        };
+    }
+
+    // Given generated O/X references, when both precisions run, then original per-row bounds hold.
+    static void fixtureReplay() throws Exception {
+        var systems = new java.util.HashMap<String, double[]>();
+        for (String line : Files.readAllLines(Path.of("tests/fixtures/systems.tsv"))) {
+            if (line.startsWith("#") || line.startsWith("system")) continue;
+            String[] fields = line.split("\t");
+            systems.put(fields[0], numbers(fields[2]));
+        }
+        int checked = 0;
+        for (boolean single : new boolean[]{false, true}) {
+            String file = single ? "cases_f32.tsv" : "cases.tsv";
+            String previous = "";
+            double[] result = null;
+            NBodyException fault = null;
+            for (String line : Files.readAllLines(Path.of("tests/fixtures/" + file))) {
+                if (line.startsWith("#") || line.startsWith("function")) continue;
+                String[] f = line.split("\t");
+                String key = String.join("/", f[0], f[1], f[2], f[3]);
+                if (!key.equals(previous)) {
+                    result = null;
+                    fault = null;
+                    try { result = replay(f[0], f[2], systems.getOrDefault(f[3], new double[0]), single); }
+                    catch (NBodyException e) { fault = e; }
+                    previous = key;
+                }
+                if (!f[5].equals("-")) {
+                    require(fault != null, key + " expected " + f[5]);
+                    if (f[5].startsWith("InvalidInput:")) {
+                        require(fault.kind() == ErrorKind.INVALID_INPUT && fault.field().equals(f[5].substring(13)), key + ": " + fault);
+                    } else require(fault.kind() == ErrorKind.NO_VALUE, key + ": " + fault);
+                } else {
+                    require(fault == null && result != null, key + ": " + fault);
+                    int index = Integer.parseInt(f[4]);
+                    double got = result[index], want = number(f[6]);
+                    double bound = number(f[8]) * Math.scalb(1.0, single ? -23 : -52) * number(f[7]);
+                    require(Double.isFinite(got) && Math.abs(got - want) <= bound, key + "[" + index + "] " + got + " != " + want + " bound " + bound);
+                    if (!f[9].equals("-")) require(Math.abs(got - number(f[9])) <= bound + Math.abs(number(f[9]) - want), key + " route X");
+                }
+                checked++;
+            }
+        }
+        System.out.println("fixtureReplay: PASS (" + checked + " O/X and error rows)");
+    }
+
+    static java.util.List<double[]> data(String name) throws Exception {
+        var rows = new java.util.ArrayList<double[]>();
+        for (String line : Files.readAllLines(Path.of("tests/data/" + name + ".tsv"))) {
+            if (!line.startsWith("#") && !line.isBlank()) rows.add(numbers(line.replace('\t', ',')));
+        }
+        return rows;
+    }
+
+    static void close(double got, double want, double bound, String label) {
+        require(Double.isFinite(got) && Math.abs(got - want) <= bound, label + ": " + got + " != " + want);
+    }
+
+    // Given independent tree data, when tiled and tree calls run, then both precisions match it.
+    static void treeReference() throws Exception {
+        var rows = data("tree");
+        double[] mu = new double[rows.size()], pos = new double[3 * rows.size()];
+        for (int j = 0; j < rows.size(); j++) {
+            mu[j] = rows.get(j)[0];
+            System.arraycopy(rows.get(j), 1, pos, 3 * j, 3);
+        }
+        for (boolean single : new boolean[]{false, true}) {
+            Object m = precision(mu, single), p = precision(pos, single), eps = scalar(0.05, single);
+            for (String method : new String[]{"accelerationsTiledNhp07", "accelerationsTreeBh86"}) {
+                for (int tile : new int[]{1, 5, 48, 1000}) {
+                    Object last = method.contains("Tiled") ? Long.valueOf(tile) : scalar(1e-10, single);
+                    double[] got = flatten(invoke(method, m, p, eps, last));
+                    for (int j = 0; j < rows.size(); j++) {
+                        double norm = Math.sqrt(rows.get(j)[4] * rows.get(j)[4] + rows.get(j)[5] * rows.get(j)[5] + rows.get(j)[6] * rows.get(j)[6]);
+                        double error = 0;
+                        for (int c = 0; c < 3; c++) error = Math.hypot(error, got[3 * j + c] - rows.get(j)[4 + c]);
+                        require(error / norm < (single ? 2e-5 : 1e-12), method + " reference body " + j);
+                    }
+                }
+            }
+        }
+        require(NBody.treeNodeSize() % NBody.treeNodeAlign() == 0, "f64 tree layout");
+        require(NBody.treeNodeSizeF32() % NBody.treeNodeAlignF32() == 0, "f32 tree layout");
+        System.out.println("treeReference: PASS");
+    }
+
+    // Given generated Henon data, when scaled and converted back, then values follow the reference.
+    static void unitReference() throws Exception {
+        var rows = data("units");
+        int n = rows.size() - 1;
+        double[] mu = new double[n], pos = new double[3 * n], vel = new double[3 * n];
+        for (int j = 0; j < n; j++) {
+            mu[j] = rows.get(j)[0];
+            System.arraycopy(rows.get(j), 1, pos, 3 * j, 3);
+            System.arraycopy(rows.get(j), 4, vel, 3 * j, 3);
+        }
+        for (boolean single : new boolean[]{false, true}) {
+            Object m = precision(mu, single), p = precision(pos, single), v = precision(vel, single);
+            double[] unit = flatten(invoke("toHenonHm86", m, p, v));
+            double tol = single ? 2e-5 : 1e-12;
+            double[] ref = rows.get(n);
+            for (int j = 0; j < 3; j++) close(unit[j], ref[new int[]{1, 0, 2}[j]], tol * Math.abs(unit[j]), "unit size");
+            double[] scaledMu = flatten(m), scaledPos = flatten(p), scaledVel = flatten(v);
+            for (int j = 0; j < n; j++) {
+                close(scaledMu[j], rows.get(j)[7], tol * Math.max(1e-3, Math.abs(rows.get(j)[7])), "scaled mass");
+                for (int c = 0; c < 3; c++) {
+                    close(scaledPos[3 * j + c], rows.get(j)[8 + c], tol * Math.max(1e-3, Math.abs(rows.get(j)[8 + c])), "scaled position");
+                    close(scaledVel[3 * j + c], rows.get(j)[11 + c], tol * Math.max(1e-3, Math.abs(rows.get(j)[11 + c])), "scaled velocity");
+                }
+            }
+            Object length = scalar(unit[0], single), mass = scalar(unit[1], single), time = scalar(unit[2], single);
+            double[] computed = flatten(invoke("henonUnitsHm86", mass, length, scalar(1, single)));
+            for (int j = 0; j < 3; j++) close(computed[j], unit[j], tol * Math.abs(unit[j]), "Henon constructor");
+            invoke("toPhysical", length, mass, time, p, v);
+            invoke("fromPhysical", length, mass, time, p, v);
+            for (int j = 0; j < pos.length; j++) {
+                close(flatten(p)[j], scaledPos[j], tol * Math.max(1e-3, Math.abs(scaledPos[j])), "position round trip");
+                close(flatten(v)[j], scaledVel[j], tol * Math.max(1e-3, Math.abs(scaledVel[j])), "velocity round trip");
+            }
+        }
+        System.out.println("unitReference: PASS");
+    }
+
+    // Given the independent encounter trajectory, when either hybrid runs, then it meets core bounds.
+    static void hybridReference() throws Exception {
+        var rows = data("hybrid");
+        int n = rows.size();
+        double[] mu = new double[n], pos = new double[3 * n], vel = new double[3 * n], rc = new double[n];
+        for (int j = 0; j < n; j++) {
+            double[] row = rows.get(j);
+            mu[j] = row[1]; pos[3 * j] = row[2]; pos[3 * j + 1] = row[3];
+            vel[3 * j] = row[4]; vel[3 * j + 1] = row[5]; rc[j] = 0.08;
+        }
+        for (boolean single : new boolean[]{false, true}) {
+            for (String name : new String[]{"hybridC99", "hybridDll98"}) {
+                Object m = precision(mu, single), p = precision(pos, single), v = precision(vel, single), r = precision(rc, single);
+                if (name.equals("hybridC99")) invoke(name, m, p, v, r, scalar(0.1, single), 60L, 8L);
+                else invoke(name, m, p, v, r, scalar(0.1, single), 60L, 3L, 4, scalar(0.5, single));
+                double[] got = concat(flatten(p), flatten(v));
+                for (int j = 0; j < n; j++) for (int c = 0; c < 2; c++) {
+                    close(got[3 * j + c], rows.get(j)[6 + c], single ? 1e-4 : 5e-5, name + " pos");
+                    close(got[3 * n + 3 * j + c], rows.get(j)[8 + c], single ? 1e-4 : 5e-5, name + " vel");
+                }
+            }
+        }
+        System.out.println("hybridReference: PASS");
+    }
+
+    // Given an erroneous Java source, when the gate's exact Java block runs, then compilation fails.
+    static void compilerRegression() throws Exception {
+        String gate = Files.readString(Path.of("tools/gate.sh"));
+        String block = gate.split("# JAVA_BINDING_BEGIN", 2)[1].split("# JAVA_BINDING_END", 2)[0];
+        require(block.contains("-Xlint:all -Werror"), "gate must treat warnings as errors");
+        Path temp = Files.createTempDirectory("nbody-java-compile-");
+        try {
+            Path source = temp.resolve("java/src/main/java/com/ricemath/nbody");
+            Path tests = temp.resolve("java/src/test/java/com/ricemath/nbody");
+            Files.createDirectories(source); Files.createDirectories(tests);
+            Files.writeString(source.resolve("Broken.java"), "class Broken { deliberate error; }");
+            Files.writeString(tests.resolve("Test.java"), "class Test { }");
+            String script = "set -euo pipefail\nstep() { :; }\nrequire_tool() { command -v \"$1\" >/dev/null; }\n" + block;
+            Process process = new ProcessBuilder("bash", "-c", script).directory(temp.toFile())
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            require(process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS), "compiler regression timeout");
+            require(process.exitValue() != 0, "gate accepted erroneous Java source");
+        } finally {
+            try (var paths = Files.walk(temp)) {
+                for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+        System.out.println("compilerRegression: PASS");
+    }
+
     public static void main(String[] args) throws Exception {
         apiCoverage();
+        fixtureReplay();
+        treeReference();
+        unitReference();
+        hybridReference();
+        compilerRegression();
     }
 }
