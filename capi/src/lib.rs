@@ -2053,7 +2053,9 @@ mod copy_text_tests {
             super::VERSION_Z.split_last(),
             Some((&0, ricemath_nbody::VERSION.as_bytes()))
         );
-        assert_eq!(super::rm_nbody_version(), super::VERSION_Z.as_ptr().cast());
+        // SAFETY: the exported version points to static nul-terminated storage.
+        let version = unsafe { core::ffi::CStr::from_ptr(super::rm_nbody_version()) };
+        assert_eq!(version.to_bytes(), ricemath_nbody::VERSION.as_bytes());
     }
 
     fn bytes(dst: &[c_char]) -> Vec<u8> {

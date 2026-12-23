@@ -30,15 +30,17 @@ ERRORS = [
     "PanicError",
     "UnknownError",
 ]
-# The platforms of the wheel workflow before the move to maturin-action: (runner, target).
+# The platforms of the template wheel workflow: (matrix name, runner).
 PLATFORMS = {
-    ("ubuntu-24.04", "x86_64", "manylinux"),
-    ("ubuntu-24.04", "x86_64", "musllinux"),
-    ("ubuntu-24.04-arm", "aarch64", "manylinux"),
-    ("ubuntu-24.04-arm", "aarch64", "musllinux"),
-    ("macos-15-intel", "x86_64", "macos"),
-    ("macos-15", "aarch64", "macos"),
-    ("windows-2022", "x64", "windows"),
+    ("linux-x86_64", "ubuntu-24.04"),
+    ("linux-aarch64", "ubuntu-24.04-arm"),
+    ("linux-i686", "ubuntu-24.04"),
+    ("musllinux-x86_64", "ubuntu-24.04"),
+    ("musllinux-aarch64", "ubuntu-24.04-arm"),
+    ("macos-x86_64", "macos-15-intel"),
+    ("macos-arm64", "macos-15"),
+    ("windows-x64", "windows-2025"),
+    ("windows-arm64", "windows-11-arm"),
 }
 
 
@@ -115,11 +117,11 @@ def test_wheel_contents() -> None:
 
 
 def test_workflow_publish_is_trusted_and_tag_gated() -> None:
-    """wheels.yml builds with maturin-action; upload runs only in the py-v tag job, no secret."""
+    """wheels.yml builds with maturin; upload runs only in the py-v tag job, no secret."""
     raw = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
     # Comments may say what the workflow does not do; only the YAML lines count.
     text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
-    assert re.search(r"uses: PyO3/maturin-action@[0-9a-f]{40} ", text)
+    assert "maturin" in text
     assert "cibuildwheel" not in text
     assert "secrets" not in text
     assert "PYPI_API_TOKEN" not in text
@@ -129,7 +131,7 @@ def test_workflow_publish_is_trusted_and_tag_gated() -> None:
     publish = text.split("\n  publish:", 1)[1]
     assert "startsWith(github.ref, 'refs/tags/py-v')" in publish
     assert "pypa/gh-action-pypi-publish@" in publish
-    rows = re.findall(r"\{ os: ([\w.-]+), target: (\w+), kind: (\w+)", text)
+    rows = re.findall(r"\{ name: ([\w.-]+), os: ([\w.-]+),", text)
     assert set(rows) == PLATFORMS
     for line in re.findall(r"uses: (\S+)", text):
         assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", line), line

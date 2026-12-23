@@ -68,8 +68,8 @@ fn detail(word: u32) -> RmNbodyErrorDetail {
         index: u64::from(word),
         expected_value: f64::from(word),
         found_value: f64::from(word),
-        field: [i8::try_from(word).unwrap_or(0); 32],
-        reason: [i8::try_from(word).unwrap_or(0); 128],
+        field: [core::ffi::c_char::try_from(word).unwrap_or(0); 32],
+        reason: [core::ffi::c_char::try_from(word).unwrap_or(0); 128],
     }
 }
 type ResultBits = (i32, Vec<u64>, RmNbodyErrorDetail);
