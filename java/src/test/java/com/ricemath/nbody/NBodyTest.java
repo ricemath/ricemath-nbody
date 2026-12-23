@@ -326,6 +326,93 @@ public final class NBodyTest {
         System.out.println("hybridReference: PASS");
     }
 
+    static void expectFault(String field, String method, Object... args) throws Exception {
+        try {
+            invoke(method, args);
+            throw new AssertionError(method + " accepted invalid " + field);
+        } catch (NBodyException e) {
+            require(e.kind() == ErrorKind.INVALID_INPUT && e.field().equals(field), method + ": " + e);
+        }
+    }
+
+    // Given edge inputs, when the new methods run, then errors name fields and no-op calls keep state.
+    static void edgesAndProperties() throws Exception {
+        for (boolean single : new boolean[]{false, true}) {
+            Object mu = precision(new double[]{1}, single), pos = precision(new double[]{1, 2, 3}, single);
+            Object vel = precision(new double[]{0, 0, 0}, single), rc = precision(new double[]{0.1}, single);
+            Object zero = scalar(0, single), one = scalar(1, single), half = scalar(0.5, single);
+            expectFault("tile", "accelerationsTiledNhp07", mu, pos, zero, 0L);
+            expectFault("tile", "accelerationsTiledNhp07", mu, pos, zero, -1L);
+            expectFault("theta", "accelerationsTreeBh86", mu, pos, zero, scalar(-1, single));
+            expectFault("softening", "accelerationsTreeBh86", mu, pos, scalar(-1, single), one);
+            expectFault("pos", "accelerationsTiledNhp07", mu, precision(new double[]{1}, single), zero, 1L);
+            expectFault("substeps", "hybridC99", mu, pos, vel, rc, one, 1L, 0L);
+            expectFault("steps", "hybridC99", mu, pos, vel, rc, one, -1L, 1L);
+            expectFault("steps", "hybridC99", mu, pos, vel, rc, one, 0x100000000L, 1L);
+            expectFault("levels", "hybridDll98", mu, pos, vel, rc, one, 1L, 3L, 9, half);
+            expectFault("substeps", "hybridDll98", mu, pos, vel, rc, one, 1L, 256L, 4, half);
+            expectFault("ratio", "hybridDll98", mu, pos, vel, rc, one, 1L, 3L, 4, one);
+            expectFault("total_mass", "henonUnitsHm86", zero, one, one);
+            expectFault("length", "fromPhysical", zero, one, one, pos, vel);
+            expectFault("time", "toPhysical", one, one, zero, pos, vel);
+            double[] start = flatten(pos).clone();
+            invoke("hybridC99", mu, pos, vel, rc, one, 0L, 1L);
+            invoke("hybridDll98", mu, pos, vel, rc, one, 0L, 3L, 4, half);
+            require(java.util.Arrays.equals(start, flatten(pos)), "zero steps changed position");
+            for (String method : new String[]{"suzuki4", "suzuki6", "wisdomHolman"}) {
+                if (method.equals("wisdomHolman")) invoke(method, mu, pos, vel, zero, 0L);
+                else invoke(method, mu, pos, vel, zero, zero, 0L);
+                require(java.util.Arrays.equals(start, flatten(pos)), method + " no-op changed position");
+            }
+            invoke("leapfrogKdkCompensated", mu, pos, vel, precision(new double[3], single),
+                precision(new double[3], single), zero, zero, 0L);
+            Object a = precision(new double[]{1, 2, 3}, single), b = precision(new double[]{3, 2, 1}, single);
+            double[] sum = flatten(invoke("add", a, b));
+            for (double value : sum) close(value, 4, 0, "vector sum");
+            require(java.util.Arrays.equals(flatten(invoke("sub", invoke("add", a, b), b)), flatten(a)), "vector inverse");
+            close(flatten(invoke("dot", a, b))[0], 10, 0, "dot");
+            double tol = single ? 2e-5 : 1e-12;
+            close(flatten(invoke("norm", a))[0], Math.sqrt(14), tol, "norm");
+            close(flatten(invoke("dot", a, invoke("cross", a, b)))[0], 0, 0, "cross orthogonality");
+            close(flatten(invoke("scale", half, a))[0], 0.5, 0, "scale");
+            invoke("kick", vel, a, one);
+            require(java.util.Arrays.equals(flatten(vel), flatten(a)), "kick copyback");
+            invoke("drift", pos, vel, one);
+            close(flatten(pos)[0], 2, 0, "drift copyback");
+            close(flatten(invoke("changeoverWeight", zero, one))[0], 0, 0, "changeover at zero");
+            close(flatten(invoke("changeoverWeightDerivative", zero, one))[0], 0, 0, "changeover derivative at zero");
+            double hill = flatten(invoke("hillRadius", one, zero, scalar(2, single), one))[0];
+            close(flatten(invoke("mutualHillRadius", one, one, one, one, one))[0], hill, tol, "mutual hill");
+            double inertia = flatten(invoke("momentOfInertia", mu, a))[0];
+            close(inertia, 14, 0, "moment of inertia");
+            close(flatten(invoke("momentOfInertiaRate", mu, a, a))[0], 28, 0, "inertia rate");
+            double[] tensor = flatten(invoke("inertiaTensor", mu, a));
+            close(tensor[0] + tensor[4] + tensor[8], 2 * inertia, 0, "inertia trace");
+            Object radius = precision(new double[]{1, 0, 0}, single), speed = precision(new double[]{0, 1, 0}, single);
+            close(flatten(invoke("pairSemiMajorAxis", one, radius, speed))[0], 1, tol, "circular semimajor axis");
+            close(flatten(invoke("pairEccentricity", one, radius, speed))[0], 0, tol, "circular eccentricity");
+            Object origin = precision(new double[3], single);
+            double[] drift = flatten(invoke("keplerDrift", one, radius, speed, zero));
+            require(java.util.Arrays.equals(drift, concat(flatten(radius), flatten(speed))), "Kepler zero time");
+            double period = flatten(invoke("minPairPeriod", precision(new double[]{1, 0}, single),
+                precision(new double[]{0, 0, 0, 1, 0, 0}, single), precision(new double[]{0, 0, 0, 0, 1, 0}, single)))[0];
+            close(period, 2 * Math.PI, tol, "circular period");
+            var hit = (NBody.CollisionTime) invoke("linearCollisionTime", origin, radius, radius, origin, zero, one);
+            require(hit.hit(), "linear collision missing");
+            close(hit.time(), 1, 0, "collision time");
+            double[] merged = flatten(invoke("mergePair", one, radius, speed, one, radius, speed));
+            close(merged[0], 2, 0, "merged mass");
+            for (int j = 0; j < 3; j++) {
+                close(merged[1 + j], flatten(radius)[j], 0, "merged position");
+                close(merged[4 + j], flatten(speed)[j], 0, "merged velocity");
+            }
+        }
+        require(!NBody.version().isBlank(), "version");
+        require(!NBody.errorKindName(0).isBlank(), "error kind name");
+        require(NBody.errorKind(0) == 0, "success kind");
+        System.out.println("edgesAndProperties: PASS");
+    }
+
     // Given an erroneous Java source, when the gate's exact Java block runs, then compilation fails.
     static void compilerRegression() throws Exception {
         String gate = Files.readString(Path.of("tools/gate.sh"));
@@ -357,6 +444,7 @@ public final class NBodyTest {
         treeReference();
         unitReference();
         hybridReference();
+        edgesAndProperties();
         compilerRegression();
     }
 }
