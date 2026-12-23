@@ -33,7 +33,7 @@ types: [f32, f64]
 java_binding:
   implementation: java/src/main/java/com/ricemath/nbody/NBody.java
   documentation: java/README.md
-  test: tests/java/NBodyTest.java
+  verification_file: tests/java/NBodyTest.java
   contract: |
     Java methods use camel case and float/double overloads for each C export, including
     accelerations_tiled_nhp07, accelerations_tree_bh86, hybrid_c99, hybrid_dll98,
