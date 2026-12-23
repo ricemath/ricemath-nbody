@@ -808,6 +808,20 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
 
+## Numbers with an uncertainty
+
+The calls above stay as they are. If you measured an input, you can give it with its standard deviation: pass one `Measured` (value, `std_dev`) for each input, in the same order, to the function with the suffix `_u`. The result holds the same value as the plain call, its `std_dev`, and a `warning` when the nominal value is within 2 standard deviations of the edge of an input range or of a corner. Use `exact(value)` for an input with no uncertainty. The `_propagate` form takes arrays and an optional correlation matrix, and also gives the full gradient.
+
+| Plain call | Uncertain call | Limits and corners that give a `near_limit` warning | Where an output is unavailable or an error |
+|---|---|---|---|
+| [changeover_weight](#changeover_weight) | `changeover_weight_u(r, r_crit)` | `r` near 0, `r_crit` near 0; the seams at `0.1 r_crit` and `r_crit` are corners | a step across a seam that is larger than 1% of the `std_dev` gives an error |
+| [changeover_weight_derivative](#changeover_weight_derivative) | `changeover_weight_derivative_u(r, r_crit)` | the same limits and corners | the same |
+| [mutual_hill_radius](#mutual_hill_radius) | `mutual_hill_radius_u(a1, a2, mu1, mu2, mu_central)` | `a1`, `a2`, `mu_central`, `mu1`, `mu2` near 0 | at `mu1 = mu2 = 0` with an uncertain mass the slope is infinite: error |
+| [hill_radius](#hill_radius) | `hill_radius_u(a, e, mu_body, mu_central)` | `a`, `mu_central` near 0; `e` near 0 or 1; `mu_body` near 0 | at `mu_body = 0` with an uncertain `mu_body` the slope is infinite: error |
+| [henon_units_hm86](#henon_units_hm86) | `henon_units_hm86_u(total_mass, virial_radius, g)` | each input near 0 | a unit whose `std_dev` is not finite is unavailable, with a reason |
+
+Example: `hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?, Measured::new(3e-6, 1e-7)?, Measured::exact(1.0))` gives the Hill radius and its `std_dev`.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
