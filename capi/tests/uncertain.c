@@ -276,7 +276,7 @@ static void bad_inputs(void) {
     double grad[4] = {0};
     double c[16] = {0};
     double v[4] = {1.0, 0.2, 0.0003, 1.3};
-    double u[4] = {0.01, 0.02, 1e-5, 0.03};
+    const double u[4] = {0.01, 0.02, 1e-5, 0.03};
     int32_t note = 77;
     /* bad std_dev names std_dev; output unchanged */
     memset(&o, 0x5a, sizeof o);
