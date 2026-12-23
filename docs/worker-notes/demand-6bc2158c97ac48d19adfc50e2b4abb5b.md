@@ -21,3 +21,4 @@ The cache-adjusted gate is running; the earlier Java and Rust checks remain gree
 The rerun is progressing through the complete test suite without source changes. The only blocker observed was the writable-cache setup; continuing to the final gate result.
 The writable-cache rerun passed Go lint, tests, race checks and benchmarks and reached cross-platform Go builds. The gate remains active; no additional code changes were needed.
 The gate then stopped in its existing Go standalone-copy step: tar rejected the archive stream. Investigating that command and sandbox behavior before choosing a scoped repair or reporting an environment limitation.
+Confirmed the runner git shim corrupts/truncates binary archive output (12 KiB, bad checksum); /usr/bin/git produces a valid 686080-byte archive with 60 entries. Rerunning the unchanged gate with a target-local PATH entry for system git and writable caches; all git operations remain read-only.
