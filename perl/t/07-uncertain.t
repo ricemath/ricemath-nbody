@@ -49,7 +49,7 @@ while ( my $line = <$fh> ) {
         $got   = $CALL{$fn}->(@args);
         $plain = $CALL{$fn}->(@v);
     }
-    is( unpack( 'H*', pack 'd>', $got->{value} ), unpack( 'H*', pack 'd>', $plain ) ), "$fn value has the bits of the plain result";
+    is( unpack( 'H*', pack 'd>', $got->{value} ), unpack( 'H*', pack 'd>', $plain ), "$fn value has the bits of the plain result" );
     near( $got->{value},   $value, "$fn value" );
     near( $got->{std_dev}, $sd,    "$fn std_dev" );
     my @g = split /,/msx, $gradient;
@@ -72,20 +72,20 @@ my @warn;
     is( $near->{warnings}, ['near_limit: e'], 'warnings names the input' );
     is( $near->{value},    hill_radius( 1.0, 0.01, 0.0003, 1.3 ), 'value of the plain call' );
 }
-like( $warn[0], qr/near_limit: e/msx, 'carp warns' );
+like( $warn[0], qr/near_limit:[ ]e/msx, 'carp warns' );
 
 # Errors.
 for my $bad ( -1, 9**9**9, -sin 9**9**9 ) {
     my $e = dies { hill_radius( 1, { value => 0.2, std_dev => $bad }, 0.0003, 1.3 ) };
     like( "$e", qr/std_dev/msx, "std_dev $bad gives an error that names std_dev" );
 }
-like( dies { hill_radius( { value => -1, std_dev => 0.1 }, 0.2, 0.0003, 1.3 ) }, qr/field a\b/msx, 'nominal outside the range' );
+like( dies { hill_radius( { value => -1, std_dev => 0.1 }, 0.2, 0.0003, 1.3 ) }, qr/field[ ]a\b/msx, 'nominal outside the range' );
 {
     package RiceMath::Uncertain;
     sub new { return bless {}, shift }
 }
 like( dies { changeover_weight( RiceMath::Uncertain->new, 1 ) }, qr/Uncertain.*correlations/msx, 'an Uncertain object is refused' );
-like( dies { changeover_weight( { value => 0.5 }, 1 ) }, qr/not a number or a record/msx, 'record without std_dev' );
+like( dies { changeover_weight( { value => 0.5 }, 1 ) }, qr/not[ ]a[ ]number[ ]or[ ]a[ ]record/msx, 'record without std_dev' );
 
 # The plain call is unchanged.
 is( changeover_weight( 0.5, 1 ), changeover_weight( 0.5, 1 ), 'plain call returns a number' );

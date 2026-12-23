@@ -94,10 +94,10 @@ sub call {
     my $code   = Math::RiceMath::Nbody::FFI::call( "rm_nbody_${name}${suffix}_propagate",
         [ ('opaque') x 7 ], [ @ptr, $detail ] );
     _throw( $name, $code, $detail ) if $code;
-    my @out_value = unpack $pack . q{*}, $keep[3];
-    my @out_sd    = unpack $pack . q{*}, $keep[4];
-    my @note      = unpack 'l*', $keep[5];
-    my @grad      = unpack $pack . q{*}, $keep[6];
+    my @out_value = unpack $pack . q{*}, $keep[2];
+    my @out_sd    = unpack $pack . q{*}, $keep[3];
+    my @note      = unpack q{l*}, $keep[4];
+    my @grad      = unpack $pack . q{*}, $keep[5];
     my ( @row, %unavailable, @warning );
 
     for my $i ( 0 .. $n_out - 1 ) {
