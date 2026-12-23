@@ -51,7 +51,7 @@ static void check_out(const row *r, double value, double sd, int32_t note, const
 
 static void replay_henon(const row *r) {
     rm_nbody_error_detail d;
-    rm_measured m[3];
+    rm_measured m[3] = {{0, 0}, {0, 0}, {0, 0}};
     rm_nbody_unit_system_out s;
     rm_measured_out o;
     double ov[3], os[3], gr[9];
@@ -69,7 +69,7 @@ static void replay_henon(const row *r) {
 
 static void replay_row(const row *r) {
     rm_nbody_error_detail d;
-    rm_measured m[5];
+    rm_measured m[5] = {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}};
     rm_measured_out o;
     double val, sd, g[15];
     int32_t note, k, st;
