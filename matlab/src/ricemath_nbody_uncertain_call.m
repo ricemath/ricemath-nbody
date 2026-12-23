@@ -14,44 +14,14 @@ function result = ricemath_nbody_uncertain_call(name, args)
     % array of structs.
     %
     % Copyright (c) 2026 Kevin J. Rice
-    inputs = {'a', 'e', 'mu_body', 'mu_central'};
-    if strcmp(name, 'changeover_weight') || strcmp(name, 'changeover_weight_derivative')
-        inputs = {'r', 'r_crit'};
-    elseif strcmp(name, 'mutual_hill_radius')
-        inputs = {'a1', 'a2', 'mu1', 'mu2', 'mu_central'};
-    elseif strcmp(name, 'henon_units_hm86')
-        inputs = {'total_mass', 'virial_radius', 'g'};
-    end
+    [inputs, outputs] = layout_of(name);
     if numel(args) ~= numel(inputs)
         error('ricemath:nbody:invalid_input', '%s: expected %d arguments', name, numel(inputs));
     end
-    values = zeros(1, numel(args));
-    sds = zeros(1, numel(args));
-    for k = 1:numel(args)
-        arg = args{k};
-        if isstruct(arg)
-            if ~isscalar(arg) || ~isfield(arg, 'value') || ~isfield(arg, 'std_dev')
-                error('ricemath:nbody:invalid_input', ...
-                      ['%s: argument %s must be a scalar struct with value and std_dev ', ...
-                       '(an array of structs is not supported)'], ...
-                      name, inputs{k});
-            end
-            [values(k), sds(k)] = deal(double(arg.value), double(arg.std_dev));
-        elseif isnumeric(arg) && isreal(arg) && isscalar(arg)
-            values(k) = double(arg);
-        else
-            error('ricemath:nbody:invalid_input', ...
-                  '%s: argument %s must be a real scalar or a struct', ...
-                  name, inputs{k});
-        end
-    end
+    [values, sds] = read_args(name, args, inputs);
     [value, sd, note, grad] = ricemath_nbody_uncertain_mex(name, values, sds);
     warnings = {};
     unavailable = struct();
-    outputs = {name};
-    if strcmp(name, 'henon_units_hm86')
-        outputs = {'length', 'mass', 'time'};
-    end
     parts = cell(1, numel(outputs));
     for k = 1:numel(outputs)
         kind = mod(note(k), 256);
@@ -80,5 +50,43 @@ function result = ricemath_nbody_uncertain_call(name, args)
     end
     for k = 1:numel(warnings)
         warning('ricemath:nbody:near_limit', '%s', warnings{k});
+    end
+end
+
+function [inputs, outputs] = layout_of(name)
+    % LAYOUT_OF  Input names and output names of one function.
+    inputs = {'a', 'e', 'mu_body', 'mu_central'};
+    outputs = {name};
+    if strcmp(name, 'changeover_weight') || strcmp(name, 'changeover_weight_derivative')
+        inputs = {'r', 'r_crit'};
+    elseif strcmp(name, 'mutual_hill_radius')
+        inputs = {'a1', 'a2', 'mu1', 'mu2', 'mu_central'};
+    elseif strcmp(name, 'henon_units_hm86')
+        inputs = {'total_mass', 'virial_radius', 'g'};
+        outputs = {'length', 'mass', 'time'};
+    end
+end
+
+function [values, sds] = read_args(name, args, inputs)
+    % READ_ARGS  Values and standard deviations from numbers and scalar structs.
+    values = zeros(1, numel(args));
+    sds = zeros(1, numel(args));
+    for k = 1:numel(args)
+        arg = args{k};
+        if isstruct(arg)
+            if ~isscalar(arg) || ~isfield(arg, 'value') || ~isfield(arg, 'std_dev')
+                error('ricemath:nbody:invalid_input', ...
+                      ['%s: argument %s must be a scalar struct with value and std_dev ', ...
+                       '(an array of structs is not supported)'], ...
+                      name, inputs{k});
+            end
+            [values(k), sds(k)] = deal(double(arg.value), double(arg.std_dev));
+        elseif isnumeric(arg) && isreal(arg) && isscalar(arg)
+            values(k) = double(arg);
+        else
+            error('ricemath:nbody:invalid_input', ...
+                  '%s: argument %s must be a real scalar or a struct', ...
+                  name, inputs{k});
+        end
     end
 end
