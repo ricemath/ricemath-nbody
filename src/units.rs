@@ -7,9 +7,12 @@
 
 use crate::error::{Error, check_len, check_mu, check_vectors, invalid, no_value};
 use crate::float::Float;
-use crate::uncertain::{Field, Measured, Unavailable, Uncertain, UncertainError, check_corr, check_sds, near_low, std_dev_of, warn};
 use crate::gravity::energy;
 use crate::invariants::to_center_of_mass_frame;
+use crate::uncertain::{
+    Field, Measured, Unavailable, Uncertain, UncertainError, check_corr, check_sds, near_low,
+    std_dev_of, warn,
+};
 
 /// The physical size of one length unit, mass unit and time unit of a system.
 ///

@@ -63,15 +63,19 @@ fn value_bits_equal_plain_and_exact_inputs_give_zero() {
 fn gradients_match_central_differences() {
     let p = changeover_weight_propagate([0.5_f64, 1.0], [0.0, 0.0], None).unwrap();
     let h = 1e-6;
-    let d0 = (changeover_weight(0.5 + h, 1.0).unwrap() - changeover_weight(0.5 - h, 1.0).unwrap()) / (2.0 * h);
-    let d1 = (changeover_weight(0.5, 1.0 + h).unwrap() - changeover_weight(0.5, 1.0 - h).unwrap()) / (2.0 * h);
+    let d0 = (changeover_weight(0.5 + h, 1.0).unwrap() - changeover_weight(0.5 - h, 1.0).unwrap())
+        / (2.0 * h);
+    let d1 = (changeover_weight(0.5, 1.0 + h).unwrap() - changeover_weight(0.5, 1.0 - h).unwrap())
+        / (2.0 * h);
     assert!((p.gradient[0] - d0).abs() < 1e-8 && (p.gradient[1] - d1).abs() < 1e-8);
     let q = changeover_weight_derivative_propagate([0.5_f64, 1.0], [0.0, 0.0], None).unwrap();
     let f = |r: f64, c: f64| changeover_weight_derivative(r, c).unwrap();
     assert!((q.gradient[0] - (f(0.5 + h, 1.0) - f(0.5 - h, 1.0)) / (2.0 * h)).abs() < 1e-7);
     assert!((q.gradient[1] - (f(0.5, 1.0 + h) - f(0.5, 1.0 - h)) / (2.0 * h)).abs() < 1e-7);
     let v = [1.0_f64, 1.1, 3e-4, 2e-4, 1.3];
-    let g = mutual_hill_radius_propagate(v, [0.0; 5], None).unwrap().gradient;
+    let g = mutual_hill_radius_propagate(v, [0.0; 5], None)
+        .unwrap()
+        .gradient;
     for i in 0..5 {
         let (mut up, mut dn) = (v, v);
         let step = 1e-7 * v[i];
@@ -121,9 +125,22 @@ fn no_slope_at_zero_mass_is_unavailable() {
     // `_propagate` promises the full gradient: an exact input counts too.
     assert!(hill_radius_propagate([1.0, 0.1, 0.0, 1.0], [0.0; 4], None).is_err());
     // Another mass above 0 gives a finite slope.
-    let fine = mutual_hill_radius_u(m(1.0, 0.0), m(1.0, 0.0), m(0.0, 1e-6), m(1e-4, 0.0), m(1.0, 0.0)).unwrap();
+    let fine = mutual_hill_radius_u(
+        m(1.0, 0.0),
+        m(1.0, 0.0),
+        m(0.0, 1e-6),
+        m(1e-4, 0.0),
+        m(1.0, 0.0),
+    )
+    .unwrap();
     assert!(fine.std_dev.is_finite() && fine.std_dev > 0.0);
-    let bad = mutual_hill_radius_u(m(1.0, 0.0), m(1.0, 0.0), m(0.0, 0.0), m(0.0, 1e-6), m(1.0, 0.0));
+    let bad = mutual_hill_radius_u(
+        m(1.0, 0.0),
+        m(1.0, 0.0),
+        m(0.0, 0.0),
+        m(0.0, 1e-6),
+        m(1.0, 0.0),
+    );
     assert!(matches!(bad, Err(UncertainError::Unavailable(_))));
 }
 
@@ -136,16 +153,25 @@ fn bad_arguments_are_errors() {
     assert!(Measured::new(1.0_f64, f64::NAN).is_err());
     assert!(Measured::new(1.0_f64, f64::INFINITY).is_err());
     let e = changeover_weight_propagate([0.5, 1.0], [0.1, -0.1], None).unwrap_err();
-    assert_eq!(e.to_string(), "std_dev of input `r_crit` is negative, infinite or NaN");
+    assert_eq!(
+        e.to_string(),
+        "std_dev of input `r_crit` is negative, infinite or NaN"
+    );
     let ok = [[1.0, 0.5], [0.5, 1.0]];
     assert!(changeover_weight_propagate([0.5, 1.0], [0.1, 0.1], Some(&ok)).is_ok());
-    for bad in [[[1.0, 0.5], [0.4, 1.0]], [[2.0, 0.0], [0.0, 1.0]], [[1.0, 1.5], [1.5, 1.0]]] {
+    for bad in [
+        [[1.0, 0.5], [0.4, 1.0]],
+        [[2.0, 0.0], [0.0, 1.0]],
+        [[1.0, 1.5], [1.5, 1.0]],
+    ] {
         let e = changeover_weight_propagate([0.5, 1.0], [0.1, 0.1], Some(&bad)).unwrap_err();
         assert!(matches!(e, UncertainError::BadCorrelation { .. }));
     }
     let plain = changeover_weight_u(m(-1.0, 0.1), m(1.0, 0.1)).unwrap_err();
     assert!(matches!(plain, UncertainError::Plain(_)));
-    assert!(henon_units_hm86_propagate([1.0, 1.0, 1.0], [0.1, 0.1, 0.1], Some(&[[1.0; 3]; 3])).is_ok());
+    assert!(
+        henon_units_hm86_propagate([1.0, 1.0, 1.0], [0.1, 0.1, 0.1], Some(&[[1.0; 3]; 3])).is_ok()
+    );
 }
 
 #[test]
@@ -160,21 +186,46 @@ fn corner_std_dev_matches_monte_carlo() {
         let (x, y) = (z1, rho * z1 + (1.0 - rho * rho).sqrt() * z2);
         changeover_weight(r + sr * x, rc + sc * y).unwrap()
     });
-    assert!(p.output.std_dev >= 0.99 * mc, "{} < {}", p.output.std_dev, mc);
+    assert!(
+        p.output.std_dev >= 0.99 * mc,
+        "{} < {}",
+        p.output.std_dev,
+        mc
+    );
 }
 
 #[test]
 fn smooth_points_match_monte_carlo() {
     let mc = monte_carlo(|g| {
         let v = |x: f64, s: f64, g: &mut Rng| x + s * g.normal();
-        mutual_hill_radius(v(1.0, 0.002, g), v(1.2, 0.002, g), v(3e-4, 1e-6, g), v(2e-4, 1e-6, g), 1.0).unwrap()
+        mutual_hill_radius(
+            v(1.0, 0.002, g),
+            v(1.2, 0.002, g),
+            v(3e-4, 1e-6, g),
+            v(2e-4, 1e-6, g),
+            1.0,
+        )
+        .unwrap()
     });
-    let u = mutual_hill_radius_u(m(1.0, 0.002), m(1.2, 0.002), m(3e-4, 1e-6), m(2e-4, 1e-6), m(1.0, 0.0)).unwrap();
+    let u = mutual_hill_radius_u(
+        m(1.0, 0.002),
+        m(1.2, 0.002),
+        m(3e-4, 1e-6),
+        m(2e-4, 1e-6),
+        m(1.0, 0.0),
+    )
+    .unwrap();
     assert!((u.std_dev - mc).abs() < 0.05 * mc);
-    let mc = monte_carlo(|g| hill_radius(1.0 + 0.01 * g.normal(), 0.1 + 0.01 * g.normal(), 1e-3, 1.0).unwrap());
+    let mc = monte_carlo(|g| {
+        hill_radius(1.0 + 0.01 * g.normal(), 0.1 + 0.01 * g.normal(), 1e-3, 1.0).unwrap()
+    });
     let u = hill_radius_u(m(1.0, 0.01), m(0.1, 0.01), m(1e-3, 0.0), m(1.0, 0.0)).unwrap();
     assert!((u.std_dev - mc).abs() < 0.05 * mc);
-    let mc = monte_carlo(|g| henon_units_hm86(1.0 + 0.01 * g.normal(), 1.0, 1.0).unwrap().time);
+    let mc = monte_carlo(|g| {
+        henon_units_hm86(1.0 + 0.01 * g.normal(), 1.0, 1.0)
+            .unwrap()
+            .time
+    });
     let u = henon_units_hm86_u(m(1.0, 0.01), m(1.0, 0.0), m(1.0, 0.0)).unwrap();
     assert!((u.time.unwrap().std_dev - mc).abs() < 0.05 * mc);
     let mc = monte_carlo(|g| changeover_weight(0.5 + 0.02 * g.normal(), 1.0).unwrap());
