@@ -437,6 +437,17 @@ for mode in cleanup missing; do
 done
 # JAVA_BINDING_END
 
+# CSHARP_BINDING_BEGIN
+step "C#: build with warnings as errors, check the format and run the tests"
+require_tool dotnet
+mkdir -p target/csharp/no-source
+# The restore uses an empty folder as its only package source: no package is downloaded.
+dotnet restore csharp/tests/RiceMath.Nbody.Tests.csproj --source target/csharp/no-source
+dotnet build csharp/tests/RiceMath.Nbody.Tests.csproj --no-restore -c Release -warnaserror
+dotnet format csharp/tests/RiceMath.Nbody.Tests.csproj --verify-no-changes --no-restore
+dotnet target/csharp/bin/RiceMath.Nbody.Tests/Release/net10.0/RiceMath.Nbody.Tests.dll
+# CSHARP_BINDING_END
+
 mkdir -p target/capi
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/capi/smoke

@@ -53,14 +53,14 @@ try
 }
 catch (NbodyException e)
 {
-    Console.WriteLine($"{e.Kind} {e.Field} expected {e.Expected} found {e.Found}");
+    Console.WriteLine($"{e.Kind} {e.Field}: {e.Reason}");
 }
 ```
 
 Output:
 
 ```text
-InvalidInput pos expected 2 found 1
+InvalidInput pos: must have one entry for each body
 ```
 
 ## F#

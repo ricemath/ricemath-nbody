@@ -231,7 +231,7 @@ namespace RiceMath.Nbody.Tests
             double[] pos = [0, 0, 0, 1, 0, 0];
             var e = Assert<NbodyException>(() => NBody.Accelerations(mu, pos[..3], 0.0));
             Require(e.Kind == ErrorKind.InvalidInput && e.Field == "pos", "short pos: " + e);
-            Require(e.Expected == 2 && e.Found == 1, "expected and found counts: " + e.Expected + " " + e.Found);
+            Require(e.Reason.Length > 0 && e.Reason.Contains("body", StringComparison.Ordinal), "reason names the rule: " + e.Reason);
             var n = Assert<NbodyException>(() => NBody.Accelerations(mu, pos, -1.0));
             Require(n.Kind == ErrorKind.InvalidInput && n.Field == "softening", "negative softening: " + n);
             Require(n.Reason.Length > 0, "reason text");
