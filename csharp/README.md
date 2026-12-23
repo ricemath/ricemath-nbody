@@ -307,6 +307,54 @@ C# method: `NBody.MinPairPeriod`.
 
 **In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
 
+### add
+
+C# method: `NBody.Add`.
+
+**In plain words:** Adds two 3-vectors and gives the sum. Inputs and result are in the same unit.
+
+### cross
+
+C# method: `NBody.Cross`.
+
+**In plain words:** Gives the cross product of two 3-vectors, in the product of their units.
+
+### dot
+
+C# method: `NBody.Dot`.
+
+**In plain words:** Gives the dot product of two 3-vectors, in the product of their units.
+
+### drift
+
+C# method: `NBody.Drift`.
+
+**In plain words:** Changes each position by the velocity times a time step `h`. It changes `pos` in place. Velocity is length per time and `h` is time.
+
+### kick
+
+C# method: `NBody.Kick`.
+
+**In plain words:** Changes each velocity by the acceleration times a time step `h`. It changes `vel` in place. Acceleration is length per time squared and `h` is time.
+
+### norm
+
+C# method: `NBody.Norm`.
+
+**In plain words:** Gives the length of a 3-vector, in the unit of the vector.
+
+### scale
+
+C# method: `NBody.Scale`.
+
+**In plain words:** Multiplies a 3-vector by a number and gives the new vector.
+
+### sub
+
+C# method: `NBody.Sub`.
+
+**In plain words:** Subtracts the second 3-vector from the first and gives the difference.
+
 ## Release notes
 
 The C# binding covers every function of the C header `ricemath_nbody.h`, in double and single precision.
