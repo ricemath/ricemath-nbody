@@ -4,3 +4,4 @@ Add loader edge-case checks, Maven metadata validation, and the platform release
 Run focused validation and the declared project gate; do not publish or alter the plan.
 Inspected the loader, replay, gate and C release matrix; the current jar path is flat and no pom exists. Next add failing distribution checks, then platform extraction and packaging.
 The workflow contract test fails on the absent Maven workflow as expected. Added platform extraction with a closable shared arena, shutdown cleanup, Maven metadata, and jar-based gate replay; next implement the workflow and run focused checks.
+- 2026-12-23T09:16:59Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-6bc2158c97ac48d19adfc50e2b4abb5b.md, java/pom.xml, java/src/main/java/com/ricemath/nbody/Native.java, java/src/test/java/com/ricemath/nbody/NativeLoaderTest.java, tests/wheels_manylinux.rs, tools/gate.sh.
