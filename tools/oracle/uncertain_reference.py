@@ -11,93 +11,117 @@ std_dev = sqrt(sum (g_i u_i)^2), identity correlation.
 
 Run from the repository root: python3 -I tools/oracle/uncertain_reference.py
 """
+
 from __future__ import annotations
 
 import pathlib
+from typing import Any
 
 import mpmath
-from mpmath import mp
 
+Num = Any
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "data" / "uncertain_reference.tsv"
 
 
-def _y(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def _y(r: Num, rc: Num) -> Num:
     """Scaled distance of the quintic."""
     return (r - rc / 10) / (rc * mpmath.mpf(9) / 10)
 
 
-def weight(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def weight(r: Num, rc: Num) -> Num:
     """Quintic changeover weight."""
     y = _y(r, rc)
     return y**3 * (10 - 15 * y + 6 * y**2)
 
 
-def weight_derivative(r: mpmath.mpf, rc: mpmath.mpf) -> mpmath.mpf:
+def weight_derivative(r: Num, rc: Num) -> Num:
     """Radial slope of the weight."""
     y = _y(r, rc)
     return (30 * y**2 - 60 * y**3 + 30 * y**4) / (rc * mpmath.mpf(9) / 10)
 
 
-def mutual_hill(
-    a1: mpmath.mpf, a2: mpmath.mpf, m1: mpmath.mpf, m2: mpmath.mpf, mc: mpmath.mpf
-) -> mpmath.mpf:
+def mutual_hill(a1: Num, a2: Num, m1: Num, m2: Num, mc: Num) -> Num:
     """Mutual Hill radius."""
     return (a1 + a2) / 2 * mpmath.cbrt((m1 + m2) / (3 * mc))
 
 
-def hill(a: mpmath.mpf, e: mpmath.mpf, mb: mpmath.mpf, mc: mpmath.mpf) -> mpmath.mpf:
+def hill(a: Num, e: Num, mb: Num, mc: Num) -> Num:
     """Hill radius."""
     return a * (1 - e) * mpmath.cbrt(mb / (3 * mc))
 
 
-def henon_length(_m: mpmath.mpf, r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+def henon_length(_m: Num, r: Num, _g: Num) -> Num:
     """Length unit."""
     return r
 
 
-def henon_mass(m: mpmath.mpf, _r: mpmath.mpf, _g: mpmath.mpf) -> mpmath.mpf:
+def henon_mass(m: Num, _r: Num, _g: Num) -> Num:
     """Mass unit."""
     return m
 
 
-def henon_time(m: mpmath.mpf, r: mpmath.mpf, g: mpmath.mpf) -> mpmath.mpf:
+def henon_time(m: Num, r: Num, g: Num) -> Num:
     """Time unit."""
     return mpmath.sqrt(r**3 / (g * m))
 
 
 # name, function, cases: (values, std_devs)
 FUNCTIONS = [
-    ("changeover_weight", weight, [
-        ((0.5, 1.0), (0.01, 0.02)), ((0.3, 0.7), (0.0, 0.05)), ((0.9, 1.3), (0.02, 0.0)),
-    ]),
-    ("changeover_weight_derivative", weight_derivative, [
-        ((0.5, 1.0), (0.01, 0.02)), ((0.3, 0.7), (0.0, 0.05)), ((0.9, 1.3), (0.02, 0.0)),
-    ]),
-    ("mutual_hill_radius", mutual_hill, [
-        ((1.0, 1.1, 3e-4, 2e-4, 1.3), (0.01, 0.02, 1e-5, 1e-5, 0.03)),
-        ((0.1, 10.0, 1e-5, 3e-5, 2.0), (0.0, 0.5, 0.0, 1e-6, 0.0)),
-    ]),
-    ("hill_radius", hill, [
-        ((1.0, 0.2, 3e-4, 1.3), (0.01, 0.02, 1e-5, 0.03)),
-        ((10.0, 0.05, 1e-8, 1e3), (0.1, 0.0, 1e-9, 0.0)),
-    ]),
+    (
+        "changeover_weight",
+        weight,
+        [
+            ((0.5, 1.0), (0.01, 0.02)),
+            ((0.3, 0.7), (0.0, 0.05)),
+            ((0.9, 1.3), (0.02, 0.0)),
+        ],
+    ),
+    (
+        "changeover_weight_derivative",
+        weight_derivative,
+        [
+            ((0.5, 1.0), (0.01, 0.02)),
+            ((0.3, 0.7), (0.0, 0.05)),
+            ((0.9, 1.3), (0.02, 0.0)),
+        ],
+    ),
+    (
+        "mutual_hill_radius",
+        mutual_hill,
+        [
+            ((1.0, 1.1, 3e-4, 2e-4, 1.3), (0.01, 0.02, 1e-5, 1e-5, 0.03)),
+            ((0.1, 10.0, 1e-5, 3e-5, 2.0), (0.0, 0.5, 0.0, 1e-6, 0.0)),
+        ],
+    ),
+    (
+        "hill_radius",
+        hill,
+        [
+            ((1.0, 0.2, 3e-4, 1.3), (0.01, 0.02, 1e-5, 0.03)),
+            ((10.0, 0.05, 1e-8, 1e3), (0.1, 0.0, 1e-9, 0.0)),
+        ],
+    ),
     ("henon_units_hm86_length", henon_length, [((2.0, 3.0, 1.0), (0.1, 0.1, 0.0))]),
     ("henon_units_hm86_mass", henon_mass, [((2.0, 3.0, 1.0), (0.1, 0.1, 0.0))]),
-    ("henon_units_hm86_time", henon_time, [
-        ((2.0, 3.0, 1.0), (0.1, 0.1, 0.0)), ((5.0, 0.5, 2.0), (0.0, 0.01, 0.1)),
-    ]),
+    (
+        "henon_units_hm86_time",
+        henon_time,
+        [
+            ((2.0, 3.0, 1.0), (0.1, 0.1, 0.0)),
+            ((5.0, 0.5, 2.0), (0.0, 0.01, 0.1)),
+        ],
+    ),
 ]
 
 
-def fmt(x: mpmath.mpf) -> str:
+def fmt(x: Num) -> str:
     """Text of a number with 25 digits."""
-    return mpmath.nstr(x, 25)
+    return str(mpmath.nstr(x, 25))
 
 
-def main() -> None:
+def _write() -> None:
     """Write the reference file."""
-    mp.dps = 50
     rows = [
         "# uncertain_reference.py v1; mpmath " + mpmath.__version__ + "; precision 50; "
         "identity correlation\n",
@@ -113,12 +137,26 @@ def main() -> None:
                 grad.append(mpmath.diff(f, v, order))
             var = sum((g * mpmath.mpf(s)) ** 2 for g, s in zip(grad, sds, strict=True))
             rows.append(
-                "\t".join([
-                    name, str(k), ",".join(repr(x) for x in vals), ",".join(repr(x) for x in sds),
-                    fmt(f(*v)), ",".join(fmt(g) for g in grad), fmt(mpmath.sqrt(var)),
-                ]) + "\n"
+                "\t".join(
+                    [
+                        name,
+                        str(k),
+                        ",".join(repr(x) for x in vals),
+                        ",".join(repr(x) for x in sds),
+                        fmt(f(*v)),
+                        ",".join(fmt(g) for g in grad),
+                        fmt(mpmath.sqrt(var)),
+                    ]
+                )
+                + "\n"
             )
     OUT.write_text("".join(rows), encoding="utf-8")
+
+
+def main() -> None:
+    """Write the reference file at 50 digits."""
+    with mpmath.workdps(50):
+        _write()
 
 
 if __name__ == "__main__":
