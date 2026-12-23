@@ -210,6 +210,24 @@ fn numeric_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
                 )?
                 .ok_or("expected collision")?,
             ),
+        ];
+        for (name, value) in results {
+            records.insert(format!("bits:{name}:{kind}:{point}"), value.bits());
+        }
+        records.insert(
+            format!("bits:float::Float::to_f64:{kind}:{point}"),
+            x.to_f64().bits(),
+        );
+    }
+    Ok(())
+}
+
+fn float_records<T: Bits>(kind: &str, records: &mut Records) {
+    for point in 1_u16..=3 {
+        let x = T::from(point) / T::from(5);
+        let two = T::TWO;
+        let one = T::ONE;
+        let results = [
             ("float::Float::from_f64", T::from_f64(x.to_f64())),
             ("float::Float::abs", x.abs()),
             ("float::Float::min", x.min(two)),
@@ -244,7 +262,6 @@ fn numeric_records<T: Bits>(kind: &str, records: &mut Records) -> TestResult {
             x.to_f64().bits(),
         );
     }
-    Ok(())
 }
 
 fn current_records() -> Result<Records, Box<dyn Error>> {
@@ -256,6 +273,8 @@ fn current_records() -> Result<Records, Box<dyn Error>> {
     );
     numeric_records::<f32>("f32", &mut records)?;
     numeric_records::<f64>("f64", &mut records)?;
+    float_records::<f32>("f32", &mut records);
+    float_records::<f64>("f64", &mut records);
     Ok(records)
 }
 
