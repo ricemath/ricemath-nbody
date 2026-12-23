@@ -229,6 +229,12 @@ final class Native {
     }
 
     static String name(String function, int code) {
+        switch (code & 255) {
+            case 6: return function + ": bad_std_dev";
+            case 7: return function + ": bad_correlation";
+            case 8: return function + ": unavailable";
+            default: break;
+        }
         MethodHandle h = LINKER.downcallHandle(
             find().find("rm_nbody_error_kind_name").orElseThrow(() -> loadFault("symbol is missing")),
             FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
