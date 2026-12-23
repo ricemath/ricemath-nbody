@@ -49,7 +49,7 @@ contains
       read (u, '(a)', iostat=ios) line
       if (ios /= 0) exit
       if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
-      if (line(1:12) /= 'hill_radius' .or. line(12:12) /= achar(9)) cycle
+      if (line(1:11) /= 'hill_radius' .or. line(12:12) /= achar(9)) cycle
       ! t(k) is the position of the k-th tab.
       k = 0
       do i = 1, len_trim(line)

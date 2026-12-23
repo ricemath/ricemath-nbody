@@ -518,6 +518,7 @@ rm -rf "$go_tmp"
 ada_have() { command -v "$1" >/dev/null 2>&1; }
 ada_aunit() { gprls -P ada/tests/ricemath_nbody_tests.gpr >/dev/null 2>&1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
+export RICEMATH_CAPI_DIR="$PWD/target/release"
 
 step "Ada: build with warnings as errors"
 if ada_have gprbuild; then
