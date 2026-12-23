@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "ricemath_nbody.h"
+#include "ricemath_nbody_uncertain.h"
 
 #define MAXARG 12
 
@@ -364,6 +365,70 @@ SEXP nb_run(SEXP name, SEXP args)
     return make_result(-1, "UnknownFunction", -1, NULL, 0, NULL);
 }
 
+/* The _propagate form of the scalar functions that are in the uncertainty scope. */
+typedef int32_t (*propagator)(const double *, const double *, const double *, double *, double *,
+                              int32_t *, double *, rm_nbody_error_detail *);
+typedef struct {
+    const char *name;
+    size_t inputs;
+    propagator fn;
+} prop_entry;
+
+#define P(name, n) {#name, n, rm_nbody_##name##_propagate}
+static const prop_entry PROPS[] = {
+    P(hill_radius, 4), P(mutual_hill_radius, 5), P(changeover_weight, 2),
+    P(changeover_weight_derivative, 2),
+};
+
+/* nb_propagate(name, value, std_dev, corr): corr is a numeric vector of n * n numbers (row-major)
+ * or NULL. The answer is a list: status, kind_name, value, std_dev, note, grad, field, reason. */
+SEXP nb_propagate(SEXP name, SEXP value, SEXP sd, SEXP corr)
+{
+    const char *nm[8] = {"status", "kind_name", "value", "std_dev", "note", "grad", "field",
+                         "reason"};
+    if (TYPEOF(name) != STRSXP || XLENGTH(name) != 1 || TYPEOF(value) != REALSXP ||
+        TYPEOF(sd) != REALSXP || XLENGTH(sd) != XLENGTH(value)) {
+        Rf_error("nb_propagate: bad arguments");
+    }
+    const char *fname = CHAR(STRING_ELT(name, 0));
+    for (size_t t = 0; t < sizeof PROPS / sizeof PROPS[0]; t++) {
+        if (strcmp(PROPS[t].name, fname) != 0) {
+            continue;
+        }
+        size_t n = PROPS[t].inputs;
+        if ((size_t)XLENGTH(value) != n ||
+            (corr != R_NilValue && (TYPEOF(corr) != REALSXP || (size_t)XLENGTH(corr) != n * n))) {
+            Rf_error("nb_propagate: wrong number of inputs");
+        }
+        double out_value = 0.0, out_sd = 0.0, grad[MAXARG] = {0.0};
+        int32_t note = 0;
+        rm_nbody_error_detail d;
+        memset(&d, 0, sizeof d);
+        int32_t s = PROPS[t].fn(REAL(value), REAL(sd), corr == R_NilValue ? NULL : REAL(corr),
+                                &out_value, &out_sd, &note, grad, &d);
+        SEXP res = PROTECT(allocVector(VECSXP, 8));
+        SEXP names = PROTECT(allocVector(STRSXP, 8));
+        for (int i = 0; i < 8; i++) {
+            SET_STRING_ELT(names, i, mkChar(nm[i]));
+        }
+        setAttrib(res, R_NamesSymbol, names);
+        SET_VECTOR_ELT(res, 0, ScalarInteger(s));
+        SET_VECTOR_ELT(res, 1, mkString(s != 0 ? rm_nbody_error_kind_name(s) : "Ok"));
+        SET_VECTOR_ELT(res, 2, ScalarReal(out_value));
+        SET_VECTOR_ELT(res, 3, ScalarReal(out_sd));
+        SET_VECTOR_ELT(res, 4, ScalarInteger(note));
+        SEXP g = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+        memcpy(REAL(g), grad, n * sizeof(double));
+        SET_VECTOR_ELT(res, 5, g);
+        SET_VECTOR_ELT(res, 6, mkString(d.field));
+        SET_VECTOR_ELT(res, 7, mkString(d.reason));
+        UNPROTECT(3);
+        return res;
+    }
+    Rf_error("nb_propagate: unknown function");
+    return R_NilValue;
+}
+
 SEXP nb_version(void)
 {
     return mkString(rm_nbody_version());
@@ -371,6 +436,7 @@ SEXP nb_version(void)
 
 static const R_CallMethodDef CALLS[] = {
     {"nb_run", (DL_FUNC)&nb_run, 2},
+    {"nb_propagate", (DL_FUNC)&nb_propagate, 4},
     {"nb_version", (DL_FUNC)&nb_version, 0},
     {NULL, NULL, 0},
 };

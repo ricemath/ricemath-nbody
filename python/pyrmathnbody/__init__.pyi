@@ -1,6 +1,6 @@
 from collections.abc import MutableSequence, Sequence
 from types import ModuleType
-from typing import TypeAlias
+from typing import Protocol, TypeAlias, overload
 
 from ._functions import InvalidInputError as InvalidInputError
 from ._functions import NbodyError as NbodyError
@@ -9,6 +9,17 @@ from ._functions import NullPointerError as NullPointerError
 from ._functions import PanicError as PanicError
 from ._functions import UnknownError as UnknownError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
+
+class NearLimitWarning(UserWarning): ...
+
+class _Uncertain(Protocol):
+    @property
+    def nominal(self) -> float: ...
+    @property
+    def std_dev(self) -> float: ...
+    def __sub__(self, other: float | _Uncertain, /) -> _Uncertain: ...
+    def __rmul__(self, other: float, /) -> _Uncertain: ...
+    def __radd__(self, other: float, /) -> _Uncertain: ...
 
 Masses: TypeAlias = Sequence[float]
 Vectors: TypeAlias = Sequence[Sequence[float]]
@@ -43,10 +54,24 @@ def kepler_drift_f32(
     gm: float, pos: Sequence[float], vel: Sequence[float], dt: float
 ) -> list[list[float]]: ...
 def wisdom_holman(
-    mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int
+    mu: Masses,
+    pos: Work,
+    vel: Work,
+    acc: Work,
+    jpos: Work,
+    jvel: Work,
+    dt: float,
+    steps: int,
 ) -> None: ...
 def wisdom_holman_f32(
-    mu: Masses, pos: Work, vel: Work, acc: Work, jpos: Work, jvel: Work, dt: float, steps: int
+    mu: Masses,
+    pos: Work,
+    vel: Work,
+    acc: Work,
+    jpos: Work,
+    jvel: Work,
+    dt: float,
+    steps: int,
 ) -> None: ...
 def leapfrog_kdk(
     mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int
@@ -84,7 +109,12 @@ def min_free_fall_time(mu: Masses, pos: Vectors) -> float: ...
 def min_free_fall_time_f32(mu: Masses, pos: Vectors) -> float: ...
 def min_crossing_time(pos: Vectors, vel: Vectors) -> float: ...
 def min_crossing_time_f32(pos: Vectors, vel: Vectors) -> float: ...
+@overload
 def hill_radius(a: float, e: float, mu_body: float, mu_central: float) -> float: ...
+@overload
+def hill_radius(
+    a: _Uncertain, e: _Uncertain, mu_body: _Uncertain, mu_central: _Uncertain
+) -> _Uncertain: ...
 def hill_radius_f32(a: float, e: float, mu_body: float, mu_central: float) -> float: ...
 def virial_ratio(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -> float: ...
 def virial_ratio_f32(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -> float: ...
@@ -101,10 +131,18 @@ def energy_f32(mu: Masses, pos: Vectors, vel: Vectors, softening: float) -> floa
 def closest_pair(pos: Vectors) -> tuple[int, int, float]: ...
 def closest_pair_f32(pos: Vectors) -> tuple[int, int, float]: ...
 def linear_closest_approach(
-    r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float
+    r1: Sequence[float],
+    v1: Sequence[float],
+    r2: Sequence[float],
+    v2: Sequence[float],
+    dt: float,
 ) -> list[float]: ...
 def linear_closest_approach_f32(
-    r1: Sequence[float], v1: Sequence[float], r2: Sequence[float], v2: Sequence[float], dt: float
+    r1: Sequence[float],
+    v1: Sequence[float],
+    r2: Sequence[float],
+    v2: Sequence[float],
+    dt: float,
 ) -> list[float]: ...
 def kick(vel: Work, acc: Vectors, h: float) -> None: ...
 def kick_f32(vel: Work, acc: Vectors, h: float) -> None: ...
@@ -154,13 +192,28 @@ def merge_pair_f32(
     r2: Sequence[float],
     v2: Sequence[float],
 ) -> tuple[float, list[float], list[float]]: ...
+@overload
 def changeover_weight(r: float, r_crit: float) -> float: ...
+@overload
+def changeover_weight(r: _Uncertain, r_crit: _Uncertain) -> _Uncertain: ...
 def changeover_weight_f32(r: float, r_crit: float) -> float: ...
+@overload
 def changeover_weight_derivative(r: float, r_crit: float) -> float: ...
+@overload
+def changeover_weight_derivative(r: _Uncertain, r_crit: _Uncertain) -> _Uncertain: ...
 def changeover_weight_derivative_f32(r: float, r_crit: float) -> float: ...
+@overload
 def mutual_hill_radius(
     a1: float, a2: float, mu1: float, mu2: float, mu_central: float
 ) -> float: ...
+@overload
+def mutual_hill_radius(
+    a1: _Uncertain,
+    a2: _Uncertain,
+    mu1: _Uncertain,
+    mu2: _Uncertain,
+    mu_central: _Uncertain,
+) -> _Uncertain: ...
 def mutual_hill_radius_f32(
     a1: float, a2: float, mu1: float, mu2: float, mu_central: float
 ) -> float: ...

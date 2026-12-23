@@ -127,3 +127,19 @@ closest_pair 0 1 1.23409370978601
 energy_f32 -0.0525
 hill_radius code 513 kind 1 invalid_input input 1 field e
 ```
+
+## Numbers with an uncertainty
+
+Plain calls do not change. `hill_radius`, `mutual_hill_radius`, `changeover_weight` and
+`changeover_weight_derivative` also accept any object with the attributes `nominal` and `std_dev`
+in any argument, mixed with plain numbers. The package does not import such a package.
+
+```python
+nb.hill_radius(1.0, 0.1, 1e-3, 1.0)                    # plain call
+nb.hill_radius(U(1.0, 0.01), U(0.1, 0.01), 1e-3, 1.0)  # uncertain call, U(value, std_dev)
+```
+
+The result is made with the operators of your objects, so the correlation of inputs that you use
+in several calls is kept. An input within 2 standard deviations of its limit gives the result and
+a `NearLimitWarning` that names the input. A negative, infinite or NaN `std_dev` raises
+`InvalidInputError`. Array inputs of the batch functions do not take uncertain numbers.
