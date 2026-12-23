@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Loads the C library and calls its functions. This class is not part of the public API. */
+@SuppressWarnings("restricted") // FFM calls use validated C signatures and confined arenas.
 final class Native {
     /** Name of the system property that names the library file. */
     static final String PROPERTY = "ricemath.nbody.lib";
@@ -105,7 +106,7 @@ final class Native {
     private static SymbolLookup fromPath(String path, String source) {
         try {
             return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
-        } catch (IllegalArgumentException | java.nio.file.InvalidPathException e) {
+        } catch (IllegalArgumentException e) {
             throw loadFault(source + " is " + path);
         }
     }
@@ -125,8 +126,29 @@ final class Native {
         return old == null ? made : old;
     }
 
+    /** Reads a size_t constant from a no-argument C function. */
+    static long size(String name) {
+        MethodHandle h = LINKER.downcallHandle(
+            find().find(name).orElseThrow(() -> loadFault("symbol " + name + " is missing")),
+            FunctionDescriptor.of(ValueLayout.JAVA_LONG));
+        try {
+            return (Long) h.invokeWithArguments();
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** Rejects signed counts that cannot be represented by the C API. */
+    static void nonnegative(String field, long value) {
+        if (value < 0) throw new NBodyException(ErrorKind.INVALID_INPUT, field, "must be nonnegative");
+    }
+
     private static MemoryLayout layoutOf(Object arg) {
-        if (arg instanceof Long) {
+        if (arg instanceof Byte) {
+            return ValueLayout.JAVA_BYTE;
+        } else if (arg instanceof Long) {
             return ValueLayout.JAVA_LONG;
         } else if (arg instanceof Integer) {
             return ValueLayout.JAVA_INT;
@@ -175,7 +197,7 @@ final class Native {
         }
     }
 
-    private static String name(String function, int code) {
+    static String name(String function, int code) {
         MethodHandle h = LINKER.downcallHandle(
             find().find("rm_nbody_error_kind_name").orElseThrow(() -> loadFault("symbol is missing")),
             FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
@@ -189,7 +211,7 @@ final class Native {
         }
     }
 
-    private static int kind(int code) {
+    static int kind(int code) {
         MethodHandle h = LINKER.downcallHandle(
             find().find("rm_nbody_error_kind").orElseThrow(() -> loadFault("symbol is missing")),
             FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));

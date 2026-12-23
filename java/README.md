@@ -1,0 +1,232 @@
+# Java binding for ricemath-nbody
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
+
+Call the gravitational N-body library from Java through the Foreign Function and Memory API.
+It needs JDK 22 or newer and the C shared library on a 64-bit system. There is no Java runtime dependency.
+The methods use the same native computations as the Rust and C APIs.
+
+## Build and run
+
+From the repository root, build the native library and Java classes:
+
+```sh
+cargo build --offline --locked -j 2 --release -p ricemath-nbody-capi
+mkdir -p target/java
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java
+java --enable-native-access=ALL-UNNAMED -Dricemath.nbody.lib="$PWD/target/release/libricemath_nbody_capi.so" -cp target/java com.ricemath.nbody.NBodyTest
+```
+
+On macOS use `libricemath_nbody_capi.dylib`; on Windows use `ricemath_nbody_capi.dll`.
+Set `ricemath.nbody.lib` to the absolute library path, or set `RICEMATH_NBODY_LIB`.
+The property takes precedence. Without either setting, the loader tries a bundled `/native/` library,
+then the system library path. Native access must be enabled with `--enable-native-access=ALL-UNNAMED`.
+
+## Use the API
+
+```java
+import com.ricemath.nbody.NBody;
+
+double[] mu = {1.0, 0.001};
+double[] pos = {0, 0, 0, 1, 0, 0};
+double[] vel = {0, 0, 0, 0, 1, 0};
+double[] acc = NBody.accelerations(mu, pos, 0.0);
+NBody.leapfrogKdk(mu, pos, vel, 0.0, 0.01, 10);
+```
+
+Arrays are flat: positions, velocities and accelerations hold x, y, z for each body.
+`mu` holds `G * mass` for each body. Use consistent length `L`, mass `M` and time `t` units:
+positions and softening are `L`, velocities are `L/t`, accelerations are `L/t^2`,
+and `mu` is `L^3/t^2`. Energy and momentum are multiplied by `G`.
+Use `float[]` and `float` arguments for single precision, or `double[]` and `double` for double precision.
+Counts use `long`; integration step counts must be in `0..4294967295`.
+
+C names map to camel case: `rm_nbody_accelerations_tiled_nhp07_f32` is the float overload of
+`NBody.accelerationsTiledNhp07`. Only the no-argument tree layout methods use a `F32` suffix.
+`version`, `errorKind` and `errorKindName` expose the corresponding C helpers.
+
+Functions that compute values return them. Integrators change `pos` and `vel` in place;
+frame changes and unit conversions also change their input arrays. The Henon transform changes `mu`
+and returns unit sizes in `[length, mass, time]` order. Coordinate transforms return records with
+`position()` and `velocity()` arrays. The closest-pair, closest-approach and collision methods return
+records with their named fields. Acceleration, integrator and tree workspaces are private to each call.
+Do not share arrays across simultaneous writes.
+
+Errors throw `NBodyException`. Its `kind()`, `argument()`, `field()`, `reason()`, `expected()`, `found()`
+and `index()` accessors carry the native detail, with `expectedValue()` and `foundValue()` for numeric
+limits. `INVALID_INPUT` names an invalid field; `NO_VALUE` means the computation has no finite result.
+`LIBRARY_NOT_FOUND` names a loader failure. Incorrect flat-array lengths are rejected before a call.
+Changed arrays are copied back before a native error is thrown, as in the C API.
+
+## Functions
+
+The descriptions below use the C spelling. The Java method uses camel case and precision overloads.
+See the [C page](../docs/c-api.md) for argument order and the [function guide](../docs/pages/functions.md)
+for the mathematical definitions and limits.
+
+### accelerations
+
+**In plain words:** Tells you how hard gravity pulls on each body, when you know where all the bodies are and how heavy they are. You need it to see the force before you move anything.
+
+### energy
+
+**In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
+
+### momentum
+
+**In plain words:** Tells you the total push of the system in each direction. You need it to check that a run does not drift.
+
+### angular_momentum
+
+**In plain words:** Tells you how much the system spins about the origin. You need it to check that a run keeps its spin.
+
+### center_of_mass
+
+**In plain words:** Tells you the balance point of the system and how fast it moves. You need it to know where the system is as a whole.
+
+### to_center_of_mass_frame
+
+**In plain words:** Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs.
+
+### moment_of_inertia
+
+**In plain words:** Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks.
+
+### moment_of_inertia_rate
+
+**In plain words:** Tells you how fast the spread of the mass changes. You need it to see if the system expands or falls in.
+
+### inertia_tensor
+
+**In plain words:** Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched.
+
+### leapfrog_kdk
+
+**In plain words:** Moves the bodies forward in time with a simple, steady method. You need it for a run where you want few force calculations. It kicks, drifts, then kicks again.
+
+### leapfrog_dkd
+
+**In plain words:** Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work.
+
+### leapfrog_kdk_compensated
+
+**In plain words:** Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps.
+
+### yoshida4
+
+**In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
+
+### triple_jump6
+
+**In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
+
+### triple_jump8
+
+**In plain words:** Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step.
+
+### suzuki4
+
+**In plain words:** Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step.
+
+### suzuki6
+
+**In plain words:** Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force calculations for each step.
+
+### to_jacobi
+
+**In plain words:** Describes each body relative to the group of bodies before it. You need it for systems such as a star with planets.
+
+### from_jacobi
+
+**In plain words:** Turns the Jacobi coordinates back into the position and velocity of each body.
+
+### kepler_drift
+
+**In plain words:** Tells you where two bodies are after some time, when only their own pull counts. You need it for a body on an orbit.
+
+### wisdom_holman
+
+**In plain words:** Moves a system with one heavy body and light bodies on orbits forward in time, and it takes big steps. You need it for planets around a star.
+
+### closest_pair
+
+**In plain words:** Tells you which two bodies are nearest to each other. You need it to find a close meeting.
+
+### linear_closest_approach
+
+**In plain words:** Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting.
+
+### linear_collision_time
+
+**In plain words:** Tells you when two balls first touch, when you let them fly straight. You get no time when they do not touch.
+
+### merge_pair
+
+**In plain words:** Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide.
+
+### changeover_weight
+
+**In plain words:** Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows.
+
+### changeover_weight_derivative
+
+**In plain words:** Tells you how fast `changeover_weight` changes with distance. You need it when a force must stay consistent across the changeover.
+
+### mutual_hill_radius
+
+**In plain words:** Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe.
+
+### min_free_fall_time
+
+**In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
+
+### min_crossing_time
+
+**In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
+
+### hill_radius
+
+**In plain words:** Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.
+
+### virial_ratio
+
+**In plain words:** Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.
+
+### pair_semi_major_axis
+
+**In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
+
+### pair_eccentricity
+
+**In plain words:** Tells you how stretched the orbit of two bodies is. 0 is a circle.
+
+### min_pair_period
+
+**In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
+
+## Release notes
+
+The Java binding covers all C functions, including tiled and tree forces, hybrid integrators and Henon units.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
+## Technical notes
+
+The Java gate compiles every source with `--release 22 -Xlint:all -Werror` and runs `NBodyTest`.
+The tests compare every exported function in the C headers with reflected Java signatures, replay
+independent O/X fixtures without changing their bounds, and check tree, unit and hybrid reference data.
+A negative compilation test executes the exact Java gate block with an invalid source file.
+
+Binding specification: the native C functions define the mathematical operations and validation order.
+Every numeric overload calls its corresponding C symbol, with `float` selecting `_f32`.
+Tree node size and alignment are queried from the library before allocating a confined workspace;
+65 cells per body bound the tree depth. Henon methods return `[length, mass, time]`.
+`hybridC99` uses uint32 steps and substeps. `hybridDll98` uses uint32 steps, uint8 substeps,
+levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
+Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
+All formulas and citations remain those of the core specifications and module documentation.

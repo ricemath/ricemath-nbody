@@ -30,7 +30,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
   perltidy podchecker prove python3 R Rscript ruff \
-  gfortran fpm \
+  gfortran fpm javac java \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
 done
@@ -381,6 +381,15 @@ step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
+# JAVA_BINDING_BEGIN
+step "Java: compile with warnings as errors and test every C export"
+require_tool javac
+require_tool java
+mkdir -p target/java
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java
+java --enable-native-access=ALL-UNNAMED -Dricemath.nbody.lib="$PWD/target/release/libricemath_nbody_capi.so" -cp target/java com.ricemath.nbody.NBodyTest
+# JAVA_BINDING_END
+
 mkdir -p target/capi
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/capi/smoke
