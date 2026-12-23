@@ -31,6 +31,9 @@ use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
 use crate::{Error, Float};
 
+/// Moves the bodies forward in time with a simple, steady method. You need it for a run where
+/// you want few force calculations. It kicks, drifts, then kicks again.
+///
 /// Advances with kick-drift-kick: `v += half * a; x += dt * v; a = a(x); v += half * a`,
 /// where `half = dt * T::HALF`. The initial acceleration is evaluated even for zero steps.
 ///
@@ -66,6 +69,13 @@ use crate::{Error, Float};
 /// assert_eq!(pos, [[2.0, 0.0, 0.0]]); // Exact free motion.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use [`crate::leapfrog_dkd`] for the other order of work, [`crate::leapfrog_kdk_compensated`]
+/// for very long runs, or [`crate::yoshida4`] for a higher order. Each force calculation is one
+/// call of [`crate::accelerations`]. Background: [Leapfrog
+/// integration](https://en.wikipedia.org/wiki/Leapfrog_integration).
 ///
 /// # See also
 ///
@@ -116,6 +126,9 @@ pub fn leapfrog_kdk<T: Float>(
     Ok(())
 }
 
+/// Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts
+/// again. Pick it when you want that order of work.
+///
 /// Advances with drift-kick-drift: `x += half * v; a = a(x); v += dt * a; x += half * v`,
 /// where `half = dt * T::HALF`. With zero steps only the input checks run.
 ///
@@ -151,6 +164,13 @@ pub fn leapfrog_kdk<T: Float>(
 /// assert_eq!(pos, [[2.0, 0.0, 0.0]]); // Exact free motion.
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use [`crate::leapfrog_kdk`] for the other order. [`crate::yoshida4`],
+/// [`crate::triple_jump6`], [`crate::triple_jump8`], [`crate::suzuki4`] and [`crate::suzuki6`]
+/// all combine steps of this kind. Background: [Leapfrog
+/// integration](https://en.wikipedia.org/wiki/Leapfrog_integration).
 ///
 /// # See also
 ///
@@ -200,6 +220,9 @@ pub fn leapfrog_dkd<T: Float>(
     Ok(())
 }
 
+/// Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long
+/// runs. You need it for very many steps.
+///
 /// Advances with KDK using Kahan summation for every position and velocity update.
 ///
 /// Inputs and their validation order are those of [`leapfrog_kdk`], followed by
@@ -237,6 +260,12 @@ pub fn leapfrog_dkd<T: Float>(
 /// assert!(pos[0][1] < 0.0);
 /// # Ok::<(), ricemath_nbody::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use it in place of [`crate::leapfrog_kdk`] when the run is very long. Use [`crate::energy`]
+/// to see whether the rounding loss mattered. Background: [Kahan summation
+/// algorithm](https://en.wikipedia.org/wiki/Kahan_summation_algorithm).
 ///
 /// # See also
 ///

@@ -30,6 +30,9 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
     }
 }
 
+/// Tells you how hard gravity pulls on each body, when you know where all the bodies are and
+/// how heavy they are. You need it to see the force before you move anything.
+///
 /// The accelerations of all bodies by the direct pair sum, written into `acc`.
 ///
 /// # Usage
@@ -63,6 +66,13 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 /// assert_eq!(acc[1], [-0.25, 0.0, 0.0]);
 /// assert_eq!(acc[0], [0.0, 0.0, 0.0]);
 /// ```
+///
+/// # How it fits
+///
+/// Every integrator of this library calls it for you. Call it alone when you only want to look
+/// at the forces. Use [`crate::energy`] to check the same system. Background: [Newton's law of
+/// universal
+/// gravitation](https://en.wikipedia.org/wiki/Newton%27s_law_of_universal_gravitation).
 ///
 /// # See also
 ///
@@ -126,6 +136,9 @@ pub fn accelerations<T: Float>(
     }
 }
 
+/// Tells you the total energy of the system: the motion energy plus the pull energy. You need
+/// it to check that a run keeps its energy.
+///
 /// `G` times the total energy: `sum_i mu_i |v_i|^2 / 2 - sum_{i<j} mu_i mu_j / sqrt(r_ij^2 +
 /// eps^2)`.
 ///
@@ -155,6 +168,12 @@ pub fn accelerations<T: Float>(
 ///                &[[0.0; 3]; 2], 0.0).unwrap();
 /// assert_eq!(e, -0.5); // Exact potential for this pair.
 /// ```
+///
+/// # How it fits
+///
+/// Call it before and after a run and compare the two numbers. [`crate::virial_ratio`] is a
+/// quick balance check, and [`crate::accelerations`] gives the forces of the same system.
+/// Background: [Conservation of energy](https://en.wikipedia.org/wiki/Conservation_of_energy).
 ///
 /// # See also
 ///

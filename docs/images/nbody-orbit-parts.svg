@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 395" width="640" height="395" role="img">
+<title>The parts of an orbit ellipse</title>
+<desc>An ellipse with the central body at one focus. The semi-major axis a is the distance from the center to the far end of the long width. The closest point to the central body, the periapsis, lies at the distance a times 1 minus e, where e is the eccentricity. Illustration, not to scale, drawn with e = 0.6.</desc>
+<ellipse cx="290" cy="170" rx="150" ry="120" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M140 170 H440" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="5 4" fill="none"/>
+<path d="M290 162 V178" stroke="currentColor" stroke-width="2"/>
+<circle cx="380.0" cy="170" r="9" fill="#e08a1e"/>
+<circle cx="440" cy="170" r="5" fill="#4a90d9"/>
+<path d="M140 180 V320.0" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="5 4" fill="none"/>
+<path d="M290 180 V320.0" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="5 4" fill="none"/>
+<path d="M380.0 180 V320.0" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="5 4" fill="none"/>
+<path d="M440 180 V320.0" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="5 4" fill="none"/>
+<path d="M140 320.0 H290" stroke="#4a90d9" stroke-width="3" fill="none"/>
+<path d="M380.0 320.0 H440" stroke="#6aa84f" stroke-width="3" fill="none"/>
+<text x="215.0" y="344.0" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">a (semi-major axis)</text>
+<text x="410.0" y="344.0" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">a(1 - e)</text>
+<text x="380.0" y="152" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">central body</text>
+<text x="452" y="164" font-size="14" fill="currentColor" font-family="sans-serif">periapsis</text>
+<text x="452" y="182" font-size="14" fill="currentColor" font-family="sans-serif">(closest point)</text>
+<text x="290" y="36" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">The body moves on this ellipse. e = 0 is a circle.</text>
+<text x="290" y="380" text-anchor="middle" font-size="13" fill="currentColor" font-family="sans-serif">Illustration, not to scale. Drawn with e = 0.6.</text>
+</svg>

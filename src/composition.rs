@@ -164,6 +164,9 @@ fn compose<T: Float>(
     Ok(())
 }
 
+/// Moves the bodies forward with a more exact method. You need it when the simple method needs
+/// too small a step.
+///
 /// Advances by the order-4 triple jump of the DKD leapfrog.
 ///
 /// # Usage
@@ -199,6 +202,12 @@ fn compose<T: Float>(
 /// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
 ///
+/// # How it fits
+///
+/// It builds on [`crate::leapfrog_dkd`]. [`crate::triple_jump6`] and [`crate::triple_jump8`]
+/// apply the same trick again. [`crate::suzuki4`] is another method of fourth order.
+/// Background: [Symplectic integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 ///
 /// [`crate::leapfrog_dkd`]: second order with fewer force evaluations.
@@ -233,6 +242,8 @@ pub fn yoshida4<T: Float>(
     compose(mu, pos, vel, acc, softening, dt, steps, &W4)
 }
 
+/// Moves the bodies forward with a still more exact method, at more work for each step.
+///
 /// Advances by the order-6 triple jump of the fourth-order composition.
 ///
 /// # Usage
@@ -268,6 +279,12 @@ pub fn yoshida4<T: Float>(
 /// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
 ///
+/// # How it fits
+///
+/// It builds on [`crate::yoshida4`]. [`crate::triple_jump8`] is the next step up.
+/// [`crate::suzuki6`] is another method of sixth order. Background: [Symplectic
+/// integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 ///
 /// [`crate::yoshida4`]: fourth order with fewer force evaluations.
@@ -302,6 +319,9 @@ pub fn triple_jump6<T: Float>(
     compose(mu, pos, vel, acc, softening, dt, steps, &W6)
 }
 
+/// Moves the bodies forward with the most exact method of the triple-jump family, at the most
+/// work for each step.
+///
 /// Advances by the order-8 triple jump of the sixth-order composition.
 ///
 /// # Usage
@@ -337,6 +357,12 @@ pub fn triple_jump6<T: Float>(
 /// assert_eq!(vel, [[1.0, 0.0, 0.0]]); // Exactly unchanged without forces.
 /// ```
 ///
+/// # How it fits
+///
+/// It builds on [`crate::triple_jump6`], which builds on [`crate::yoshida4`]. Use a lower order
+/// when the accuracy goal is not strict. Background: [Symplectic
+/// integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 ///
 /// [`crate::triple_jump6`]: sixth order with fewer force evaluations.
@@ -371,6 +397,9 @@ pub fn triple_jump8<T: Float>(
     compose(mu, pos, vel, acc, softening, dt, steps, &W8)
 }
 
+/// Moves the bodies forward with a fourth-order method of another family. It takes five force
+/// calculations for each step.
+///
 /// Advances by the order-4 Suzuki fractal composition of the DKD leapfrog.
 /// # Usage
 /// Uses 5 force evaluations per step with negative substeps and merged drifts.
@@ -384,6 +413,12 @@ pub fn triple_jump8<T: Float>(
 /// suzuki4(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
 ///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
 /// ```
+/// # How it fits
+///
+/// Compare it with [`crate::yoshida4`], which also has fourth order. [`crate::suzuki6`] repeats
+/// the idea for sixth order. Both build on [`crate::leapfrog_dkd`]. Background: [Symplectic
+/// integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 /// [`yoshida4`] for fourth order with three force evaluations.
 ///
@@ -416,6 +451,9 @@ pub fn suzuki4<T: Float>(
     compose(mu, pos, vel, acc, softening, dt, steps, &S4)
 }
 
+/// Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force
+/// calculations for each step.
+///
 /// Advances by the order-6 Suzuki fractal composition of the DKD leapfrog.
 /// # Usage
 /// Uses 25 force evaluations per step. Arguments and units follow [`suzuki4`].
@@ -427,6 +465,12 @@ pub fn suzuki4<T: Float>(
 /// suzuki6(&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]],
 ///         &mut [[0.0; 3]], 0.0, 0.125, 10).unwrap();
 /// ```
+/// # How it fits
+///
+/// It builds on [`crate::suzuki4`]. Compare it with [`crate::triple_jump6`], which also has
+/// sixth order, with 9 force calculations for each step. Background: [Symplectic
+/// integrator](https://en.wikipedia.org/wiki/Symplectic_integrator).
+///
 /// # See also
 /// [`suzuki4`] for fourth order with five force evaluations.
 ///

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" role="img">
+<title>The usual order of calls</title>
+<desc>Four columns joined by arrows. Set up the system, choose a step size, advance with an integrator, then check energy, momentum and angular momentum. A loop arrow returns from the check to the advance column. A bottom row lists the encounter functions that run beside the advance step.</desc>
+<rect x="10" y="20" width="195" height="142" rx="8" fill="#4a90d9" fill-opacity="0.22" stroke="#4a90d9" stroke-width="2"/>
+<text x="107.5" y="46" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">1. Set up</text>
+<text x="107.5" y="76" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">to_center_of_mass_frame</text>
+<text x="107.5" y="104" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">to_jacobi</text>
+<text x="107.5" y="132" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">center_of_mass</text>
+<path d="M208 70 H230 M230 70 l-7 -5 M230 70 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="230" y="20" width="195" height="142" rx="8" fill="#6aa84f" fill-opacity="0.22" stroke="#6aa84f" stroke-width="2"/>
+<text x="327.5" y="46" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">2. Choose a step</text>
+<text x="327.5" y="76" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">min_free_fall_time</text>
+<text x="327.5" y="104" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">min_crossing_time</text>
+<text x="327.5" y="132" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">min_pair_period</text>
+<path d="M428 70 H450 M450 70 l-7 -5 M450 70 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="450" y="20" width="195" height="172" rx="8" fill="#e08a1e" fill-opacity="0.22" stroke="#e08a1e" stroke-width="2"/>
+<text x="547.5" y="46" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">3. Advance</text>
+<text x="547.5" y="76" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">leapfrog_kdk / _dkd</text>
+<text x="547.5" y="104" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">yoshida4, suzuki4</text>
+<text x="547.5" y="132" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">triple_jump6 / 8</text>
+<text x="547.5" y="160" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">wisdom_holman</text>
+<path d="M648 70 H670 M670 70 l-7 -5 M670 70 l-7 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="670" y="20" width="195" height="172" rx="8" fill="#a64d9a" fill-opacity="0.22" stroke="#a64d9a" stroke-width="2"/>
+<text x="767.5" y="46" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">4. Check</text>
+<text x="767.5" y="76" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">energy</text>
+<text x="767.5" y="104" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">momentum</text>
+<text x="767.5" y="132" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">angular_momentum</text>
+<text x="767.5" y="160" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">virial_ratio</text>
+<path d="M785 175 V210 H520 V175" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+<path d="M520 175 l-5 8 M520 175 l5 8" stroke="currentColor" stroke-width="2" fill="none"/>
+<text x="652" y="232" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">repeat for the next stretch of the run</text>
+<rect x="10" y="260" width="880" height="80" rx="8" fill="#888" fill-opacity="0.18" stroke="#888" stroke-width="2"/>
+<text x="450" y="286" text-anchor="middle" font-size="16" font-weight="bold" fill="currentColor" font-family="sans-serif">Beside the run: close encounters</text>
+<text x="450" y="310" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">closest_pair, linear_closest_approach, linear_collision_time, merge_pair</text>
+<text x="450" y="329" text-anchor="middle" font-size="14" fill="currentColor" font-family="sans-serif">mutual_hill_radius, hill_radius, changeover_weight</text>
+</svg>
