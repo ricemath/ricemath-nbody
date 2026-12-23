@@ -382,13 +382,59 @@ step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
+step "Java: Maven Central metadata and Cargo version"
+python3 -I - <<'PY_POM'
+from pathlib import Path
+import tomllib
+import xml.etree.ElementTree as ET
+
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+root = ET.parse("java/pom.xml").getroot()
+
+
+def value(path):
+    return root.findtext("/".join("m:" + part for part in path.split("/")), namespaces=ns)
+
+
+assert value("groupId") == "com.ricemath"
+assert value("artifactId") == "ricemath-nbody"
+assert value("version") == tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+assert value("url") == "https://ricemath.com"
+for path in ("name", "description", "developers/developer/name", "scm/connection",
+             "scm/developerConnection", "scm/url"):
+    assert value(path), "missing Maven Central metadata: " + path
+assert {e.text for e in root.findall("m:licenses/m:license/m:name", ns)} == {"MIT", "Apache-2.0"}
+assert not root.findall(".//m:dependencies/m:dependency", ns), "Java runtime requires zero dependencies"
+plugins = {e.findtext("m:artifactId", namespaces=ns): e for e in root.findall("m:build/m:plugins/m:plugin", ns)}
+for name, goal in (("maven-source-plugin", "jar-no-fork"), ("maven-javadoc-plugin", "jar")):
+    assert goal in [e.text for e in plugins[name].findall(".//m:goal", ns)]
+print("pom.xml: Maven Central metadata, source/javadoc jars and Cargo version PASS")
+PY_POM
 # JAVA_BINDING_BEGIN
-step "Java: compile with warnings as errors and test every C export"
+step "Java: compile with warnings as errors and test every C export from the jar"
 require_tool javac
 require_tool java
-mkdir -p target/java
+
+mkdir -p target/java target/java-tests
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java
-java --enable-native-access=ALL-UNNAMED -Dricemath.nbody.lib="$PWD/target/release/libricemath_nbody_capi.so" -cp target/java com.ricemath.nbody.NBodyTest
+javac --release 22 -Xlint:all -Werror -cp target/java -d target/java-tests java/src/test/java/com/ricemath/nbody/*.java
+java_platform=$(java -cp target/java-tests:target/java com.ricemath.nbody.NativeLoaderTest platform)
+case "$java_platform" in
+  linux-*) java_native=libricemath_nbody_capi.so ;;
+  macos-*) java_native=libricemath_nbody_capi.dylib ;;
+  windows-*) java_native=ricemath_nbody_capi.dll ;;
+  *) fail "unsupported Java gate platform: $java_platform" ;;
+esac
+mkdir -p "target/java/native/$java_platform"
+cp "target/release/$java_native" "target/java/native/$java_platform/"
+jar --create --file target/ricemath-nbody.jar -C target/java .
+# Explicit overrides and inherited loader paths must not supply the replay library.
+env -u RICEMATH_NBODY_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/ricemath-nbody.jar com.ricemath.nbody.NBodyTest
+for mode in cleanup missing; do
+  env -u RICEMATH_NBODY_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+    java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/java-tests:target/ricemath-nbody.jar com.ricemath.nbody.NativeLoaderTest "$mode"
+done
 # JAVA_BINDING_END
 
 mkdir -p target/capi

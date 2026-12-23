@@ -7,9 +7,13 @@ import java.util.OptionalLong;
 public final class NBodyException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
+    /** The error category. */
     private final ErrorKind kind;
+    /** The C argument index, or -1 for a Java check. */
     private final int argument;
+    /** The invalid field name. */
     private final String field;
+    /** The reason that the call failed. */
     private final String reason;
     private final transient Long expected;
     private final transient Long found;

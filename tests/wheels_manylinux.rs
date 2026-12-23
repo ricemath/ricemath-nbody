@@ -121,3 +121,45 @@ fn wheels_use_template_builds_and_nbody_replay() {
         assert!(publish.contains(required), "{required}");
     }
 }
+
+#[test]
+fn maven_distribution_is_tag_gated_and_replays_each_platform() {
+    if !repository_workflows_available() {
+        return;
+    }
+    // Given the Maven workflow, when inspected, then publishing waits for jar replay on the C matrix.
+    let text = read(".github/workflows/maven.yml");
+    let c = read(".github/workflows/c-release.yml");
+    for line in c.lines().filter(|line| {
+        line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:")
+    }) {
+        assert!(text.contains(line), "missing platform: {line}");
+    }
+    assert!(text.contains("tags: ['v*']"));
+    assert!(text.contains("workflow_dispatch:"));
+    let publish = text.split_once("\n  publish:\n").unwrap().1;
+    for required in [
+        "needs: replay",
+        "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        "environment: maven-central",
+        "Maven Central secrets are not set",
+        "already on Maven Central",
+        "mvn --batch-mode",
+    ] {
+        assert!(
+            publish.contains(required),
+            "missing publish guard: {required}"
+        );
+    }
+    for required in [
+        "merge-multiple: true",
+        "com.ricemath.nbody.NBodyTest",
+        "-Djava.library.path=",
+    ] {
+        assert!(
+            text.contains(required),
+            "missing jar replay step: {required}"
+        );
+    }
+    assert!(!text.contains("uses: ricemath/"));
+}

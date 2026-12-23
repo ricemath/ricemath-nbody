@@ -3,8 +3,32 @@
 **Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
 
 Call the gravitational N-body library from Java through the Foreign Function and Memory API.
-It needs JDK 22 or newer and the C shared library on a 64-bit system. There is no Java runtime dependency.
+It needs JDK 22 or newer on a supported 64-bit system. The jar includes the C shared library. There is no Java runtime dependency.
 The methods use the same native computations as the Rust and C APIs.
+
+## Maven and Gradle
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-nbody</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle (Kotlin DSL):
+
+```kotlin
+implementation("com.ricemath:ricemath-nbody:0.1.2")
+```
+
+The single jar contains Linux x86_64 and aarch64 (glibc), macOS x86_64 and aarch64,
+and Windows x86_64. Windows aarch64 is not bundled. No separate C library installation is needed.
+Run with `--enable-native-access=ALL-UNNAMED`. The loader extracts
+`native/<os>-<arch>/<library>` into a private temporary directory and removes it at process exit.
+For an absent platform, the error names the platform and the `ricemath.nbody.lib` override property.
 
 ## Build and run
 
@@ -19,8 +43,7 @@ java --enable-native-access=ALL-UNNAMED -Dricemath.nbody.lib="$PWD/target/releas
 
 On macOS use `libricemath_nbody_capi.dylib`; on Windows use `ricemath_nbody_capi.dll`.
 Set `ricemath.nbody.lib` to the absolute library path, or set `RICEMATH_NBODY_LIB`.
-The property takes precedence. Without either setting, the loader tries a bundled `/native/` library,
-then the system library path. Native access must be enabled with `--enable-native-access=ALL-UNNAMED`.
+The property takes precedence. Without either setting, the loader reads the matching `native/<os>-<arch>/` library from the jar. Native access must be enabled with `--enable-native-access=ALL-UNNAMED`.
 
 ## Use the API
 
@@ -217,7 +240,9 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ## Technical notes
 
-The Java gate compiles every source with `--release 22 -Xlint:all -Werror` and runs `NBodyTest`.
+The Java gate compiles every source with `--release 22 -Xlint:all -Werror`, builds a jar with the
+local native library, and runs `NBodyTest` from that jar with no library override. It also checks
+missing-platform errors, extraction cleanup, Maven metadata and the Cargo version.
 The tests compare every exported function in the C headers with reflected Java signatures, replay
 independent O/X fixtures without changing their bounds, and check tree, unit and hybrid reference data.
 A negative compilation test executes the exact Java gate block with an invalid source file.

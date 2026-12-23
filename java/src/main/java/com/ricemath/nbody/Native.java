@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -58,7 +59,7 @@ final class Native {
 
     private static NBodyException loadFault(String how) {
         return new NBodyException(ErrorKind.LIBRARY_NOT_FOUND, "library", "cannot load " + fileName()
-            + " (" + how + "): set the system property " + PROPERTY + " or the environment variable "
+            + " for " + platform() + " (" + how + "): set the system property " + PROPERTY + " or the environment variable "
             + ENVIRONMENT + " to the file " + fileName());
     }
 
@@ -76,7 +77,6 @@ final class Native {
     }
 
     private static SymbolLookup open() {
-        String how = "nothing tried";
         String property = System.getProperty(PROPERTY);
         if (property != null && !property.isEmpty()) {
             return fromPath(property, PROPERTY);
@@ -85,22 +85,53 @@ final class Native {
         if (variable != null && !variable.isEmpty()) {
             return fromPath(variable, ENVIRONMENT);
         }
-        String resource = "/native/" + fileName();
+        String resource = "/native/" + platform() + "/" + fileName();
         try (InputStream in = Native.class.getResourceAsStream(resource)) {
-            if (in != null) {
-                Path temp = Files.createTempFile("ricemath-nbody-", "-" + fileName());
-                temp.toFile().deleteOnExit();
-                Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(temp, Arena.global());
+            if (in == null) {
+                throw loadFault("jar does not contain " + resource);
             }
-        } catch (IOException | IllegalArgumentException e) {
-            how = "packed library failed: " + e.getMessage();
+            Path directory = Files.createTempDirectory("ricemath-nbody-");
+            Path library = directory.resolve(fileName());
+            Arena arena = Arena.ofShared();
+            try {
+                Files.copy(in, library, StandardCopyOption.REPLACE_EXISTING);
+                SymbolLookup packed = SymbolLookup.libraryLookup(library, arena);
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    arena.close();
+                    discard(library, directory);
+                }, "ricemath-nbody-cleanup"));
+                return packed;
+            } catch (IOException | RuntimeException | Error e) {
+                arena.close();
+                discard(library, directory);
+                throw e;
+            }
+        } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError e) {
+            throw loadFault("packed library failed: " + e.getMessage());
         }
+    }
+
+    private static void discard(Path library, Path directory) {
         try {
-            return SymbolLookup.libraryLookup(fileName(), Arena.global());
-        } catch (IllegalArgumentException e) {
-            throw loadFault(how + "; system library path failed");
+            Files.deleteIfExists(library);
+            Files.deleteIfExists(directory);
+        } catch (IOException e) {
+            // Retry at VM shutdown if an external file scanner temporarily holds the file.
+            directory.toFile().deleteOnExit();
+            library.toFile().deleteOnExit();
         }
+    }
+
+    /** Normalizes the JVM platform spelling to the jar directory name. */
+    static String platform() {
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        if (os.startsWith("windows")) os = "windows";
+        else if (os.equals("mac os x") || os.equals("darwin")) os = "macos";
+        else if (os.equals("linux")) os = "linux";
+        String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
+        if (arch.equals("amd64") || arch.equals("x86_64")) arch = "x86_64";
+        else if (arch.equals("arm64") || arch.equals("aarch64")) arch = "aarch64";
+        return os + "-" + arch;
     }
 
     private static SymbolLookup fromPath(String path, String source) {
