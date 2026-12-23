@@ -114,6 +114,25 @@ These are **owner steps**, performed manually in Windows after reviewing the loc
 4. Windows SmartScreen or Excel may warn about this unsigned add-in. The XLL is never signed (D55). Follow your organization's policy; an administrator may need to permit it. Unblock does not override organizational restrictions.
 5. Call a function such as `=NBODY.HILL_RADIUS(1,0.1,0.001,1)`. Use your locale's argument separators. Disable the Office.js NBODY add-in before loading the XLL.
 
+## Uncertainty
+
+This section is for a sheet that has a measured number and its standard deviation for each input. Existing formulas do not change: every function above keeps its name, arguments and result.
+
+A cell holds one number, so the same name cannot give a value and a standard deviation. A function with the suffix `_U` is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0. The result is one row of three cells: value, std_dev, note. The note cell is empty, or has the text `near_limit: <input>` when the nominal value plus or minus 2 standard deviations of that input leaves its range. A refused call shows `#NUM!`; an XLL error cell cannot carry a reason, so the reason is in the [Office.js add-in](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) error text. std_dev has the unit of its input.
+
+| Plain call | Call with standard deviations |
+|---|---|
+| `=NBODY.HILL_RADIUS(1,0.2,0.0003,1.3)` | `=NBODY.HILL_RADIUS_U(1,0.2,0.0003,1.3,0.01,0.02,0.00001,0.03)` |
+
+| Excel name | Arguments (units, in call order) | C function |
+|---|---|---|
+| `NBODY.CHANGEOVER_WEIGHT_U` | r (L); r_crit (L); std_dev of r; std_dev of r_crit | `rm_nbody_changeover_weight_u` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U` | r (L); r_crit (L); std_dev of r; std_dev of r_crit | `rm_nbody_changeover_weight_derivative_u` |
+| `NBODY.MUTUAL_HILL_RADIUS_U` | a1; a2; mu1; mu2; mu_central; one std_dev for each, same order | `rm_nbody_mutual_hill_radius_u` |
+| `NBODY.HILL_RADIUS_U` | a; e; mu_body; mu_central; one std_dev for each, same order | `rm_nbody_hill_radius_u` |
+
+The value cell has the same bits as the plain result. A function is in scope when [uncertainty-scope.md](https://github.com/ricemath/ricemath-nbody/blob/main/docs/uncertainty-scope.md) says so and Excel has the plain function today; `henon_units_hm86` has no Excel function and is listed on the main Excel page.
+
 ## The declarations
 
 `excel-xll/src/xll_abi.h` contains this project's own interoperability declarations for the public Excel C API reference. It contains no Microsoft SDK code. No Microsoft SDK file is in the tree or fetched by the build. The declarations are project text under the repository's MIT OR Apache-2.0 licence; this is not a redistribution of an SDK licence. The provenance record states that the public reference was not read in the offline declaration row; no reference text or SDK header was copied.
@@ -124,7 +143,7 @@ The compile-time size checks pin `XLOPER12` to 32 bytes, its `xltype` offset to 
 
 The gate uses GCC C11 with `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer`, and include paths `capi/include` and `excel-xll/src`. It runs clang-tidy with `excel-xll/.clang-tidy`, Windows target headers and warnings as errors. cppcheck uses `--platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. An exception must use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
-The Wine harness exports a simulated Excel callback, loads the actual XLL, checks all 43 registrations, exercises failures and replays every generated fixture row against native Rust results. The gate creates the replay input and runs:
+The Wine harness exports a simulated Excel callback, loads the actual XLL, checks all 47 registrations, exercises failures and replays every generated fixture row against native Rust results. The gate creates the replay input and runs:
 
 ```sh
 cargo run --offline --locked -j 2 --quiet -p ricemath-nbody-wasm --example fixture_results > target/xll/fixture_results.tsv

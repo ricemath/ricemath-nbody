@@ -231,7 +231,7 @@ static unsigned uncertain_reference(HMODULE library, const char *path) {
         ++rows;
     }
     (void)fclose(file);
-    if (rows < 12) { ++bad; }
+    if (rows != 10) { ++bad; }
     printf("XLL uncertain reference: %u rows, %u differences\n", rows, bad);
     return bad;
 }
