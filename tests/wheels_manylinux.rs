@@ -163,3 +163,38 @@ fn maven_distribution_is_tag_gated_and_replays_each_platform() {
     }
     assert!(!text.contains("uses: ricemath/"));
 }
+
+#[test]
+fn nuget_distribution_is_tag_gated_and_replays_each_platform() {
+    if !repository_workflows_available() {
+        return;
+    }
+    // Given the NuGet workflow, when inspected, then only a tag publishes after a replay on the C matrix.
+    let text = read(".github/workflows/nuget.yml");
+    let c = read(".github/workflows/c-release.yml");
+    for line in c.lines().filter(|line| {
+        line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:")
+    }) {
+        assert!(text.contains(line), "missing platform: {line}");
+    }
+    assert!(text.contains("tags: ['v*']"));
+    assert!(text.contains("workflow_dispatch:"));
+    let (before, publish) = text.split_once("\n  publish:\n").unwrap();
+    for required in [
+        "needs: replay",
+        "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        "environment: nuget",
+        "The NuGet secret is not set",
+        "already on NuGet",
+        "dotnet nuget push",
+    ] {
+        assert!(
+            publish.contains(required),
+            "missing publish guard: {required}"
+        );
+    }
+    assert!(!before.contains("nuget push"));
+    assert!(before.contains("merge-multiple: true"));
+    assert!(before.contains("PackageTest.csproj"));
+    assert!(!text.contains("uses: ricemath/"));
+}
