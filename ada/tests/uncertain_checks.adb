@@ -16,7 +16,18 @@ package body Uncertain_Checks is
    package F is new Ricemath_Nbody.Generic_Real (Float);
    package FE is new F.Encounter;
 
+   use type R.Note_Kind;
+
    type Numbers is array (Natural range <>) of Long_Float;
+
+   function Parse (Text : String) return Numbers;
+   function Near (Got, Want : Long_Float) return Boolean;
+   procedure Compare
+     (Name : String; O : R.Measured_Out; Value, Std : Long_Float;
+      Grad : Numbers);
+   procedure Replay;
+   procedure Notes_And_Errors;
+   procedure Float_Instance;
 
    function Parse (Text : String) return Numbers is
       Count : Natural := 1;
@@ -112,7 +123,8 @@ package body Uncertain_Checks is
                   Rows := Rows + 1;
                end;
             elsif Name'Length > 17
-              and then Name (Name'First .. Name'First + 16) = "henon_units_hm86_"
+              and then Name (Name'First .. Name'First + 16)
+                       = "henon_units_hm86_"
             then
                declare
                   Got : constant U.Result_U :=
