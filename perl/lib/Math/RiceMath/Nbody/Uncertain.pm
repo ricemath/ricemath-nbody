@@ -5,7 +5,7 @@ use warnings;
 
 our $VERSION = 'v0.1.2';
 
-use Carp ();
+use Carp                         ();
 use Math::RiceMath::Nbody::Error ();
 use Math::RiceMath::Nbody::FFI   ();
 
@@ -42,8 +42,9 @@ sub _pointer {
 sub _split {
     my ( $name, $input, $arg ) = @_;
     return ( $arg, 0 ) if !ref $arg;
-    Carp::croak("$name: argument $input is an object of class " . ref($arg)
-            . ', its correlations would be lost; pass { value => ..., std_dev => ... }')
+    Carp::croak( "$name: argument $input is an object of class "
+            . ref($arg)
+            . ', its correlations would be lost; pass { value => ..., std_dev => ... }' )
         if Scalar::Util::blessed($arg);
     Carp::croak("$name: argument $input is not a number or a record { value, std_dev }")
         if ref $arg ne 'HASH' || !exists $arg->{value} || !exists $arg->{std_dev};
@@ -52,7 +53,7 @@ sub _split {
 
 sub _throw {
     my ( $name, $code, $detail ) = @_;
-    my $kind = Math::RiceMath::Nbody::FFI::kind($code);
+    my $kind      = Math::RiceMath::Nbody::FFI::kind($code);
     my %kind_name = ( 6 => 'bad_std_dev', 7 => 'bad_correlation', 8 => 'unavailable' );
     my $kind_name = $kind_name{$kind} // Math::RiceMath::Nbody::FFI::kind_name($code);
     my $position  = ( $code >> 8 ) ? ( $code >> 8 ) - 1 : undef;
@@ -96,8 +97,11 @@ sub call {
     );
     Math::RiceMath::Nbody::FFI::ffi();
     my $detail = Math::RiceMath::Nbody::Detail->new;
-    my $code   = Math::RiceMath::Nbody::FFI::call( "rm_nbody_${name}${suffix}_propagate",
-        [ ('opaque') x 7 ], [ @ptr, $detail ] );
+    my $code   = Math::RiceMath::Nbody::FFI::call(
+        "rm_nbody_${name}${suffix}_propagate",
+        [ ('opaque') x 7 ],
+        [ @ptr, $detail ]
+    );
     _throw( $name, $code, $detail ) if $code;
     my @out_value = unpack $pack . q{*}, $keep[2];
     my @out_sd    = unpack $pack . q{*}, $keep[3];
@@ -126,7 +130,7 @@ sub call {
     if ( $n_out == 3 ) {
         %result = map { $UNIT[$_] => $row[$_] } 0 .. 2;
     }
-    $result{warnings} = \@warning;
+    $result{warnings}    = \@warning;
     $result{unavailable} = \%unavailable if %unavailable;
     return \%result;
 }

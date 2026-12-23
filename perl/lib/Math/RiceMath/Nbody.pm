@@ -7,8 +7,8 @@ our $VERSION = 'v0.1.2';
 
 use Carp ();
 use Exporter 'import';
-use Math::RiceMath::Nbody::Error ();
-use Math::RiceMath::Nbody::FFI   ();
+use Math::RiceMath::Nbody::Error     ();
+use Math::RiceMath::Nbody::FFI       ();
 use Math::RiceMath::Nbody::Uncertain ();
 
 # Args: s scalar, i step count, m flat list, v and w row lists (w written back), x vector.

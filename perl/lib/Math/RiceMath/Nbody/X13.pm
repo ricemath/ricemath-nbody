@@ -7,7 +7,7 @@ our $VERSION = 'v0.1.2';
 
 use Carp ();
 use Exporter 'import';
-use Math::RiceMath::Nbody ();
+use Math::RiceMath::Nbody            ();
 use Math::RiceMath::Nbody::Uncertain ();
 
 our @EXPORT_OK = qw(
