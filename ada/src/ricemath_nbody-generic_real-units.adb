@@ -229,8 +229,8 @@ is
    end To_Henon_Hm86;
 
    function Henon_Units_Hm86
-     (Total_Mass, Virial_Radius, G : Measured;
-      Corr                         : Real_Array := No_Corr) return Result_U
+     (Total_Mass, Virial_Radius, G : Measured; Corr : Real_Array := No_Corr)
+      return Result_U
    is
       Plain   : constant Result :=
         Henon_Units_Hm86 (Total_Mass.Value, Virial_Radius.Value, G.Value);
@@ -242,7 +242,9 @@ is
            (Henon_Units_Hm86_Id,
             [Total_Mass.Value, Virial_Radius.Value, G.Value],
             [Total_Mass.Std_Dev, Virial_Radius.Std_Dev, G.Std_Dev],
-            Corr, Outputs, Status);
+            Corr,
+            Outputs,
+            Status);
       end if;
       if Plain.Kind /= Ok or else Status /= 0 then
          declare

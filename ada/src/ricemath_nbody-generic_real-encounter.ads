@@ -76,12 +76,10 @@ is
    end record;
    No_Corr : constant Real_Array (1 .. 0) := [];
    function Changeover_Weight
-     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr)
-      return Result_U;
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U;
    function Changeover_Weight_Derivative
-     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr)
-      return Result_U;
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U;
    function Mutual_Hill_Radius
-     (A1, A2, Mu1, Mu2, Mu_Central : Measured;
-      Corr                         : Real_Array := No_Corr) return Result_U;
+     (A1, A2, Mu1, Mu2, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U;
 end Ricemath_Nbody.Generic_Real.Encounter;

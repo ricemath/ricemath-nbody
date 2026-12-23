@@ -74,6 +74,6 @@ is
    end record;
    No_Corr : constant Real_Array (1 .. 0) := [];
    function Henon_Units_Hm86
-     (Total_Mass, Virial_Radius, G : Measured;
-      Corr                         : Real_Array := No_Corr) return Result_U;
+     (Total_Mass, Virial_Radius, G : Measured; Corr : Real_Array := No_Corr)
+      return Result_U;
 end Ricemath_Nbody.Generic_Real.Units;

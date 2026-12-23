@@ -373,8 +373,7 @@ is
    end Uncertain;
 
    function Changeover_Weight
-     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr)
-      return Result_U
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U
    is (Uncertain
          (Changeover_Weight_Id,
           Changeover_Weight (Radius.Value, R_Crit.Value),
@@ -383,8 +382,7 @@ is
           Corr));
 
    function Changeover_Weight_Derivative
-     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr)
-      return Result_U
+     (Radius, R_Crit : Measured; Corr : Real_Array := No_Corr) return Result_U
    is (Uncertain
          (Changeover_Weight_Derivative_Id,
           Changeover_Weight_Derivative (Radius.Value, R_Crit.Value),
@@ -393,14 +391,17 @@ is
           Corr));
 
    function Mutual_Hill_Radius
-     (A1, A2, Mu1, Mu2, Mu_Central : Measured;
-      Corr                         : Real_Array := No_Corr) return Result_U
+     (A1, A2, Mu1, Mu2, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U
    is (Uncertain
          (Mutual_Hill_Radius_Id,
           Mutual_Hill_Radius
             (A1.Value, A2.Value, Mu1.Value, Mu2.Value, Mu_Central.Value),
           [A1.Value, A2.Value, Mu1.Value, Mu2.Value, Mu_Central.Value],
-          [A1.Std_Dev, A2.Std_Dev, Mu1.Std_Dev, Mu2.Std_Dev,
+          [A1.Std_Dev,
+           A2.Std_Dev,
+           Mu1.Std_Dev,
+           Mu2.Std_Dev,
            Mu_Central.Std_Dev],
           Corr));
 end Ricemath_Nbody.Generic_Real.Encounter;
