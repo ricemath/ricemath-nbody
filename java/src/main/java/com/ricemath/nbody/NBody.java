@@ -2148,10 +2148,18 @@ public final class NBody {
     public record JacobiResultF32(float[] position, float[] velocity) {
     }
 
-    /** Maps a raw C status to its error kind number. @param code the status @return the kind */
+    /**
+     * Maps a raw C status to its error kind number.
+     * @param code the status
+     * @return the kind
+     */
     public static int errorKind(int code) { return Native.kind(code); }
 
-    /** Names a raw C status. @param code the status @return the C error name */
+    /**
+     * Names a raw C status.
+     * @param code the status
+     * @return the C error name
+     */
     public static String errorKindName(int code) { return Native.name("rm_nbody", code).substring(10); }
 
     /** Bytes per cell for the double precision tree.
