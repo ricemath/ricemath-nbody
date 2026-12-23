@@ -28,9 +28,10 @@ public final class NBody {
      * @param mu the input mu; see the README for units
      * @param pos the input pos; see the README for units
      * @param softening the input softening; see the README for units
+     * @return acceleration in L/t^2, three values per body
      * @throws NBodyException when the C library rejects the input
      */
-    public static void accelerations(double[] mu, double[] pos, double softening) {
+    public static double[] accelerations(double[] mu, double[] pos, double softening) {
         try (Arena arena = Arena.ofConfined()) {
             long muN = Native.count("mu", mu.length, 1);
             MemorySegment muS = Native.in(arena, mu);
@@ -40,6 +41,7 @@ public final class NBody {
             MemorySegment detail = Native.detail(arena);
             int code = Native.call("rm_nbody_accelerations", muS, Long.valueOf(muN), posS, Long.valueOf(posN), Double.valueOf(softening), accS, Long.valueOf(muN), detail);
             Native.check(code, detail);
+            return Native.readD(accS, 3 * muN);
         }
     }
 
@@ -49,9 +51,10 @@ public final class NBody {
      * @param mu the input mu; see the README for units
      * @param pos the input pos; see the README for units
      * @param softening the input softening; see the README for units
+     * @return acceleration in L/t^2, three values per body
      * @throws NBodyException when the C library rejects the input
      */
-    public static void accelerations(float[] mu, float[] pos, float softening) {
+    public static float[] accelerations(float[] mu, float[] pos, float softening) {
         try (Arena arena = Arena.ofConfined()) {
             long muN = Native.count("mu", mu.length, 1);
             MemorySegment muS = Native.in(arena, mu);
@@ -61,6 +64,7 @@ public final class NBody {
             MemorySegment detail = Native.detail(arena);
             int code = Native.call("rm_nbody_accelerations_f32", muS, Long.valueOf(muN), posS, Long.valueOf(posN), Float.valueOf(softening), accS, Long.valueOf(muN), detail);
             Native.check(code, detail);
+            return Native.readF(accS, 3 * muN);
         }
     }
 
@@ -2142,6 +2146,468 @@ public final class NBody {
      * @param velocity three values for each body
      */
     public record JacobiResultF32(float[] position, float[] velocity) {
+    }
+
+    /** Maps a raw C status to its error kind number. @param code the status @return the kind */
+    public static int errorKind(int code) { return Native.kind(code); }
+
+    /** Names a raw C status. @param code the status @return the C error name */
+    public static String errorKindName(int code) { return Native.name("rm_nbody", code).substring(10); }
+
+    /** Bytes per cell for the double precision tree.
+     * @return the byte count
+     */
+    public static long treeNodeSize() { return Native.size("rm_nbody_tree_node_size"); }
+
+    /** Bytes of cell alignment for the double precision tree.
+     * @return the byte count
+     */
+    public static long treeNodeAlign() { return Native.size("rm_nbody_tree_node_align"); }
+
+    /**
+     * Computes the tiled direct gravitational field.
+     * Calls {@code rm_nbody_accelerations_tiled_nhp07}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param softening Plummer length (L)
+     * @param tile positive tile size
+     * @return accelerations (L/t^2), three per body
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static double[] accelerationsTiledNhp07(double[] mu, double[] pos, double softening, long tile) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            Native.nonnegative("tile", tile);
+            MemorySegment out = Native.out(arena, n, 3, false);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_accelerations_tiled_nhp07", muS, n, posS, posN, softening, tile, out, n, detail);
+            Native.check(code, detail);
+            return Native.readD(out, 3 * n);
+        }
+    }
+
+    /**
+     * Computes a Barnes-Hut field with private aligned tree and order workspaces.
+     * Calls {@code rm_nbody_accelerations_tree_bh86}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param softening Plummer length (L)
+     * @param theta dimensionless opening angle
+     * @return accelerations (L/t^2), three per body
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static double[] accelerationsTreeBh86(double[] mu, double[] pos, double softening, double theta) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long cells = Math.max(1L, 2L * n);
+            MemorySegment nodes = arena.allocate(Math.multiplyExact(cells, treeNodeSize()), treeNodeAlign());
+            MemorySegment order = arena.allocate(Math.max(8L, 8L * n), 8L);
+            MemorySegment out = Native.out(arena, n, 3, false);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_accelerations_tree_bh86", muS, n, posS, posN, softening, theta, nodes, cells, order, n, out, n, detail);
+            Native.check(code, detail);
+            return Native.readD(out, 3 * n);
+        }
+    }
+
+    /**
+     * Computes Henon unit sizes without changing a system.
+     * Calls {@code rm_nbody_henon_units_hm86}; see the Java page for units and errors.
+     * @param totalMass total mass (M)
+     * @param virialRadius virial radius (L)
+     * @param g gravity constant (L^3/M/t^2)
+     * @return unit sizes [length, mass, time]
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static double[] henonUnitsHm86(double totalMass, double virialRadius, double g) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.out(arena, 3, 1, false);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_henon_units_hm86", totalMass, virialRadius, g, out, detail);
+            Native.check(code, detail);
+            return Native.readD(out, 3);
+        }
+    }
+
+    /**
+     * Moves into the center-of-mass frame and scales the system to Henon units.
+     * Calls {@code rm_nbody_to_henon_hm86}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @return unit sizes [length, mass, time]
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static double[] toHenonHm86(double[] mu, double[] pos, double[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment out = Native.out(arena, 3, 1, false);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_to_henon_hm86", muS, n, posS, posN, velS, velN, out, detail);
+            Native.copyBack(muS, mu);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+            return Native.readD(out, 3);
+        }
+    }
+
+    /**
+     * Converts positions and velocities in place using the supplied unit sizes.
+     * Calls {@code rm_nbody_from_physical}; see the Java page for units and errors.
+     * @param length unit length (L)
+     * @param mass unit mass (M)
+     * @param time unit time (t)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void fromPhysical(double length, double mass, double time, double[] pos, double[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_from_physical", length, mass, time, posS, posN, velS, velN, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Converts positions and velocities in place using the supplied unit sizes.
+     * Calls {@code rm_nbody_to_physical}; see the Java page for units and errors.
+     * @param length unit length (L)
+     * @param mass unit mass (M)
+     * @param time unit time (t)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void toPhysical(double length, double mass, double time, double[] pos, double[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_to_physical", length, mass, time, posS, posN, velS, velN, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Integrates central-body encounters with private work arrays.
+     * Calls {@code rm_nbody_hybrid_c99}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @param rCrit encounter radii (L)
+     * @param dt time step (t)
+     * @param steps step count in uint32 range
+     * @param substeps inner step count in uint32 range
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void hybridC99(double[] mu, double[] pos, double[] vel, double[] rCrit, double dt, long steps, long substeps) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            Native.steps("substeps", substeps);
+            MemorySegment rc = Native.in(arena, rCrit);
+            MemorySegment q = Native.out(arena, n, 3, false);
+            MemorySegment v = Native.out(arena, n, 3, false);
+            MemorySegment close = arena.allocate(Math.max(1L, n));
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_hybrid_c99", muS, n, posS, posN, velS, velN, rc, (long) rCrit.length, q, n, v, n, close, n, dt, (int) steps, (int) substeps, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Integrates central-body encounters with private work arrays.
+     * Calls {@code rm_nbody_hybrid_dll98}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @param rCrit encounter radii (L)
+     * @param dt time step (t)
+     * @param steps step count in uint32 range
+     * @param substeps inner step count in uint32 range
+     * @param levels shell count in 0..8
+     * @param ratio dimensionless shell ratio
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void hybridDll98(double[] mu, double[] pos, double[] vel, double[] rCrit, double dt, long steps, long substeps, int levels, double ratio) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            Native.steps("substeps", substeps);
+            if (levels < 0 || levels > 8) throw new NBodyException(ErrorKind.INVALID_INPUT, "levels", "must be in 0..8");
+            MemorySegment rc = Native.in(arena, rCrit);
+            MemorySegment q = Native.out(arena, n, 3, false);
+            MemorySegment v = Native.out(arena, n, 3, false);
+            MemorySegment close = arena.allocate(Math.max(1L, n));
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_hybrid_dll98", muS, n, posS, posN, velS, velN, rc, (long) rCrit.length, q, n, v, n, close, n, dt, (int) steps, (byte) levels, (int) substeps, ratio, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /** Bytes per cell for the single precision tree.
+     * @return the byte count
+     */
+    public static long treeNodeSizeF32() { return Native.size("rm_nbody_tree_node_size_f32"); }
+
+    /** Bytes of cell alignment for the single precision tree.
+     * @return the byte count
+     */
+    public static long treeNodeAlignF32() { return Native.size("rm_nbody_tree_node_align_f32"); }
+
+    /**
+     * Computes the tiled direct gravitational field.
+     * Calls {@code rm_nbody_accelerations_tiled_nhp07_f32}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param softening Plummer length (L)
+     * @param tile positive tile size
+     * @return accelerations (L/t^2), three per body
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static float[] accelerationsTiledNhp07(float[] mu, float[] pos, float softening, long tile) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            Native.nonnegative("tile", tile);
+            MemorySegment out = Native.out(arena, n, 3, true);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_accelerations_tiled_nhp07_f32", muS, n, posS, posN, softening, tile, out, n, detail);
+            Native.check(code, detail);
+            return Native.readF(out, 3 * n);
+        }
+    }
+
+    /**
+     * Computes a Barnes-Hut field with private aligned tree and order workspaces.
+     * Calls {@code rm_nbody_accelerations_tree_bh86_f32}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param softening Plummer length (L)
+     * @param theta dimensionless opening angle
+     * @return accelerations (L/t^2), three per body
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static float[] accelerationsTreeBh86(float[] mu, float[] pos, float softening, float theta) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long cells = Math.max(1L, 2L * n);
+            MemorySegment nodes = arena.allocate(Math.multiplyExact(cells, treeNodeSizeF32()), treeNodeAlignF32());
+            MemorySegment order = arena.allocate(Math.max(8L, 8L * n), 8L);
+            MemorySegment out = Native.out(arena, n, 3, true);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_accelerations_tree_bh86_f32", muS, n, posS, posN, softening, theta, nodes, cells, order, n, out, n, detail);
+            Native.check(code, detail);
+            return Native.readF(out, 3 * n);
+        }
+    }
+
+    /**
+     * Computes Henon unit sizes without changing a system.
+     * Calls {@code rm_nbody_henon_units_hm86_f32}; see the Java page for units and errors.
+     * @param totalMass total mass (M)
+     * @param virialRadius virial radius (L)
+     * @param g gravity constant (L^3/M/t^2)
+     * @return unit sizes [length, mass, time]
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static float[] henonUnitsHm86(float totalMass, float virialRadius, float g) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.out(arena, 3, 1, true);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_henon_units_hm86_f32", totalMass, virialRadius, g, out, detail);
+            Native.check(code, detail);
+            return Native.readF(out, 3);
+        }
+    }
+
+    /**
+     * Moves into the center-of-mass frame and scales the system to Henon units.
+     * Calls {@code rm_nbody_to_henon_hm86_f32}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @return unit sizes [length, mass, time]
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static float[] toHenonHm86(float[] mu, float[] pos, float[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment out = Native.out(arena, 3, 1, true);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_to_henon_hm86_f32", muS, n, posS, posN, velS, velN, out, detail);
+            Native.copyBack(muS, mu);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+            return Native.readF(out, 3);
+        }
+    }
+
+    /**
+     * Converts positions and velocities in place using the supplied unit sizes.
+     * Calls {@code rm_nbody_from_physical_f32}; see the Java page for units and errors.
+     * @param length unit length (L)
+     * @param mass unit mass (M)
+     * @param time unit time (t)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void fromPhysical(float length, float mass, float time, float[] pos, float[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_from_physical_f32", length, mass, time, posS, posN, velS, velN, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Converts positions and velocities in place using the supplied unit sizes.
+     * Calls {@code rm_nbody_to_physical_f32}; see the Java page for units and errors.
+     * @param length unit length (L)
+     * @param mass unit mass (M)
+     * @param time unit time (t)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void toPhysical(float length, float mass, float time, float[] pos, float[] vel) {
+        try (Arena arena = Arena.ofConfined()) {
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_to_physical_f32", length, mass, time, posS, posN, velS, velN, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Integrates central-body encounters with private work arrays.
+     * Calls {@code rm_nbody_hybrid_c99_f32}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @param rCrit encounter radii (L)
+     * @param dt time step (t)
+     * @param steps step count in uint32 range
+     * @param substeps inner step count in uint32 range
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void hybridC99(float[] mu, float[] pos, float[] vel, float[] rCrit, float dt, long steps, long substeps) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            Native.steps("substeps", substeps);
+            MemorySegment rc = Native.in(arena, rCrit);
+            MemorySegment q = Native.out(arena, n, 3, true);
+            MemorySegment v = Native.out(arena, n, 3, true);
+            MemorySegment close = arena.allocate(Math.max(1L, n));
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_hybrid_c99_f32", muS, n, posS, posN, velS, velN, rc, (long) rCrit.length, q, n, v, n, close, n, dt, (int) steps, (int) substeps, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+    /**
+     * Integrates central-body encounters with private work arrays.
+     * Calls {@code rm_nbody_hybrid_dll98_f32}; see the Java page for units and errors.
+     * @param mu G times masses (L^3/t^2)
+     * @param pos positions (L), changed in place for transforms and integrators
+     * @param vel velocities (L/t), changed in place
+     * @param rCrit encounter radii (L)
+     * @param dt time step (t)
+     * @param steps step count in uint32 range
+     * @param substeps inner step count in uint32 range
+     * @param levels shell count in 0..8
+     * @param ratio dimensionless shell ratio
+     * @throws NBodyException when input is invalid or no finite value exists
+     */
+    public static void hybridDll98(float[] mu, float[] pos, float[] vel, float[] rCrit, float dt, long steps, long substeps, int levels, float ratio) {
+        try (Arena arena = Arena.ofConfined()) {
+            long n = mu.length;
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            Native.steps("substeps", substeps);
+            if (levels < 0 || levels > 8) throw new NBodyException(ErrorKind.INVALID_INPUT, "levels", "must be in 0..8");
+            MemorySegment rc = Native.in(arena, rCrit);
+            MemorySegment q = Native.out(arena, n, 3, true);
+            MemorySegment v = Native.out(arena, n, 3, true);
+            MemorySegment close = arena.allocate(Math.max(1L, n));
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_hybrid_dll98_f32", muS, n, posS, posN, velS, velN, rc, (long) rCrit.length, q, n, v, n, close, n, dt, (int) steps, (byte) levels, (int) substeps, ratio, detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
     }
 
 }
