@@ -191,6 +191,7 @@ def main() -> None:
     """Only this explicit command writes the compatibility data and scope page."""
     result = subprocess.run(
         [
+            "/usr/bin/env",
             "nice",
             "-n",
             "10",
