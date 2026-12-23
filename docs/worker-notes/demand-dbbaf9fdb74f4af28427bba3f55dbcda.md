@@ -2,3 +2,4 @@ Read the repository plan and source rules before changing the compatibility chec
 Inspect existing plain API coverage and add source-derived signature and result pins.
 Document scalar uncertainty scope and benchmark plain calls without changing library code.
 Run focused checks and the declared project gate, recording concrete evidence.
+The API has five scalar-only numeric functions; array-taking diagnostics and public Float helpers also need inventory coverage. Existing batch benchmarks provide the three timing candidates. Add read-only Rust snapshot emission with a separate generator, then exercise failure cases before recording the baseline.
