@@ -239,6 +239,31 @@ encounters, Jacobi coordinates, Kepler drift, Wisdom-Holman, and leapfrog.
 The Ada time-scale and pair-orbit measures are not included in this checkout.
 Not in this language: min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period
 
+## Numbers with an uncertainty
+
+This section is optional. Plain calls do not change: same arguments, same result, same errors.
+
+A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).
+
+```ada
+package R is new Ricemath_Nbody.Generic_Real (Long_Float);
+package E is new R.Encounter;
+
+--  Plain call.
+Plain : constant E.Result := E.Changeover_Weight (0.5, 1.0);
+
+--  Uncertain call: r = 0.5 +/- 0.01, r_crit = 1.0 +/- 0.02.
+Meas  : constant E.Result_U :=
+  E.Changeover_Weight ((0.5, 0.01), (1.0, 0.02));
+--  Meas.Output.Value, Meas.Output.Std_Dev, Meas.Output.Gradient (0 .. 1)
+```
+
+The value of the uncertain result has the same bits as the plain result. A std_dev that is negative, infinite or NaN gives `Invalid_Input` with the name `std_dev`. A nominal value out of range gives the same error as the plain call.
+
+### How to read the note
+
+`Meas.Output.Note` is `No_Note`, `Near_Limit` or `Unavailable`. `Near_Limit` means that an input is within 2 standard deviations of its limit: the result is complete and the status is `Ok`. `Meas.Output.Input` is the position of the input, counted from zero. `R.Image (Meas.Output)` gives the text of the note, empty when there is none. `R.Value_Of (Meas.Output)` gives the value and raises `R.Unavailable_Output` when the output is unavailable. Read the note after every call.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
