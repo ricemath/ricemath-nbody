@@ -12,6 +12,7 @@ import inspect
 import math
 import warnings
 from collections.abc import Callable
+from typing import Any
 
 # Functions in scope (docs/uncertainty-scope.md) with a Python binding, and their input names.
 SCOPE = {
@@ -40,7 +41,7 @@ def _is_uncertain(x: object) -> bool:
     return hasattr(x, "nominal") and hasattr(x, "std_dev")
 
 
-def _correlation(items: list) -> list | None:
+def _correlation(items: list[Any]) -> list | None:
     """Correlation matrix of the uncertain inputs when their type has a covariance function."""
     idx = [i for i, x in enumerate(items) if _is_uncertain(x)]
     if len(idx) < 2:
@@ -49,7 +50,7 @@ def _correlation(items: list) -> list | None:
         module = importlib.import_module(type(items[idx[0]]).__module__.split(".")[0])
     except ImportError:
         return None
-    cov_fn = getattr(module, "covariance_matrix", None)
+    cov_fn: Any = getattr(module, "covariance_matrix", None)
     if not callable(cov_fn):
         return None
     try:
@@ -65,16 +66,16 @@ def _correlation(items: list) -> list | None:
     return corr
 
 
-def _propagate(name: str, names: list[str], items: list) -> tuple[float, list[float]]:
+def _propagate(name: str, names: list[str], items: list[Any]) -> tuple[float, list[float]]:
     """Call rm_nbody_<name>_propagate; return the value and gradient, warn on near_limit."""
     n = len(items)
     # The C library is loaded here, not at import: a plain call never needs it.
     functions = importlib.import_module("._functions", __package__)
     native = importlib.import_module("._native", __package__)
     error_detail = functions.ErrorDetail
-    cfunc = getattr(native.LIB, f"rm_nbody_{name}_propagate")
+    cfunc: Any = getattr(native.LIB, f"rm_nbody_{name}_propagate")
     dp = ct.POINTER(ct.c_double)
-    cfunc.argtypes = [dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(error_detail)]
+    cfunc.argtypes =  # noqa [dp, dp, dp, dp, dp, ct.POINTER(ct.c_int32), dp, ct.POINTER(error_detail)]
     cfunc.restype = ct.c_int32
     value = (ct.c_double * n)(*(float(x.nominal if _is_uncertain(x) else x) for x in items))
     sds = (ct.c_double * n)(*(float(x.std_dev) if _is_uncertain(x) else 0.0 for x in items))
@@ -108,7 +109,7 @@ def wrap(name: str, plain: Callable[..., object]) -> Callable[..., object]:
 
     def call(*args: object, **kwargs: object) -> object:
         """Plain call, or an uncertain call when an argument has `nominal` and `std_dev`."""
-        items = list(args)
+        items: list[Any] = list(args)
         if len(args) + len(kwargs) == len(names):
             items += [kwargs[k] for k in names[len(args) :] if k in kwargs]
         if len(items) != len(names) or all(isinstance(x, int | float) for x in items):
