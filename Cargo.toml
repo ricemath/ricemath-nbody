@@ -17,7 +17,7 @@ include = [
     # docs/release-checklist-0.1.md, section crates.io package).
     "/PLAN.md", "/spec/**", "/docs/*.md", "/docs/guide/**", "/docs/validation-report.json",
     "/tools/lint/**", "/tools/oracle/gen_fixtures.py", "/go/cgo/nbodycgo.go", "/go/vector.go",
-    "/go/stages.go",
+    "/go/stages.go", "/capi/include/ricemath_nbody.h",
 ]
 
 [lib]
