@@ -37,20 +37,20 @@ internal static partial class Replay
             case "angular_momentum":
                 return Wide(NBody.AngularMomentum(mu, pos, vel));
             case "center_of_mass":
-            {
-                var r = NBody.CenterOfMass(mu, pos, vel);
-                return [.. Wide(r.Position), .. Wide(r.Velocity)];
-            }
+                {
+                    var r = NBody.CenterOfMass(mu, pos, vel);
+                    return [.. Wide(r.Position), .. Wide(r.Velocity)];
+                }
             case "to_jacobi":
-            {
-                var r = NBody.ToJacobi(mu, pos, vel);
-                return State(Wide(r.Position), Wide(r.Velocity));
-            }
+                {
+                    var r = NBody.ToJacobi(mu, pos, vel);
+                    return State(Wide(r.Position), Wide(r.Velocity));
+                }
             case "from_jacobi":
-            {
-                var r = NBody.FromJacobi(mu, pos, vel);
-                return State(Wide(r.Position), Wide(r.Velocity));
-            }
+                {
+                    var r = NBody.FromJacobi(mu, pos, vel);
+                    return State(Wide(r.Position), Wide(r.Velocity));
+                }
             case "to_center_of_mass_frame":
                 NBody.ToCenterOfMassFrame(mu, pos, vel);
                 return State(Wide(pos), Wide(vel));
@@ -59,17 +59,17 @@ internal static partial class Replay
             case "min_crossing_time":
                 return [NBody.MinCrossingTime(pos, vel)];
             case "closest_pair":
-            {
-                var r = NBody.ClosestPair(pos);
-                return [r.First, r.Second, r.Distance];
-            }
+                {
+                    var r = NBody.ClosestPair(pos);
+                    return [r.First, r.Second, r.Distance];
+                }
             case "hill_radius":
                 return [NBody.HillRadius(A(0), A(1), A(2), A(3))];
             case "linear_closest_approach":
-            {
-                var r = NBody.LinearClosestApproach(V(0), V(3), V(6), V(9), A(12));
-                return [r.Time, r.Distance];
-            }
+                {
+                    var r = NBody.LinearClosestApproach(V(0), V(3), V(6), V(9), A(12));
+                    return [r.Time, r.Distance];
+                }
             case "leapfrog_kdk":
                 NBody.LeapfrogKdk(mu, pos, vel, A(0), A(1), (uint)args[2]);
                 return State(Wide(pos), Wide(vel));
@@ -122,20 +122,20 @@ internal static partial class Replay
             case "angular_momentum":
                 return Wide(NBody.AngularMomentum(mu, pos, vel));
             case "center_of_mass":
-            {
-                var r = NBody.CenterOfMass(mu, pos, vel);
-                return [.. Wide(r.Position), .. Wide(r.Velocity)];
-            }
+                {
+                    var r = NBody.CenterOfMass(mu, pos, vel);
+                    return [.. Wide(r.Position), .. Wide(r.Velocity)];
+                }
             case "to_jacobi":
-            {
-                var r = NBody.ToJacobi(mu, pos, vel);
-                return State(Wide(r.Position), Wide(r.Velocity));
-            }
+                {
+                    var r = NBody.ToJacobi(mu, pos, vel);
+                    return State(Wide(r.Position), Wide(r.Velocity));
+                }
             case "from_jacobi":
-            {
-                var r = NBody.FromJacobi(mu, pos, vel);
-                return State(Wide(r.Position), Wide(r.Velocity));
-            }
+                {
+                    var r = NBody.FromJacobi(mu, pos, vel);
+                    return State(Wide(r.Position), Wide(r.Velocity));
+                }
             case "to_center_of_mass_frame":
                 NBody.ToCenterOfMassFrame(mu, pos, vel);
                 return State(Wide(pos), Wide(vel));
@@ -144,17 +144,17 @@ internal static partial class Replay
             case "min_crossing_time":
                 return [NBody.MinCrossingTime(pos, vel)];
             case "closest_pair":
-            {
-                var r = NBody.ClosestPair(pos);
-                return [r.First, r.Second, r.Distance];
-            }
+                {
+                    var r = NBody.ClosestPair(pos);
+                    return [r.First, r.Second, r.Distance];
+                }
             case "hill_radius":
                 return [NBody.HillRadius(A(0), A(1), A(2), A(3))];
             case "linear_closest_approach":
-            {
-                var r = NBody.LinearClosestApproach(V(0), V(3), V(6), V(9), A(12));
-                return [r.Time, r.Distance];
-            }
+                {
+                    var r = NBody.LinearClosestApproach(V(0), V(3), V(6), V(9), A(12));
+                    return [r.Time, r.Distance];
+                }
             case "leapfrog_kdk":
                 NBody.LeapfrogKdk(mu, pos, vel, A(0), A(1), (uint)args[2]);
                 return State(Wide(pos), Wide(vel));
