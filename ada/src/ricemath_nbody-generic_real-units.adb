@@ -69,15 +69,27 @@ is
 
    function Check (U : Unit_System; Pos, Vel : Vector_Array) return Error is
    begin
-      for E of
-        (Positive_Check ("length", U.Length),
-         Positive_Check ("mass", U.Mass),
-         Positive_Check ("time", U.Time))
-      loop
+      declare
+         E : constant Error := Positive_Check ("length", U.Length);
+      begin
          if E.Kind /= Ok then
             return E;
          end if;
-      end loop;
+      end;
+      declare
+         E : constant Error := Positive_Check ("mass", U.Mass);
+      begin
+         if E.Kind /= Ok then
+            return E;
+         end if;
+      end;
+      declare
+         E : constant Error := Positive_Check ("time", U.Time);
+      begin
+         if E.Kind /= Ok then
+            return E;
+         end if;
+      end;
       declare
          E : constant Error := Gr.Check_Vectors ("pos", Pos, Pos'Length);
       begin
