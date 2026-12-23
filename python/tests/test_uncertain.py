@@ -49,11 +49,13 @@ class Aff:
         return self._mix(other if isinstance(other, Aff) else Aff(other), -1.0)
 
     def __add__(self, other: "Aff | float") -> "Aff":
+        """Add, keeping shared sources."""
         return self._mix(other if isinstance(other, Aff) else Aff(other), 1.0)
 
     __radd__ = __add__
 
     def __rmul__(self, c: float) -> "Aff":
+        """Multiply by a plain number."""
         return Aff(c * self.nominal, {k: (c * g, s) for k, (g, s) in self.grads.items()})
 
 
@@ -93,7 +95,7 @@ def test_given_reference_rows_when_called_then_std_dev_matches_mpmath() -> None:
 
 
 def test_given_one_input_used_twice_when_subtracted_then_correlation_is_kept() -> None:
-    """x - x style: the same input in two calls gives std_dev 0, not the independent value."""
+    """Subtracting the same input in two calls gives std_dev 0, not the independent value."""
     x = Aff.var(0.5, 0.01)
     diff = nb.changeover_weight(x, 1.0) - nb.changeover_weight(x, 1.0)
     assert diff.std_dev == 0.0

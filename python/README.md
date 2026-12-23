@@ -1760,7 +1760,7 @@ Plain calls do not change. A function of `hill_radius`, `mutual_hill_radius`, `c
 ```py
 import pyrmathnbody as nb
 
-nb.hill_radius(1.0, 0.1, 1e-3, 1.0)                    # plain call
+nb.hill_radius(1.0, 0.1, 1e-3, 1.0)  # plain call
 nb.hill_radius(U(1.0, 0.01), U(0.1, 0.01), 1e-3, 1.0)  # U(value, std_dev): uncertain call
 ```
 
