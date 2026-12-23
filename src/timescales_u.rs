@@ -52,6 +52,9 @@ fn hill_core<T: Float>(
 /// [`UncertainError::Unavailable`] when an input with a standard deviation above 0 has no finite
 /// slope.
 ///
+/// # See also
+/// [`hill_radius`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -88,6 +91,9 @@ pub fn hill_radius_u<T: Float>(
 ///
 /// Returns [`UncertainError::BadStdDev`] or [`UncertainError::BadCorrelation`] for a bad
 /// argument, and the errors of [`hill_radius_u`].
+///
+/// # See also
+/// [`hill_radius`]: the plain call.
 ///
 /// # Examples
 ///

@@ -127,6 +127,9 @@ fn changeover_core<T: Float>(
 /// Returns [`UncertainError::Plain`] when the plain call fails, and
 /// [`UncertainError::Unavailable`] when no correct standard deviation exists.
 ///
+/// # See also
+/// [`changeover_weight`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -162,6 +165,9 @@ pub fn changeover_weight_u<T: Float>(
 /// Returns [`UncertainError::BadStdDev`] or [`UncertainError::BadCorrelation`] for a bad
 /// argument, and the errors of [`changeover_weight_u`].
 ///
+/// # See also
+/// [`changeover_weight`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -194,6 +200,9 @@ pub fn changeover_weight_propagate<T: Float>(
 /// Returns [`UncertainError::Plain`] when the plain call fails, and
 /// [`UncertainError::Unavailable`] when no correct standard deviation exists.
 ///
+/// # See also
+/// [`changeover_weight_derivative`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -224,6 +233,9 @@ pub fn changeover_weight_derivative_u<T: Float>(
 /// # Errors
 ///
 /// Same errors as [`changeover_weight_propagate`].
+///
+/// # See also
+/// [`changeover_weight_derivative`]: the plain call.
 ///
 /// # Examples
 ///
@@ -300,6 +312,9 @@ fn mutual_core<T: Float>(
 /// [`UncertainError::Unavailable`] when an input with a standard deviation above 0 has no finite
 /// slope.
 ///
+/// # See also
+/// [`mutual_hill_radius`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -337,6 +352,9 @@ pub fn mutual_hill_radius_u<T: Float>(
 ///
 /// Returns [`UncertainError::BadStdDev`] or [`UncertainError::BadCorrelation`] for a bad
 /// argument, and the errors of [`mutual_hill_radius_u`].
+///
+/// # See also
+/// [`mutual_hill_radius`]: the plain call.
 ///
 /// # Examples
 ///

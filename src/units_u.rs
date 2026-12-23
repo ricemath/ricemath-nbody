@@ -64,6 +64,9 @@ fn henon_core<T: Float>(
 ///
 /// Returns [`UncertainError::Plain`] when the plain call fails.
 ///
+/// # See also
+/// [`henon_units_hm86`]: the plain call.
+///
 /// # Examples
 ///
 /// ```
@@ -98,6 +101,9 @@ pub fn henon_units_hm86_u<T: Float>(
 ///
 /// Returns [`UncertainError::BadStdDev`] or [`UncertainError::BadCorrelation`] for a bad
 /// argument, and the errors of [`henon_units_hm86_u`].
+///
+/// # See also
+/// [`henon_units_hm86`]: the plain call.
 ///
 /// # Examples
 ///
