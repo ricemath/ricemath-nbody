@@ -20,7 +20,7 @@
     <!-- Folder with one sub-folder per runtime id, each holding the C library of that platform. -->
     <NativeStage Condition="'$(NativeStage)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeStage>
     <!-- The package has a native library per platform and no managed dependency. -->
-    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <NoWarn>$(NoWarn);NU5128;CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.Nbody.Tests" />
