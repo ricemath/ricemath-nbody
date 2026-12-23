@@ -20,6 +20,9 @@ use crate::error::{Error, check_len, check_mu, check_softening, check_vectors, n
 use crate::float::Float;
 use crate::vector::{dot, sub};
 
+/// The number of pairs whose terms are computed before their sums are added (the sums keep the pair order).
+const BLOCK: usize = 4;
+
 /// The squared softened distance of one pair, or [`Error::NoValue`] when it is not above 0.
 fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
     let d2 = dot(d, d) + e2;
