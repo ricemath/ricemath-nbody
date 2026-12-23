@@ -59,4 +59,11 @@ else:
 
     __version__ = LIB.rm_nbody_version().decode()
 
+_uncertain = import_module("._uncertain", __name__)
+NearLimitWarning = _uncertain.NearLimitWarning
+
+for _name in _uncertain.SCOPE:
+    if _name in FUNCTIONS:
+        FUNCTIONS[_name] = _uncertain.wrap(_name, FUNCTIONS[_name])
+
 globals().update(FUNCTIONS, __all__=list(FUNCTIONS))

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Excel add-in and XLL: functions with `_U` at the end (`CHANGEOVER_WEIGHT_U`, `CHANGEOVER_WEIGHT_DERIVATIVE_U`, `MUTUAL_HILL_RADIUS_U`, `HILL_RADIUS_U`) take the inputs, then one standard deviation for each, and give a row: value, std_dev, note. Existing formulas do not change.
+- Python and R: the scalar functions in scope accept numbers with an uncertainty under the same name; plain calls do not change (`python/pyrmathnbody/_uncertain.py`, `r/R/nbody.R`).
 - JavaScript, Perl and MATLAB: the five scalar functions accept `{ value, stdDev }` records (a struct with `value` and `std_dev` in MATLAB). Plain calls do not change.
 - Java: methods with `Measured` arguments and the ending `Propagate` take and return numbers with an uncertainty (`Uncertain`, `UnitSystemUncertain`).
 

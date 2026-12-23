@@ -78,15 +78,36 @@ nbody_inertia_tensor <- function(mu, pos) matrix(.nb("inertia_tensor", mu, pos),
 #' @export
 nbody_min_pair_period <- function(mu, pos, vel) .nb("min_pair_period", mu, pos, vel)
 #' @export
-nbody_hill_radius <- function(a, e, mu_body, mu_central) .nb("hill_radius", a, e, mu_body, mu_central)
+nbody_hill_radius <- function(a, e, mu_body, mu_central) {
+  if (.any_unc(a, e, mu_body, mu_central)) {
+    return(.nb_u("hill_radius", c("a", "e", "mu_body", "mu_central"),
+                 list(a, e, mu_body, mu_central), parent.frame(), sys.call()))
+  }
+  .nb("hill_radius", a, e, mu_body, mu_central)
+}
 #' @export
 nbody_mutual_hill_radius <- function(a1, a2, mu1, mu2, mu_central) {
+  if (.any_unc(a1, a2, mu1, mu2, mu_central)) {
+    return(.nb_u("mutual_hill_radius", c("a1", "a2", "mu1", "mu2", "mu_central"),
+                 list(a1, a2, mu1, mu2, mu_central), parent.frame(), sys.call()))
+  }
   .nb("mutual_hill_radius", a1, a2, mu1, mu2, mu_central)
 }
 #' @export
-nbody_changeover_weight <- function(r, r_crit) .nb("changeover_weight", r, r_crit)
+nbody_changeover_weight <- function(r, r_crit) {
+  if (.any_unc(r, r_crit)) {
+    return(.nb_u("changeover_weight", c("r", "r_crit"), list(r, r_crit), parent.frame(), sys.call()))
+  }
+  .nb("changeover_weight", r, r_crit)
+}
 #' @export
-nbody_changeover_weight_derivative <- function(r, r_crit) .nb("changeover_weight_derivative", r, r_crit)
+nbody_changeover_weight_derivative <- function(r, r_crit) {
+  if (.any_unc(r, r_crit)) {
+    return(.nb_u("changeover_weight_derivative", c("r", "r_crit"), list(r, r_crit),
+                 parent.frame(), sys.call()))
+  }
+  .nb("changeover_weight_derivative", r, r_crit)
+}
 
 .integrator <- function(name, mu, pos, vel, softening, dt, steps, acc) {
   v <- .nb(name, mu, pos, vel, .zeros(pos, acc), softening, dt, steps)
@@ -190,3 +211,53 @@ nbody_norm <- function(a) .nb("norm", a)
 nbody_kick <- function(vel, acc, h) .nb("kick", vel, acc, h)
 #' @export
 nbody_drift <- function(pos, vel, h) .nb("drift", pos, vel, h)
+
+# ---- Numbers with an uncertainty (S3 class `uncertain`) ----
+# Used only when an argument has the class `uncertain`; a plain call never reaches this code.
+# The package knows only the class name and the accessors nominal() and std_dev(), which it looks
+# up in the calling environment (no import and no new entry in Imports).
+
+.any_unc <- function(...) {
+  for (x in list(...)) if (is.object(x) && inherits(x, "uncertain")) return(TRUE)
+  FALSE
+}
+
+.accessor <- function(name, env) {
+  f <- get0(name, envir = env, mode = "function", inherits = TRUE)
+  if (is.null(f)) {
+    stop(sprintf("an object of class 'uncertain' needs the function %s()", name), call. = FALSE)
+  }
+  f
+}
+
+.warn_near_limit <- function(input, call) {
+  warning(structure(
+    class = c("nbody_near_limit", "warning", "condition"),
+    list(message = sprintf("near_limit: input %s is within 2 standard deviations of a limit", input),
+         call = call, input = input)
+  ))
+}
+
+# The uncertain form: value + sum of g[i] * (x[i] - nominal(x[i])), with the operators of the class.
+.nb_u <- function(name, inputs, args, env, call) {
+  nominal <- .accessor("nominal", env)
+  std_dev <- .accessor("std_dev", env)
+  unc <- vapply(args, function(x) inherits(x, "uncertain"), NA)
+  value <- vapply(seq_along(args),
+                  function(i) as.numeric(if (unc[i]) nominal(args[[i]]) else args[[i]]), 0)
+  sds <- vapply(seq_along(args), function(i) if (unc[i]) as.numeric(std_dev(args[[i]])) else 0, 0)
+  res <- .Call(nb_propagate, name, value, sds, NULL)
+  if (res$status != 0L) {
+    msg <- sprintf("%s: %s (%s)%s", name, res$kind_name, res$status,
+                   if (nzchar(res$reason)) paste0(": ", res$reason) else "")
+    stop(structure(
+      class = c(paste0("nbody_", res$kind_name), "nbody_error", "error", "condition"),
+      list(message = msg, call = call, status = res$status, kind = res$kind_name,
+           field = res$field, reason = res$reason)
+    ))
+  }
+  if (bitwAnd(res$note, 255L) == 1L) .warn_near_limit(inputs[bitwShiftR(res$note, 8L)], call)
+  out <- res$value
+  for (i in which(unc & res$grad != 0)) out <- out + res$grad[i] * (args[[i]] - value[i])
+  out
+}

@@ -11,7 +11,10 @@ type Handler = (...args: number[]) => (number | string)[][] | number;
 const handlers = f as unknown as Record<string, Handler | undefined>;
 const close = (got: number, want: number, what: string): void => {
   const gap = Math.abs(got - want);
-  assert.ok(gap <= 1e-12 * Math.max(1, Math.abs(want)), `${what}: ${String(got)} != ${String(want)}`);
+  assert.ok(
+    gap <= 1e-12 * Math.max(1, Math.abs(want)),
+    `${what}: ${String(got)} != ${String(want)}`,
+  );
 };
 const table = new URL("../../tests/data/uncertain_reference.tsv", import.meta.url);
 const rows = (await readFile(table, "utf8"))
@@ -41,8 +44,8 @@ await test("Given the reference table, when the _U functions run, then value and
 });
 await test("Given an input near its limit, when the _U function runs, then the note names it", (): void => {
   const result = f.hill_radius_u(1, 0.01, 0.0003, 1.3, 0, 0.01, 0, 0);
-  assert.equal(result[0]?.[2], "near_limit: e");
-  assert.ok(Object.is(result[0]?.[0], f.hill_radius(1, 0.01, 0.0003, 1.3)));
+  assert.equal(result[0][2], "near_limit: e");
+  assert.ok(Object.is(result[0][0], f.hill_radius(1, 0.01, 0.0003, 1.3)));
 });
 await test("Given zero standard deviations, when the _U function runs, then std_dev is 0", (): void => {
   assert.equal(f.hill_radius_u(1, 0.2, 0.0003, 1.3, 0, 0, 0, 0)[0]?.[1], 0);
@@ -51,11 +54,11 @@ await test("Given a bad std_dev or value, when the _U function runs, then #NUM! 
   for (const bad of [-1, Infinity, NaN]) {
     assert.throws(
       () => f.hill_radius_u(1, 0.2, 0.0003, 1.3, 0, bad, 0, 0),
-      (e: Error & { code?: string }) => e.code === "#NUM!" && /std_dev/.test(e.message),
+      (e: Error & { code?: string }) => e.code === "#NUM!" && e.message.includes("std_dev"),
     );
   }
   assert.throws(
     () => f.hill_radius_u(-1, 0.2, 0.0003, 1.3, 0.1, 0, 0, 0),
-    (e: Error & { code?: string }) => e.code === "#NUM!" && /a/.test(e.message),
+    (e: Error & { code?: string }) => e.code === "#NUM!" && e.message.includes("a"),
   );
 });

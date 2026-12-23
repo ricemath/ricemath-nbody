@@ -81,6 +81,7 @@ def test_first_line_and_sections() -> None:
         "Accuracy",
         "Release notes",
         "Help",
+        "Numbers with an uncertainty",
     ]
     assert "pip install pyrmathnbody" in README
     assert README.rstrip().endswith("<!-- user-page -->")
