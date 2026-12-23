@@ -1,2 +1,3 @@
 Plan: inspect src/gravity.rs four-pair kernel, benchmark, fix speed, update docs/benchmarks.md, CHANGELOG, functions.md.
 Tried SoA four-pair kernel: slower still. Restored old pair loop in src/gravity.rs (matches docs/benchmarks.md). Running gate.
+- 2026-12-23T12:19:27Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: docs/worker-notes/demand-5f00c832addd45eba9ff607371ef60ea.md, src/gravity.rs.
