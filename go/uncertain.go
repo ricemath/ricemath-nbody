@@ -210,10 +210,10 @@ func finish[T Float](value T, g, u []float64, r [][]float64, warning string, str
 	return Propagated[T]{Output: Uncertain[T]{Value: value, StdDev: T(sd), Warning: warning}, Gradient: grad}, nil
 }
 
-// nearLow reports whether v - 2 sd leaves a lower bound (strict: the bound itself is outside).
-func nearLow(v, sd, bound float64, strict bool) bool {
+// nearLow reports whether v - 2 sd leaves the lower bound 0 (strict: the bound itself is outside).
+func nearLow(v, sd float64, strict bool) bool {
 	low := v - 2*sd
-	return low < bound || (strict && low == bound)
+	return low < 0 || (strict && low == 0)
 }
 
 // nearHigh reports whether v + 2 sd reaches an upper bound that is not in the range.

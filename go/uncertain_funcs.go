@@ -67,9 +67,9 @@ func changeoverCore[T Float](deriv bool, values [2]T, u []float64, corr [][]floa
 	y := (r - rc/10) / (rc * 0.9)
 	inner := changeoverInner(deriv, r, rc, y)
 	warning := ""
-	if nearLow(r, u[0], 0, false) {
+	if nearLow(r, u[0], false) {
 		warning = warnNear("r")
-	} else if nearLow(rc, u[1], 0, true) {
+	} else if nearLow(rc, u[1], true) {
 		warning = warnNear("r_crit")
 	}
 	// Seams y = 0 and y = 1: the branch is decided by y; its std_dev comes from r and r_crit.
@@ -155,7 +155,7 @@ func mutualCore[T Float](values [5]T, u []float64, corr [][]float64, strict bool
 	g := []float64{cq / 2, cq / 2, dm, dm, -(half * cq) / (3 * mc)}
 	warning := ""
 	for i, name := range mutualNames {
-		if nearLow(v[i], u[i], 0, i != 2 && i != 3) {
+		if nearLow(v[i], u[i], i != 2 && i != 3) {
 			warning = warnNear(name)
 			break
 		}
@@ -201,13 +201,13 @@ func hillCore[T Float](values [4]T, u []float64, corr [][]float64, strict bool) 
 	g := []float64{(1 - e) * cq, -a * cq, a * (1 - e) / (3 * mc * 3 * cq * cq), -(a * (1 - e) * cq) / (3 * mc)}
 	warning := ""
 	switch {
-	case nearLow(a, u[0], 0, true):
+	case nearLow(a, u[0], true):
 		warning = warnNear("a")
-	case nearLow(e, u[1], 0, false) || nearHigh(e, u[1], 1):
+	case nearLow(e, u[1], false) || nearHigh(e, u[1], 1):
 		warning = warnNear("e")
-	case nearLow(mb, u[2], 0, false):
+	case nearLow(mb, u[2], false):
 		warning = warnNear("mu_body")
-	case nearLow(mc, u[3], 0, true):
+	case nearLow(mc, u[3], true):
 		warning = warnNear("mu_central")
 	}
 	return finish(value, g, u, corr, warning, strict, hillReasons)
@@ -253,7 +253,7 @@ func henonCore[T Float](values [3]T, u []float64, corr [][]float64) (UnitSystemU
 	t := float64(system.Time)
 	warning := ""
 	for i, name := range henonNames {
-		if nearLow(v[i], u[i], 0, true) {
+		if nearLow(v[i], u[i], true) {
 			warning = warnNear(name)
 			break
 		}
