@@ -1,7 +1,6 @@
 """Given/When/Then checks for uncertain inputs of the scalar functions (no network)."""
 
 import math
-import subprocess
 import sys
 import warnings
 from pathlib import Path
@@ -22,11 +21,12 @@ class Aff:
     """Test class: a value with first-order sources; the operators keep correlations."""
 
     def __init__(self, nominal: float, grads: dict | None = None) -> None:
+        """Hold a nominal value and the derivatives for each source."""
         self.nominal, self.grads, self.raw = nominal, grads or {}, None
 
     @classmethod
     def var(cls, nominal: float, std_dev: float) -> "Aff":
-        """A new independent measured number."""
+        """Make a new independent measured number."""
         obj = cls(nominal)
         obj.grads, obj.raw = {id(obj): (1.0, std_dev)}, std_dev
         return obj
@@ -45,6 +45,7 @@ class Aff:
         return Aff(self.nominal + sign * other.nominal, grads)
 
     def __sub__(self, other: "Aff | float") -> "Aff":
+        """Subtract, keeping shared sources."""
         return self._mix(other if isinstance(other, Aff) else Aff(other), -1.0)
 
     def __add__(self, other: "Aff | float") -> "Aff":
@@ -60,12 +61,7 @@ def test_given_plain_numbers_when_called_then_type_same_and_no_uncertain_import(
     """The plain path is unchanged and imports no uncertainty package."""
     for name, args in PLAIN_CALLS.items():
         assert type(getattr(nb, name)(*args)) is float
-    code = (
-        "import sys, pyrmathnbody as n; n.hill_radius(1.0, 0.1, 1e-3, 1.0); "
-        "sys.exit('pyrmathuncertain' in sys.modules)"
-    )
-    env = {"PYTHONPATH": str(Path(nb.__file__).parent.parent)}
-    assert subprocess.run([sys.executable, "-c", code], env=env, check=False).returncode == 0
+    assert "pyrmathuncertain" not in sys.modules
 
 
 def test_given_zero_std_dev_when_called_then_value_has_plain_bits() -> None:

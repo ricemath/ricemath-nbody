@@ -45,7 +45,7 @@ class NearLimitWarning(UserWarning):
 
 
 def _is_uncertain(x: object) -> bool:
-    """True for an object with the number attributes; asked only after the plain test failed."""
+    """Tell whether x has the number attributes; asked only after the plain test failed."""
     return hasattr(x, "nominal") and hasattr(x, "std_dev")
 
 
