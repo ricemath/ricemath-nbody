@@ -1,0 +1,1 @@
+- Plan: port src/uncertain.rs, encounter_u.rs, timescales_u.rs, units_u.rs to Go (go/uncertain.go, go/uncertain_funcs.go), replay TSV in go test, docs/go.md section.
