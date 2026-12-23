@@ -253,8 +253,8 @@ static void null_pointers(void) {
     rm_measured mc = {1.3, 0.03};
     double val = 7.0;
     double sd = 7.0;
-    double v[4] = {1.0, 0.2, 0.0003, 1.3};
-    double u[4] = {0.01, 0.02, 1e-5, 0.03};
+    const double v[4] = {1.0, 0.2, 0.0003, 1.3};
+    const double u[4] = {0.01, 0.02, 1e-5, 0.03};
     int32_t note = 77;
     CHECK(rm_nbody_hill_radius_u(a, e, mb, mc, NULL, &d) == RM_NBODY_NULL_POINTER + 256 * 5);
     CHECK(rm_nbody_hill_radius_propagate(NULL, u, NULL, &val, &sd, &note, NULL, NULL) == RM_NBODY_NULL_POINTER + 256);
@@ -275,7 +275,7 @@ static void bad_inputs(void) {
     double sd = 7.0;
     double grad[4] = {0};
     double c[16] = {0};
-    double v[4] = {1.0, 0.2, 0.0003, 1.3};
+    const double v[4] = {1.0, 0.2, 0.0003, 1.3};
     const double u[4] = {0.01, 0.02, 1e-5, 0.03};
     int32_t note = 77;
     /* bad std_dev names std_dev; output unchanged */
