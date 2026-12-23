@@ -386,7 +386,7 @@ step "Java: compile with warnings as errors and test every C export"
 require_tool javac
 require_tool java
 mkdir -p target/java
-javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java java/src/test/java/com/ricemath/nbody/*.java
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/nbody/*.java tests/java/*.java
 java --enable-native-access=ALL-UNNAMED -Dricemath.nbody.lib="$PWD/target/release/libricemath_nbody_capi.so" -cp target/java com.ricemath.nbody.NBodyTest
 # JAVA_BINDING_END
 

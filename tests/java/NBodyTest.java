@@ -81,8 +81,8 @@ public final class NBodyTest {
         if (value instanceof Number n) return new double[]{n.doubleValue()};
         if (value instanceof NBody.ClosestPair pair) return new double[]{pair.first(), pair.second(), pair.distance()};
         if (value instanceof NBody.ClosestApproach pair) return new double[]{pair.time(), pair.distance()};
-        if (value instanceof NBody.CenterOfMass c) return state(c.position(), c.velocity());
-        if (value instanceof NBody.CenterOfMassF32 c) return state(flatten(c.position()), flatten(c.velocity()));
+        if (value instanceof NBody.CenterOfMass c) return concat(c.position(), c.velocity());
+        if (value instanceof NBody.CenterOfMassF32 c) return concat(flatten(c.position()), flatten(c.velocity()));
         if (value instanceof NBody.JacobiResult c) return state(c.position(), c.velocity());
         if (value instanceof NBody.JacobiResultF32 c) return state(flatten(c.position()), flatten(c.velocity()));
         throw new AssertionError("unknown result " + value);
@@ -423,7 +423,7 @@ public final class NBodyTest {
         Path temp = Files.createTempDirectory("nbody-java-compile-");
         try {
             Path source = temp.resolve("java/src/main/java/com/ricemath/nbody");
-            Path tests = temp.resolve("java/src/test/java/com/ricemath/nbody");
+            Path tests = temp.resolve("tests/java");
             Files.createDirectories(source); Files.createDirectories(tests);
             Files.writeString(source.resolve("Broken.java"), "class Broken { deliberate error; }");
             Files.writeString(tests.resolve("Test.java"), "class Test { }");

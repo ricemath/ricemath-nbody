@@ -29,3 +29,23 @@ validation:
     what: "Newton third law: sum mu_i a_i = 0; a system moved by a power of two keeps its accelerations; scaling mu by 4 scales a by 4 (bits); softening lowers |a| of a close pair; the energy of a circular two-body orbit; f32 agrees with f64"
     test: tests/gravity.rs
 types: [f32, f64]
+
+java_binding:
+  implementation: java/src/main/java/com/ricemath/nbody/NBody.java
+  documentation: java/README.md
+  test: tests/java/NBodyTest.java
+  contract: |
+    Java methods use camel case and float/double overloads for each C export, including
+    accelerations_tiled_nhp07, accelerations_tree_bh86, hybrid_c99, hybrid_dll98,
+    henon_units_hm86, to_henon_hm86, from_physical and to_physical.
+    No-argument tree_node_size and tree_node_align use F32-suffixed methods for float layouts.
+    Native calls use the C header signatures, units and validation rules; no formulas are ported.
+    Accelerations return flat arrays in L/t^2. Integrators and conversions copy changed arrays back.
+    Henon units return length, mass, time. Tree workspace uses native size and alignment.
+    Native invalid inputs and no-value results become NBodyException with the C detail fields.
+  validation: |
+    NBodyTest.apiCoverage compares every C header export to public Java method signatures.
+    NBodyTest.fixtureReplay checks generated O/X references with unchanged per-row bounds.
+    NBodyTest.treeReference, unitReference and hybridReference check independent generated data.
+    NBodyTest.edgesAndProperties checks both precisions, invalid fields and mathematical properties.
+    NBodyTest.compilerRegression proves the Java gate block rejects erroneous source.
