@@ -51,26 +51,26 @@ fn value_bits_equal_plain_and_exact_inputs_give_zero() {
     let args = [1.0_f32, 1.2, 1e-5, 2e-5, 1.0].map(|v| Measured::new(v, 1e-3 * v).unwrap());
     let u = mutual_hill_radius_u(args[0], args[1], args[2], args[3], args[4]).unwrap();
     assert_eq!(u.value.to_bits(), plain.to_bits());
-    let h = hill_radius(1.0, 0.1, 1e-3, 1.0).unwrap();
+    let h = hill_radius(1.0_f64, 0.1, 1e-3, 1.0).unwrap();
     let hu = hill_radius_u(m(1.0, 0.0), m(0.1, 0.0), m(1e-3, 0.0), m(1.0, 0.0)).unwrap();
     assert_eq!((hu.value.to_bits(), hu.std_dev), (h.to_bits(), 0.0));
-    let s = henon_units_hm86(2.0, 3.0, 1.0).unwrap();
+    let s = henon_units_hm86(2.0_f64, 3.0, 1.0).unwrap();
     let su = henon_units_hm86_u(m(2.0, 0.1), m(3.0, 0.1), m(1.0, 0.0)).unwrap();
     assert_eq!(su.time.unwrap().value.to_bits(), s.time.to_bits());
 }
 
 #[test]
 fn gradients_match_central_differences() {
-    let p = changeover_weight_propagate([0.5, 1.0], [0.0, 0.0], None).unwrap();
+    let p = changeover_weight_propagate([0.5_f64, 1.0], [0.0, 0.0], None).unwrap();
     let h = 1e-6;
     let d0 = (changeover_weight(0.5 + h, 1.0).unwrap() - changeover_weight(0.5 - h, 1.0).unwrap()) / (2.0 * h);
     let d1 = (changeover_weight(0.5, 1.0 + h).unwrap() - changeover_weight(0.5, 1.0 - h).unwrap()) / (2.0 * h);
     assert!((p.gradient[0] - d0).abs() < 1e-8 && (p.gradient[1] - d1).abs() < 1e-8);
-    let q = changeover_weight_derivative_propagate([0.5, 1.0], [0.0, 0.0], None).unwrap();
+    let q = changeover_weight_derivative_propagate([0.5_f64, 1.0], [0.0, 0.0], None).unwrap();
     let f = |r: f64, c: f64| changeover_weight_derivative(r, c).unwrap();
     assert!((q.gradient[0] - (f(0.5 + h, 1.0) - f(0.5 - h, 1.0)) / (2.0 * h)).abs() < 1e-7);
     assert!((q.gradient[1] - (f(0.5, 1.0 + h) - f(0.5, 1.0 - h)) / (2.0 * h)).abs() < 1e-7);
-    let v = [1.0, 1.1, 3e-4, 2e-4, 1.3];
+    let v = [1.0_f64, 1.1, 3e-4, 2e-4, 1.3];
     let g = mutual_hill_radius_propagate(v, [0.0; 5], None).unwrap().gradient;
     for i in 0..5 {
         let (mut up, mut dn) = (v, v);
@@ -82,7 +82,7 @@ fn gradients_match_central_differences() {
             / (2.0 * step);
         assert!((g[i] - fd).abs() <= 1e-6 * fd.abs(), "input {i}");
     }
-    let w = [1.0, 0.2, 3e-4, 1.3];
+    let w = [1.0_f64, 0.2, 3e-4, 1.3];
     let g = hill_radius_propagate(w, [0.0; 4], None).unwrap().gradient;
     for i in 0..4 {
         let (mut up, mut dn) = (w, w);
