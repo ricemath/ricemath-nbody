@@ -47,7 +47,6 @@ def scope_reason(name: str, signature: str) -> tuple[str, str]:
     raise ValueError(msg)
 
 
-@mp.workdps(50)
 def scope_document(records: list[str]) -> str:
     """Inventory the source declarations and evaluate both analytic seam branches."""
     lines = [
@@ -126,7 +125,7 @@ def scope_document(records: list[str]) -> str:
             left, right = (outside, inside) if y == 0 else (inside, outside)
             sl, sr = (mp.mpf(0), slope) if y == 0 else (slope, mp.mpf(0))
             step = abs(right - left)
-            values = " | ".join(mp.nstr(value, 50) for value in (left, right, step, sl, sr))
+            values = " | ".join(str(mp.nstr(value, 50)) for value in (left, right, step, sl, sr))
             result = "corner" if step <= mp.mpf("0.00001") else "jump"
             lines.append(f"| `{name}` | {radius} | {values} | {result} |")
     lines += [
@@ -226,7 +225,9 @@ def main() -> None:
     (ROOT / "tests/data/plain_api.txt").write_text(
         header + "\n".join(records) + "\n", encoding="utf-8"
     )
-    (ROOT / "docs/uncertainty-scope.md").write_text(scope_document(records), encoding="utf-8")
+    with mp.workdps(50):
+        document = scope_document(records)
+    (ROOT / "docs/uncertainty-scope.md").write_text(document, encoding="utf-8")
 
 
 if __name__ == "__main__":
