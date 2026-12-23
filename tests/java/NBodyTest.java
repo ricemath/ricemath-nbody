@@ -30,6 +30,8 @@ public final class NBodyTest {
         Set<String> actual = new HashSet<>();
         for (Method method : NBody.class.getDeclaredMethods()) {
             if (!java.lang.reflect.Modifier.isPublic(method.getModifiers())) continue;
+            // Reason: the Propagate methods call the uncertain header; UncertainTest covers them.
+            if (method.getName().endsWith("Propagate")) continue;
             String snake = method.getName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
             boolean single = snake.endsWith("_f32");
             for (Class<?> type : method.getParameterTypes()) {
