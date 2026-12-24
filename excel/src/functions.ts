@@ -489,7 +489,13 @@ export function leapfrog_kdk_compensated(
 export function accelerations_tiled_nhp07(mu: R, pos: R, softening: number, tile: number): R {
   return call(() =>
     column(
-      engine().tree.f64.accelerationsTiled(mu.flat().length, softening, tile, mu.flat(), pos.flat()),
+      engine().tree.f64.accelerationsTiled(
+        mu.flat().length,
+        softening,
+        tile,
+        mu.flat(),
+        pos.flat(),
+      ),
     ),
   );
 }
@@ -536,7 +542,14 @@ export function to_henon_hm86(mu: R, pos: R, vel: R): R {
 export function to_physical(length: number, mass: number, time: number, pos: R, vel: R): R {
   return call(() =>
     fields(
-      engine().units.f64.toPhysical(pos.flat().length / 3, length, mass, time, pos.flat(), vel.flat()),
+      engine().units.f64.toPhysical(
+        pos.flat().length / 3,
+        length,
+        mass,
+        time,
+        pos.flat(),
+        vel.flat(),
+      ),
     ),
   );
 }
@@ -551,7 +564,14 @@ export function to_physical(length: number, mass: number, time: number, pos: R, 
 export function from_physical(length: number, mass: number, time: number, pos: R, vel: R): R {
   return call(() =>
     fields(
-      engine().units.f64.fromPhysical(pos.flat().length / 3, length, mass, time, pos.flat(), vel.flat()),
+      engine().units.f64.fromPhysical(
+        pos.flat().length / 3,
+        length,
+        mass,
+        time,
+        pos.flat(),
+        vel.flat(),
+      ),
     ),
   );
 }

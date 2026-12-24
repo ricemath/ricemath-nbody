@@ -31,7 +31,15 @@ await test("Given the tree reference, when ACCELERATIONS_TILED_NHP07 runs for ea
   const t = await data("tree.tsv");
   for (const tile of [1, 5, 16, 48, 1000])
     assert.ok(
-      worst(f.accelerations_tiled_nhp07(col(t, 0), t.map((r) => r.slice(1, 4)), 0.05, tile), col(t, 4, 7)) < 1e-12,
+      worst(
+        f.accelerations_tiled_nhp07(
+          col(t, 0),
+          t.map((r) => r.slice(1, 4)),
+          0.05,
+          tile,
+        ),
+        col(t, 4, 7),
+      ) < 1e-12,
     );
 });
 await test("Given the tree reference, when ACCELERATIONS_TREE_BH86 runs, then theta 0 is exact and 0.3 is close", async (): Promise<void> => {
@@ -41,8 +49,14 @@ await test("Given the tree reference, when ACCELERATIONS_TREE_BH86 runs, then th
   assert.ok(worst(f.accelerations_tree_bh86(col(t, 0), pos, 0.05, 0.3), col(t, 4, 7)) < 1e-2);
 });
 await test("Given invalid input, when the force functions run, then #NUM! is raised", (): void => {
-  assert.equal(code(() => f.accelerations_tiled_nhp07([[1, 1]], [[0, 0, 0, 1, 0, 0]], 0, 0)), ExcelErrorCode.num);
-  assert.equal(code(() => f.accelerations_tree_bh86([[1]], [[0, 0, 0]], -1, 0.5)), ExcelErrorCode.num);
+  assert.equal(
+    code(() => f.accelerations_tiled_nhp07([[1, 1]], [[0, 0, 0, 1, 0, 0]], 0, 0)),
+    ExcelErrorCode.num,
+  );
+  assert.equal(
+    code(() => f.accelerations_tree_bh86([[1]], [[0, 0, 0]], -1, 0.5)),
+    ExcelErrorCode.num,
+  );
 });
 await test("Given the units reference, when TO_HENON_HM86, TO_PHYSICAL and FROM_PHYSICAL run, then they match", async (): Promise<void> => {
   const t = await data("units.tsv");
@@ -64,13 +78,28 @@ await test("Given the units reference, when TO_HENON_HM86, TO_PHYSICAL and FROM_
   const vel = [out.slice(3 + 4 * n)];
   const [phys] = f.to_physical(length, mass, time, pos, vel);
   close(phys?.[0] ?? 0, (pos[0]?.[0] ?? 0) * length, 1e-14);
-  const [back] = f.from_physical(length, mass, time, [phys?.slice(0, 3 * n) ?? []], [phys?.slice(3 * n) ?? []]);
+  const [back] = f.from_physical(
+    length,
+    mass,
+    time,
+    [phys?.slice(0, 3 * n) ?? []],
+    [phys?.slice(3 * n) ?? []],
+  );
   back?.forEach((x, i) => close(x, [...(pos[0] ?? []), ...(vel[0] ?? [])][i] ?? 0, 1e-13));
 });
 await test("Given invalid units, when the unit functions run, then #NUM! is raised", (): void => {
-  assert.equal(code(() => f.to_physical(0, 1, 1, [[0, 0, 0]], [[0, 0, 0]])), ExcelErrorCode.num);
-  assert.equal(code(() => f.from_physical(1, -1, 1, [[0, 0, 0]], [[0, 0, 0]])), ExcelErrorCode.num);
-  assert.equal(code(() => f.to_henon_hm86([[0, 0]], [[-1, 0, 0, 1, 0, 0]], [[0, 0, 0, 0, 0, 0]])), ExcelErrorCode.num);
+  assert.equal(
+    code(() => f.to_physical(0, 1, 1, [[0, 0, 0]], [[0, 0, 0]])),
+    ExcelErrorCode.num,
+  );
+  assert.equal(
+    code(() => f.from_physical(1, -1, 1, [[0, 0, 0]], [[0, 0, 0]])),
+    ExcelErrorCode.num,
+  );
+  assert.equal(
+    code(() => f.to_henon_hm86([[0, 0]], [[-1, 0, 0, 1, 0, 0]], [[0, 0, 0, 0, 0, 0]])),
+    ExcelErrorCode.num,
+  );
 });
 await test("Given the encounter reference, when the hybrid functions run, then they match", async (): Promise<void> => {
   const t = await data("hybrid.tsv");
@@ -96,7 +125,15 @@ await test("Given the encounter reference, when the hybrid functions run, then t
   assert.ok(err(f.hybrid_dll98(mu, pos, vel, rc, 6 / 240, 240, 4, 3, 0.5)) < 3e-6);
 });
 await test("Given invalid input, when the hybrid functions run, then #NUM! is raised", (): void => {
-  const a = [[1, 1e-5]], p = [[0, 0, 0, 1, 0, 0]], v = [[0, 0, 0, 0, 1, 0]];
-  assert.equal(code(() => f.hybrid_c99(a, p, v, [[0, 0]], 0.1, 1, 8)), ExcelErrorCode.num);
-  assert.equal(code(() => f.hybrid_dll98(a, p, v, [[0.1, 0.1]], Number.NaN, 1, 4, 3, 0.5)), ExcelErrorCode.num);
+  const a = [[1, 1e-5]],
+    p = [[0, 0, 0, 1, 0, 0]],
+    v = [[0, 0, 0, 0, 1, 0]];
+  assert.equal(
+    code(() => f.hybrid_c99(a, p, v, [[0, 0]], 0.1, 1, 8)),
+    ExcelErrorCode.num,
+  );
+  assert.equal(
+    code(() => f.hybrid_dll98(a, p, v, [[0.1, 0.1]], Number.NaN, 1, 4, 3, 0.5)),
+    ExcelErrorCode.num,
+  );
 });
