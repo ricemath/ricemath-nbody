@@ -7,10 +7,6 @@
 //! `sum_ij g_i g_j u_i u_j r_ij` with exact partial derivatives `g`, standard deviations `u`
 //! and correlation matrix `r` (identity when none is given).
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "fixed-size arrays indexed by loops bounded by their const length"
-)]
 
 use crate::Error;
 use crate::float::Float;
