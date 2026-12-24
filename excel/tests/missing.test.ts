@@ -62,15 +62,22 @@ await test("Given the units reference, when TO_HENON_HM86, TO_PHYSICAL and FROM_
   const t = await data("units.tsv");
   const body = t.slice(0, -1);
   const unit = t.at(-1) ?? [];
-  const close = (a: number, b: number, tol: number): void => { (a - b) <= tol * Math.abs(b), `${String(a)} vs ${String(b)}`); ; ; ; ; ; ; ; ; ; }}}}}}}}}};
+  const close = (a: number, b: number, tol: number): void => {
+    assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${String(a)} vs ${String(b)}`);
+  };
   const [out] = f.to_henon_hm86(col(body, 0), col(body, 1, 4), col(body, 4, 7));
   assert.ok(out);
   const n = body.length;
   close(out[0] ?? 0, unit[1] ?? 0, 1e-12);
   close(out[1] ?? 0, unit[0] ?? 0, 1e-12);
   close(out[2] ?? 0, unit[2] ?? 0, 1e-12);
-  body.forEach( {  {  {  {  {  {  {  {  {  { close(out[3 +; } i]; } ??; } 0,; } r[; }7] ; }?? ; }0, ; }1e-; }12); });
-  const ref = body.f { atMap { (r) = {  r.sl { ce(8, { 11)); }; {   re; }f { forE; }a { h((x; }, { i) =; }> { clos; }e(out[3 ; }+ n + i]; } ?? 0, x; }, 1e-12); });
+  body.forEach((r, i) => {
+    close(out[3 + i] ?? 0, r[7] ?? 0, 1e-12);
+  });
+  const ref = body.flatMap((r) => r.slice(8, 11));
+  ref.forEach((x, i) => {
+    close(out[3 + n + i] ?? 0, x, 1e-12);
+  });
   const [length, mass, time] = [out[0] ?? 1, out[1] ?? 1, out[2] ?? 1];
   const pos = [out.slice(3 + n, 3 + 4 * n)];
   const vel = [out.slice(3 + 4 * n)];
@@ -79,11 +86,14 @@ await test("Given the units reference, when TO_HENON_HM86, TO_PHYSICAL and FROM_
   const [back] = f.from_physical(
     length,
     mass,
-    time { 
-    [phys { .slice(0,  {  * n) ?? [ { ],
-    [ph { s?.slice(3 ; }{ * n) ?? [] ; }{ ,
+    time,
+    [phys?.slice(0, 3 * n) ?? []],
+    [phys?.slice(3 * n) ?? []],
   );
-  b ; }{ ck?.forEac ; }{ ((x, i) => ; }{ close(x, [.; }..(pos[0] ?? ; }[]), ...(vel[; }0] ?? [])][i]; } ?? 0, 1e-13); });
+  const want = [...(pos[0] ?? []), ...(vel[0] ?? [])];
+  back?.forEach((x, i) => {
+    close(x, want[i] ?? 0, 1e-13);
+  });
 });
 await test("Given invalid units, when the unit functions run, then #NUM! is raised", (): void => {
   assert.equal(
