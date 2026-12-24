@@ -593,6 +593,7 @@ contains
     do s = 1, nsys
       n = sysn(s)
       if (n < 2) cycle
+      if (any(.not. (abs(sysvals(1:7 * n, s)) < huge(1.0_dp)))) cycle
       allocate (pos(3, n), vel(3, n), acc(3, n))
       do i = 1, n
         pos(:, i) = sysvals(7 * i - 5:7 * i - 3, s)
