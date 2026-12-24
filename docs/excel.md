@@ -1690,13 +1690,3 @@ Errors: invalid input (not finite, wrong length, `tile` below 1, negative `softe
 Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) with velocity (1, 0, 0). `to_physical` gives position x = 2 and velocity x = 0.5; `from_physical` of that gives back 1 and 1 (the doctests of `UnitSystem::to_physical` and `from_physical` in `src/units.rs` show these values).
 
 In Excel the names are `NBODY.<NAME>` in capitals. Results with several values are one row (accelerations: one column). The XLL has the same functions (see `docs/excel-xll.md`).
-
-### Names of the added functions
-
-- `NBODY.ACCELERATIONS_TILED_NHP07`
-- `NBODY.ACCELERATIONS_TREE_BH86`
-- `NBODY.TO_HENON_HM86`
-- `NBODY.TO_PHYSICAL`
-- `NBODY.FROM_PHYSICAL`
-- `NBODY.HYBRID_C99`
-- `NBODY.HYBRID_DLL98`
