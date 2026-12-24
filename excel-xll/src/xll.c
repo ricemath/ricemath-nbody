@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include "ricemath_nbody.h"
 #include "ricemath_nbody_uncertain.h"
+#include "ricemath_nbody_x13.h"
+#include "ricemath_nbody_hybrid.h"
 #include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -178,6 +180,55 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, X
 #define SHAPE27(name) \
 static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], c->p[5], c->n[5], c->s[0], c->s[1], (uint32_t)c->s[2], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); collect(c, 4); collect(c, 5); return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, pos_c, vel_c}), ((double[]) {softening, dt, steps}), "mvvvvv", 2, core_##name); }
+/* Tree, tiled, Henon-unit, physical-unit and hybrid forms. Work arrays belong to the call. */
+static int whole(double value, double limit) { return value >= 0 && value <= limit && (double)(uint64_t)value == value; }
+#define SHAPE28(name) \
+static int32_t core_##name(Call *c) { \
+    if (!whole(c->s[1], 4294967295.0)) { return RM_NBODY_INVALID_INPUT; } \
+    c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->s[0], (size_t)c->s[1], c->out, c->n[1], NULL); \
+    if (status == 0) { c->count = c->n[1] * 3; } return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double tile); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double tile) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {softening, tile}), "mv", -1, core_##name); }
+#define SHAPE29(name) \
+static int32_t core_##name(Call *c) { \
+    size_t bodies = c->n[0]; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align(); \
+    size_t cells = 65 * (bodies > 0 ? bodies : 1); \
+    if (size == 0 || cells > (SIZE_MAX / 2 - align) / size) { return RM_NBODY_INVALID_INPUT; } \
+    unsigned char *raw = malloc(cells * size + align); size_t *order = calloc(bodies + 1, sizeof(size_t)); int32_t status = RM_NBODY_NO_VALUE; \
+    if (raw != NULL && order != NULL) { \
+        size_t shift = (align - ((uintptr_t)raw % align)) % align; \
+        status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->s[0], c->s[1], raw + shift, cells, order, bodies, c->out, c->n[1], NULL); \
+        c->count = status == 0 ? c->n[1] * 3 : 0; } \
+    free(raw); free(order); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double theta); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double theta) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {softening, theta}), "mv", -1, core_##name); }
+#define SHAPE30(name) \
+static int32_t core_##name(Call *c) { \
+    c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->out, NULL); \
+    if (status != 0) { return status; } \
+    memcpy(c->out + 3, c->p[0], c->n[0] * sizeof(double)); c->count = 3 + c->n[0]; collect(c, 1); collect(c, 2); return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {mu, pos, vel}), ((double[]) {0}), "mvv", -1, core_##name); }
+#define SHAPE31(name) \
+static int32_t core_##name(Call *c) { \
+    c->count = 0; int32_t status = rm_nbody_##name(c->s[0], c->s[1], c->s[2], c->p[0], c->n[0], c->p[1], c->n[1], NULL); \
+    if (status == 0) { collect(c, 0); collect(c, 1); } return status; } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double length, double mass, double time, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(double length, double mass, double time, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {pos, vel}), ((double[]) {length, mass, time}), "vv", -1, core_##name); }
+/* The hybrid work arrays q and v come from the end of the output block; close is its own byte array. */
+static int32_t hybrid_run(Call *c, int shells) {
+    size_t bodies = c->n[0]; uint8_t *close = calloc(bodies + 1, 1); int32_t status = RM_NBODY_NO_VALUE;
+    double *q = c->out + 6 * bodies; double *v = q + 3 * bodies; c->count = 0;
+    if (close != NULL && !whole(c->s[1], 4294967295.0)) { status = RM_NBODY_INVALID_INPUT; }
+    else if (close != NULL && shells == 0 && !whole(c->s[2], 4294967295.0)) { status = RM_NBODY_INVALID_INPUT; }
+    else if (close != NULL && shells != 0 && (!whole(c->s[2], 255.0) || !whole(c->s[3], 255.0))) { status = RM_NBODY_INVALID_INPUT; }
+    else if (close != NULL && shells == 0) { status = rm_nbody_hybrid_c99(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], q, c->n[1], v, c->n[2], close, bodies, c->s[0], (uint32_t)c->s[1], (uint32_t)c->s[2], NULL); }
+    else if (close != NULL) { status = rm_nbody_hybrid_dll98(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], q, c->n[1], v, c->n[2], close, bodies, c->s[0], (uint32_t)c->s[1], (uint8_t)c->s[2], (uint8_t)c->s[3], c->s[4], NULL); }
+    if (status == 0) { collect(c, 1); collect(c, 2); }
+    free(close); return status;
+}
+#define SHAPE32(name) \
+static int32_t core_##name(Call *c) { return hybrid_run(c, 0); } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *r_crit, double dt, double steps, double substeps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *r_crit, double dt, double steps, double substeps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, r_crit}), ((double[]) {dt, steps, substeps}), "mvvm", -1, core_##name); }
+#define SHAPE33(name) \
+static int32_t core_##name(Call *c) { return hybrid_run(c, 1); } \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *r_crit, double dt, double steps, double levels, double substeps, double ratio); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *r_crit, double dt, double steps, double levels, double substeps, double ratio) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, r_crit}), ((double[]) {dt, steps, levels, substeps, ratio}), "mvvm", -1, core_##name); }
 /* Uncertain forms: one row of value, std_dev and note. An empty std_dev cell is 0 for Excel. */
 static _Thread_local XCHAR note_buffer[96];
 static XLOPER12 *status_error(int32_t status) {
@@ -285,6 +336,12 @@ int WINAPI xlAutoOpen(void) {
 #define SHAPE25_TYPE "QBQQB$"
 #define SHAPE26_TYPE "QQQQQQQBB$"
 #define SHAPE27_TYPE "QQQQQQQBBB$"
+#define SHAPE28_TYPE "QQQBB$"
+#define SHAPE29_TYPE "QQQBB$"
+#define SHAPE30_TYPE "QQQQ$"
+#define SHAPE31_TYPE "QBBBQQ$"
+#define SHAPE32_TYPE "QQQQQBBB$"
+#define SHAPE33_TYPE "QQQQQBBBBB$"
 #define UNC_WEIGHT_TYPE "QBBBB$"
 #define UNC_HILL_TYPE "QBBBBBBBB$"
 #define UNC_MUTUAL_TYPE "QBBBBBBBBBB$"
