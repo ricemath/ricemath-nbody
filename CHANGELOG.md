@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C# binding: `Measured`, `MeasuredResult` and overloads with the same name for `HillRadius`, `ChangeoverWeight`, `ChangeoverWeightDerivative` and `MutualHillRadius`, plus `...Propagate` methods with a correlation matrix. `ErrorKind` has the new kinds `BadStdDev`, `BadCorrelation` and `Unavailable`. Plain calls do not change.
+
 - Guide page `docs/guide/numbers-with-an-uncertainty.md`: plain and uncertain calls side by side, warnings, corners, unavailable outputs and linked inputs; the Rust examples run in `tests/uncertain_guide.rs`. README.md and the language pages link to it. Plain calls do not change.
 - Excel add-in and XLL: functions with `_U` at the end (`CHANGEOVER_WEIGHT_U`, `CHANGEOVER_WEIGHT_DERIVATIVE_U`, `MUTUAL_HILL_RADIUS_U`, `HILL_RADIUS_U`) take the inputs, then one standard deviation for each, and give a row: value, std_dev, note. Existing formulas do not change.
 - C archives: each archive now includes `include/ricemath_nbody_uncertain.h` beside `include/ricemath_nbody.h`, and the release workflow checks for it.

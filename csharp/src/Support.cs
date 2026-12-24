@@ -21,6 +21,15 @@ public enum ErrorKind
 
     /// <summary>The C library gave an error that has no known kind.</summary>
     UnknownError = 5,
+
+    /// <summary>A standard deviation is negative, infinite or NaN.</summary>
+    BadStdDev = 6,
+
+    /// <summary>The correlation matrix is not valid.</summary>
+    BadCorrelation = 7,
+
+    /// <summary>The only output has no valid standard deviation.</summary>
+    Unavailable = 8,
 }
 
 /// <summary>The error of a function call, with the fields of the C error detail.</summary>
@@ -181,7 +190,7 @@ public static partial class NBody
         }
 
         int raw = Native.ErrorKind(code);
-        ErrorKind kind = raw is >= 1 and <= 5 ? (ErrorKind)raw : ErrorKind.UnknownError;
+        ErrorKind kind = raw is >= 1 and <= 8 ? (ErrorKind)raw : ErrorKind.UnknownError;
         uint set = detail.Set;
         throw new NbodyException(
             kind,

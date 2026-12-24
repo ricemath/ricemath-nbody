@@ -97,6 +97,43 @@ Module Demo
 End Module
 ```
 
+## Numbers with an uncertainty
+
+Plain calls do not change: same signatures, same results, same errors. This section is only for a caller who has a standard deviation for each input.
+
+`HillRadius`, `ChangeoverWeight`, `ChangeoverWeightDerivative` and `MutualHillRadius` have a second overload with the same name. Each real argument is a `Measured(Value, StdDev)`, in the order of the plain call. `Measured.Exact(x)` is an input with no uncertainty. The result is a `MeasuredResult` with `Value` (the same bits as the plain call), `StdDev`, `Gradient` and `Warnings`. The overloads call the C functions with `_propagate` at the end.
+
+```csharp
+double plain = NBody.HillRadius(1.0, 0.2, 0.0003, 1.3);
+Console.WriteLine(plain);
+
+MeasuredResult u = NBody.HillRadius(
+    new Measured(1.0, 0.01), new Measured(0.2, 0.02), new Measured(0.0003, 1e-5), new Measured(1.3, 0.03));
+Console.WriteLine(u);
+```
+
+Output:
+
+```text
+0.03402322962263921
+0.03402322962263921 +/- 0.0010250134676349648
+```
+
+An input whose nominal value plus or minus 2 standard deviations leaves its range gives the full result and a warning that names the input. It is not an error. `ToString` shows the warnings.
+
+```csharp
+Console.WriteLine(NBody.HillRadius(
+    new Measured(1.0, 0.0), new Measured(0.99, 0.01), Measured.Exact(0.0003), Measured.Exact(1.3)));
+```
+
+Output:
+
+```text
+0.0004252903702829905 +/- 0.00042529037028299013 [near_limit: e is within 2 standard deviations of a limit or a corner]
+```
+
+Reading `Value`, `StdDev` or `Gradient` of an output that is unavailable (a jump at a seam) throws `NbodyException` with the reason; `IsAvailable` tests it first. A `StdDev` that is negative, infinite or NaN throws `NbodyException` with `Kind` `BadStdDev` and `Field` `std_dev`. The methods with the ending `Propagate` (for example `HillRadiusPropagate`) take spans of values and standard deviations and a correlation matrix (n x n, row-major; empty for independent inputs). `henon_units_hm86` has no plain C# method, so it has no uncertain method.
+
 ## Functions with no method
 
 `error_kind` and `error_kind_name` have no method. A status code of the C library never goes back to you as a number: the error kind is the enum `ErrorKind` on `NbodyException`. The C library has no callback function, so no method takes a delegate.

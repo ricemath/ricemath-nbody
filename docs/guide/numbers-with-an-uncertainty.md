@@ -108,6 +108,17 @@ Uncertain u = NBody.hillRadius(new Measured(1.0, 0.01), new Measured(0.1, 0.01),
 System.out.println(u.value() + " +/- " + u.stdDev());
 ```
 
+### C# and .NET
+
+```csharp
+double plain = NBody.HillRadius(1.0, 0.1, 1e-3, 1.0);
+MeasuredResult u = NBody.HillRadius(new Measured(1.0, 0.01), new Measured(0.1, 0.01),
+    Measured.Exact(1e-3), Measured.Exact(1.0));
+Console.WriteLine($"{u.Value} +/- {u.StdDev}");
+```
+
+`u.Warnings` holds the near_limit warnings, and `u.IsAvailable` tests an output that is unavailable.
+
 ### Go
 
 In Go the uncertain function ends with `U`.
