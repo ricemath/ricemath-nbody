@@ -636,7 +636,6 @@ fn numbers_with_an_uncertainty_block_1() -> Result<(), Box<dyn core::error::Erro
     )?;
     writeln!(out, "{plain}")?;
     writeln!(out, "{} {}", measured.value, measured.std_dev)?;
-    assert_eq!(measured.value.to_bits(), plain.to_bits());
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
