@@ -195,6 +195,7 @@ export async function load(source) {
     /** Uncertain call: one record or plain number for each input; the inputs are independent.
      * @param {string} member @param {number} kind @param {string[]} names @param {Input[]} args @returns {Result} */
     function uncertain(member, kind, names, args) {
+      /** @type {number[]} */
       const flat = [];
       args.forEach((arg, i) => {
         const input = names[i];
@@ -260,7 +261,7 @@ export async function load(source) {
       accelerationsTiled: x13(0, 5, (v) => frozen(v)),
     });
     const units = Object.freeze({
-      henon: (...args) => {
+      henon: (/** @type {Input[]} */ ...args) => {
         if (args.length === 3 && args.some(arg => typeof arg !== "number" && isRecord(arg))) return uncertain("henon", 4, ["total_mass", "virial_radius", "g"], args);
         return x13(2, 3, (v) => Object.freeze(unit(v)))(...args);
       },
