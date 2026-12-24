@@ -58,42 +58,50 @@ await test("Given invalid input, when the force functions run, then #NUM! is rai
     ExcelErrorCode.num,
   );
 });
+const closeAll = (got: readonly number[], want: readonly number[], tol: number): void => {
+  assert.equal(got.length, want.length);
+  want.forEach((w, i) => {
+    assert.ok(
+      Math.abs((got[i] ?? Number.NaN) - w) <= tol * Math.abs(w),
+      `${String(i)}: ${String(got[i])} vs ${String(w)}`,
+    );
+  });
+};
 await test("Given the units reference, when TO_HENON_HM86, TO_PHYSICAL and FROM_PHYSICAL run, then they match", async (): Promise<void> => {
   const t = await data("units.tsv");
   const body = t.slice(0, -1);
   const unit = t.at(-1) ?? [];
-  const close = (a: number, b: number, tol: number): void => {
-    assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${String(a)} vs ${String(b)}`);
-  };
-  const [out] = f.to_henon_hm86(col(body, 0), col(body, 1, 4), col(body, 4, 7));
-  assert.ok(out);
+  const [out = []] = f.to_henon_hm86(col(body, 0), col(body, 1, 4), col(body, 4, 7));
   const n = body.length;
-  close(out[0] ?? 0, unit[1] ?? 0, 1e-12);
-  close(out[1] ?? 0, unit[0] ?? 0, 1e-12);
-  close(out[2] ?? 0, unit[2] ?? 0, 1e-12);
-  body.forEach((r, i) => {
-    close(out[3 + i] ?? 0, r[7] ?? 0, 1e-12);
-  });
-  const ref = body.flatMap((r) => r.slice(8, 11));
-  ref.forEach((x, i) => {
-    close(out[3 + n + i] ?? 0, x, 1e-12);
-  });
-  const [length, mass, time] = [out[0] ?? 1, out[1] ?? 1, out[2] ?? 1];
+  // Reference row order: mass, length, time; the function gives length, mass, time.
+  closeAll(out.slice(0, 3), [unit[1], unit[0], unit[2]].map(Number), 1e-12);
+  closeAll(
+    out.slice(3, 3 + n),
+    body.map((r) => r[7] ?? 0),
+    1e-12,
+  );
+  closeAll(
+    out.slice(3 + n),
+    [body.flatMap((r) => r.slice(8, 11)), body.flatMap((r) => r.slice(11, 14))].flat(),
+    1e-12,
+  );
+  const [length = 1, mass = 1, time = 1] = out;
   const pos = [out.slice(3 + n, 3 + 4 * n)];
   const vel = [out.slice(3 + 4 * n)];
-  const [phys] = f.to_physical(length, mass, time, pos, vel);
-  close(phys?.[0] ?? 0, (pos[0]?.[0] ?? 0) * length, 1e-14);
-  const [back] = f.from_physical(
+  const [phys = []] = f.to_physical(length, mass, time, pos, vel);
+  closeAll(
+    phys.slice(0, 3),
+    (pos[0] ?? []).slice(0, 3).map((x) => x * length),
+    1e-14,
+  );
+  const [back = []] = f.from_physical(
     length,
     mass,
     time,
-    [phys?.slice(0, 3 * n) ?? []],
-    [phys?.slice(3 * n) ?? []],
+    [phys.slice(0, 3 * n)],
+    [phys.slice(3 * n)],
   );
-  const want = [...(pos[0] ?? []), ...(vel[0] ?? [])];
-  back?.forEach((x, i) => {
-    close(x, want[i] ?? 0, 1e-13);
-  });
+  closeAll(back, [...(pos[0] ?? []), ...(vel[0] ?? [])], 1e-13);
 });
 await test("Given invalid units, when the unit functions run, then #NUM! is raised", (): void => {
   assert.equal(
