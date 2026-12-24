@@ -68,11 +68,12 @@ def systems(path: Path) -> dict[str, tuple[int, list[float]]]:
 
 def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
            out: tuple[float, float, float], mu: list[float], pos: list[float],
-           vel: list[float]) -> bytes:
-    """Pack one record."""
+           vel: list[float], sizes: tuple[int, int, int, int] | None = None) -> bytes:
+    """Pack one record. sizes are the lengths of pos, vel, acc and a short code."""
     if n > MAXN or len(args) > NARGS:
         sys.exit("make_data_replay: row too large: " + fn)
-    rec = HEAD.pack(FUNCS.index(fn), 0, n, n, n, n, idx, kind)
+    np_, nv, nw, short = sizes if sizes else (n, n, n, 0)
+    rec = HEAD.pack(FUNCS.index(fn), short, n, np_, nv, nw, idx, kind)
     rec += struct.pack(f"<{NUM}d", *[*pad(args, NARGS), *out, *pad(mu, MAXN),
                                       *pad(pos, 3 * MAXN), *pad(vel, 3 * MAXN)])
     assert len(rec) == RECORD
@@ -100,7 +101,20 @@ def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[
         mu = [vals[7 * i] for i in range(n)]
         pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
         vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
-        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel))
+        label = f[1]
+        np_, nv, nw, short = n, n, n, 0
+        if label == "short_pos" and n:
+            np_ = n - 1
+        elif label == "short_vel" and n:
+            nv = n - 1
+        elif label == "short_acc" and n:
+            nw = n - 1
+        elif label == "short_pos_c" and n:
+            short = 4
+        elif label == "short_vel_c" and n:
+            short = 5
+        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel,
+                           (np_, nv, nw, short)))
     return recs
 
 
@@ -127,13 +141,15 @@ def listed(path: Path) -> list[bytes]:
             n, mu, pos, vel = 0, [], [], []
         elif fn == "min_pair_period":
             n = len(mu)
+        sizes = (len(pos) // 3, len(vel) // 3, n, 0)
         if want != "-":
-            recs.append(record(fn, n, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel))
+            recs.append(record(fn, n, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel,
+                               sizes))
             continue
         o, scale, k = numbers(rest[1]), numbers(rest[2]), float(rest[3])
         for i, value in enumerate(o):
             s = scale[i] if len(scale) == len(o) else scale[0]
-            recs.append(record(fn, n, 0, i, 0, args, (value, s, k), mu, pos, vel))
+            recs.append(record(fn, n, 0, i, 0, args, (value, s, k), mu, pos, vel, sizes))
     return recs
 
 
@@ -143,7 +159,8 @@ def collision(path: Path) -> list[bytes]:
     for line in path.read_text().splitlines():
         if line.startswith(("#", "function")):
             continue
-        fn, _case, args_text, want, t = line.split("\t")[:5]
+        cols = line.split("\t")
+        fn, args_text, want, t = cols[0], cols[2], cols[3], cols[4]
         args = numbers(args_text)
         if want != "-":
             recs.append(record(fn, 0, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), [], [], []))

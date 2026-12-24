@@ -53,6 +53,11 @@
        01 NS           BINARY-LONG UNSIGNED.
        01 SZ-N         BINARY-DOUBLE UNSIGNED.
        01 PRES         BINARY-DOUBLE UNSIGNED.
+       01 SZ-NP        BINARY-DOUBLE UNSIGNED.
+       01 SZ-NV        BINARY-DOUBLE UNSIGNED.
+       01 SZ-NW        BINARY-DOUBLE UNSIGNED.
+       01 SZ-PC        BINARY-DOUBLE UNSIGNED.
+       01 SZ-VC        BINARY-DOUBLE UNSIGNED.
        01 I            BINARY-LONG.
        01 NRES         BINARY-LONG.
        01 BODY         BINARY-LONG.
@@ -82,7 +87,16 @@
            STOP RUN.
 
        ONE-ROW.
-           MOVE R-N TO SZ-N
+           MOVE R-N TO SZ-N SZ-PC SZ-VC
+           MOVE R-NP TO SZ-NP
+           MOVE R-NV TO SZ-NV
+           MOVE R-NW TO SZ-NW
+           IF R-SHORT = 4 AND R-N > 0
+               COMPUTE SZ-PC = R-N - 1
+           END-IF
+           IF R-SHORT = 5 AND R-N > 0
+               COMPUTE SZ-VC = R-N - 1
+           END-IF
            MOVE 0 TO NRES
            MOVE -1 TO ST
            PERFORM VARYING I FROM 1 BY 1 UNTIL I > 192
@@ -105,11 +119,11 @@
                COMPUTE NS = ARG (3)
                CALL STATIC "rm_nbody_leapfrog_kdk_compensated" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
-                   BY REFERENCE ACC (1) BY VALUE SZ-N
-                   BY REFERENCE PC (1) BY VALUE SZ-N
-                   BY REFERENCE VC (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
+                   BY REFERENCE ACC (1) BY VALUE SZ-NW
+                   BY REFERENCE PC (1) BY VALUE SZ-PC
+                   BY REFERENCE VC (1) BY VALUE SZ-VC
                    BY VALUE ARG (1) ARG (2) NS
                    BY REFERENCE RM-DETAIL RETURNING ST
                PERFORM INTERLEAVE-PV
@@ -128,27 +142,27 @@
            WHEN 6
                CALL STATIC "rm_nbody_min_pair_period" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
                    BY REFERENCE ONE RM-DETAIL RETURNING ST
                PERFORM SCALAR-RESULT
            WHEN 7
                CALL STATIC "rm_nbody_moment_of_inertia" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
                    BY REFERENCE ONE RM-DETAIL RETURNING ST
                PERFORM SCALAR-RESULT
            WHEN 8
                CALL STATIC "rm_nbody_moment_of_inertia_rate" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
                    BY REFERENCE ONE RM-DETAIL RETURNING ST
                PERFORM SCALAR-RESULT
            WHEN 9
                CALL STATIC "rm_nbody_inertia_tensor" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
                    BY REFERENCE RES (1) RM-DETAIL RETURNING ST
                MOVE 9 TO NRES
            WHEN 10
@@ -172,9 +186,9 @@
                COMPUTE NS = ARG (2)
                CALL STATIC "rm_nbody_wisdom_holman" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
-                   BY REFERENCE ACC (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
+                   BY REFERENCE ACC (1) BY VALUE SZ-NW
                    BY REFERENCE JP (1) BY VALUE SZ-N
                    BY REFERENCE JV (1) BY VALUE SZ-N
                    BY VALUE ARG (1) NS
@@ -222,23 +236,23 @@
            IF R-FN = 0
                CALL STATIC "rm_nbody_suzuki4" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
-                   BY REFERENCE ACC (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
+                   BY REFERENCE ACC (1) BY VALUE SZ-NW
                    BY VALUE ARG (1) ARG (2) NS
                    BY REFERENCE RM-DETAIL RETURNING ST
            ELSE
                CALL STATIC "rm_nbody_suzuki6" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
-                   BY REFERENCE PS (1) BY VALUE SZ-N
-                   BY REFERENCE VL (1) BY VALUE SZ-N
-                   BY REFERENCE ACC (1) BY VALUE SZ-N
+                   BY REFERENCE PS (1) BY VALUE SZ-NP
+                   BY REFERENCE VL (1) BY VALUE SZ-NV
+                   BY REFERENCE ACC (1) BY VALUE SZ-NW
                    BY VALUE ARG (1) ARG (2) NS
                    BY REFERENCE RM-DETAIL RETURNING ST
            END-IF.
 
        INTERLEAVE-PV.
-           COMPUTE NRES = 6 * R-N
+           COMPUTE NRES = 6 * FUNCTION MIN (R-NP R-NV)
            PERFORM VARYING I FROM 1 BY 1 UNTIL I > NRES
                COMPUTE BODY = FUNCTION INTEGER-PART ((I - 1) / 6)
                COMPUTE CMP = FUNCTION MOD (I - 1 6)
@@ -279,5 +293,5 @@
            ADD 1 TO BAD
            IF BAD <= 20
                DISPLAY "FAIL row " ROWS " function " R-FN " status " ST
-                   " idx " R-IDX " y " Y " o " R-O
+                   " kind " R-KIND " idx " R-IDX " y " Y " o " R-O
            END-IF.
