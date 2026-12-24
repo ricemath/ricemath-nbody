@@ -27,12 +27,12 @@ Ok::<(), Box<dyn core::error::Error>>(())
 
 ## Supply valid inputs
 
-| Input | Unit | Valid range | Outside range |
-|---|---|---|---|
-| `mu` | `L³/t²` | Nonempty; finite values ≥ 0 | `InvalidInput` |
-| Total `mu` for center/frame | `L³/t²` | Positive | All zero: `NoValue` |
-| `pos` (except `momentum`) | `L` | One finite 3-vector per body | `InvalidInput` |
-| `vel` | `L/t` | One finite 3-vector per body | `InvalidInput` |
+| Input                       | Unit    | Valid range                  | Outside range       |
+| --------------------------- | ------- | ---------------------------- | ------------------- |
+| `mu`                        | `L³/t²` | Nonempty; finite values ≥ 0  | `InvalidInput`      |
+| Total `mu` for center/frame | `L³/t²` | Positive                     | All zero: `NoValue` |
+| `pos` (except `momentum`)   | `L`     | One finite 3-vector per body | `InvalidInput`      |
+| `vel`                       | `L/t`   | One finite 3-vector per body | `InvalidInput`      |
 
 `center_of_mass` returns `[position, velocity]`. The frame shift retains those units.
 
@@ -47,12 +47,12 @@ Arithmetic overflow is not reported by these functions: keep weighted sums in ra
 
 The [validation report](../validation-report.json) gives worst oracle errors in units of `epsilon × scale`:
 
-| Function | `f64` | `f32` |
-|---|---|---|
-| `momentum` | 4.883e-1 | 6.322e-1 |
-| `angular_momentum` | 8.505e-1 | 7.596e-1 |
-| `center_of_mass` | 1.105e0 | 1.076e0 |
-| `to_center_of_mass_frame` | 1.105e0 | 1.076e0 |
+| Function                  | `f64`    | `f32`    |
+| ------------------------- | -------- | -------- |
+| `momentum`                | 4.883e-1 | 6.322e-1 |
+| `angular_momentum`        | 8.505e-1 | 7.596e-1 |
+| `center_of_mass`          | 1.105e0  | 1.076e0  |
+| `to_center_of_mass_frame` | 1.105e0  | 1.076e0  |
 
 These are fixture measurements, not uniform relative-error bounds; each row uses its own scale and `k` ([PLAN N13](../../PLAN.md#design-points)).
 Divide momentum results by `G` for physical momentum. The center has no factor `G`.

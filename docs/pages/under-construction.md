@@ -35,6 +35,7 @@ Under construction. The Swift package will let you call the functions of `ricema
 Under construction. The Visual Basic package will let you call the functions of `ricemath-nbody` from Visual Basic code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
 
 ---
+
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

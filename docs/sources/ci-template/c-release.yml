@@ -2,7 +2,7 @@ name: C archives
 
 on:
   push:
-    tags: ['v*', 'c-v*']
+    tags: ["v*", "c-v*"]
   workflow_dispatch:
 
 permissions:
@@ -13,11 +13,11 @@ env:
   LIB_CAPI_PACKAGE: ricemath-roots-capi
   LIB_CAPI_FILE: ricemath_roots_capi
   LIB_HEADER: ricemath_roots.h
-  CARGO_BUILD_JOBS: '2'
+  CARGO_BUILD_JOBS: "2"
   # LF line ends on every runner: git reads these before the checkout step.
-  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_COUNT: "2"
   GIT_CONFIG_KEY_0: core.autocrlf
-  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_VALUE_0: "false"
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
   CARGO_TERM_COLOR: never

@@ -14,6 +14,16 @@ function system(a: number[], k: number): [R, R, R] {
   const n = at(a, 0);
   return [r(a, k, k + n), r(a, k + n, k + 4 * n), r(a, k + 4 * n, k + 7 * n)];
 }
+// These functions have no rows in the results table; excel/tests/missing.test.ts replays their references.
+const separate = new Set([
+  "accelerations_tiled_nhp07",
+  "accelerations_tree_bh86",
+  "to_henon_hm86",
+  "to_physical",
+  "from_physical",
+  "hybrid_c99",
+  "hybrid_dll98",
+]);
 const adapters: Record<string, (a: number[]) => Output> = {
   add: (a) => f.add(r(a, 0, 3), r(a, 3)),
   sub: (a) => f.sub(r(a, 0, 3), r(a, 3)),
@@ -21,41 +31,6 @@ const adapters: Record<string, (a: number[]) => Output> = {
   dot: (a) => f.dot(r(a, 0, 3), r(a, 3)),
   cross: (a) => f.cross(r(a, 0, 3), r(a, 3)),
   norm: (a) => f.norm(r(a)),
-  // The new functions have no rows in the results table; excel/tests/missing.test.ts replays their references.
-  accelerations_tiled_nhp07: (a) =>
-    f.accelerations_tiled_nhp07(r(a, 1, 1 + at(a, 0)), r(a, 1 + at(a, 0)), 0, 1),
-  accelerations_tree_bh86: (a) =>
-    f.accelerations_tree_bh86(r(a, 1, 1 + at(a, 0)), r(a, 1 + at(a, 0)), 0, 0),
-  to_henon_hm86: (a) =>
-    f.to_henon_hm86(
-      r(a, 1, 1 + at(a, 0)),
-      r(a, 1 + at(a, 0), 1 + 4 * at(a, 0)),
-      r(a, 1 + 4 * at(a, 0)),
-    ),
-  to_physical: (a) => f.to_physical(at(a, 0), at(a, 1), at(a, 2), r(a, 3, 6), r(a, 6)),
-  from_physical: (a) => f.from_physical(at(a, 0), at(a, 1), at(a, 2), r(a, 3, 6), r(a, 6)),
-  hybrid_c99: (a) =>
-    f.hybrid_c99(
-      r(a, 1, 1 + at(a, 0)),
-      r(a, 1 + at(a, 0), 1 + 4 * at(a, 0)),
-      r(a, 1 + 4 * at(a, 0), 1 + 7 * at(a, 0)),
-      r(a, 1 + 7 * at(a, 0)),
-      0.01,
-      1,
-      1,
-    ),
-  hybrid_dll98: (a) =>
-    f.hybrid_dll98(
-      r(a, 1, 1 + at(a, 0)),
-      r(a, 1 + at(a, 0), 1 + 4 * at(a, 0)),
-      r(a, 1 + 4 * at(a, 0), 1 + 7 * at(a, 0)),
-      r(a, 1 + 7 * at(a, 0)),
-      0.01,
-      1,
-      1,
-      1,
-      0.5,
-    ),
   closest_pair: (a) => f.closest_pair(r(a, 1)),
   linear_closest_approach: (a) => f.linear_closest_approach(...paths(a), at(a, 12)),
   linear_collision_time: (a) => f.linear_collision_time(...paths(a), at(a, 12), at(a, 13)),
@@ -131,6 +106,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   const members = Object.keys(engine().f64).filter((name) => name !== "call");
   function binding(member: string): void {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    if (separate.has(name)) return;
     assert.ok(
       adapters[name] && Object.hasOwn(f, name),
       `missing custom function for wrapper member ${member}`,
@@ -142,7 +118,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   }, /missingMember/);
   for (const member of members) binding(member);
   // The _u forms have no fixture rows; excel/tests/uncertain.test.ts replays the reference table.
-  const plain = Object.keys(f).filter((name) => !name.endsWith("_u"));
+  const plain = Object.keys(f).filter((name) => !name.endsWith("_u") && !separate.has(name));
   assert.deepEqual(Object.keys(adapters).sort(), plain.sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;

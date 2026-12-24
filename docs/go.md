@@ -4,11 +4,11 @@ The Go package `nbody` in `go/` is a pure Go port of every function of the Rust 
 
 ## Status
 
-| Part | Content | State |
-| --- | --- | --- |
-| 1 to 7 | Vectors, stages, gravity, invariants, composition, encounters, Jacobi coordinates, leapfrog, time scales | done |
-| 8 | This document, the checked example, the README line | done |
-| 9 | cgo package | done |
+| Part   | Content                                                                                                  | State |
+| ------ | -------------------------------------------------------------------------------------------------------- | ----- |
+| 1 to 7 | Vectors, stages, gravity, invariants, composition, encounters, Jacobi coordinates, leapfrog, time scales | done  |
+| 8      | This document, the checked example, the README line                                                      | done  |
+| 9      | cgo package                                                                                              | done  |
 
 ## Use
 
@@ -27,54 +27,54 @@ Each function takes `float32` or `float64` (and types with those underlying type
 Units are neutral: lengths `L`, times `t`, `mu = G m` in `L^3 / t^2`.
 Arrays are caller-owned slices of `[3]T`.
 
-| Go name | Rust name |
-| --- | --- |
-| `kick` | `Kick` |
-| `drift` | `Drift` |
-| `add` | `Add` |
-| `sub` | `Sub` |
-| `scale` | `Scale` |
-| `dot` | `Dot` |
-| `cross` | `Cross` |
-| `norm` | `Norm` |
-| `accelerations` | `Accelerations` |
-| `energy` | `Energy` |
-| `momentum` | `Momentum` |
-| `angular_momentum` | `AngularMomentum` |
-| `center_of_mass` | `CenterOfMass` |
-| `to_center_of_mass_frame` | `ToCenterOfMassFrame` |
-| `moment_of_inertia` | `MomentOfInertia` |
-| `moment_of_inertia_rate` | `MomentOfInertiaRate` |
-| `inertia_tensor` | `InertiaTensor` |
-| `yoshida4` | `Yoshida4` |
-| `triple_jump6` | `TripleJump6` |
-| `triple_jump8` | `TripleJump8` |
-| `suzuki4` | `Suzuki4` |
-| `suzuki6` | `Suzuki6` |
-| `closest_pair` | `ClosestPair` |
-| `linear_closest_approach` | `LinearClosestApproach` |
-| `linear_collision_time` | `LinearCollisionTime` |
-| `merge_pair` | `MergePair` |
-| `changeover_weight` | `ChangeoverWeight` |
-| `changeover_weight_derivative` | `ChangeoverWeightDerivative` |
-| `mutual_hill_radius` | `MutualHillRadius` |
-| `to_jacobi` | `ToJacobi` |
-| `from_jacobi` | `FromJacobi` |
-| `kepler_drift` | `KeplerDrift` |
-| `wisdom_holman` | `WisdomHolman` |
-| `leapfrog_kdk` | `LeapfrogKdk` |
-| `leapfrog_dkd` | `LeapfrogDkd` |
-| `leapfrog_kdk_compensated` | `LeapfrogKdkCompensated` |
-| `min_free_fall_time` | `MinFreeFallTime` |
-| `min_crossing_time` | `MinCrossingTime` |
-| `hill_radius` | `HillRadius` |
-| `virial_ratio` | `VirialRatio` |
-| `pair_semi_major_axis` | `PairSemiMajorAxis` |
-| `pair_eccentricity` | `PairEccentricity` |
-| `min_pair_period` | `MinPairPeriod` |
-| `Float` | `Float` (trait) |
-| `ErrInvalidInput`, `InvalidInputError` | `Error::InvalidInput` |
-| `ErrNoValue`, `NoValueError` | `Error::NoValue` |
+| Go name                                | Rust name                    |
+| -------------------------------------- | ---------------------------- |
+| `kick`                                 | `Kick`                       |
+| `drift`                                | `Drift`                      |
+| `add`                                  | `Add`                        |
+| `sub`                                  | `Sub`                        |
+| `scale`                                | `Scale`                      |
+| `dot`                                  | `Dot`                        |
+| `cross`                                | `Cross`                      |
+| `norm`                                 | `Norm`                       |
+| `accelerations`                        | `Accelerations`              |
+| `energy`                               | `Energy`                     |
+| `momentum`                             | `Momentum`                   |
+| `angular_momentum`                     | `AngularMomentum`            |
+| `center_of_mass`                       | `CenterOfMass`               |
+| `to_center_of_mass_frame`              | `ToCenterOfMassFrame`        |
+| `moment_of_inertia`                    | `MomentOfInertia`            |
+| `moment_of_inertia_rate`               | `MomentOfInertiaRate`        |
+| `inertia_tensor`                       | `InertiaTensor`              |
+| `yoshida4`                             | `Yoshida4`                   |
+| `triple_jump6`                         | `TripleJump6`                |
+| `triple_jump8`                         | `TripleJump8`                |
+| `suzuki4`                              | `Suzuki4`                    |
+| `suzuki6`                              | `Suzuki6`                    |
+| `closest_pair`                         | `ClosestPair`                |
+| `linear_closest_approach`              | `LinearClosestApproach`      |
+| `linear_collision_time`                | `LinearCollisionTime`        |
+| `merge_pair`                           | `MergePair`                  |
+| `changeover_weight`                    | `ChangeoverWeight`           |
+| `changeover_weight_derivative`         | `ChangeoverWeightDerivative` |
+| `mutual_hill_radius`                   | `MutualHillRadius`           |
+| `to_jacobi`                            | `ToJacobi`                   |
+| `from_jacobi`                          | `FromJacobi`                 |
+| `kepler_drift`                         | `KeplerDrift`                |
+| `wisdom_holman`                        | `WisdomHolman`               |
+| `leapfrog_kdk`                         | `LeapfrogKdk`                |
+| `leapfrog_dkd`                         | `LeapfrogDkd`                |
+| `leapfrog_kdk_compensated`             | `LeapfrogKdkCompensated`     |
+| `min_free_fall_time`                   | `MinFreeFallTime`            |
+| `min_crossing_time`                    | `MinCrossingTime`            |
+| `hill_radius`                          | `HillRadius`                 |
+| `virial_ratio`                         | `VirialRatio`                |
+| `pair_semi_major_axis`                 | `PairSemiMajorAxis`          |
+| `pair_eccentricity`                    | `PairEccentricity`           |
+| `min_pair_period`                      | `MinPairPeriod`              |
+| `Float`                                | `Float` (trait)              |
+| `ErrInvalidInput`, `InvalidInputError` | `Error::InvalidInput`        |
+| `ErrNoValue`, `NoValueError`           | `Error::NoValue`             |
 
 ## Errors
 
@@ -157,12 +157,12 @@ One benchmark run on an Intel Core i7-11850H, using the first good fixture row o
 cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/
 ```
 
-| Benchmark | ns/op |
-| --- | ---: |
-| AccelerationsGo | 1989 |
+| Benchmark        | ns/op |
+| ---------------- | ----: |
+| AccelerationsGo  |  1989 |
 | AccelerationsCgo | 12730 |
-| LeapfrogKdkGo | 20149 |
-| LeapfrogKdkCgo | 8675 |
+| LeapfrogKdkGo    | 20149 |
+| LeapfrogKdkCgo   |  8675 |
 
 These single-iteration measurements include boundary overhead and array restoration; they are a
 smoke comparison, not a stable speed ranking. Choose pure Go by default for portability, the complete

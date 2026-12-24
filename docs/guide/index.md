@@ -17,20 +17,20 @@ Each page includes a runnable example, input units and domains, errors, and meas
 
 ## Which function do I need?
 
-| Question or search terms | Public function | Guide |
-|---|---|---|
-| What is each body's gravitational acceleration? Newtonian field, Plummer softening | `accelerations` | [Accelerations and energy](gravitational-accelerations-and-energy.md) |
-| What is the total kinetic plus potential energy? Binding energy | `energy` (returns `G` times energy) | [Accelerations and energy](gravitational-accelerations-and-energy.md) |
-| What is the total linear or angular momentum? Conserved quantities | `momentum`, `angular_momentum` (return `G` times momentum) | [Momentum and frame](momentum-and-center-of-mass-frame.md) |
-| Where is the barycenter? Center of mass, centre of mass, rest frame, remove bulk motion | `center_of_mass`, `to_center_of_mass_frame` | [Momentum and frame](momentum-and-center-of-mass-frame.md) |
-| How do I advance an orbit? Leapfrog KDK, velocity Verlet, DKD | `leapfrog_kdk`, `leapfrog_dkd` | [Leapfrog and Yoshida](leapfrog-and-yoshida-orbits.md) |
-| How do I use higher-order symplectic integration? Yoshida fourth order, triple jump sixth or eighth order | `yoshida4`, `triple_jump6`, `triple_jump8` | [Leapfrog and Yoshida](leapfrog-and-yoshida-orbits.md) |
-| How do I transform hierarchical coordinates? Jacobi coordinates, inverse transform, body coordinates | `to_jacobi`, `from_jacobi` | [Body and Jacobi coordinates](body-and-jacobi-coordinates.md) |
-| Which bodies are nearest now? Minimum separation, closest pair | `closest_pair` | [Close encounters](close-encounter-detection.md) |
-| When will two straight paths pass closest? Near miss, closest approach | `linear_closest_approach` | [Close encounters](close-encounter-detection.md) |
-| Which time scales help choose a step? Gravitational free-fall time, crossing time | `min_free_fall_time`, `min_crossing_time` | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
-| What is the Hill radius at periapsis or pericenter? | `hill_radius` | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
-| What is the kinetic-to-potential ratio? Virial ratio, `2K/abs(W)` | `virial_ratio` | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
+| Question or search terms                                                                                  | Public function                                            | Guide                                                                      |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| What is each body's gravitational acceleration? Newtonian field, Plummer softening                        | `accelerations`                                            | [Accelerations and energy](gravitational-accelerations-and-energy.md)      |
+| What is the total kinetic plus potential energy? Binding energy                                           | `energy` (returns `G` times energy)                        | [Accelerations and energy](gravitational-accelerations-and-energy.md)      |
+| What is the total linear or angular momentum? Conserved quantities                                        | `momentum`, `angular_momentum` (return `G` times momentum) | [Momentum and frame](momentum-and-center-of-mass-frame.md)                 |
+| Where is the barycenter? Center of mass, centre of mass, rest frame, remove bulk motion                   | `center_of_mass`, `to_center_of_mass_frame`                | [Momentum and frame](momentum-and-center-of-mass-frame.md)                 |
+| How do I advance an orbit? Leapfrog KDK, velocity Verlet, DKD                                             | `leapfrog_kdk`, `leapfrog_dkd`                             | [Leapfrog and Yoshida](leapfrog-and-yoshida-orbits.md)                     |
+| How do I use higher-order symplectic integration? Yoshida fourth order, triple jump sixth or eighth order | `yoshida4`, `triple_jump6`, `triple_jump8`                 | [Leapfrog and Yoshida](leapfrog-and-yoshida-orbits.md)                     |
+| How do I transform hierarchical coordinates? Jacobi coordinates, inverse transform, body coordinates      | `to_jacobi`, `from_jacobi`                                 | [Body and Jacobi coordinates](body-and-jacobi-coordinates.md)              |
+| Which bodies are nearest now? Minimum separation, closest pair                                            | `closest_pair`                                             | [Close encounters](close-encounter-detection.md)                           |
+| When will two straight paths pass closest? Near miss, closest approach                                    | `linear_closest_approach`                                  | [Close encounters](close-encounter-detection.md)                           |
+| Which time scales help choose a step? Gravitational free-fall time, crossing time                         | `min_free_fall_time`, `min_crossing_time`                  | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
+| What is the Hill radius at periapsis or pericenter?                                                       | `hill_radius`                                              | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
+| What is the kinetic-to-potential ratio? Virial ratio, `2K/abs(W)`                                         | `virial_ratio`                                             | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
 
 ## Numbers with an uncertainty
 

@@ -5,17 +5,17 @@ Locations refer to the unchanged production source of `src/float.rs`, function
 
 ## Killed
 
-| Location | Mutation | Test |
-|---|---|---|
+| Location           | Mutation     | Test                                                                             |
+| ------------------ | ------------ | -------------------------------------------------------------------------------- |
 | `src/float.rs:157` | `>>` to `<<` | `nan_payload_high_bits_are_kept`: the NaN payload bit 50 must become f32 bit 21. |
 
 ## Equivalent
 
-| Location | Mutation | Reason |
-|---|---|---|
-| `src/float.rs:159` | `\|` to `^` | In `0x7f80_0000 \| payload`, `payload` is at most `0x007f_ffff` (bits 0..=22) and `0x7f80_0000` holds only bits 23..=30, so they share no bit. |
-| `src/float.rs:165` | `\|` to `^` | `fraction` is masked to bits 0..=51, so it never has bit 52 set and `fraction \| (1 << 52)` equals `fraction ^ (1 << 52)`. |
-| `src/float.rs:166` | `<` to `<=` | At `exponent == 897` the subnormal branch computes `round_significand(significand, 926 - 897)`, which equals the normal branch's `(0 << 23) + round_significand(significand, 29)`. |
+| Location           | Mutation    | Reason                                                                                                                                                                                                   |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/float.rs:159` | `\|` to `^` | In `0x7f80_0000 \| payload`, `payload` is at most `0x007f_ffff` (bits 0..=22) and `0x7f80_0000` holds only bits 23..=30, so they share no bit.                                                           |
+| `src/float.rs:165` | `\|` to `^` | `fraction` is masked to bits 0..=51, so it never has bit 52 set and `fraction \| (1 << 52)` equals `fraction ^ (1 << 52)`.                                                                               |
+| `src/float.rs:166` | `<` to `<=` | At `exponent == 897` the subnormal branch computes `round_significand(significand, 926 - 897)`, which equals the normal branch's `(0 << 23) + round_significand(significand, 29)`.                       |
 | `src/float.rs:176` | `\|` to `^` | `sign` holds only bit 31 and `magnitude` is at most `0x7fff_ffff` (infinity `0x7f80_0000` plus a payload below `0x0080_0000`, or a rounded finite value at most `0x7f80_0000`), so the two share no bit. |
 
 ## Validation

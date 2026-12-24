@@ -48,6 +48,7 @@ writeln!(out, "{} {}", measured.value, measured.std_dev)?;
 ```
 
 <!-- example: plain-and-uncertain -->
+
 ```text
 0.06240251469155712
 0.06240251469155712 0.0009328221913913372
@@ -75,7 +76,12 @@ The inputs count as independent. A plain number is an exact input.
 
 ```js
 const plain = m.f64.hillRadius(1, 0.1, 0.001, 1);
-const measured = m.f64.hillRadius({ value: 1, stdDev: 0.01 }, { value: 0.1, stdDev: 0.01 }, 0.001, 1);
+const measured = m.f64.hillRadius(
+  { value: 1, stdDev: 0.01 },
+  { value: 0.1, stdDev: 0.01 },
+  0.001,
+  1,
+);
 console.log(measured.value, measured.stdDev);
 ```
 
@@ -162,6 +168,7 @@ A warning is not a failure. When the nominal value plus or minus 2 standard devi
 In Rust the warning is a field of the result. Here `e = 0.99` is within 2 standard deviations of its limit 1:
 
 <!-- example: warning -->
+
 ```text
 0.0006933612743506353 +/- 0.0006933612743506347 (warning: near_limit: e)
 ```
@@ -183,7 +190,9 @@ A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`.
 If two inputs are linked (for example both come from one instrument), give the correlation matrix. The `_propagate` form of each function takes arrays of values and standard deviations and an optional correlation matrix, and also gives the gradient. In JavaScript, Perl and MATLAB the inputs count as independent: use the gradient with your own correlation matrix.
 
 ---
+
 ---
+
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

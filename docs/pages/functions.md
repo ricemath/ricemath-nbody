@@ -7,6 +7,7 @@
 `ricemath-nbody` works out how bodies move when gravity pulls them together. You give it the mass, position and speed of each body, and it tells you where they go next.
 
 **What you can do with it:**
+
 - Find the pull of [gravity](https://en.wikipedia.org/wiki/Gravity) on each body with [accelerations](#accelerations), and the total energy with [energy](#energy).
 - Move a system forward in time with the [leapfrog](https://en.wikipedia.org/wiki/Leapfrog_integration) method ([leapfrog_kdk](#leapfrog_kdk)), or with a more exact method such as [yoshida4](#yoshida4), [triple_jump6](#triple_jump6) or [suzuki4](#suzuki4).
 - Follow planets around a star with big <abbr title="a step is one small jump forward in time; a run is many steps">time steps</abbr>, with [wisdom_holman](#wisdom_holman).
@@ -17,6 +18,7 @@
 - Describe an orbit: its [semi-major axis](https://en.wikipedia.org/wiki/Semi-major_axis) ([pair_semi_major_axis](#pair_semi_major_axis)), its [eccentricity](https://en.wikipedia.org/wiki/Orbital_eccentricity) ([pair_eccentricity](#pair_eccentricity)), its [Hill radius](https://en.wikipedia.org/wiki/Hill_sphere) ([hill_radius](#hill_radius)) and the [virial ratio](https://en.wikipedia.org/wiki/Virial_theorem) of a system ([virial_ratio](#virial_ratio)).
 
 **Who uses it:**
+
 - Astronomers who follow planets, moons or stars for millions of orbits and need the orbits to stay stable in the model.
 - Researchers of star clusters, who follow thousands of stars that all pull on each other.
 - Physics teachers and students who want to see energy and momentum stay constant in a three-body system.
@@ -24,6 +26,7 @@
 - Students of numerical methods who compare methods of order 2, 4, 6 and 8 on the same problem.
 
 **Main topics:**
+
 - [N-body problem](https://en.wikipedia.org/wiki/N-body_problem): find the motion of many bodies that pull on each other. This is the aim of the whole library.
 - [Newton's law of universal gravitation](https://en.wikipedia.org/wiki/Newton%27s_law_of_universal_gravitation): every pair of bodies pulls with a force that falls with the square of the distance.
 - [Symplectic integrator](https://en.wikipedia.org/wiki/Symplectic_integrator): a time-stepping method that keeps the energy error small over very long runs. The leapfrog, Yoshida, triple-jump and Suzuki methods are of this kind.
@@ -89,6 +92,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you how hard gravity pulls on each body, when you know where all the bodies are and how heavy they are. You need it to see the force before you move anything.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `softening`: a small length that keeps close pairs from giving huge forces. It is finite and at least 0. Use the same value for the whole run.
@@ -100,7 +104,7 @@ A run has four jobs. The drawing shows the usual order.
 
 **Method:** Adds up the pull of every other body on each body, pair by pair.
 
-**More detail:** The result is the acceleration of each body: how fast its velocity changes. For one pair, body *i* feels `mu_j * d / (r² + softening²)^(3/2)`, where `d` is the offset from *i* to *j* and `r` is its length. This is [Newton's law of universal gravitation](https://en.wikipedia.org/wiki/Newton%27s_law_of_universal_gravitation) with the mass of the pulled body cancelled, which is why the library keeps `mu = G m`. A body with `mu = 0` (a test particle) feels the pull of the others and pulls on none of them. The function visits each pair once, so the work grows with the square of the number of bodies.
+**More detail:** The result is the acceleration of each body: how fast its velocity changes. For one pair, body _i_ feels `mu_j * d / (r² + softening²)^(3/2)`, where `d` is the offset from _i_ to _j_ and `r` is its length. This is [Newton's law of universal gravitation](https://en.wikipedia.org/wiki/Newton%27s_law_of_universal_gravitation) with the mass of the pulled body cancelled, which is why the library keeps `mu = G m`. A body with `mu = 0` (a test particle) feels the pull of the others and pulls on none of them. The function visits each pair once, so the work grows with the square of the number of bodies.
 
 **How it fits:** Every integrator of this library calls it for you. Call it alone when you only want to look at the forces. Use [energy](#energy) to check the same system.
 
@@ -109,6 +113,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -131,6 +136,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you the total push of the system in each direction. You need it to check that a run does not drift.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
 
@@ -149,6 +155,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you how much the system spins about the origin. You need it to check that a run keeps its spin.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -168,6 +175,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you the balance point of the system and how fast it moves. You need it to know where the system is as a whole.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -187,6 +195,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -206,6 +215,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 
@@ -224,6 +234,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you how fast the spread of the mass changes. You need it to see if the system expands or falls in.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -243,6 +254,7 @@ A run has four jobs. The drawing shows the usual order.
 **In plain words:** Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 
@@ -252,7 +264,7 @@ A run has four jobs. The drawing shows the usual order.
 
 **Method:** Builds the table from the offsets of the bodies from the balance point.
 
-**More detail:** The [inertia tensor](https://en.wikipedia.org/wiki/Moment_of_inertia) is a symmetric 3 by 3 table. Entry (a, b) is `sum mu_i (delta_ab |d_i|² - d_a d_b)`, where `d_i` is the offset of body *i* from the center of mass. The sum of its diagonal is twice [moment_of_inertia](#moment_of_inertia). The table shows in which direction the cloud is long and in which it is flat.
+**More detail:** The [inertia tensor](https://en.wikipedia.org/wiki/Moment_of_inertia) is a symmetric 3 by 3 table. Entry (a, b) is `sum mu_i (delta_ab |d_i|² - d_a d_b)`, where `d_i` is the offset of body _i_ from the center of mass. The sum of its diagonal is twice [moment_of_inertia](#moment_of_inertia). The table shows in which direction the cloud is long and in which it is flat.
 
 **How it fits:** Use it instead of [moment_of_inertia](#moment_of_inertia) when the direction matters. Both use [center_of_mass](#center_of_mass) inside.
 
@@ -267,6 +279,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward in time with a simple, steady method. You need it for a run where you want few force calculations. It kicks, drifts, then kicks again.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -290,6 +303,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -313,6 +327,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -337,6 +352,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -360,6 +376,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -383,6 +400,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -406,6 +424,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -429,6 +448,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force calculations for each step.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -454,6 +474,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Describes each body relative to the group of bodies before it. You need it for systems such as a star with planets.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -465,7 +486,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **Method:** Builds each coordinate from the balance point of the earlier bodies.
 
-**More detail:** In [Jacobi coordinates](https://en.wikipedia.org/wiki/Jacobi_coordinates) each body *k* (from 1 up) is measured from the center of mass of bodies 0 to *k* - 1: `rho_k = r_k - R_(k-1)`. Entry 0 is the center of mass of the whole system. The velocities map in the same way. The order of the bodies matters, because each body is measured from the bodies before it. The usual order is the heavy body first, then the others from the inside out. The first `mu` must be above 0, because the formulas divide by the mass sum.
+**More detail:** In [Jacobi coordinates](https://en.wikipedia.org/wiki/Jacobi_coordinates) each body _k_ (from 1 up) is measured from the center of mass of bodies 0 to _k_ - 1: `rho_k = r_k - R_(k-1)`. Entry 0 is the center of mass of the whole system. The velocities map in the same way. The order of the bodies matters, because each body is measured from the bodies before it. The usual order is the heavy body first, then the others from the inside out. The first `mu` must be above 0, because the formulas divide by the mass sum.
 
 **How it fits:** [from_jacobi](#from_jacobi) undoes it. [wisdom_holman](#wisdom_holman) uses these coordinates inside. [center_of_mass](#center_of_mass) gives only entry 0.
 
@@ -474,6 +495,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Turns the Jacobi coordinates back into the position and velocity of each body.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 - `pos`: the Jacobi positions from `to_jacobi`. `vel`: the Jacobi velocities.
 - `out_pos`: a work list for the result, one triple for each body. `out_vel`: the same for velocity.
@@ -493,6 +515,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you where two bodies are after some time, when only their own pull counts. You need it for a body on an orbit.
 
 **Inputs:**
+
 - `gm`: the gravity constant times the sum of the two masses. It is finite and above 0.
 - `pos`: the start position of one body relative to the other. It is finite and not all zero.
 - `vel`: the start relative velocity. It is finite.
@@ -513,6 +536,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Moves a system with one heavy body and light bodies on orbits forward in time, and it takes big steps. You need it for planets around a star.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body. The first value is above 0.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
@@ -542,6 +566,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you which two bodies are nearest to each other. You need it to find a close meeting.
 
 **Inputs:**
+
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list holds at least two bodies.
 
 **Result:** The two body numbers `(i, j)` with `i` below `j`, and their distance. The first pair wins a tie.
@@ -559,6 +584,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting.
 
 **Inputs:**
+
 - `r1`, `r2`: the positions of the two bodies. Each is finite.
 - `v1`, `v2`: their velocities. Each is finite.
 - `dt`: the length of time to look at. It is finite and at least 0.
@@ -578,6 +604,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you when two balls first touch, when you let them fly straight. You get no time when they do not touch.
 
 **Inputs:**
+
 - `r1`, `r2`: the positions of the centres. Each is finite.
 - `v1`, `v2`: their velocities. Each is finite.
 - `radius_sum`: the sum of the two radii. It is finite and at least 0.
@@ -598,6 +625,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide.
 
 **Inputs:**
+
 - `mu1`, `mu2`: the mass of each body times `G`. Each is finite and at least 0. At least one is above 0.
 - `r1`, `r2`: the positions. Each is finite.
 - `v1`, `v2`: the velocities. Each is finite.
@@ -617,6 +645,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows.
 
 **Inputs:**
+
 - `r`: the distance between the bodies. It is finite and at least 0.
 - `r_crit`: the distance where the weight reaches 1. It is finite and above 0.
 
@@ -635,6 +664,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you how fast `changeover_weight` changes with distance. You need it when a force must stay consistent across the changeover.
 
 **Inputs:**
+
 - `r`: the distance between the bodies. It is finite and at least 0.
 - `r_crit`: the distance where the weight reaches 1. It is finite and above 0.
 
@@ -653,6 +683,7 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **In plain words:** Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe.
 
 **Inputs:**
+
 - `a1`, `a2`: the orbit sizes (semi-major axes) of the two bodies. Each is finite and above 0.
 - `mu1`, `mu2`: the mass of each body times `G`. Each is finite and at least 0.
 - `mu_central`: the mass of the central body times `G`. It is finite and above 0.
@@ -678,6 +709,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 
@@ -696,6 +728,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
 
 **Inputs:**
+
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list holds at least one body.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `pos`.
 
@@ -714,6 +747,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.
 
 **Inputs:**
+
 - `a`: the orbit size (semi-major axis). It is finite and above 0.
 - `e`: the orbit shape (eccentricity). It is finite, at least 0 and below 1.
 - `mu_body`: the body mass times `G`. It is finite and at least 0.
@@ -734,6 +768,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -754,6 +789,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
 
 **Inputs:**
+
 - `mu_pair`: the gravity constant times the sum of the two masses. It is finite and above 0.
 - `dr`: the relative position of the two bodies. It is finite and not all zero.
 - `dv`: the relative velocity. It is finite.
@@ -773,6 +809,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you how stretched the orbit of two bodies is. 0 is a circle.
 
 **Inputs:**
+
 - `mu_pair`: the gravity constant times the sum of the two masses. It is finite and above 0.
 - `dr`: the relative position of the two bodies. It is finite and not all zero.
 - `dv`: the relative velocity. It is finite.
@@ -792,6 +829,7 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
 
 **Inputs:**
+
 - `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
 - `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`.
 - `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`.
@@ -812,19 +850,20 @@ Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
 
 The calls above stay as they are. If you measured an input, you can give it with its standard deviation: pass one `Measured` (value, `std_dev`) for each input, in the same order, to the function with the suffix `_u`. The result holds the same value as the plain call, its `std_dev`, and a `warning` when the nominal value is within 2 standard deviations of the edge of an input range or of a corner. Use `exact(value)` for an input with no uncertainty. The `_propagate` form takes arrays and an optional correlation matrix, and also gives the full gradient.
 
-| Plain call | Uncertain call | Limits and corners that give a `near_limit` warning | Where an output is unavailable or an error |
-|---|---|---|---|
-| [changeover_weight](#changeover_weight) | `changeover_weight_u(r, r_crit)` | `r` near 0, `r_crit` near 0; the seams at `0.1 r_crit` and `r_crit` are corners | a step across a seam that is larger than 1% of the `std_dev` gives an error |
-| [changeover_weight_derivative](#changeover_weight_derivative) | `changeover_weight_derivative_u(r, r_crit)` | the same limits and corners | the same |
-| [mutual_hill_radius](#mutual_hill_radius) | `mutual_hill_radius_u(a1, a2, mu1, mu2, mu_central)` | `a1`, `a2`, `mu_central`, `mu1`, `mu2` near 0 | at `mu1 = mu2 = 0` with an uncertain mass the slope is infinite: error |
-| [hill_radius](#hill_radius) | `hill_radius_u(a, e, mu_body, mu_central)` | `a`, `mu_central` near 0; `e` near 0 or 1; `mu_body` near 0 | at `mu_body = 0` with an uncertain `mu_body` the slope is infinite: error |
-| [henon_units_hm86](#henon_units_hm86) | `henon_units_hm86_u(total_mass, virial_radius, g)` | each input near 0 | a unit whose `std_dev` is not finite is unavailable, with a reason |
+| Plain call                                                    | Uncertain call                                       | Limits and corners that give a `near_limit` warning                             | Where an output is unavailable or an error                                  |
+| ------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [changeover_weight](#changeover_weight)                       | `changeover_weight_u(r, r_crit)`                     | `r` near 0, `r_crit` near 0; the seams at `0.1 r_crit` and `r_crit` are corners | a step across a seam that is larger than 1% of the `std_dev` gives an error |
+| [changeover_weight_derivative](#changeover_weight_derivative) | `changeover_weight_derivative_u(r, r_crit)`          | the same limits and corners                                                     | the same                                                                    |
+| [mutual_hill_radius](#mutual_hill_radius)                     | `mutual_hill_radius_u(a1, a2, mu1, mu2, mu_central)` | `a1`, `a2`, `mu_central`, `mu1`, `mu2` near 0                                   | at `mu1 = mu2 = 0` with an uncertain mass the slope is infinite: error      |
+| [hill_radius](#hill_radius)                                   | `hill_radius_u(a, e, mu_body, mu_central)`           | `a`, `mu_central` near 0; `e` near 0 or 1; `mu_body` near 0                     | at `mu_body = 0` with an uncertain `mu_body` the slope is infinite: error   |
+| [henon_units_hm86](#henon_units_hm86)                         | `henon_units_hm86_u(total_mass, virial_radius, g)`   | each input near 0                                                               | a unit whose `std_dev` is not finite is unavailable, with a reason          |
 
 Every other function takes plain numbers only. The [guide page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) shows the plain and the uncertain call side by side in each language.
 
 Example: `hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?, Measured::new(3e-6, 1e-7)?, Measured::exact(1.0))` gives the Hill radius and its `std_dev`.
 
 ---
+
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

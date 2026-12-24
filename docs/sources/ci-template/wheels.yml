@@ -31,11 +31,38 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_x86_64", pre: "" }
-          - { name: linux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/manylinux2014_aarch64", pre: "" }
-          - { name: linux-i686, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_i686", pre: "linux32" }
-          - { name: musllinux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/musllinux_1_2_x86_64", pre: "", rustflags: "-C target-feature=-crt-static" }
-          - { name: musllinux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/musllinux_1_2_aarch64", pre: "", rustflags: "-C target-feature=-crt-static" }
+          - {
+              name: linux-x86_64,
+              os: ubuntu-24.04,
+              image: "quay.io/pypa/manylinux2014_x86_64",
+              pre: "",
+            }
+          - {
+              name: linux-aarch64,
+              os: ubuntu-24.04-arm,
+              image: "quay.io/pypa/manylinux2014_aarch64",
+              pre: "",
+            }
+          - {
+              name: linux-i686,
+              os: ubuntu-24.04,
+              image: "quay.io/pypa/manylinux2014_i686",
+              pre: "linux32",
+            }
+          - {
+              name: musllinux-x86_64,
+              os: ubuntu-24.04,
+              image: "quay.io/pypa/musllinux_1_2_x86_64",
+              pre: "",
+              rustflags: "-C target-feature=-crt-static",
+            }
+          - {
+              name: musllinux-aarch64,
+              os: ubuntu-24.04-arm,
+              image: "quay.io/pypa/musllinux_1_2_aarch64",
+              pre: "",
+              rustflags: "-C target-feature=-crt-static",
+            }
           - { name: macos-x86_64, os: macos-15-intel, arch: x64, deployment: "10.12" }
           - { name: macos-arm64, os: macos-15, arch: arm64, deployment: "11.0" }
           - { name: windows-x64, os: windows-2025, arch: x64 }

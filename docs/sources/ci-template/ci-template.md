@@ -7,15 +7,15 @@ The files in `.github/workflows/` are the template for the other libraries.
 
 Each file has one `env` block at the top. Change only these values for another library.
 
-| Name | Meaning | Files |
-| --- | --- | --- |
-| `LIB_CRATE` | Name of the main crate | `release-ci.yml` |
-| `LIB_CAPI_PACKAGE` | Cargo package of the C library | all three |
-| `LIB_CAPI_FILE` | File stem of the C library | `release-ci.yml`, `c-release.yml` |
-| `LIB_HEADER` | Name of the C header | `c-release.yml` |
-| `LIB_WASM_PACKAGE` | Cargo package of the wasm crate | `release-ci.yml`, `wheels.yml` |
-| `LIB_PYTHON_PACKAGE` | Name of the Python package | `release-ci.yml`, `wheels.yml` |
-| `LIB_REPLAY_EXAMPLE` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml` |
+| Name                 | Meaning                                | Files                             |
+| -------------------- | -------------------------------------- | --------------------------------- |
+| `LIB_CRATE`          | Name of the main crate                 | `release-ci.yml`                  |
+| `LIB_CAPI_PACKAGE`   | Cargo package of the C library         | all three                         |
+| `LIB_CAPI_FILE`      | File stem of the C library             | `release-ci.yml`, `c-release.yml` |
+| `LIB_HEADER`         | Name of the C header                   | `c-release.yml`                   |
+| `LIB_WASM_PACKAGE`   | Cargo package of the wasm crate        | `release-ci.yml`, `wheels.yml`    |
+| `LIB_PYTHON_PACKAGE` | Name of the Python package             | `release-ci.yml`, `wheels.yml`    |
+| `LIB_REPLAY_EXAMPLE` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml`    |
 
 The `publish` job of `wheels.yml` has fixed text, because PyPI and `tools/gate.sh` check it.
 Change its package name and URL by hand.

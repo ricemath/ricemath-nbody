@@ -30,16 +30,18 @@ writeln!(
 writeln!(out, "positions = {pos:?} m; velocities = {vel:?} m/s")?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
+
 ## Supply valid inputs
 
-| Input | Unit | Valid range | Outside range |
-|---|---|---|---|
-| `mu` | `L³/t²` | Nonempty; finite values ≥ 0; 0 is a test particle | `InvalidInput` |
-| `pos`, `vel` | `L`, `L/t` | One finite 3-vector per body; updated in place | `InvalidInput` |
-| `acc` | `L/t²` | One 3-vector per body; initial contents ignored | Wrong length: `InvalidInput` |
-| `softening` | `L` | Finite, ≥ 0 | `InvalidInput` |
-| `dt` | `t` | Any finite value, including zero and negative | `InvalidInput` |
-| `steps` | Count | Any `u32` | Enforced by the Rust type |
+| Input        | Unit       | Valid range                                       | Outside range                |
+| ------------ | ---------- | ------------------------------------------------- | ---------------------------- |
+| `mu`         | `L³/t²`    | Nonempty; finite values ≥ 0; 0 is a test particle | `InvalidInput`               |
+| `pos`, `vel` | `L`, `L/t` | One finite 3-vector per body; updated in place    | `InvalidInput`               |
+| `acc`        | `L/t²`     | One 3-vector per body; initial contents ignored   | Wrong length: `InvalidInput` |
+| `softening`  | `L`        | Finite, ≥ 0                                       | `InvalidInput`               |
+| `dt`         | `t`        | Any finite value, including zero and negative     | `InvalidInput`               |
+| `steps`      | Count      | Any `u32`                                         | Enforced by the Rust type    |
+
 ## Handle errors and choose a method
 
 Correct the first argument named by `Error::InvalidInput`. `Error::NoValue` propagates a force error for coincident unsoftened bodies, squared-distance underflow, or nonfinite acceleration.
@@ -51,11 +53,11 @@ KDK evaluates forces even for zero steps; DKD only checks inputs for zero steps.
 
 The [validation report](../validation-report.json) gives worst oracle errors in units of `epsilon × scale`:
 
-| Function | `f64` | `f32` |
-|---|---|---|
+| Function       | `f64`   | `f32`   |
+| -------------- | ------- | ------- |
 | `leapfrog_kdk` | 2.067e6 | 4.748e2 |
 | `leapfrog_dkd` | 1.425e6 | 8.896e2 |
-| `yoshida4` | 4.174e6 | 5.841e3 |
+| `yoshida4`     | 4.174e6 | 5.841e3 |
 | `triple_jump6` | 2.956e6 | 7.937e3 |
 | `triple_jump8` | 4.607e6 | 4.707e5 |
 

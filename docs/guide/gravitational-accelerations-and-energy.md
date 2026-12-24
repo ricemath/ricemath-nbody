@@ -25,13 +25,13 @@ Ok::<(), Box<dyn core::error::Error>>(())
 
 ## Supply valid inputs
 
-| Input | Unit | Valid range | Outside range |
-|---|---|---|---|
-| `mu` | `L³/t²` | Nonempty; finite values ≥ 0; 0 is a test particle | `InvalidInput` |
-| `pos` | `L` | One finite 3-vector per body | `InvalidInput` |
-| `vel` (energy) | `L/t` | One finite 3-vector per body | `InvalidInput` |
-| `softening` | `L` | Finite, ≥ 0 | `InvalidInput` |
-| `acc` (output) | `L/t²` | One 3-vector per body; initial contents ignored | Wrong length: `InvalidInput` |
+| Input          | Unit    | Valid range                                       | Outside range                |
+| -------------- | ------- | ------------------------------------------------- | ---------------------------- |
+| `mu`           | `L³/t²` | Nonempty; finite values ≥ 0; 0 is a test particle | `InvalidInput`               |
+| `pos`          | `L`     | One finite 3-vector per body                      | `InvalidInput`               |
+| `vel` (energy) | `L/t`   | One finite 3-vector per body                      | `InvalidInput`               |
+| `softening`    | `L`     | Finite, ≥ 0                                       | `InvalidInput`               |
+| `acc` (output) | `L/t²`  | One 3-vector per body; initial contents ignored   | Wrong length: `InvalidInput` |
 
 ## Handle errors
 
@@ -44,10 +44,10 @@ After an arithmetic error, discard `acc`. The example propagates errors with `?`
 
 The [validation report](../validation-report.json) gives these worst oracle errors in units of `epsilon × scale`:
 
-| Function | `f64` | `f32` |
-|---|---|---|
+| Function        | `f64`   | `f32`    |
+| --------------- | ------- | -------- |
 | `accelerations` | 1.009e0 | 8.679e-1 |
-| `energy` | 1.159e0 | 3.809e-1 |
+| `energy`        | 1.159e0 | 3.809e-1 |
 
 These are observed fixture results, not uniform relative-error bounds. Each row has its own scale and bound `k × epsilon × scale`; see [PLAN N13](../../PLAN.md#design-points).
 Use the same softening for forces and energy; changing it changes the potential.

@@ -6,15 +6,15 @@ The workflow `.github/workflows/wheels.yml` builds one wheel for each row in thi
 Each wheel is an abi3 wheel for Python 3.11 and later.
 Its Python tag is `cp311` and its ABI tag is `abi3`.
 
-| Operating system | CPU | Runner | Wheel platform tag |
-|---|---|---|---|
-| Linux | x86_64 | `ubuntu-24.04` | `manylinux` |
-| Linux | x86_64 | `ubuntu-24.04` | `musllinux_1_2` |
-| Linux | aarch64 | `ubuntu-24.04-arm` | `manylinux` |
-| Linux | aarch64 | `ubuntu-24.04-arm` | `musllinux_1_2` |
-| macOS | x86_64 | `macos-15-intel` | `macosx` |
-| macOS | arm64 | `macos-15` | `macosx` |
-| Windows | amd64 | `windows-2022` | `win_amd64` |
+| Operating system | CPU     | Runner             | Wheel platform tag |
+| ---------------- | ------- | ------------------ | ------------------ |
+| Linux            | x86_64  | `ubuntu-24.04`     | `manylinux`        |
+| Linux            | x86_64  | `ubuntu-24.04`     | `musllinux_1_2`    |
+| Linux            | aarch64 | `ubuntu-24.04-arm` | `manylinux`        |
+| Linux            | aarch64 | `ubuntu-24.04-arm` | `musllinux_1_2`    |
+| macOS            | x86_64  | `macos-15-intel`   | `macosx`           |
+| macOS            | arm64   | `macos-15`         | `macosx`           |
+| Windows          | amd64   | `windows-2022`     | `win_amd64`        |
 
 The workflow sets `manylinux: auto` for the manylinux wheels and `manylinux: musllinux_1_2` for the musllinux wheels.
 The workflow does not set a minimum glibc version or a minimum macOS version.
