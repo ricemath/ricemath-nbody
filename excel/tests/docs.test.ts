@@ -84,7 +84,7 @@ await test("Given every function guide, when replayed, then each formula has the
     assert.equal(replayFormula(example[1] ?? ""), example[2], example[1]);
   }
   const sections = doc.split(/^### /m).slice(1);
-  assert.equal(sections.length, 43);
+  assert.equal(sections.length, 50);
   for (const section of sections) {
     for (const label of [
       "In plain words",

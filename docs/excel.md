@@ -1671,22 +1671,228 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-## Added functions: tiled and tree forces, Henon and physical units, hybrid steps
+### NBODY.ACCELERATIONS_TILED_NHP07
 
-New in this release. Each calls the C library function of the same name (`rm_nbody_<name>`).
-Units: `mu` in L^3/t^2, positions in L, velocities in L/t, `softening` in L, `theta` and `ratio` without unit.
-Errors: invalid input (not finite, wrong length, `tile` below 1, negative `softening` or `theta`, unit sizes not above 0) is an error of the language; no value is returned and the inputs stay as they were.
+**In plain words:** Tells you how hard gravity pulls on each body, like ACCELERATIONS, but it works through the bodies in blocks. The answer is the same for any block size.
 
-| Function | Result |
-|---|---|
-| `accelerations_tiled_nhp07(mu, pos, softening, tile)` | accelerations in L/t^2, as `accelerations` (same result for any `tile`) |
-| `accelerations_tree_bh86(mu, pos, softening, theta)` | accelerations in L/t^2; `theta` 0 gives the direct sum |
-| `to_henon_hm86(mu, pos, vel)` | the unit sizes (length, mass, time) and `mu`, `pos`, `vel` in Henon units |
-| `to_physical(length, mass, time, pos, vel)` | `pos` in L and `vel` in L/t |
-| `from_physical(length, mass, time, pos, vel)` | `pos` and `vel` in system units |
-| `hybrid_c99(mu, pos, vel, r_crit, dt, steps, substeps)` | `pos` and `vel` after `steps` steps |
-| `hybrid_dll98(mu, pos, vel, r_crit, dt, steps, levels, substeps, ratio)` | `pos` and `vel` after `steps` steps |
+**Call:** `=NBODY.ACCELERATIONS_TILED_NHP07(mu, pos, softening, tile)`
 
-Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) with velocity (1, 0, 0). `to_physical` gives position x = 2 and velocity x = 0.5; `from_physical` of that gives back 1 and 1 (the doctests of `UnitSystem::to_physical` and `from_physical` in `src/units.rs` show these values).
+**Inputs:**
 
-In Excel the names are `NBODY.<NAME>` in capitals. Results with several values are one row (accelerations: one column). The XLL has the same functions (see `docs/excel-xll.md`).
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `tile` | number or one numeric cell | none | Bodies in one block | Whole number, at least 1. |
+
+**Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
+
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length, a value is not finite, `mu` is negative, `softening` is negative, `tile` is below 1, or two bodies sit at the same place and `softening` is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.ACCELERATIONS_TILED_NHP07({1,0.001}, {0,0,0,1,0,0}, 0, 1)
+```
+
+```text
+0.001 0 0 -1 0 0
+```
+
+**Method:** Adds up the pull of the bodies block by block, pair by pair.
+
+### NBODY.ACCELERATIONS_TREE_BH86
+
+**In plain words:** Tells you the pull on each body with a tree of cells, which is faster for many bodies. With theta 0 it gives the exact sum.
+
+**Call:** `=NBODY.ACCELERATIONS_TREE_BH86(mu, pos, softening, theta)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `theta` | number or one numeric cell | none | Opening angle | Finite, at least zero; 0 gives the direct sum. |
+
+**Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
+
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length, a value is not finite, `mu` is negative, `softening` or `theta` is negative, or two bodies sit at the same place and `softening` is 0. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.ACCELERATIONS_TREE_BH86({1,0.001}, {0,0,0,1,0,0}, 0, 0)
+```
+
+```text
+0.001 0 0 -1 0 0
+```
+
+**Method:** Groups far bodies into cells of a tree and uses one pull for each far cell.
+
+### NBODY.TO_HENON_HM86
+
+**In plain words:** Rewrites a system in N-body (Henon) units, where the total mass is 1 and G is 1. You need it to compare systems of different size.
+
+**Call:** `=NBODY.TO_HENON_HM86(mu, pos, vel)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
+
+**Result:** One row: length (L), mass (M), time (t), then mu, pos and vel in Henon units. Result unit: mixed, as listed.
+
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length, a value is not finite, `mu` is negative or has a sum of 0, or the system is not bound. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.TO_HENON_HM86({1,1}, {-0.5,0,0,0.5,0,0}, {0,-0.5,0,0,0.5,0})
+```
+
+```text
+1.33333333333 2 1.0886621079 0.5 0.5 -0.375 0 0 0.375 0 0 0 -0.408248290464 0 0 0.408248290464 0
+```
+
+**Method:** Moves to the centre of mass frame, then scales length, mass and time so that G, the total mass and the energy fit Henon units.
+
+### NBODY.TO_PHYSICAL
+
+**In plain words:** Turns positions and velocities from system units into your own units.
+
+**Call:** `=NBODY.TO_PHYSICAL(length, mass, time, pos, vel)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | number or one numeric cell | L | Length unit | Finite positive length unit in L. |
+| `mass` | number or one numeric cell | M | Mass unit | Finite positive mass unit in M. |
+| `time` | number or one numeric cell | t | Time unit | Finite positive time unit in t. |
+| `pos` | numeric range; 3n values | system units | Positions | Finite positions in system units. |
+| `vel` | numeric range; 3n values | system units | Velocities | Finite velocities in system units, matching pos. |
+
+**Result:** One row: pos (L), then vel (L/t). Result unit: L and L/t.
+
+**Errors:** `#NUM!` means invalid input or no finite result. A unit size is not above 0, a list has the wrong length, or a value or result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.TO_PHYSICAL(2, 1, 4, {1,0,0}, {1,0,0})
+```
+
+```text
+2 0 0 0.5 0 0
+```
+
+**Method:** Multiplies positions by the length unit and velocities by the length unit over the time unit.
+
+### NBODY.FROM_PHYSICAL
+
+**In plain words:** Turns positions and velocities from your own units into system units.
+
+**Call:** `=NBODY.FROM_PHYSICAL(length, mass, time, pos, vel)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | number or one numeric cell | L | Length unit | Finite positive length unit in L. |
+| `mass` | number or one numeric cell | M | Mass unit | Finite positive mass unit in M. |
+| `time` | number or one numeric cell | t | Time unit | Finite positive time unit in t. |
+| `pos` | numeric range; 3n values | L | Positions | Finite positions in L. |
+| `vel` | numeric range; 3n values | L/t | Velocities | Finite velocities in L/t, matching pos. |
+
+**Result:** One row: pos and vel in system units. Result unit: system units.
+
+**Errors:** `#NUM!` means invalid input or no finite result. A unit size is not above 0, a list has the wrong length, or a value or result is not finite. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.FROM_PHYSICAL(2, 1, 4, {2,0,0}, {0.5,0,0})
+```
+
+```text
+1 0 0 1 0 0
+```
+
+**Method:** Divides positions by the length unit and velocities by the length unit over the time unit.
+
+### NBODY.HYBRID_C99
+
+**In plain words:** Moves the bodies forward in time with a hybrid method that switches to small steps when two bodies come close. Body 0 is the central body.
+
+**Call:** `=NBODY.HYBRID_C99(mu, pos, vel, r_crit, dt, steps, substeps)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
+| `r_crit` | numeric range; n values | L | Changeover radius of each body | Finite positive radius in L. |
+| `dt` | number or one numeric cell | t | Step size | Finite step size in t. |
+| `steps` | number or one numeric cell | none | Number of steps | Whole number in [0, 4294967295]. |
+| `substeps` | number or one numeric cell | none | Substeps in a close encounter | Whole number, at least 1. |
+
+**Result:** One row: pos (L), then vel (L/t), after the steps. Result unit: L and L/t.
+
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length, a value is not finite, `r_crit` is not above 0, `substeps` is below 1, or `steps` is not a whole number in range. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.HYBRID_C99({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0.1,0.1}, 0.01, 10, 2)
+```
+
+```text
+0.00000499584290023 1.66585676064e-7 0 0.9950041571 0.0998334143239 0 0.0000998337473235 0.00000499586785851 0 -0.0998337473235 0.995004132141 0
+```
+
+**Method:** Blends a smooth step and a close encounter step with a changeover weight that depends on the pair distance.
+
+### NBODY.HYBRID_DLL98
+
+**In plain words:** Moves the bodies forward in time with a hybrid method that uses nested levels of changeover radii. Body 0 is the central body.
+
+**Call:** `=NBODY.HYBRID_DLL98(mu, pos, vel, r_crit, dt, steps, levels, substeps, ratio)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
+| `r_crit` | numeric range; n values | L | Changeover radius of each body | Finite positive radius in L. |
+| `dt` | number or one numeric cell | t | Step size | Finite step size in t. |
+| `steps` | number or one numeric cell | none | Number of steps | Whole number in [0, 4294967295]. |
+| `levels` | number or one numeric cell | none | Number of levels | Whole number in [0, 255]. |
+| `substeps` | number or one numeric cell | none | Substeps in each level | Whole number in [0, 255]. |
+| `ratio` | number or one numeric cell | none | Radius ratio between levels | Finite number. |
+
+**Result:** One row: pos (L), then vel (L/t), after the steps. Result unit: L and L/t.
+
+**Errors:** `#NUM!` means invalid input or no finite result. A list has the wrong length, a value is not finite, `r_crit` is not above 0, `levels` or `substeps` is out of range, or `steps` is not a whole number in range. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+
+**Example:** Use one length unit and one time unit. The shown result uses Office.js.
+
+```excel
+=NBODY.HYBRID_DLL98({1,0.001}, {0,0,0,1,0,0}, {0,0,0,0,1,0}, {0.1,0.1}, 0.01, 10, 2, 2, 0.5)
+```
+
+```text
+0.00000499584290023 1.66585676064e-7 0 0.9950041571 0.0998334143239 0 0.0000998337473235 0.00000499586785851 0 -0.0998337473235 0.995004132141 0
+```
+
+**Method:** Blends steps over nested radius levels, each level with a smaller substep.
