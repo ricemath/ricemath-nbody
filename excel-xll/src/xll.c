@@ -180,18 +180,13 @@ static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_#
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, pos_c, vel_c}), ((double[]) {softening, dt, steps}), "mvvvvv", 2, core_##name); }
 /* Uncertain forms: one row of value, std_dev and note. An empty std_dev cell is 0 for Excel. */
 static _Thread_local XCHAR note_buffer[96];
-static XLOPER12 *measured_row(int32_t status, const rm_measured_out *out, const char *const *inputs) {
-    if (status != 0) {
-        int32_t kind = rm_nbody_error_kind(status);
-        if (kind == RM_NBODY_UNAVAILABLE) { return error(xlerrNA); }
-        if (kind == RM_NBODY_BAD_STD_DEV || kind == RM_NBODY_BAD_CORRELATION) { return error(xlerrNum); }
-        return error(kind == RM_NBODY_INVALID_INPUT || kind == RM_NBODY_NO_VALUE ? xlerrNum : xlerrValue);
-    }
-    if (capacity < 3) {
-        XLOPER12 *grown = realloc(cells, 3 * sizeof(XLOPER12));
-        if (grown == NULL) { return error(xlerrValue); }
-        cells = grown; capacity = 3;
-    }
+static XLOPER12 *status_error(int32_t status) {
+    int32_t kind = rm_nbody_error_kind(status);
+    if (kind == RM_NBODY_UNAVAILABLE) { return error(xlerrNA); }
+    if (kind == RM_NBODY_BAD_STD_DEV || kind == RM_NBODY_BAD_CORRELATION) { return error(xlerrNum); }
+    return error(kind == RM_NBODY_INVALID_INPUT || kind == RM_NBODY_NO_VALUE ? xlerrNum : xlerrValue);
+}
+static void note_text(const rm_measured_out *out, const char *const *inputs) {
     char message[90] = {0};
     int32_t kind = out->note % 256;
     if (kind == RM_NBODY_NOTE_NEAR_LIMIT) { (void)snprintf(message, sizeof(message), "near_limit: %s", inputs[out->note / 256 - 1]); }
@@ -199,10 +194,19 @@ static XLOPER12 *measured_row(int32_t status, const rm_measured_out *out, const 
     size_t len = strlen(message);
     note_buffer[0] = (XCHAR)len;
     for (size_t i = 0; i < len; ++i) { note_buffer[i + 1] = (unsigned char)message[i]; }
-    for (size_t i = 0; i < 2; ++i) {
-        if (kind == RM_NBODY_NOTE_UNAVAILABLE) { cells[i].xltype = xltypeErr; cells[i].val.err = xlerrNA; }
-        else { cells[i].xltype = xltypeNum; cells[i].val.num = i == 0 ? out->value : out->std_dev; }
+}
+static XLOPER12 *measured_row(int32_t status, const rm_measured_out *out, const char *const *inputs) {
+    if (status != 0) { return status_error(status); }
+    if (capacity < 3) {
+        XLOPER12 *grown = realloc(cells, 3 * sizeof(XLOPER12));
+        if (grown == NULL) { return error(xlerrValue); }
+        cells = grown; capacity = 3;
     }
+    note_text(out, inputs);
+    int unavailable = out->note % 256 == RM_NBODY_NOTE_UNAVAILABLE;
+    cells[0].xltype = unavailable ? xltypeErr : xltypeNum; cells[1].xltype = cells[0].xltype;
+    if (unavailable) { cells[0].val.err = xlerrNA; cells[1].val.err = xlerrNA; }
+    else { cells[0].val.num = out->value; cells[1].val.num = out->std_dev; }
     cells[2].xltype = xltypeStr; cells[2].val.str = note_buffer;
     result.xltype = xltypeMulti; result.val.array.lparray = cells;
     result.val.array.rows = 1; result.val.array.columns = 3;

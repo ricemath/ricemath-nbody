@@ -200,35 +200,47 @@ static XLOPER12 *unc_invoke(FARPROC plain, FARPROC address, size_t n, const doub
 }
 static int unc_close(double got, double want) { return fabs(got - want) <= 1e-12 * fmax(1.0, fabs(want)); }
 static size_t unc_list(char *field, double *out) { size_t n = 0; for (const char *part = strtok(field, ","); part != NULL && n < 5; part = strtok(NULL, ",")) { out[n++] = strtod(part, NULL); } return n; }
+static size_t unc_split(char *line, char **f) {
+    size_t count = 0;
+    for (char *part = line; part != NULL && count < 7;) { f[count++] = part; char *next = strchr(part, '\t'); if (next != NULL) { *next++ = '\0'; } part = next; }
+    return count;
+}
+/* Returns 0 when the row passes, 1 when it differs, 2 when no Excel function exists for it. */
+static int unc_row(HMODULE library, char **f) {
+    char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s_u", f[0]);
+    FARPROC address = GetProcAddress(library, symbol);
+    if (address == NULL) { return 2; } /* henon_units_hm86 has no Excel function */
+    (void)snprintf(symbol, sizeof(symbol), "xll_%s", f[0]);
+    FARPROC plain = GetProcAddress(library, symbol);
+    double v[5] = {0}; double u[5] = {0};
+    size_t n = unc_list(f[2], v); size_t m = unc_list(f[3], u);
+    double want_value = strtod(f[4], NULL); double want_sd = strtod(f[6], NULL);
+    if (plain == NULL || n != m || n < 2) { return 1; }
+    XLOPER12 *p = unc_invoke(plain, address, n, v, u, 0);
+    if (p == NULL || p->xltype != xltypeNum) { return 1; }
+    double plain_value = p->val.num;
+    XLOPER12 *r = unc_invoke(plain, address, n, v, u, 1);
+    if (r == NULL || r->xltype != xltypeMulti || r->val.array.rows != 1 || r->val.array.columns != 3) { return 1; }
+    const XLOPER12 *c = r->val.array.lparray;
+    int ok = c[0].xltype == xltypeNum && c[1].xltype == xltypeNum && c[2].xltype == xltypeStr && c[2].val.str[0] == 0;
+    ok = ok && replay_bits(c[0].val.num) == replay_bits(plain_value) && unc_close(c[0].val.num, want_value) && unc_close(c[1].val.num, want_sd);
+    if (!ok) { fprintf(stderr, "uncertain reference difference: %s case %s\n", f[0], f[1]); }
+    return ok ? 0 : 1;
+}
 static unsigned uncertain_reference(HMODULE library, const char *path) {
     FILE *file = fopen(path, "r");
     char line[2048]; unsigned bad = 0; unsigned rows = 0;
     if (file == NULL) { fprintf(stderr, "missing uncertain reference: %s\n", path); return 1; }
     while (fgets(line, sizeof(line), file) != NULL) {
-        char *f[7]; size_t count = 0;
-        line[strcspn(line, "\r\n")] = '\0';
+        char *f[7];
+        size_t trim = strcspn(line, "\r\n");
+        if (trim >= sizeof(line)) { ++bad; continue; }
+        line[trim] = '\0';
         if (line[0] == '#' || strncmp(line, "function\t", 9) == 0) { continue; }
-        for (char *part = line; part != NULL && count < 7;) { f[count++] = part; char *next = strchr(part, '\t'); if (next != NULL) { *next++ = '\0'; } part = next; }
-        if (count != 7) { ++bad; continue; }
-        char symbol[96]; (void)snprintf(symbol, sizeof(symbol), "xll_%s_u", f[0]);
-        FARPROC address = GetProcAddress(library, symbol);
-        if (address == NULL) { continue; } /* henon_units_hm86 has no Excel function */
-        (void)snprintf(symbol, sizeof(symbol), "xll_%s", f[0]);
-        FARPROC plain = GetProcAddress(library, symbol);
-        double v[5] = {0}; double u[5] = {0}; double plain_value = 0; double plain_two[2] = {0};
-        size_t n = unc_list(f[2], v); size_t m = unc_list(f[3], u);
-        double want_value = strtod(f[4], NULL); double want_sd = strtod(f[6], NULL);
-        if (plain == NULL || n != m || n < 2) { ++bad; continue; }
-        XLOPER12 *p = unc_invoke(plain, address, n, v, u, 0);
-        if (p == NULL || p->xltype != xltypeNum) { ++bad; continue; }
-        plain_value = p->val.num; plain_two[0] = plain_value;
-        XLOPER12 *r = unc_invoke(plain, address, n, v, u, 1);
-        if (r == NULL || r->xltype != xltypeMulti || r->val.array.rows != 1 || r->val.array.columns != 3) { ++bad; continue; }
-        const XLOPER12 *c = r->val.array.lparray;
-        int ok = c[0].xltype == xltypeNum && c[1].xltype == xltypeNum && c[2].xltype == xltypeStr && c[2].val.str[0] == 0;
-        ok = ok && replay_bits(c[0].val.num) == replay_bits(plain_two[0]) && unc_close(c[0].val.num, want_value) && unc_close(c[1].val.num, want_sd);
-        if (!ok) { fprintf(stderr, "uncertain reference difference: %s case %s\n", f[0], f[1]); ++bad; }
-        ++rows;
+        if (unc_split(line, f) != 7) { ++bad; continue; }
+        int verdict = unc_row(library, f);
+        if (verdict == 2) { continue; }
+        bad += (unsigned)verdict; ++rows;
     }
     (void)fclose(file);
     if (rows != 10) { ++bad; }
@@ -285,6 +297,32 @@ static void check_result(const XLOPER12 *result, const double *expected, size_t 
         memcpy(&expected_bits, &expected[i], sizeof(expected_bits)); CHECK(actual_bits == expected_bits);
     }
 }
+static void check_hill_cases(FARPROC plain, FARPROC fn) {
+    const double v[4] = {1.0, 0.01, 0.0003, 1.3}; double u[4] = {0, 0.01, 0, 0};
+    XLOPER12 *r = unc_invoke(plain, fn, 4, v, u, 1);
+    CHECK(r != NULL && r->xltype == xltypeMulti && r->val.array.lparray[2].xltype == xltypeStr);
+    if (r != NULL && r->xltype == xltypeMulti) { CHECK(text_is(&r->val.array.lparray[2], "near_limit: e")); }
+    u[1] = 0; r = unc_invoke(plain, fn, 4, v, u, 1);
+    CHECK(r != NULL && r->xltype == xltypeMulti && r->val.array.lparray[1].xltype == xltypeNum && r->val.array.lparray[1].val.num == 0.0);
+    u[1] = -1; r = unc_invoke(plain, fn, 4, v, u, 1);
+    CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
+    u[1] = NAN; r = unc_invoke(plain, fn, 4, v, u, 1);
+    CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
+}
+static void check_uncertain(HMODULE library, const char *fixtures) {
+    char reference[1100]; (void)snprintf(reference, sizeof(reference), "%s/../data/uncertain_reference.tsv", fixtures);
+    CHECK(uncertain_reference(library, reference) == 0);
+    FARPROC plain = GetProcAddress(library, "xll_hill_radius"); FARPROC fn = GetProcAddress(library, "xll_hill_radius_u");
+    CHECK(fn != NULL && plain != NULL);
+    if (fn != NULL && plain != NULL) { check_hill_cases(plain, fn); }
+}
+static void check_lifecycle(HMODULE library) {
+    union { FARPROC raw; int (WINAPI *lifecycle)(void); } entry;
+    entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1;
+    if (entry.raw != NULL) { CHECK(entry.lifecycle() == 0); }
+    entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL);
+    if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
+}
 int main(int argc, char **argv) {
     WCHAR path[1024];
     if (argc < 3 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -316,27 +354,9 @@ int main(int argc, char **argv) {
     VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
     CHECK(replay(library, argv[2]) == 0);
     CHECK(docs_check(library));
-    {
-        char reference[1100]; (void)snprintf(reference, sizeof(reference), "%s/../data/uncertain_reference.tsv", argc > 3 ? argv[3] : "../../tests/fixtures");
-        CHECK(uncertain_reference(library, reference) == 0);
-        FARPROC plain = GetProcAddress(library, "xll_hill_radius"); FARPROC fn = GetProcAddress(library, "xll_hill_radius_u");
-        CHECK(fn != NULL && plain != NULL);
-        if (fn != NULL && plain != NULL) {
-            const double v[4] = {1.0, 0.01, 0.0003, 1.3}; double u[4] = {0, 0.01, 0, 0};
-            XLOPER12 *r = unc_invoke(plain, fn, 4, v, u, 1);
-            CHECK(r != NULL && r->xltype == xltypeMulti && r->val.array.lparray[2].xltype == xltypeStr);
-            if (r != NULL && r->xltype == xltypeMulti) { CHECK(text_is(&r->val.array.lparray[2], "near_limit: e")); }
-            u[1] = 0; r = unc_invoke(plain, fn, 4, v, u, 1);
-            CHECK(r != NULL && r->xltype == xltypeMulti && r->val.array.lparray[1].xltype == xltypeNum && r->val.array.lparray[1].val.num == 0.0);
-            u[1] = -1; r = unc_invoke(plain, fn, 4, v, u, 1);
-            CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
-            u[1] = NAN; r = unc_invoke(plain, fn, 4, v, u, 1);
-            CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
-        }
-    }
+    check_uncertain(library, argc > 3 ? argv[3] : "../../tests/fixtures");
     CHECK(coerces > 0); CHECK(frees > coerces);
-    entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1; CHECK(entry.lifecycle() == 0);
-    entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
+    check_lifecycle(library);
     CHECK(FreeLibrary(library) != 0);
     printf("XLL harness: %u failures, 47 UDFs checked\n", failures);
     return failures == 0 ? 0 : 1;
