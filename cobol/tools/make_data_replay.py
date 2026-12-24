@@ -113,6 +113,12 @@ def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[
             short = 4
         elif label == "short_vel_c" and n:
             short = 5
+        elif label.endswith("pos_c") and label[:3] in ("nan", "inf"):
+            short = 6
+            args = [*args, *[0.0] * (NARGS - 1 - len(args)), float(label[:3])]
+        elif label.endswith("vel_c") and label[:3] in ("nan", "inf"):
+            short = 7
+            args = [*args, *[0.0] * (NARGS - 1 - len(args)), float(label[:3])]
         recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel,
                            (np_, nv, nw, short)))
     return recs
@@ -142,6 +148,10 @@ def listed(path: Path) -> list[bytes]:
         elif fn == "min_pair_period":
             n = len(mu)
         sizes = (len(pos) // 3, len(vel) // 3, n, 0)
+        if f[1] == "short_pos" and n:
+            sizes = (n - 1, sizes[1], n, 0)
+        elif f[1] == "short_vel" and n:
+            sizes = (sizes[0], n - 1, n, 0)
         if want != "-":
             recs.append(record(fn, n, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel,
                                sizes))

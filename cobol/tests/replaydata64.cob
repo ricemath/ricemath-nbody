@@ -207,6 +207,12 @@
            END-IF.
 
        LOAD-VECS.
+           IF R-SHORT = 6
+               MOVE ARG (16) TO PC (1)
+           END-IF
+           IF R-SHORT = 7
+               MOVE ARG (16) TO VC (1)
+           END-IF
            PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3
                EVALUATE R-FN
                WHEN 4 THRU 5
