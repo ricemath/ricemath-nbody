@@ -617,6 +617,29 @@ fn guide_paths() -> Vec<std::path::PathBuf> {
         .collect()
 }
 
+// Given the guide on numbers with an uncertainty, when its public API example runs, then it returns and prints results.
+#[test]
+fn numbers_with_an_uncertainty_block_1() -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_nbody::hill_radius;
+    use ricemath_nbody::timescales::hill_radius_u;
+    use ricemath_nbody::uncertain::Measured;
+    use std::io::Write as _;
+    let mut out = std::io::stdout();
+    // Plain call.
+    let plain = hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;
+    // Uncertain call: one Measured (value, std_dev) for each input, in the same order.
+    let measured = hill_radius_u(
+        Measured::new(1.0, 0.01)?,
+        Measured::new(0.1, 0.01)?,
+        Measured::exact(1e-3),
+        Measured::exact(1.0),
+    )?;
+    writeln!(out, "{plain}")?;
+    writeln!(out, "{} {}", measured.value, measured.std_dev)?;
+    assert_eq!(measured.value.to_bits(), plain.to_bits());
+    Ok::<(), Box<dyn core::error::Error>>(())
+}
+
 fn markdown_links(markdown: &str) -> impl Iterator<Item = &str> {
     markdown
         .split("](")

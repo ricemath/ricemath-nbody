@@ -56,7 +56,7 @@ fn guide_example_warning_matches_page() {
 #[test]
 fn guide_example_code_is_on_the_page() {
     for line in [
-        "let plain = ricemath_nbody::hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;",
+        "let plain = hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;",
         "let measured = hill_radius_u(",
         "Measured::new(1.0, 0.01)?,",
         "Measured::exact(1e-3),",
