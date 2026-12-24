@@ -57,6 +57,12 @@ def systems(path: Path) -> dict[str, tuple[int, list[float]]]:
             continue
         name, n, vals = line.split("\t")
         out[name] = (int(n), numbers(vals))
+    # The header of tests/data/leapfrog_compensated.tsv defines "circular" as the system "kepler"
+    # with mu[1] = 0, vy[1] = 1 and vz[1] = 0 (body 1 starts at offset 7 of the values).
+    n, vals = out["kepler"]
+    vals = list(vals)
+    vals[7], vals[7 + 5], vals[7 + 6] = 0.0, 1.0, 0.0
+    out["circular"] = (n, vals)
     return out
 
 
