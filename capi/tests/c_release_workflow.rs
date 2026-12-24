@@ -179,7 +179,12 @@ fn level_archives_in_workflow() -> Result<(), Box<dyn core::error::Error>> {
     assert_eq!(build.matches("            level: ").count(), 10);
     assert_eq!(build.matches("            level: baseline").count(), 6);
     for level in ["x86-64-v3", "x86-64-v4"] {
-        assert_eq!(build.matches(&format!("            level: {level}")).count(), 2);
+        assert_eq!(
+            build
+                .matches(&format!("            level: {level}"))
+                .count(),
+            2
+        );
     }
     for required in [
         "target: aarch64-pc-windows-msvc",
