@@ -50,7 +50,8 @@ The release workflow builds archives for these targets:
 The name is `ricemath-nbody-capi-<version>-<target>.tar.gz`.
 Windows uses `ricemath-nbody-capi-<version>-<target>.zip`.
 Each archive has one folder with the same base name.
-The folder contains `include/ricemath_nbody.h` and `lib/`.
+The folder contains `include/ricemath_nbody.h`, `include/ricemath_nbody_uncertain.h`, and `lib/`.
+Include `ricemath_nbody.h` for plain calls, and add `ricemath_nbody_uncertain.h` only for calls that take numbers with an uncertainty.
 The `lib/` folder contains the shared library and the static library.
 On Windows, it contains the DLL and its `.dll.lib` import library.
 It also contains the static `.lib` library when the build produces it.

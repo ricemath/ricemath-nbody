@@ -65,12 +65,24 @@ fn release_matrix_comes_from_pinned_template() {
         .replace("  LIB_REPLAY_EXAMPLE: catalog_results\n", "");
     assert_eq!(read(".github/workflows/release-ci.yml"), expected);
     let source = read("docs/sources/ci-template/c-release.yml");
-    assert_eq!(
-        read(".github/workflows/c-release.yml"),
-        source
-            .replace("ricemath-roots", "ricemath-nbody")
-            .replace("ricemath_roots", "ricemath_nbody")
-    );
+    // Given the C template, when adapted, then the uncertain header is staged, compiled and listed.
+    // The template is a shared copy and stays unchanged, so these exact lines are added here.
+    let expected = source
+        .replace("ricemath-roots", "ricemath-nbody")
+        .replace("ricemath_roots", "ricemath_nbody")
+        .replace(
+            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n",
+            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n          cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"\n",
+        )
+        .replace(
+            "            grep -q \"include/$LIB_HEADER\" listing.txt\n",
+            "            grep -q \"include/$LIB_HEADER\" listing.txt\n            grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt\n",
+        )
+        .replace(
+            "          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
+            "          echo '#include \"ricemath_nbody_uncertain.h\"' | cc -std=c99 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c -fsyntax-only -\n          echo '#include \"ricemath_nbody_uncertain.h\"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c++ -fsyntax-only -\n          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
+        );
+    assert_eq!(read(".github/workflows/c-release.yml"), expected);
 }
 
 #[test]

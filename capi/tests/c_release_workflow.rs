@@ -94,6 +94,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
         "${LIB_CAPI_FILE}.dll.lib",
         "capi/include/\"$LIB_HEADER\"",
+        "cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"",
+        "grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
         "actions/upload-artifact@",
         "if-no-files-found: error",
