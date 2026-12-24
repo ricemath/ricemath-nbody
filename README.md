@@ -1946,7 +1946,7 @@ The same library is also in other languages (state on 2026-12-13):
 
 - Python: PyPI package `pyrmathnbody` 0.1.1 (2026-12-11). Run `pip install pyrmathnbody`. See [the Python page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md).
 - JavaScript and TypeScript: npm package `@ricemath/nbody` 0.1.1 (2026-12-11). Run `npm install @ricemath/nbody`. See [the WebAssembly page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/wasm.md).
-- Go: there is no release. `go get` does not work yet. Build from a checkout, as [the Go page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/go.md) shows.
+- Go: module `ricemath.com/nbody` v0.1.2. Run `go get ricemath.com/nbody@v0.1.2`. You can also build from a checkout, as [the Go page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/go.md) shows.
 - Perl: CPAN distribution `Math::RiceMath::Nbody`. Run `cpanm Math::RiceMath::Nbody`. See [the Perl page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md).
 - C, MATLAB and Octave, Excel: in this repository, in no package registry. Build from a checkout. See [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md), [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md), [Excel add-in](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) and [Excel XLL add-in](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md).
 
