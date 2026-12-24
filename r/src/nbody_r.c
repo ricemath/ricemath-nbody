@@ -334,7 +334,7 @@ W(hybrid_dll98)
 }
 
 /* mask: one letter per argument: m one number for each body, p three numbers for each body,
- * s one number, n one whole number of steps, 3 three numbers.
+ * s one number, n one whole number of steps, b one whole number from 0 to 255, 3 three numbers.
  * The C library takes the length of a list in bodies. */
 typedef struct {
     const char *name;
@@ -359,8 +359,8 @@ static const entry TABLE[] = {
     E(add, "33"), E(sub, "33"), E(scale, "s3"), E(dot, "33"), E(cross, "33"), E(norm, "3"),
     E(kick, "pps"), E(drift, "pps"),
     E(accelerations_tiled_nhp07, "mpsn"), E(accelerations_tree_bh86, "mpss"),
-    E(henon_units_hm86, "sss"), E(to_henon_hm86, "mpp"), E(to_physical, "sssbb"),
-    E(from_physical, "sssbb"), E(hybrid_c99, "mppmsnn"), E(hybrid_dll98, "mppmsnbbs"),
+    E(henon_units_hm86, "sss"), E(to_henon_hm86, "mpp"), E(to_physical, "ssspp"),
+    E(from_physical, "ssspp"), E(hybrid_c99, "mppmsnn"), E(hybrid_dll98, "mppmsnbbs"),
 };
 
 static SEXP make_result(int32_t status, const char *kind_name, int kind, const double *out,
@@ -412,7 +412,7 @@ SEXP nb_run(SEXP name, SEXP args)
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
             n[k] = (size_t)XLENGTH(x);
-            int one = mask[k] == 's' || mask[k] == 'n';
+            int one = mask[k] == 's' || mask[k] == 'n' || mask[k] == 'b';
             if ((one && n[k] != 1) || (mask[k] == '3' && n[k] != 3) ||
                 (mask[k] == 'p' && n[k] % 3 != 0)) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
@@ -426,8 +426,9 @@ SEXP nb_run(SEXP name, SEXP args)
                 n[k] /= 3;
             }
             /* A step count that is not a whole number in range would run for hours. */
-            if (mask[k] == 'n' && !(a[k][0] >= 0.0 && a[k][0] <= 4294967295.0 &&
-                                    a[k][0] == (double)(uint32_t)a[k][0])) {
+            double top = mask[k] == 'b' ? 255.0 : 4294967295.0;
+            if ((mask[k] == 'n' || mask[k] == 'b') &&
+                !(a[k][0] >= 0.0 && a[k][0] <= top && a[k][0] == (double)(uint32_t)a[k][0])) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
         }
