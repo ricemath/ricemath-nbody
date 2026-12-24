@@ -41,6 +41,11 @@ Run("coverage", () => Tests.Coverage(root));
 Run("replay", () => Tests.ReplayFixtures(root));
 Run("errors", Tests.Errors);
 Run("threads", () => Tests.Threads(root));
+Run("uncertain plain calls", UncertainTests.PlainCallsStayPlain);
+Run("uncertain replay", () => UncertainTests.ReplayReference(root));
+Run("uncertain warnings and errors", UncertainTests.WarningsAndErrors);
+Run("uncertain correlation", UncertainTests.CorrelationChangesStdDev);
+Run("uncertain readme", () => UncertainTests.ReadmeExample(root));
 return failures == 0 ? 0 : 1;
 
 static string FindRoot()
