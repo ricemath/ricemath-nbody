@@ -105,6 +105,8 @@ contains
       n = size(mu)
       pos = reshape(p, [3, size(p) / 3])
       vel = reshape(v, [3, max(size(v) / 3, 0)])
+      if (field(line, 2) == 'short_pos') pos = pos(:, 1:size(pos, 2) - 1)
+      if (field(line, 2) == 'short_vel') vel = vel(:, 1:size(vel, 2) - 1)
       select case (fn)
       case ('moment_of_inertia')
         call rm_moment_of_inertia(mu, pos, y, status)
@@ -248,7 +250,7 @@ contains
         cycle
       end if
       res = [np, nv]
-      read (field(line, 5), *) idx
+      idx = nint(num1(field(line, 5)))
       call check(tag, res(idx + 1), num1(field(line, 7)), num1(field(line, 8)), num1(field(line, 9)))
     end do
     close (u)
@@ -269,12 +271,15 @@ contains
       tag = fn // ' ' // label
       a = nums(field(line, 3))
       sysid = field(line, 4)
-      read (field(line, 5), *) idx
+      idx = nint(num1(field(line, 5)))
       si = 0
       do s = 1, nsys
         if (trim(sysname(s)) == sysid) si = s
       end do
-      if (si == 0) error stop 'unknown system'
+      if (si == 0) then
+        print '(a)', 'unknown system: ' // sysid // ' in ' // tag
+        error stop 'unknown system'
+      end if
       n = sysn(si)
       np = n
       nv = n
@@ -346,7 +351,7 @@ contains
       acc = 0
       jp = 0
       jv = 0
-      read (field(line, 7), *) steps
+      steps = nint(num1(field(line, 7)))
       call rm_wisdom_holman(mu, pos, vel, acc, jp, jv, num1(field(line, 6)), steps, status)
       if (status /= 0) then
         call fail(tag, 'unexpected error')
@@ -584,7 +589,7 @@ contains
       b = vel(:, 2)
       call rm_add(a, b, c, status)
       checks = checks + 1
-      if (status /= 0 .or. any(c /= a + b)) call fail('add', 'sum')
+      if (status /= 0 .or. any(abs(c - (a + b)) > 0.0_dp)) call fail('add', 'sum')
       call rm_dot(a, b, d, status)
       call check('dot', d, dot_product(a, b), sum(abs(a * b)), 4.0_dp)
       call rm_norm(a, d, status)
