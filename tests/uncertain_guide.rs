@@ -14,7 +14,7 @@ fn page_output(marker: &str) -> String {
     out.to_owned()
 }
 
-fn plain_and_uncertain() -> Result<String, Box<dyn std::error::Error>> {
+fn plain_and_uncertain() -> Result<String, Box<dyn core::error::Error>> {
     // Plain call.
     let plain = ricemath_nbody::hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;
     // Uncertain call: one Measured (value, std_dev) for each input, in the same order.
@@ -24,10 +24,13 @@ fn plain_and_uncertain() -> Result<String, Box<dyn std::error::Error>> {
         Measured::exact(1e-3),
         Measured::exact(1.0),
     )?;
-    Ok(format!("{plain}\n{} {}\n", measured.value, measured.std_dev))
+    Ok(format!(
+        "{plain}\n{} {}\n",
+        measured.value, measured.std_dev
+    ))
 }
 
-fn near_a_limit() -> Result<String, Box<dyn std::error::Error>> {
+fn near_a_limit() -> Result<String, Box<dyn core::error::Error>> {
     // e = 0.99 with a std_dev of 0.01 is within 2 standard deviations of the limit 1.
     let r = hill_radius_u(
         Measured::exact(1.0_f64),
