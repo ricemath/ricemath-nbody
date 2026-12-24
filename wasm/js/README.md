@@ -1780,6 +1780,8 @@ All numbers are JavaScript numbers. The `f64` members compute in 64-bit floats. 
 
 ## Uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 Plain calls do not change. The signature, the type hints, the error messages, the result type and the result bits are the same as before, and no argument is new.
 
 To add an uncertainty, replace a number by a record `{ value, stdDev }`. You can mix records and plain numbers. A plain number is an exact input (`stdDev` 0). The next program makes the plain call and the uncertain call side by side for `hillRadius`.

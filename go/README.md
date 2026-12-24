@@ -1701,6 +1701,18 @@ fmt.Printf("%.6g\n", r)
 
 - **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
 
+## Numbers with an uncertainty
+
+Plain calls do not change. A function with the ending `U` takes one `Measured` (value, `StdDev`) for each input, in the order of the plain function, and returns an `Uncertain`:
+
+```go
+plain, err := nbody.HillRadius(1.0, 0.1, 1e-3, 1.0)
+u, err := nbody.HillRadiusU(nbody.Measured[float64]{Value: 1.0, StdDev: 0.01},
+	nbody.Measured[float64]{Value: 0.1, StdDev: 0.01}, nbody.Exact(1e-3), nbody.Exact(1.0))
+```
+
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 ## Errors
 
 The package has two sentinels, `ErrInvalidInput` and `ErrNoValue`, and two types, `*InvalidInputError` (fields `Name`, `Reason`) and `*NoValueError` (field `Reason`).

@@ -319,6 +319,8 @@ The first value of `mu` is above 0. You can leave out the three work lists.
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 Plain calls do not change. `nbody_hill_radius`, `nbody_mutual_hill_radius`,
 `nbody_changeover_weight` and `nbody_changeover_weight_derivative` also accept objects of the S3
 class `uncertain` (with the functions `nominal()` and `std_dev()` visible to the caller).

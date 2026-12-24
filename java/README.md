@@ -229,6 +229,8 @@ for the mathematical definitions and limits.
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 Plain calls do not change: same signatures, same results, no new argument. If you want an uncertainty,
 give one `Measured(value, stdDev)` for each input, in the order of the plain method.
 

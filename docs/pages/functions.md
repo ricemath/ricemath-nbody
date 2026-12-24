@@ -820,6 +820,8 @@ The calls above stay as they are. If you measured an input, you can give it with
 | [hill_radius](#hill_radius) | `hill_radius_u(a, e, mu_body, mu_central)` | `a`, `mu_central` near 0; `e` near 0 or 1; `mu_body` near 0 | at `mu_body = 0` with an uncertain `mu_body` the slope is infinite: error |
 | [henon_units_hm86](#henon_units_hm86) | `henon_units_hm86_u(total_mass, virial_radius, g)` | each input near 0 | a unit whose `std_dev` is not finite is unavailable, with a reason |
 
+Every other function takes plain numbers only. The [guide page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) shows the plain and the uncertain call side by side in each language.
+
 Example: `hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?, Measured::new(3e-6, 1e-7)?, Measured::exact(1.0))` gives the Hill radius and its `std_dev`.
 
 ---

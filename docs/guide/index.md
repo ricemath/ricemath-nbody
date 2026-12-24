@@ -32,6 +32,10 @@ Each page includes a runnable example, input units and domains, errors, and meas
 | What is the Hill radius at periapsis or pericenter? | `hill_radius` | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
 | What is the kinetic-to-potential ratio? Virial ratio, `2K/abs(W)` | `virial_ratio` | [Time scales and diagnostics](time-scales-hill-radius-and-virial-ratio.md) |
 
+## Numbers with an uncertainty
+
+If an input is a measurement, read [Numbers with an uncertainty](numbers-with-an-uncertainty.md). Plain calls do not change.
+
 ## Check units, errors and validation
 
 Use the [README function table](../../README.md#find-a-function-by-quantity-and-units) for result units and the [error and type notes](../../README.md#handle-errors-and-choose-f32-f64-or-no_std) for `f32`, `f64`, and `no_std`.
