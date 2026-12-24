@@ -5,6 +5,7 @@ with Jacobi_Checks;
 with Expansion_Checks;
 with Gravity_Checks;
 with Hybrid_Checks;
+with Timescale_Checks;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -687,6 +688,7 @@ package body Nbody_Tests is
    begin
       Gravity_Checks.Check;
       Expansion_Checks.Check;
+      Timescale_Checks.Check;
    end Test_Gravity;
    procedure Test_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
