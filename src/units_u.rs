@@ -23,7 +23,7 @@ fn henon_core<T: Float>(
     let t = system.time.to_f64();
     let mut warning = None;
     for (i, name) in HENON_NAMES.into_iter().enumerate() {
-        if near_low(values[i].to_f64(), u[i], 0.0, true) {
+        if near_low(crate::uncertain::at1(&values, i, T::ZERO).to_f64(), crate::uncertain::at1(&u, i, 0.0), 0.0, true) {
             warning = Some(warn(name));
             break;
         }

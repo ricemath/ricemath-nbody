@@ -25,7 +25,6 @@
 //! and `T::from`). `linear_closest_approach`: no system; `args` = the 13 numbers `r1, v1, r2,
 //! v2, dt` (`tests/common/mod.rs`, `vec3`); result vector `[t, d]`.
 
-
 use crate::error::{Error, check_finite, check_vectors, invalid, no_value};
 use crate::float::Float;
 use crate::uncertain::{

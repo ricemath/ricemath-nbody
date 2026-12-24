@@ -7,7 +7,6 @@
 //! `sum_ij g_i g_j u_i u_j r_ij` with exact partial derivatives `g`, standard deviations `u`
 //! and correlation matrix `r` (identity when none is given).
 
-
 use crate::Error;
 use crate::float::Float;
 use core::fmt;
@@ -230,17 +229,34 @@ pub struct Propagated<T, const N: usize> {
     pub gradient: [T; N],
 }
 
+/// Reads `a[i]`; the index is always below `N`, so the fallback `d` is never used.
+pub(crate) fn at1<T: Copy, const N: usize>(a: &[T; N], i: usize, d: T) -> T {
+    a.get(i).copied().unwrap_or(d)
+}
+
+/// Reads `m[i][j]`; the indices are always below `N`, so the fallback `d` is never used.
+pub(crate) fn at2<T: Copy, const N: usize>(m: &[[T; N]; N], i: usize, j: usize, d: T) -> T {
+    m.get(i).and_then(|row| row.get(j)).copied().unwrap_or(d)
+}
+
+/// Writes `m[i][j]`; the indices are always below `N`.
+fn put2<const N: usize>(m: &mut [[f64; N]; N], i: usize, j: usize, v: f64) {
+    if let Some(cell) = m.get_mut(i).and_then(|row| row.get_mut(j)) {
+        *cell = v;
+    }
+}
+
 /// Checks the standard deviations and converts them to `f64`.
 pub(crate) fn check_sds<T: Float, const N: usize>(
     sds: &[T; N],
     names: &[&'static str; N],
 ) -> Result<[f64; N], UncertainError> {
     let mut out = [0.0; N];
-    for i in 0..N {
-        if !(sds[i].is_finite() && sds[i] >= T::ZERO) {
-            return Err(UncertainError::BadStdDev { input: names[i] });
+    for ((sd, name), o) in sds.iter().zip(names).zip(out.iter_mut()) {
+        if !(sd.is_finite() && *sd >= T::ZERO) {
+            return Err(UncertainError::BadStdDev { input: name });
         }
-        out[i] = sds[i].to_f64();
+        *o = sd.to_f64();
     }
     Ok(out)
 }
@@ -252,21 +268,21 @@ pub(crate) fn check_corr<T: Float, const N: usize>(
     let Some(c) = corr else { return Ok(None) };
     let bad = |reason| Err(UncertainError::BadCorrelation { reason });
     let mut a = [[0.0; N]; N];
-    for i in 0..N {
-        for j in 0..N {
-            if !c[i][j].is_finite() {
+    for (arow, crow) in a.iter_mut().zip(c) {
+        for (cell, x) in arow.iter_mut().zip(crow) {
+            if !x.is_finite() {
                 return bad("is not finite");
             }
-            a[i][j] = c[i][j].to_f64();
+            *cell = x.to_f64();
         }
     }
     let tol = 1e-12;
     for i in 0..N {
-        if (a[i][i] - 1.0).abs() > tol {
+        if (at2(&a, i, i, 0.0) - 1.0).abs() > tol {
             return bad("must have 1 on the diagonal");
         }
         for j in 0..i {
-            if (a[i][j] - a[j][i]).abs() > tol {
+            if (at2(&a, i, j, 0.0) - at2(&a, j, i, 0.0)).abs() > tol {
                 return bad("is not symmetric");
             }
         }
@@ -274,8 +290,9 @@ pub(crate) fn check_corr<T: Float, const N: usize>(
     // Cholesky with tolerance: a zero pivot needs a zero rest of its column.
     let mut l = [[0.0_f64; N]; N];
     for j in 0..N {
-        let mut d = a[j][j];
-        for lk in &l[j][..j] {
+        let mut d = at2(&a, j, j, 0.0);
+        for k in 0..j {
+            let lk = at2(&l, j, k, 0.0);
             d -= lk * lk;
         }
         if d < -tol {
@@ -283,27 +300,29 @@ pub(crate) fn check_corr<T: Float, const N: usize>(
         }
         if d <= tol {
             for i in j + 1..N {
-                let mut s = a[i][j];
-                for k in 0..j {
-                    s -= l[i][k] * l[j][k];
-                }
-                if s.abs() > 1e-9 {
+                if chol_rest(&a, &l, i, j).abs() > 1e-9 {
                     return bad("is not positive semidefinite");
                 }
             }
         } else {
             let root = d.sqrt();
-            l[j][j] = root;
+            put2(&mut l, j, j, root);
             for i in j + 1..N {
-                let mut s = a[i][j];
-                for k in 0..j {
-                    s -= l[i][k] * l[j][k];
-                }
-                l[i][j] = s / root;
+                let s = chol_rest(&a, &l, i, j);
+                put2(&mut l, i, j, s / root);
             }
         }
     }
     Ok(Some(a))
+}
+
+/// `a[i][j]` minus the products `l[i][k] * l[j][k]` for `k < j`, taken in order.
+fn chol_rest<const N: usize>(a: &[[f64; N]; N], l: &[[f64; N]; N], i: usize, j: usize) -> f64 {
+    let mut s = at2(a, i, j, 0.0);
+    for k in 0..j {
+        s -= at2(l, i, k, 0.0) * at2(l, j, k, 0.0);
+    }
+    s
 }
 
 /// Standard deviation `sqrt(sum g_i g_j u_i u_j r_ij)`; exact inputs add nothing.
@@ -314,19 +333,19 @@ pub(crate) fn std_dev_of<const N: usize>(
 ) -> f64 {
     let mut var = 0.0;
     for i in 0..N {
-        if u[i] == 0.0 {
+        if at1(u, i, 0.0) == 0.0 {
             continue;
         }
         for j in 0..N {
-            if u[j] == 0.0 {
+            if at1(u, j, 0.0) == 0.0 {
                 continue;
             }
             let rij = match r {
-                Some(m) => m[i][j],
+                Some(m) => at2(m, i, j, 0.0),
                 None if i == j => 1.0,
                 None => 0.0,
             };
-            var += g[i] * g[j] * u[i] * u[j] * rij;
+            var += at1(g, i, 0.0) * at1(g, j, 0.0) * at1(u, i, 0.0) * at1(u, j, 0.0) * rij;
         }
     }
     if var > 0.0 { libm::sqrt(var) } else { 0.0 }
@@ -344,9 +363,9 @@ pub(crate) fn finish<T: Float, const N: usize>(
     reasons: &[&'static str; N],
 ) -> Result<Propagated<T, N>, UncertainError> {
     for i in 0..N {
-        if !g[i].is_finite() && (strict || u[i] > 0.0) {
+        if !at1(&g, i, 0.0).is_finite() && (strict || at1(u, i, 0.0) > 0.0) {
             return Err(UncertainError::Unavailable(Unavailable {
-                reason: reasons[i],
+                reason: at1(reasons, i, ""),
             }));
         }
     }
@@ -357,8 +376,8 @@ pub(crate) fn finish<T: Float, const N: usize>(
         }));
     }
     let mut gradient = [T::ZERO; N];
-    for i in 0..N {
-        gradient[i] = T::from_f64(if g[i].is_finite() { g[i] } else { 0.0 });
+    for (slot, gi) in gradient.iter_mut().zip(g) {
+        *slot = T::from_f64(if gi.is_finite() { gi } else { 0.0 });
     }
     Ok(Propagated {
         output: Uncertain {
