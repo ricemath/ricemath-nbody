@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide page `docs/guide/numbers-with-an-uncertainty.md`: plain and uncertain calls side by side, warnings, corners, unavailable outputs and linked inputs; the Rust examples run in `tests/uncertain_guide.rs`. README.md and the language pages link to it. Plain calls do not change.
 - Excel add-in and XLL: functions with `_U` at the end (`CHANGEOVER_WEIGHT_U`, `CHANGEOVER_WEIGHT_DERIVATIVE_U`, `MUTUAL_HILL_RADIUS_U`, `HILL_RADIUS_U`) take the inputs, then one standard deviation for each, and give a row: value, std_dev, note. Existing formulas do not change.
 - C archives: each archive now includes `include/ricemath_nbody_uncertain.h` beside `include/ricemath_nbody.h`, and the release workflow checks for it.
 - C#: the NuGet package `RiceMath.Nbody` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64; `.github/workflows/nuget.yml` builds, replays and (on a `v*` tag) publishes it. The gate packs for this platform and replays against the local package.

@@ -1753,6 +1753,8 @@ Report a problem or ask a question on the [issues page](https://github.com/ricem
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 Plain calls do not change. A function of `hill_radius`, `mutual_hill_radius`, `changeover_weight` and
 `changeover_weight_derivative` also accepts any object with the attributes `nominal` and `std_dev`
 (for example `pyrmathuncertain.Uncertain`), in the same argument position.

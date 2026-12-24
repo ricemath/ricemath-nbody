@@ -1462,6 +1462,8 @@ FALSE
 
 ## Uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 This section is for a sheet that has a measured number and its standard deviation for each input. Existing formulas do not change: every function above keeps its name, arguments and result.
 
 A cell holds one number, so the same name cannot give a value and a standard deviation. A function with `_U` at the end is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0, which is an exact input. The standard deviation has the unit of its input. The result is one row of three cells: value, std_dev, note. The value has the same bits as the plain result. When every standard deviation is 0, std_dev is 0.

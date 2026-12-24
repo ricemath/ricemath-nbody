@@ -242,6 +242,8 @@ Not in this language: suzuki4, suzuki6, changeover_weight, changeover_weight_der
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 This section is optional. Plain calls do not change: same arguments, same result, same status.
 
 The type `measured` holds a value and a standard deviation (`std_dev`; 0 is an exact input). The name `rm_hill_radius` is a generic name: with plain reals it is the plain procedure, with `measured` arguments it is the uncertain one. Give one `measured` for each input, in the order of the plain procedure. The optional last argument `corr` is the 4 x 4 correlation matrix (the identity when it is missing).

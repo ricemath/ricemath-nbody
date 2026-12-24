@@ -1712,6 +1712,8 @@ buffers and detail record; no global error state is used.
 
 ## Uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 Plain calls do not change: same signature, same error messages, same result and the same bits, and no new argument or module.
 
 To add an uncertainty, replace a number by a hash reference `{ value => ..., std_dev => ... }`. You can mix records and plain numbers; a plain number is an exact input (`std_dev` 0). The functions are `hill_radius`, `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius` and `henon_units_hm86`. Plain call and uncertain call side by side:

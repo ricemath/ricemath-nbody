@@ -241,6 +241,8 @@ Not in this language: min_free_fall_time, min_crossing_time, hill_radius, virial
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 This section is optional. Plain calls do not change: same arguments, same result, same errors.
 
 A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).

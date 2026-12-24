@@ -1845,6 +1845,19 @@ println!("{:?}", virial_ratio(&mu, &pos, &vel, 0.0)?);
 
 - **Method:** Divides twice the motion energy by the size of the pull energy.
 
+## Numbers with an uncertainty
+
+Plain calls do not change. If an input is a measurement, pass one `Measured` (value, `std_dev`) for each input to the function with the ending `_u`:
+
+```rust,ignore
+let plain = hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;
+let measured = hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?,
+    Measured::exact(1e-3), Measured::exact(1.0))?;
+println!("{} +/- {}", measured.value, measured.std_dev);
+```
+
+Read [Numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 ## Errors
 
 `Error` is non-exhaustive. It implements `Display` and `core::error::Error`.

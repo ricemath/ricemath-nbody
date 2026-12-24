@@ -6,6 +6,8 @@ Plain calls are `rm_nbody_hill_radius` and the other functions of the C library.
 
 ## Numbers with an uncertainty
 
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
 This section is optional. Plain calls do not change.
 
 The copybook `copy/RMUNCERT.cpy` has one group of entries with names that end in `-U` for each function: `RM-HILL-RADIUS-U`, `RM-CHANGEOVER-WEIGHT-U`, `RM-CHANGEOVER-WEIGHT-DERIVATIVE-U`, `RM-MUTUAL-HILL-RADIUS-U` and `RM-HENON-UNITS-HM86-U`. Fill one value and one std_dev for each input, in the order of the plain function (a std_dev of 0 is an exact input), then call the C function with the ending `_propagate`: COBOL passes the arrays by reference. The example program is `tests/uncertain.cob`, with the plain call first and the uncertain call after it.
