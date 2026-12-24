@@ -329,7 +329,7 @@ fn mutual_core<T: Float>(
         ("mu_central", true),
     ];
     for (i, (name, strict_low)) in limits.into_iter().enumerate() {
-        if near_low(values[i].to_f64(), u[i], 0.0, strict_low) {
+        if near_low(crate::uncertain::at1(&values, i, T::ZERO).to_f64(), crate::uncertain::at1(&u, i, 0.0), 0.0, strict_low) {
             warning = Some(warn(name));
             break;
         }
