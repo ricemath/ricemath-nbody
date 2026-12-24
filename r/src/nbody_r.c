@@ -441,7 +441,7 @@ static const R_CallMethodDef CALLS[] = {
     {NULL, NULL, 0},
 };
 
-void R_init_nbody(DllInfo *info)
+void R_init_ricemathnbody(DllInfo *info)
 {
     R_registerRoutines(info, NULL, CALLS, NULL, NULL);
     R_useDynamicSymbols(info, FALSE);

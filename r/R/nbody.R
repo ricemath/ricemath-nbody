@@ -1,7 +1,7 @@
-# Functions of the package nbody. Each one calls a function of the C library.
+# Functions of the package ricemathnbody. Each one calls a function of the C library.
 # A list of bodies is one numeric vector: x1, y1, z1, x2, y2, z2, and so on.
 
-#' @useDynLib nbody, .registration = TRUE
+#' @useDynLib ricemathnbody, .registration = TRUE
 NULL
 
 .num <- function(x) {

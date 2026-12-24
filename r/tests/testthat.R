@@ -1,3 +1,3 @@
 library(testthat)
-library(nbody)
-test_check("nbody")
+library(ricemathnbody)
+test_check("ricemathnbody")

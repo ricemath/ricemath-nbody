@@ -1,6 +1,6 @@
-\name{nbody-package}
-\alias{nbody-package}
-\alias{nbody}
+\name{ricemathnbody-package}
+\alias{ricemathnbody-package}
+\alias{ricemathnbody}
 \alias{nbody_version}
 \alias{nbody_accelerations}
 \alias{nbody_energy}

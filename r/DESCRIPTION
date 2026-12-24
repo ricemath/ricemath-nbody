@@ -1,4 +1,4 @@
-Package: nbody
+Package: ricemathnbody
 Type: Package
 Title: N-Body Gravity Functions
 Version: 0.1.2

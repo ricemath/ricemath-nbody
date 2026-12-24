@@ -25,7 +25,7 @@ R CMD INSTALL r
 A light body moves on a circle around a heavy body. The program takes 1000 steps.
 
 ```r
-library(nbody)
+library(ricemathnbody)
 mu  <- c(1, 0.000001)
 pos <- c(0, 0, 0,  1, 0, 0)
 vel <- c(0, 0, 0,  0, 1, 0)
