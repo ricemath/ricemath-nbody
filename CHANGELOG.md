@@ -44,3 +44,5 @@ First release of the Rust crate `ricemath-nbody` on crates.io.
 - All functions work with `f32` and `f64`. The library needs no allocation and no unsafe code, works
   with `no_std`, and its only dependency is `libm`.
 - Accuracy is checked against high-precision reference values. The README lists the measured errors.
+
+- R, C#, Excel add-in and Excel XLL: add the tiled and tree accelerations, Henon and physical unit conversion, and the hybrid steps that were missing (R also `henon_units_hm86`).

@@ -830,3 +830,7 @@ Example: `hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?, Me
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Added in the language folders
+
+The functions `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `to_henon_hm86`, `to_physical`, `from_physical`, `hybrid_c99` and `hybrid_dll98` (and `henon_units_hm86` in R) now exist in R, C#, the Excel add-in and the Excel XLL, with the same units and errors as the C library. Example: `to_physical` with length 2, mass 1, time 4, position (1, 0, 0) and velocity (1, 0, 0) gives position x = 2 and velocity x = 0.5.

@@ -339,3 +339,23 @@ An input within 2 standard deviations of a limit gives the result and a warning 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Added functions: tiled and tree forces, Henon and physical units, hybrid steps
+
+New in this release. Each calls the C library function of the same name (`rm_nbody_<name>`).
+Units: `mu` in L^3/t^2, positions in L, velocities in L/t, `softening` in L, `theta` and `ratio` without unit.
+Errors: invalid input (not finite, wrong length, `tile` below 1, negative `softening` or `theta`, unit sizes not above 0) is an error of the language; no value is returned and the inputs stay as they were.
+
+| Function | Result |
+|---|---|
+| `accelerations_tiled_nhp07(mu, pos, softening, tile)` | accelerations in L/t^2, as `accelerations` (same result for any `tile`) |
+| `accelerations_tree_bh86(mu, pos, softening, theta)` | accelerations in L/t^2; `theta` 0 gives the direct sum |
+| `to_henon_hm86(mu, pos, vel)` | the unit sizes (length, mass, time) and `mu`, `pos`, `vel` in Henon units |
+| `to_physical(length, mass, time, pos, vel)` | `pos` in L and `vel` in L/t |
+| `from_physical(length, mass, time, pos, vel)` | `pos` and `vel` in system units |
+| `hybrid_c99(mu, pos, vel, r_crit, dt, steps, substeps)` | `pos` and `vel` after `steps` steps |
+| `hybrid_dll98(mu, pos, vel, r_crit, dt, steps, levels, substeps, ratio)` | `pos` and `vel` after `steps` steps |
+
+Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) with velocity (1, 0, 0). `to_physical` gives position x = 2 and velocity x = 0.5; `from_physical` of that gives back 1 and 1 (the doctests of `UnitSystem::to_physical` and `from_physical` in `src/units.rs` show these values).
+
+In R the names are `nbody_<name>`; results with several values are a list (`pos`, `vel`; `units` for `to_henon_hm86`), and an error is an R error. `nbody_henon_units_hm86(total_mass, virial_radius, g = 1)` gives `list(length, mass, time)`.
