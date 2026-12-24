@@ -6,14 +6,22 @@ Call the gravitational N-body library from C#, F# and Visual Basic. The assembly
 
 ## Install
 
-Build the C library, then build the assembly:
+Add the package. It holds the C library for each platform, so no library needs to be installed:
+
+```sh
+dotnet add package RiceMath.Nbody
+```
+
+The package has no dependency. It holds the C library in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`.
+
+The platform `win-arm64` is not in the package: the release workflows do not build the C library for it. On that platform, build the C library and set `RICEMATH_NBODY_LIB`.
+
+To build from the source tree instead, build the C library, then the assembly, and add a project reference to `csharp/src/RiceMath.Nbody.csproj`:
 
 ```sh
 cargo build --offline --locked --release -p ricemath-nbody-capi
 dotnet build csharp/src/RiceMath.Nbody.csproj
 ```
-
-Add a project reference to `csharp/src/RiceMath.Nbody.csproj` in your project.
 
 The loader looks for the C library in this order:
 

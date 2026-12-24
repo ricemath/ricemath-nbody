@@ -4,9 +4,27 @@
     <AssemblyName>RiceMath.Nbody</AssemblyName>
     <RootNamespace>RiceMath.Nbody</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Description>Gravitational N-body functions of ricemath-nbody for .NET.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The version is the version of Cargo.toml. -->
+    <CargoText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Cargo.toml'))</CargoText>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(CargoText), '(?m)^version = "([^"]+)"').Groups[1].Value)</Version>
+    <PackageId>RiceMath.Nbody</PackageId>
+    <Description>Gravitational N-body functions of ricemath-nbody for .NET. The package holds the C library for each platform; no other package or library is needed.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-nbody</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>nbody;gravity;physics;simulation;symplectic</PackageTags>
+    <!-- Folder with one sub-folder per runtime id, each holding the C library of that platform. -->
+    <NativeStage Condition="'$(NativeStage)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeStage>
+    <!-- The package has a native library per platform and no managed dependency. -->
+    <NoWarn>$(NoWarn);NU5128;CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.Nbody.Tests" />
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(NativeStage)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)native/%(Filename)%(Extension)" CopyToOutputDirectory="Never" Visible="false" />
   </ItemGroup>
 </Project>
