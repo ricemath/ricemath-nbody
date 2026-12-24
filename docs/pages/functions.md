@@ -857,9 +857,9 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **It fails when:** It does not check its input. A value that is not finite gives a result that is not finite.
 
-**Method:** Takes the square root of the sum of the squares of the parts.
+**Method:** Takes the square root of the dot product of the vector with itself.
 
-**More detail:** The function avoids an overflow in the squares when a part is very large.
+**More detail:** A part larger than about 1e154 (f64) makes the square overflow, and the result is then infinite.
 
 **How it fits:** [dot](#dot) gives the dot product. [closest_pair](#closest_pair) uses lengths of this kind.
 
@@ -1037,7 +1037,7 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **Method:** Multiplies positions by the length unit and velocities by the length unit over the time unit.
 
-**More detail:** Use the sizes that [to_henon_hm86](#to_henon_hm86) or [henon_units_hm86](#henon_units_hm86) gave. The `mass` is only checked.
+**More detail:** Use the sizes that [to_henon_hm86](#to_henon_hm86) or [henon_units_hm86](#henon_units_hm86) gave. The `mass` size is checked and does not change a position or a velocity.
 
 **How it fits:** [from_physical](#from_physical) is the inverse.
 
