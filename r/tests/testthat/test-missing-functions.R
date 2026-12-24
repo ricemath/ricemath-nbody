@@ -12,7 +12,9 @@ data_file <- function(name) {
 table_of <- function(name) {
   lines <- readLines(data_file(name))
   lines <- lines[!startsWith(lines, "#")]
-  do.call(rbind, lapply(strsplit(lines, "\t", fixed = TRUE), as.numeric))
+  rows <- lapply(strsplit(lines, "\t", fixed = TRUE), as.numeric)
+  width <- max(lengths(rows))
+  do.call(rbind, lapply(rows, function(r) c(r, rep(NA_real_, width - length(r)))))
 }
 
 rel <- function(a, b) sqrt(sum((a - b)^2)) / sqrt(sum(b^2))
@@ -29,7 +31,7 @@ test_that("tiled forces match the reference field for every tile", {
 test_that("tiled forces reject a tile of zero", {
   err <- tryCatch(nbody_accelerations_tiled_nhp07(c(1, 1), c(0, 0, 0, 1, 0, 0), 0, 0),
                   nbody_error = function(e) e)
-  expect_s3_class(err, "nbody_InvalidInput")
+  expect_s3_class(err, "nbody_invalid_input")
 })
 
 test_that("tree forces match the reference within the monopole error", {
@@ -46,7 +48,7 @@ test_that("tree forces match the reference within the monopole error", {
 test_that("tree forces reject a negative softening", {
   err <- tryCatch(nbody_accelerations_tree_bh86(1, c(0, 0, 0), -1, 0.5),
                   nbody_error = function(e) e)
-  expect_s3_class(err, "nbody_InvalidInput")
+  expect_s3_class(err, "nbody_invalid_input")
   expect_equal(err$field, "softening")
 })
 
@@ -82,9 +84,9 @@ test_that("unit functions reject invalid input", {
   err <- tryCatch(nbody_henon_units_hm86(0, 1, 1), nbody_error = function(e) e)
   expect_equal(err$field, "total_mass")
   err <- tryCatch(nbody_to_physical(0, 1, 1, c(0, 0, 0), c(0, 0, 0)), nbody_error = function(e) e)
-  expect_s3_class(err, "nbody_InvalidInput")
+  expect_s3_class(err, "nbody_invalid_input")
   err <- tryCatch(nbody_from_physical(1, -1, 1, c(0, 0, 0), c(0, 0, 0)), nbody_error = function(e) e)
-  expect_s3_class(err, "nbody_InvalidInput")
+  expect_s3_class(err, "nbody_invalid_input")
   err <- tryCatch(nbody_to_henon_hm86(c(0, 0), c(-1, 0, 0, 1, 0, 0), numeric(6)),
                   nbody_error = function(e) e)
   expect_equal(err$field, "mu")
@@ -115,7 +117,7 @@ test_that("the hybrid integrators match the reference of the encounter", {
 test_that("the hybrid integrators reject invalid input and keep the state for no steps", {
   mu <- c(1, 1e-5); pos <- c(0, 0, 0, 1, 0, 0); vel <- c(0, 0, 0, 0, 1, 0)
   err <- tryCatch(nbody_hybrid_c99(mu, pos, vel, c(0, 0), 0.1, 1, 8), nbody_error = function(e) e)
-  expect_s3_class(err, "nbody_InvalidInput")
+  expect_s3_class(err, "nbody_invalid_input")
   err <- tryCatch(nbody_hybrid_c99(mu, pos, vel, c(0.1, 0.1), NaN, 1, 8),
                   nbody_error = function(e) e)
   expect_equal(err$field, "dt")
