@@ -479,6 +479,139 @@ export function leapfrog_kdk_compensated(
     return fields(integrate(n, softening, dt, stepsChecked(steps), ...args));
   });
 }
+/** Accelerations by tiles of sources, the same field as ACCELERATIONS.
+ * @customfunction ACCELERATIONS_TILED_NHP07
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @param tile Whole number of sources per tile, at least one.
+ * @returns Accelerations in L/t^2, as a column in body and component order. */
+export function accelerations_tiled_nhp07(mu: R, pos: R, softening: number, tile: number): R {
+  return call(() =>
+    column(
+      engine().tree.f64.accelerationsTiled(mu.flat().length, softening, tile, mu.flat(), pos.flat()),
+    ),
+  );
+}
+/** Accelerations by a Barnes-Hut tree with monopole nodes.
+ * @customfunction ACCELERATIONS_TREE_BH86
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param softening Finite nonnegative Plummer length in L.
+ * @param theta Finite nonnegative opening angle, dimensionless; zero gives the direct sum.
+ * @returns Accelerations in L/t^2, as a column in body and component order. */
+export function accelerations_tree_bh86(mu: R, pos: R, softening: number, theta: number): R {
+  return call(() =>
+    column(
+      engine().tree.f64.accelerationsBarnesHut(
+        mu.flat().length,
+        softening,
+        theta,
+        mu.flat(),
+        pos.flat(),
+      ),
+    ),
+  );
+}
+/** Scale a system to N-body (Henon) units.
+ * @customfunction TO_HENON_HM86
+ * @param mu Nonempty finite positive G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @returns One row: length (L), mass (M), time (t), then mu, pos, vel in Henon units. */
+export function to_henon_hm86(mu: R, pos: R, vel: R): R {
+  return call(() => {
+    const result = engine().units.f64.toHenon(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
+    return fields({ ...result });
+  });
+}
+/** Convert positions and velocities from system units to caller units.
+ * @customfunction TO_PHYSICAL
+ * @param length Finite positive length unit in L.
+ * @param mass Finite positive mass unit in M.
+ * @param time Finite positive time unit in t.
+ * @param pos Finite positions in system units; three components per body.
+ * @param vel Finite velocities in system units, matching pos.
+ * @returns One row: pos (L), then vel (L/t), in body and component order. */
+export function to_physical(length: number, mass: number, time: number, pos: R, vel: R): R {
+  return call(() =>
+    fields(
+      engine().units.f64.toPhysical(pos.flat().length / 3, length, mass, time, pos.flat(), vel.flat()),
+    ),
+  );
+}
+/** Convert positions and velocities from caller units to system units.
+ * @customfunction FROM_PHYSICAL
+ * @param length Finite positive length unit in L.
+ * @param mass Finite positive mass unit in M.
+ * @param time Finite positive time unit in t.
+ * @param pos Finite positions in L; three components per body.
+ * @param vel Finite velocities in L/t, matching pos.
+ * @returns One row: pos, then vel, in system units. */
+export function from_physical(length: number, mass: number, time: number, pos: R, vel: R): R {
+  return call(() =>
+    fields(
+      engine().units.f64.fromPhysical(pos.flat().length / 3, length, mass, time, pos.flat(), vel.flat()),
+    ),
+  );
+}
+/** Hybrid integrator with a changeover weight; body 0 is the central body.
+ * @customfunction HYBRID_C99
+ * @param mu Nonempty finite positive G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body.
+ * @param vel Finite velocities in L/t; three components per body.
+ * @param r_crit Finite positive changeover radius in L, one per body.
+ * @param dt Finite step size in t.
+ * @param steps Dimensionless whole count in [0, 4294967295].
+ * @param substeps Dimensionless whole count of close-encounter substeps, at least one.
+ * @returns One row: pos (L), then vel (L/t), in body and component order. */
+export function hybrid_c99(
+  mu: R,
+  pos: R,
+  vel: R,
+  r_crit: R,
+  dt: number,
+  steps: number,
+  substeps: number,
+): R {
+  return call(() => {
+    const n = mu.flat().length;
+    const run = engine().hybrid.f64.c99;
+    return fields(
+      run(n, dt, stepsChecked(steps), substeps, mu.flat(), pos.flat(), vel.flat(), r_crit.flat()),
+    );
+  });
+}
+/** Hybrid integrator with nested changeover levels; body 0 is the central body.
+ * @customfunction HYBRID_DLL98
+ * @param mu Nonempty finite positive G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body.
+ * @param vel Finite velocities in L/t; three components per body.
+ * @param r_crit Finite positive changeover radius in L, one per body.
+ * @param dt Finite step size in t.
+ * @param steps Dimensionless whole count in [0, 4294967295].
+ * @param levels Dimensionless whole count of levels in [0, 255].
+ * @param substeps Dimensionless whole count of substeps in [0, 255].
+ * @param ratio Finite dimensionless radius ratio between levels.
+ * @returns One row: pos (L), then vel (L/t), in body and component order. */
+export function hybrid_dll98(
+  mu: R,
+  pos: R,
+  vel: R,
+  r_crit: R,
+  dt: number,
+  steps: number,
+  levels: number,
+  substeps: number,
+  ratio: number,
+): R {
+  return call(() => {
+    const n = mu.flat().length;
+    const run = engine().hybrid.f64.dll98;
+    const inputs = [mu.flat(), pos.flat(), vel.flat(), r_crit.flat()] as const;
+    return fields(run(n, dt, stepsChecked(steps), levels, substeps, ratio, ...inputs));
+  });
+}
 /** Shortest positive-mass pair free-fall time.
  * @customfunction MIN_FREE_FALL_TIME
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
