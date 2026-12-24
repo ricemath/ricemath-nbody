@@ -44,8 +44,9 @@ await test("Given the reference table, when the _U functions run, then value and
 });
 await test("Given an input near its limit, when the _U function runs, then the note names it", (): void => {
   const result = f.hill_radius_u(1, 0.01, 0.0003, 1.3, 0, 0.01, 0, 0);
-  assert.equal(result[0][2], "near_limit: e");
-  assert.ok(Object.is(result[0][0], f.hill_radius(1, 0.01, 0.0003, 1.3)));
+  const [val, , note] = result[0] ?? [];
+  assert.equal(note, "near_limit: e");
+  assert.ok(Object.is(val, f.hill_radius(1, 0.01, 0.0003, 1.3)));
 });
 await test("Given zero standard deviations, when the _U function runs, then std_dev is 0", (): void => {
   assert.equal(f.hill_radius_u(1, 0.2, 0.0003, 1.3, 0, 0, 0, 0)[0]?.[1], 0);
