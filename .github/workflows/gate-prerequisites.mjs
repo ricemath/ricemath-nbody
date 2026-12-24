@@ -509,33 +509,38 @@ test('Given MISS_HIT removed from setup, when it runs, then coverage names mh_st
   assert.throws(() => checkSetup(broken), /setup must install mh_style, mh_lint, mh_metric/);
 });
 
-// Release workflow: the crates.io token is the organisation secret, used in one step only.
+// Release workflow: trusted publishing (OIDC), no stored token, and the check job does not run the gate.
 const releasePath = join(root, '.github/workflows/release.yml');
 
 function releaseProblems(text) {
   const problems = [];
-  if (text.includes('id-token')) problems.push('id-token present');
-  if (text.includes('crates-io-auth-action')) problems.push('crates-io-auth-action present');
-  if (!/^on:\n {2}push:\n {4}tags: \["v\*"\]\n(?! {2}\w)/m.test(text)) problems.push('trigger is not the v* tag only');
+  if (/secrets\./.test(text)) problems.push('secrets. reference present');
+  if (!/^on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n/m.test(text)) problems.push('trigger is not the v* tag and workflow_dispatch');
   if (!/^permissions:\n {2}contents: read\n/m.test(text)) problems.push('top permissions are not contents: read');
-  const start = text.indexOf('\n  publish-crate:\n');
-  const job = start < 0 ? '' : text.slice(start + 1);
+  const start = text.indexOf('\n  check:\n');
+  const end = text.indexOf('\n  publish-crate:\n');
+  const checkJob = start < 0 || end < 0 ? '' : text.slice(start + 1, end);
+  if (checkJob === '') problems.push('no check job');
+  if (/tools\/gate\.sh/.test(checkJob)) problems.push('check job runs tools/gate.sh');
+  const job = end < 0 ? '' : text.slice(end + 1);
   if (job === '') problems.push('no publish-crate job');
   if (!/^ {4}needs: check$/m.test(job)) problems.push('needs: check missing');
+  if (!/^ {4}if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m.test(job)) problems.push('publish is not limited to tags v*');
   if (!/^ {4}environment: crates-io$/m.test(job)) problems.push('environment: crates-io missing');
+  if (!/^ {6}id-token: write$/m.test(job)) problems.push('job id-token: write missing');
   if (!/^ {6}contents: read$/m.test(job)) problems.push('job contents: read missing');
   for (const m of text.matchAll(/uses:\s+\S+@(\S+)/g)) {
     if (!/^[0-9a-f]{40}$/.test(m[1])) problems.push(`unpinned action ${m[1]}`);
   }
+  if (!/uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9/.test(job)) problems.push('crates-io auth action missing');
   if (!/id: exists[\s\S]*found=false/.test(job)) problems.push('version-exists step missing');
-  if ((text.match(/secrets\./g) ?? []).length !== 1) problems.push('secrets. must occur exactly once');
   const step = /^ {6}- run: cargo publish --locked\n((?: {8}.*\n?)*)/m.exec(job);
   if (step === null) {
     problems.push('cargo publish step missing');
   } else {
     if (!step[1].includes("if: steps.exists.outputs.found == 'false'")) problems.push('found == false condition missing');
-    if (!/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/m.test(step[1])) {
-      problems.push('token env missing in cargo publish step');
+    if (!/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/m.test(step[1])) {
+      problems.push('token env from the auth step missing in cargo publish step');
     }
   }
   return problems;
@@ -543,22 +548,25 @@ function releaseProblems(text) {
 
 const releaseText = readFileSync(releasePath, 'utf8');
 
-test('Given release.yml, when checked, then it uses the organisation token only in the publish step', () => {
+test('Given release.yml, when checked, then it publishes by trusted publishing with no stored token', () => {
   assert.deepEqual(releaseProblems(releaseText), []);
 });
 
-test('Given the token at job level, when checked, then the release check fails', () => {
+test('Given a secrets reference, when checked, then the release check fails', () => {
   const bad = releaseText.replace('    environment: crates-io\n',
     '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
   assert.notEqual(bad, releaseText);
   assert.notDeepEqual(releaseProblems(bad), []);
 });
 
-test('Given the token in a second step, when checked, then the release check fails', () => {
-  const bad = `${releaseText}      - run: echo\n        env:\n          CARGO_REGISTRY_TOKEN: \${{ secrets.CARGO_REGISTRY_TOKEN }}\n`;
+test('Given the check job running the gate, when checked, then the release check fails', () => {
+  const bad = releaseText.replace('      - run: cargo fetch --locked\n', '      - run: tools/gate.sh\n');
+  assert.notEqual(bad, releaseText);
   assert.notDeepEqual(releaseProblems(bad), []);
 });
 
-test('Given the OIDC form, when checked, then the release check fails', () => {
-  assert.notDeepEqual(releaseProblems(`${releaseText}      id-token: write\n`), []);
+test('Given no id-token permission, when checked, then the release check fails', () => {
+  const bad = releaseText.replace('      id-token: write\n', '');
+  assert.notEqual(bad, releaseText);
+  assert.notDeepEqual(releaseProblems(bad), []);
 });

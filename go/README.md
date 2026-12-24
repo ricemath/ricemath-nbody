@@ -10,7 +10,7 @@ The Go package `nbody` has 43 functions. They work with `float32` and `float64`.
 
 ## Install
 
-The Go package is not released yet, and `go get` does not work yet. Build it from a checkout of this repository.
+Install it with `go get ricemath.com/nbody@v0.1.2`. You can also build it from a checkout of this repository.
 
 ```sh
 git clone https://github.com/ricemath/ricemath-nbody.git
@@ -1739,7 +1739,7 @@ The tests compare each result with reference values that high-precision tools ma
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Go package is in this repository. It is not released yet. It has all 43 functions, for `float32` and `float64`. New plain-language text for every function.
+- **Go 0.1.2:** The Go module `ricemath.com/nbody` v0.1.2 is on the module proxy. Run `go get ricemath.com/nbody@v0.1.2`. It has all 43 functions, for `float32` and `float64`. New plain-language text for every function.
 - **0.1.1 (2026-12-08):** The library version is 0.1.1. The Rust crate `ricemath-nbody` has this version on crates.io. Fixes to the package files and to the documentation. The `Version` constant of the Go package is `0.1.1`.
 - **0.1.0 (2026-12-08):** First version of the library, with these functions: `accelerations`, `energy`, `momentum`, `angular_momentum`, `center_of_mass`, `to_center_of_mass_frame`, `leapfrog_kdk`, `leapfrog_dkd`, `yoshida4`, `triple_jump6`, `triple_jump8`, `to_jacobi`, `from_jacobi`, `closest_pair`, `linear_closest_approach`, `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`, in `f32` and `f64`.
 
