@@ -5,7 +5,6 @@
 #include <stdint.h>
 #include "ricemath_nbody.h"
 #include "ricemath_nbody_uncertain.h"
-#include "ricemath_nbody_x13.h"
 #include "ricemath_nbody_hybrid.h"
 #include <float.h>
 #include <stdio.h>
@@ -211,14 +210,17 @@ static int32_t core_##name(Call *c) { \
     c->count = 0; int32_t status = rm_nbody_##name(c->s[0], c->s[1], c->s[2], c->p[0], c->n[0], c->p[1], c->n[1], NULL); \
     if (status == 0) { collect(c, 0); collect(c, 1); } return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double length, double mass, double time, XLOPER12 *pos, XLOPER12 *vel); XLOPER12 *WINAPI xll_##name(double length, double mass, double time, XLOPER12 *pos, XLOPER12 *vel) { return evaluate(((XLOPER12 *[]) {pos, vel}), ((double[]) {length, mass, time}), "vv", -1, core_##name); }
+static int hybrid_counts_ok(const Call *c, int shells) {
+    if (!whole(c->s[1], 4294967295.0)) { return 0; }
+    if (shells == 0) { return whole(c->s[2], 4294967295.0); }
+    return whole(c->s[2], 255.0) && whole(c->s[3], 255.0);
+}
 /* The hybrid work arrays q, v and close belong to the call. */
 static int32_t hybrid_run(Call *c, int shells) {
     size_t bodies = c->n[0]; uint8_t *close = calloc(bodies + 1, 1); int32_t status = RM_NBODY_NO_VALUE;
     double *q = calloc(c->n[1] * 3 + 1, sizeof(double)); double *v = calloc(c->n[2] * 3 + 1, sizeof(double)); c->count = 0;
     if (q == NULL || v == NULL) { free(q); free(v); free(close); return status; }
-    if (close != NULL && !whole(c->s[1], 4294967295.0)) { status = RM_NBODY_INVALID_INPUT; }
-    else if (close != NULL && shells == 0 && !whole(c->s[2], 4294967295.0)) { status = RM_NBODY_INVALID_INPUT; }
-    else if (close != NULL && shells != 0 && (!whole(c->s[2], 255.0) || !whole(c->s[3], 255.0))) { status = RM_NBODY_INVALID_INPUT; }
+    if (close != NULL && !hybrid_counts_ok(c, shells)) { status = RM_NBODY_INVALID_INPUT; }
     else if (close != NULL && shells == 0) { status = rm_nbody_hybrid_c99(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], q, c->n[1], v, c->n[2], close, bodies, c->s[0], (uint32_t)c->s[1], (uint32_t)c->s[2], NULL); }
     else if (close != NULL) { status = rm_nbody_hybrid_dll98(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], q, c->n[1], v, c->n[2], close, bodies, c->s[0], (uint32_t)c->s[1], (uint8_t)c->s[2], (uint8_t)c->s[3], c->s[4], NULL); }
     if (status == 0) { collect(c, 1); collect(c, 2); }
