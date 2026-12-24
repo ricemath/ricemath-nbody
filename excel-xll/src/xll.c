@@ -6,6 +6,7 @@
 #include "ricemath_nbody.h"
 #include "ricemath_nbody_uncertain.h"
 #include "ricemath_nbody_hybrid.h"
+#include "ricemath_nbody_x13.h"
 #include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
