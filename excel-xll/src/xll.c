@@ -191,12 +191,12 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, d
 #define SHAPE29(name) \
 static int32_t core_##name(Call *c) { \
     size_t bodies = c->n[0]; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align(); \
-    size_t cells = 65 * (bodies > 0 ? bodies : 1); \
-    if (size == 0 || cells > (SIZE_MAX / 2 - align) / size) { return RM_NBODY_INVALID_INPUT; } \
-    unsigned char *raw = malloc(cells * size + align); size_t *order = calloc(bodies + 1, sizeof(size_t)); int32_t status = RM_NBODY_NO_VALUE; \
+    size_t slots = 65 * (bodies > 0 ? bodies : 1); \
+    if (size == 0 || slots > (SIZE_MAX / 2 - align) / size) { return RM_NBODY_INVALID_INPUT; } \
+    unsigned char *raw = malloc(slots * size + align); size_t *order = calloc(bodies + 1, sizeof(size_t)); int32_t status = RM_NBODY_NO_VALUE; \
     if (raw != NULL && order != NULL) { \
         size_t shift = (align - ((uintptr_t)raw % align)) % align; \
-        status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->s[0], c->s[1], raw + shift, cells, order, bodies, c->out, c->n[1], NULL); \
+        status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->s[0], c->s[1], raw + shift, slots, order, bodies, c->out, c->n[1], NULL); \
         c->count = status == 0 ? c->n[1] * 3 : 0; } \
     free(raw); free(order); return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double theta); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double theta) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {softening, theta}), "mv", -1, core_##name); }
