@@ -1492,6 +1492,206 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "CHANGEOVER_WEIGHT_U",
+      "name": "CHANGEOVER_WEIGHT_U",
+      "description": "Changeover weight with standard deviations.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite separation in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r_crit",
+          "description": "Finite critical radius in L, greater than zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_r",
+          "description": "Standard deviation of r in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_r_crit",
+          "description": "Standard deviation of r_crit in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHANGEOVER_WEIGHT_DERIVATIVE_U",
+      "name": "CHANGEOVER_WEIGHT_DERIVATIVE_U",
+      "description": "Radial derivative of the changeover weight with standard deviations.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite separation in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "r_crit",
+          "description": "Finite critical radius in L, greater than zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_r",
+          "description": "Standard deviation of r in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_r_crit",
+          "description": "Standard deviation of r_crit in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MUTUAL_HILL_RADIUS_U",
+      "name": "MUTUAL_HILL_RADIUS_U",
+      "description": "Mutual Hill radius with standard deviations.",
+      "parameters": [
+        {
+          "name": "a1",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a2",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu1",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu2",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_central",
+          "description": "Finite positive G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_a1",
+          "description": "Standard deviation of a1 in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_a2",
+          "description": "Standard deviation of a2 in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_mu1",
+          "description": "Standard deviation of mu1 in L^3/t^2; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_mu2",
+          "description": "Standard deviation of mu2 in L^3/t^2; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_mu_central",
+          "description": "Standard deviation of mu_central in L^3/t^2; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HILL_RADIUS_U",
+      "name": "HILL_RADIUS_U",
+      "description": "Hill radius at periapsis with standard deviations.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive semimajor axis in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "e",
+          "description": "Finite dimensionless eccentricity in [0, 1).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_body",
+          "description": "Finite nonnegative G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "mu_central",
+          "description": "Finite positive G times mass in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_a",
+          "description": "Standard deviation of a in L; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_e",
+          "description": "Standard deviation of e; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_mu_body",
+          "description": "Standard deviation of mu_body in L^3/t^2; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_mu_central",
+          "description": "Standard deviation of mu_central in L^3/t^2; an empty cell is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

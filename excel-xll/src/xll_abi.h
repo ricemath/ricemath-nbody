@@ -28,7 +28,7 @@ _Static_assert(offsetof(XLOPER12, xltype) == 24, "XLOPER12 type offset");
 _Static_assert(sizeof(XCHAR) == 2 && sizeof(void *) == 8, "Windows x64 ABI");
 enum { xltypeNum = 1, xltypeStr = 2, xltypeErr = 16, xltypeMulti = 64,
        xltypeInt = 2048, xlbitXLFree = 4096, xlbitDLLFree = 16384,
-       xlerrValue = 15, xlerrNum = 36, xlretSuccess = 0,
+       xlerrValue = 15, xlerrNA = 42, xlerrNum = 36, xlretSuccess = 0,
        xlSpecial = 0x4000, xlFree = xlSpecial, xlCoerce = xlSpecial + 2,
        xlGetName = xlSpecial + 9, xlfRegister = 149 };
 typedef int (WINAPI *Excel12v)(int, XLOPER12 *, int, XLOPER12 **);

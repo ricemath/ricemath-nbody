@@ -1460,6 +1460,53 @@ FALSE
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
 
+## Uncertainty
+
+This section is for a sheet that has a measured number and its standard deviation for each input. Existing formulas do not change: every function above keeps its name, arguments and result.
+
+A cell holds one number, so the same name cannot give a value and a standard deviation. A function with `_U` at the end is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0, which is an exact input. The standard deviation has the unit of its input. The result is one row of three cells: value, std_dev, note. The value has the same bits as the plain result. When every standard deviation is 0, std_dev is 0.
+
+The note cell is empty, or it has the text `near_limit: <input>`. That text means that the nominal value plus or minus 2 standard deviations of that input leaves the range of the input. The result is complete; the note is not a failure. A nominal value outside the range, or a standard deviation that is negative, infinite or not a number, gives `#NUM!`; the Office.js error text names the input (`std_dev` for a bad standard deviation). An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell.
+
+| Plain function | Function with standard deviations |
+|---|---|
+| `NBODY.CHANGEOVER_WEIGHT(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_U(r, r_crit, u_r, u_r_crit)` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U(r, r_crit, u_r, u_r_crit)` |
+| `NBODY.MUTUAL_HILL_RADIUS(a1, a2, mu1, mu2, mu_central)` | `NBODY.MUTUAL_HILL_RADIUS_U(a1, a2, mu1, mu2, mu_central, u_a1, u_a2, u_mu1, u_mu2, u_mu_central)` |
+| `NBODY.HILL_RADIUS(a, e, mu_body, mu_central)` | `NBODY.HILL_RADIUS_U(a, e, mu_body, mu_central, u_a, u_e, u_mu_body, u_mu_central)` |
+
+The four names are `NBODY.CHANGEOVER_WEIGHT_U`, `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U`, `NBODY.MUTUAL_HILL_RADIUS_U` and `NBODY.HILL_RADIUS_U`.
+
+The plain call, then the call with standard deviations:
+
+```excel
+=NBODY.HILL_RADIUS(1,0.2,0.0003,1.3)
+```
+
+```text
+0.0340232296226
+```
+
+```excel
+=NBODY.HILL_RADIUS_U(1,0.2,0.0003,1.3,0.01,0.02,0.00001,0.03)
+```
+
+```text
+0.0340232296226 0.00102501346763 ""
+```
+
+Here `e` is within 2 standard deviations of its lower limit 0, so the note names it:
+
+```excel
+=NBODY.HILL_RADIUS_U(1,0.01,0.0003,1.3,0,0.01,0,0)
+```
+
+```text
+0.042103746658 0.000425290370283 "near_limit: e"
+```
+
+A function that Excel does not have today has no `_U` function. `henon_units_hm86` is in the uncertainty scope but has no Excel function, so it is listed here and not added. The [Excel XLL page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#uncertainty) has the same functions for the XLL.
+
 ## Errors
 
 The Rust status of a failed call maps to an Excel error cell:

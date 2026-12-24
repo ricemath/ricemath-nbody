@@ -51,6 +51,10 @@ export const registrations = {
   PAIR_SEMI_MAJOR_AXIS: f.pair_semi_major_axis,
   PAIR_ECCENTRICITY: f.pair_eccentricity,
   MIN_PAIR_PERIOD: f.min_pair_period,
+  CHANGEOVER_WEIGHT_U: f.changeover_weight_u,
+  CHANGEOVER_WEIGHT_DERIVATIVE_U: f.changeover_weight_derivative_u,
+  MUTUAL_HILL_RADIUS_U: f.mutual_hill_radius_u,
+  HILL_RADIUS_U: f.hill_radius_u,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ricemath_nbody_wasm.wasm", import.meta.url));
