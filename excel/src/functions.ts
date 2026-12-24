@@ -528,7 +528,7 @@ export function accelerations_tree_bh86(mu: R, pos: R, softening: number, theta:
 export function to_henon_hm86(mu: R, pos: R, vel: R): R {
   return call(() => {
     const result = engine().units.f64.toHenon(mu.flat().length, mu.flat(), pos.flat(), vel.flat());
-    return fields({ ...result });
+    return [[result.length, result.mass, result.time, ...result.mu, ...result.pos, ...result.vel]];
   });
 }
 /** Convert positions and velocities from system units to caller units.
