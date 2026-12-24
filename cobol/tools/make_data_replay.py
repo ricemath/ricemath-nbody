@@ -1,0 +1,172 @@
+"""Turns the reference files of tests/data into the binary file that the COBOL data replay reads.
+
+Usage: python3 -I cobol/tools/make_data_replay.py <repository root> <output folder>
+
+It writes data64.dat. The record has the layout of make_replay.py (see there), with one record per
+output component, so the COBOL program checks one number per record. No value is typed here: every
+number comes from the files of tests/data and tests/fixtures/systems.tsv. Rows whose system is too
+large for the record stop the run.
+"""
+
+import struct
+import sys
+from pathlib import Path
+
+FUNCS = [
+    "suzuki4",
+    "suzuki6",
+    "kepler_drift",
+    "leapfrog_kdk_compensated",
+    "pair_semi_major_axis",
+    "pair_eccentricity",
+    "min_pair_period",
+    "moment_of_inertia",
+    "moment_of_inertia_rate",
+    "inertia_tensor",
+    "linear_collision_time",
+    "merge_pair",
+    "wisdom_holman",
+]
+MAXN = 64
+NARGS = 16
+HEAD = struct.Struct("<8i")
+NUM = 3 + NARGS + MAXN * 7
+RECORD = HEAD.size + 8 * NUM
+KIND = {"-": 0, "InvalidInput": 1, "NoValue": 2}
+# Files with one row per output component (columns: function case args system index error o scale k).
+PER_COMPONENT = ["suzuki.tsv", "kepler_drift.tsv", "leapfrog_compensated.tsv"]
+# Files with a list in o (columns: function case mu pos vel [dt steps] error o scale k).
+LISTED = ["pair_elements.tsv", "inertia.tsv", "wisdom_holman.tsv"]
+
+
+def numbers(text: str) -> list[float]:
+    """Return the comma or semicolon separated numbers of a field; a dash is none."""
+    return [] if text in ("-", "") else [float(x) for x in text.replace(";", ",").split(",")]
+
+
+def pad(values: list[float], size: int) -> list[float]:
+    """Fill a list with zeros up to size."""
+    return values + [0.0] * (size - len(values))
+
+
+def systems(path: Path) -> dict[str, tuple[int, list[float]]]:
+    """Map system name to (n, values)."""
+    out = {}
+    for line in path.read_text().splitlines():
+        if line.startswith(("#", "system")):
+            continue
+        name, n, vals = line.split("\t")
+        out[name] = (int(n), numbers(vals))
+    return out
+
+
+def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
+           out: tuple[float, float, float], mu: list[float], pos: list[float],
+           vel: list[float]) -> bytes:
+    """Pack one record."""
+    if n > MAXN or len(args) > NARGS:
+        sys.exit("make_data_replay: row too large: " + fn)
+    rec = HEAD.pack(FUNCS.index(fn), 0, n, n, n, n, idx, kind)
+    rec += struct.pack(f"<{NUM}d", *[*pad(args, NARGS), *out, *pad(mu, MAXN),
+                                      *pad(pos, 3 * MAXN), *pad(vel, 3 * MAXN)])
+    assert len(rec) == RECORD
+    del steps
+    return rec
+
+
+def kind_of(want: str) -> int:
+    """Error kind of the error column."""
+    return KIND[want.split(":")[0]]
+
+
+def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[bytes]:
+    """Rows with one component each."""
+    recs = []
+    for line in path.read_text().splitlines():
+        if line.startswith(("#", "function")):
+            continue
+        f = line.split("\t")
+        fn, args, sysid, idx, want = f[0], numbers(f[2]), f[3], int(f[4]), f[5]
+        out = (0.0, 0.0, 0.0)
+        if want == "-":
+            out = (float(f[6]), float(f[7]), float(f[8]))
+        n, vals = syst[sysid] if sysid != "-" else (0, [])
+        mu = [vals[7 * i] for i in range(n)]
+        pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
+        vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
+        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel))
+    return recs
+
+
+def listed(path: Path) -> list[bytes]:
+    """Rows with lists of values: one record for each component of o."""
+    recs = []
+    for line in path.read_text().splitlines():
+        if line.startswith(("#", "function")):
+            continue
+        f = line.split("\t")
+        fn = f[0]
+        mu, pos, vel = numbers(f[2]), numbers(f[3]), numbers(f[4])
+        extra = [float(x) for x in f[5:7]] if fn == "wisdom_holman" else []
+        rest = f[7:] if fn == "wisdom_holman" else f[5:]
+        want = rest[0]
+        args = list(extra)
+        n = len(mu)
+        if fn in ("pair_semi_major_axis", "pair_eccentricity"):
+            args = [*mu, *pos, *vel]
+            n, mu, pos, vel = 0, [], [], []
+        elif fn == "min_pair_period":
+            n = len(mu)
+        if want != "-":
+            recs.append(record(fn, n, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel))
+            continue
+        o, scale, k = numbers(rest[1]), numbers(rest[2]), float(rest[3])
+        for i, value in enumerate(o):
+            s = scale[i] if len(scale) == len(o) else scale[0]
+            recs.append(record(fn, n, 0, i, 0, args, (value, s, k), mu, pos, vel))
+    return recs
+
+
+def collision(path: Path) -> list[bytes]:
+    """linear_collision_time and merge_pair rows. Result 0 is the present flag, 1 the time."""
+    recs = []
+    for line in path.read_text().splitlines():
+        if line.startswith(("#", "function")):
+            continue
+        fn, _case, args_text, want, t = line.split("\t")[:5]
+        args = numbers(args_text)
+        if want != "-":
+            recs.append(record(fn, 0, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), [], [], []))
+        elif fn == "merge_pair" or t != "none":
+            if fn == "linear_collision_time":
+                recs.append(record(fn, 0, 0, 0, 0, args, (1.0, 0.0, 0.0), [], [], []))
+                idx = 1
+            else:
+                idx = 0
+            value = float(t)
+            recs.append(record(fn, 0, 0, idx, 0, args, (value, max(1.0, abs(value)), 4.0), [], [], []))
+        else:
+            recs.append(record(fn, 0, 0, 0, 0, args, (0.0, 0.0, 0.0), [], [], []))
+    return recs
+
+
+def main() -> None:
+    """Entry point."""
+    root, out = Path(sys.argv[1]), Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    data = root / "tests" / "data"
+    syst = systems(root / "tests" / "fixtures" / "systems.tsv")
+    recs: list[bytes] = []
+    for name in PER_COMPONENT:
+        recs += per_component(data / name, syst)
+    for name in LISTED:
+        recs += listed(data / name)
+    recs += collision(data / "collision.tsv")
+    with (out / "data64.dat").open("wb") as fh:
+        for rec in recs:
+            fh.write(rec)
+    print("data64.dat", len(recs), "rows; record", RECORD)
+
+
+if __name__ == "__main__":
+    main()
