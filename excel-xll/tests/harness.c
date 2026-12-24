@@ -3,6 +3,8 @@
 #include <libloaderapi.h>
 #include "xll_abi.h"
 #include "ricemath_nbody.h"
+#include "ricemath_nbody_x13.h"
+#include "ricemath_nbody_hybrid.h"
 #include <windows.h>
 #include <winnt.h>
 #include <winnls.h>
@@ -80,7 +82,16 @@ static const char *uncertain_type(const char *name) {
     if (strcmp(name, "mutual_hill_radius_u") == 0) { return "QBBBBBBBBBB$"; }
     return "";
 }
-static const char *replay_type(const char *name) { const char *unc = uncertain_type(name); if (unc[0] != '\0') { return unc; }  for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) { if (strcmp(name, replays[i].name) == 0) { return replays[i].type; } } return ""; }
+/* Registration types of the tree, tiled, unit and hybrid forms: no fixture rows, checked in check_x13. */
+static const char *x13_type(const char *name) {
+    if (strcmp(name, "accelerations_tiled_nhp07") == 0 || strcmp(name, "accelerations_tree_bh86") == 0) { return "QQQBB$"; }
+    if (strcmp(name, "to_henon_hm86") == 0) { return "QQQQ$"; }
+    if (strcmp(name, "to_physical") == 0 || strcmp(name, "from_physical") == 0) { return "QBBBQQ$"; }
+    if (strcmp(name, "hybrid_c99") == 0) { return "QQQQQBBB$"; }
+    if (strcmp(name, "hybrid_dll98") == 0) { return "QQQQQBBBBB$"; }
+    return "";
+}
+static const char *replay_type(const char *name) { const char *unc = uncertain_type(name); if (unc[0] != '\0') { return unc; } unc = x13_type(name); if (unc[0] != '\0') { return unc; }  for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) { if (strcmp(name, replays[i].name) == 0) { return replays[i].type; } } return ""; }
 static int hex_values(char *field, double *values, size_t *count) {
     *count = 0;
     if (strcmp(field, "-") == 0) { return 1; }
@@ -316,6 +327,79 @@ static void check_uncertain(HMODULE library, const char *fixtures) {
     CHECK(fn != NULL && plain != NULL);
     if (fn != NULL && plain != NULL) { check_hill_cases(plain, fn); }
 }
+
+/* The tree, tiled, unit and hybrid UDFs against the C exports they wrap: the same bits, and one invalid input each. */
+typedef XLOPER12 *(WINAPI *Fn2R2S)(XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *Fn3R)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Fn3S2R)(double, double, double, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *FnHybrid99)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double);
+typedef XLOPER12 *(WINAPI *FnHybrid98)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double, double);
+static void check_x13(HMODULE library) {
+    enum { N = 3 };
+    const double mu[N] = {1.0, 0.001, 0.0005};
+    const double pos[3 * N] = {0, 0, 0, 1, 0, 0, 0, 1.6, 0.1};
+    const double vel[3 * N] = {0, 0, 0, 0, 1, 0, -0.8, 0, 0.05};
+    const double rc[N] = {0.1, 0.1, 0.1};
+    XLOPER12 cm[N] = {0}; XLOPER12 cp[3 * N] = {0}; XLOPER12 cv[3 * N] = {0}; XLOPER12 cr[N] = {0};
+    XLOPER12 rm = {0}; XLOPER12 rp = {0}; XLOPER12 rv = {0}; XLOPER12 rr = {0};
+    replay_range(&rm, cm, N, mu); replay_range(&rp, cp, 3 * N, pos); replay_range(&rv, cv, 3 * N, vel); replay_range(&rr, cr, N, rc);
+    union { FARPROC raw; Fn2R2S two; Fn3R three; Fn3S2R units; FnHybrid99 c99; FnHybrid98 dll98; } e;
+    double want[3 + 7 * N] = {0}; double a[3 * N] = {0};
+    e.raw = GetProcAddress(library, "xll_accelerations_tiled_nhp07"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        CHECK(rm_nbody_accelerations_tiled_nhp07(mu, N, pos, N, 0.01, 2, a, N, NULL) == 0);
+        check_result(e.two(&rm, &rp, 0.01, 2), a, 3 * N);
+        const XLOPER12 *bad = e.two(&rm, &rp, 0.01, 0); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+        bad = e.two(&rm, &rp, 0.01, 1.5); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    }
+    e.raw = GetProcAddress(library, "xll_accelerations_tree_bh86"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        size_t order[N] = {0}; size_t cells = 65 * N; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align();
+        unsigned char *raw = malloc(cells * size + align); CHECK(raw != NULL);
+        if (raw != NULL) {
+            CHECK(rm_nbody_accelerations_tree_bh86(mu, N, pos, N, 0.01, 0.5, raw + (align - ((uintptr_t)raw % align)) % align, cells, order, N, a, N, NULL) == 0);
+            check_result(e.two(&rm, &rp, 0.01, 0.5), a, 3 * N); free(raw);
+        }
+        const XLOPER12 *bad = e.two(&rm, &rp, 0.01, -1.0); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    }
+    e.raw = GetProcAddress(library, "xll_to_henon_hm86"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        double m2[N]; double p2[3 * N]; double v2[3 * N];
+        memcpy(m2, mu, sizeof(m2)); memcpy(p2, pos, sizeof(p2)); memcpy(v2, vel, sizeof(v2));
+        CHECK(rm_nbody_to_henon_hm86(m2, N, p2, N, v2, N, want, NULL) == 0);
+        memcpy(want + 3, m2, sizeof(m2)); memcpy(want + 3 + N, p2, sizeof(p2)); memcpy(want + 3 + 4 * N, v2, sizeof(v2));
+        check_result(e.three(&rm, &rp, &rv), want, 3 + 7 * N);
+        cm[0].val.num = -1.0; const XLOPER12 *bad = e.three(&rm, &rp, &rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum); cm[0].val.num = mu[0];
+    }
+    for (int inverse = 0; inverse < 2; ++inverse) {
+        e.raw = GetProcAddress(library, inverse ? "xll_from_physical" : "xll_to_physical"); CHECK(e.raw != NULL);
+        if (e.raw == NULL) { continue; }
+        double p2[3 * N]; double v2[3 * N]; memcpy(p2, pos, sizeof(p2)); memcpy(v2, vel, sizeof(v2));
+        CHECK((inverse ? rm_nbody_from_physical(2.0, 3.0, 5.0, p2, N, v2, N, NULL) : rm_nbody_to_physical(2.0, 3.0, 5.0, p2, N, v2, N, NULL)) == 0);
+        memcpy(want, p2, sizeof(p2)); memcpy(want + 3 * N, v2, sizeof(v2));
+        check_result(e.units(2.0, 3.0, 5.0, &rp, &rv), want, 6 * N);
+        const XLOPER12 *bad = e.units(0.0, 3.0, 5.0, &rp, &rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    }
+    e.raw = GetProcAddress(library, "xll_hybrid_c99"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        double p2[3 * N]; double v2[3 * N]; double q[3 * N] = {0}; double w[3 * N] = {0}; uint8_t close[N] = {0};
+        memcpy(p2, pos, sizeof(p2)); memcpy(v2, vel, sizeof(v2));
+        CHECK(rm_nbody_hybrid_c99(mu, N, p2, N, v2, N, rc, N, q, N, w, N, close, N, 0.01, 20, 2, NULL) == 0);
+        memcpy(want, p2, sizeof(p2)); memcpy(want + 3 * N, v2, sizeof(v2));
+        check_result(e.c99(&rm, &rp, &rv, &rr, 0.01, 20, 2), want, 6 * N);
+        const XLOPER12 *bad = e.c99(&rm, &rp, &rv, &rr, 0.01, 20, 0); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+        bad = e.c99(&rm, &rp, &rv, &rr, 0.01, -1, 2); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    }
+    e.raw = GetProcAddress(library, "xll_hybrid_dll98"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        double p2[3 * N]; double v2[3 * N]; double q[3 * N] = {0}; double w[3 * N] = {0}; uint8_t close[N] = {0};
+        memcpy(p2, pos, sizeof(p2)); memcpy(v2, vel, sizeof(v2));
+        CHECK(rm_nbody_hybrid_dll98(mu, N, p2, N, v2, N, rc, N, q, N, w, N, close, N, 0.01, 20, 2, 2, 2.0, NULL) == 0);
+        memcpy(want, p2, sizeof(p2)); memcpy(want + 3 * N, v2, sizeof(v2));
+        check_result(e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 2, 2, 2.0), want, 6 * N);
+        const XLOPER12 *bad = e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 256, 2, 2.0); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    }
+}
 static void check_lifecycle(HMODULE library) {
     union { FARPROC raw; int (WINAPI *lifecycle)(void); } entry;
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1;
@@ -343,7 +427,7 @@ int main(int argc, char **argv) {
     }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
     if (entry.raw == NULL) { return 1; }
-    CHECK(entry.lifecycle() == 1); CHECK(registrations == 47); CHECK(frees == 1);
+    CHECK(entry.lifecycle() == 1); CHECK(registrations == 54); CHECK(frees == 1);
     for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
     a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
     b = a; b.val.array.lparray = other;
@@ -355,9 +439,10 @@ int main(int argc, char **argv) {
     CHECK(replay(library, argv[2]) == 0);
     CHECK(docs_check(library));
     check_uncertain(library, argc > 3 ? argv[3] : "../../tests/fixtures");
+    check_x13(library);
     CHECK(coerces > 0); CHECK(frees > coerces);
     check_lifecycle(library);
     CHECK(FreeLibrary(library) != 0);
-    printf("XLL harness: %u failures, 47 UDFs checked\n", failures);
+    printf("XLL harness: %u failures, 54 UDFs checked\n", failures);
     return failures == 0 ? 0 : 1;
 }
