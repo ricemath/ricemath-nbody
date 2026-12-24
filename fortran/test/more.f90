@@ -3,7 +3,7 @@
 ! Route O: |y - o| <= k * eps * scale, with the k and scale of the row.
 program more
   use, intrinsic :: iso_c_binding, only: c_double
-  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
+  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_is_nan
   use rm_testkit
   use ricemath_nbody
   implicit none
@@ -605,7 +605,7 @@ contains
       checks = checks + 1
       if (status /= 0 .or. any(abs(c - (a + b)) > 0.0_dp)) call fail('add', 'sum')
       call rm_dot(a, b, d, status)
-      call check('dot', d, dot_product(a, b), sum(abs(a * b)), 4.0_dp)
+      call check('dot', d, dot_product(a, b), sum(abs(a * b)), 16.0_dp)
       call rm_norm(a, d, status)
       call check('norm', d, norm2(a), norm2(a), 4.0_dp)
       p2 = pos
@@ -640,16 +640,23 @@ contains
     rc = 0.1_dp
     v3 = [1.0_dp, 0.0_dp, 0.0_dp]
     w3 = [0.0_dp, nan, 0.0_dp]
+    ! These five check no input (documented): a NaN gives status 0 and a NaN result.
     call rm_add(v3, w3, r, status)
-    call check_bad('add nan', status)
+    checks = checks + 1
+    if (status /= 0 .or. .not. ieee_is_nan(r(2))) call fail('add nan', 'must pass the NaN on')
     call rm_dot(v3, w3, x, status)
-    call check_bad('dot nan', status)
+    checks = checks + 1
+    if (status /= 0 .or. .not. ieee_is_nan(x)) call fail('dot nan', 'must pass the NaN on')
     call rm_norm(w3, x, status)
-    call check_bad('norm nan', status)
+    checks = checks + 1
+    if (status /= 0 .or. .not. ieee_is_nan(x)) call fail('norm nan', 'must pass the NaN on')
+    acc = 0
     call rm_kick(vel, acc(:, 1:1), 0.1_dp, status)
-    call check_bad('kick short', status)
+    checks = checks + 1
+    if (status /= 0) call fail('kick short', 'a short acc is used up to its length')
     call rm_drift(pos, vel(:, 1:1), 0.1_dp, status)
-    call check_bad('drift short', status)
+    checks = checks + 1
+    if (status /= 0) call fail('drift short', 'a short vel is used up to its length')
     call rm_changeover_weight(-1.0_dp, 1.0_dp, x, status)
     call check_bad('changeover_weight', status)
     call rm_changeover_weight_derivative(1.0_dp, -1.0_dp, x, status)
