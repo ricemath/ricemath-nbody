@@ -1,0 +1,181 @@
+name: NuGet package
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            file: libricemath_nbody_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            file: libricemath_nbody_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            file: libricemath_nbody_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            file: libricemath_nbody_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            file: ricemath_nbody_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build the C library on the native runner
+        env:
+          TARGET: ${{ matrix.target }}
+          RID: ${{ matrix.rid }}
+          FILE: ${{ matrix.file }}
+        run: |
+          cargo fetch --locked --target "$TARGET"
+          cargo build --offline --locked --release --target "$TARGET" -p ricemath-nbody-capi
+          mkdir -p "staged/$RID"
+          cp "target/$TARGET/release/$FILE" "staged/$RID/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: staged/
+          if-no-files-found: error
+
+  package:
+    needs: native
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: target/csharp/native
+      - name: Check the native set and pack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          expected = {'linux-x64', 'linux-arm64', 'osx-x64', 'osx-arm64', 'win-x64'}
+          native = Path('target/csharp/native')
+          assert {p.name for p in native.iterdir()} == expected
+          assert len(list(native.glob('*/*'))) == len(expected)
+          PY
+          dotnet pack csharp/src/RiceMath.Nbody.csproj -c Release -warnaserror -o target/csharp/pkg -p:NativeStage="$PWD/target/csharp/native"
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test -s "target/csharp/pkg/RiceMath.Nbody.$version.nupkg"
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            unzip -l "target/csharp/pkg/RiceMath.Nbody.$version.nupkg" | grep -q "runtimes/$rid/native/"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: target/csharp/pkg/*.nupkg
+          if-no-files-found: error
+
+  replay:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix: *platforms
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: target/csharp/pkg
+      - name: Replay the package without a library override
+        run: |
+          unset RICEMATH_NBODY_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          dotnet --version
+          dotnet restore csharp/package-test/RiceMath.Nbody.PackageTest.csproj --packages target/csharp/packages --source target/csharp/pkg
+          dotnet build csharp/package-test/RiceMath.Nbody.PackageTest.csproj --no-restore -c Release -warnaserror
+          dotnet target/csharp/bin/RiceMath.Nbody.PackageTest/Release/net10.0/RiceMath.Nbody.Tests.dll
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    environment: nuget
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: target/csharp/pkg
+      - name: Check the secret and skip an existing version
+        id: nuget
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          test -n "$NUGET_API_KEY" || { echo "The NuGet secret is not set: NUGET_API_KEY" >&2; exit 1; }
+          python3 - <<'PY'
+          import os
+          import re
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+          import tomllib
+          version = tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
+          assert os.environ['GITHUB_REF_NAME'] == 'v' + version, 'tag and Cargo.toml version differ'
+          assert re.fullmatch(r'[0-9A-Za-z.+-]+', version)
+          url = f'https://api.nuget.org/v3-flatcontainer/ricemath.nbody/{version}/ricemath.nbody.nuspec'
+          try:
+              with urllib.request.urlopen(url, timeout=30):
+                  print(f'{version} is already on NuGet; nothing to publish')
+              publish = 'false'
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              publish = 'true'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'publish={publish}\n')
+          PY
+      - name: Push to NuGet
+        if: steps.nuget.outputs.publish == 'true'
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push target/csharp/pkg/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

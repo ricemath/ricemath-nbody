@@ -65,12 +65,24 @@ fn release_matrix_comes_from_pinned_template() {
         .replace("  LIB_REPLAY_EXAMPLE: catalog_results\n", "");
     assert_eq!(read(".github/workflows/release-ci.yml"), expected);
     let source = read("docs/sources/ci-template/c-release.yml");
-    assert_eq!(
-        read(".github/workflows/c-release.yml"),
-        source
-            .replace("ricemath-roots", "ricemath-nbody")
-            .replace("ricemath_roots", "ricemath_nbody")
-    );
+    // Given the C template, when adapted, then the uncertain header is staged, compiled and listed.
+    // The template is a shared copy and stays unchanged, so these exact lines are added here.
+    let expected = source
+        .replace("ricemath-roots", "ricemath-nbody")
+        .replace("ricemath_roots", "ricemath_nbody")
+        .replace(
+            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n",
+            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n          cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"\n",
+        )
+        .replace(
+            "            grep -q \"include/$LIB_HEADER\" listing.txt\n",
+            "            grep -q \"include/$LIB_HEADER\" listing.txt\n            grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt\n",
+        )
+        .replace(
+            "          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
+            "          echo '#include \"ricemath_nbody_uncertain.h\"' | cc -std=c99 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c -fsyntax-only -\n          echo '#include \"ricemath_nbody_uncertain.h\"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c++ -fsyntax-only -\n          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
+        );
+    assert_eq!(read(".github/workflows/c-release.yml"), expected);
 }
 
 #[test]
@@ -161,5 +173,40 @@ fn maven_distribution_is_tag_gated_and_replays_each_platform() {
             "missing jar replay step: {required}"
         );
     }
+    assert!(!text.contains("uses: ricemath/"));
+}
+
+#[test]
+fn nuget_distribution_is_tag_gated_and_replays_each_platform() {
+    if !repository_workflows_available() {
+        return;
+    }
+    // Given the NuGet workflow, when inspected, then only a tag publishes after a replay on the C matrix.
+    let text = read(".github/workflows/nuget.yml");
+    let c = read(".github/workflows/c-release.yml");
+    for line in c.lines().filter(|line| {
+        line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:")
+    }) {
+        assert!(text.contains(line), "missing platform: {line}");
+    }
+    assert!(text.contains("tags: ['v*']"));
+    assert!(text.contains("workflow_dispatch:"));
+    let (before, publish) = text.split_once("\n  publish:\n").unwrap();
+    for required in [
+        "needs: replay",
+        "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        "environment: nuget",
+        "The NuGet secret is not set",
+        "already on NuGet",
+        "dotnet nuget push",
+    ] {
+        assert!(
+            publish.contains(required),
+            "missing publish guard: {required}"
+        );
+    }
+    assert!(!before.contains("nuget push"));
+    assert!(before.contains("merge-multiple: true"));
+    assert!(before.contains("PackageTest.csproj"));
     assert!(!text.contains("uses: ricemath/"));
 }
