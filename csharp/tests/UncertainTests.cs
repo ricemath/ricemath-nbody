@@ -121,7 +121,7 @@ internal static class UncertainTests
         string readme = File.ReadAllText(Path.Combine(root, "csharp", "README.md"));
         double plain = NBody.HillRadius(1.0, 0.2, 0.0003, 1.3);
         var u = NBody.HillRadius(new Measured(1.0, 0.01), new Measured(0.2, 0.02), new Measured(0.0003, 1e-5), new Measured(1.3, 0.03));
-        Require(readme.Contains(plain.ToString("R", CultureInfo.InvariantCulture), StringComparison.Ordinal), "README plain output " + plain.ToString("R", CultureInfo.InvariantCulture) + " | " + u + " | " + NBody.HillRadius(new Measured(1.0, 0.0), new Measured(0.99, 0.01), Measured.Exact(0.0003), Measured.Exact(1.3)));
+        Require(readme.Contains(plain.ToString("R", CultureInfo.InvariantCulture), StringComparison.Ordinal), "README plain output");
         Require(readme.Contains(u.ToString(), StringComparison.Ordinal), "README uncertain output: " + u);
         var warn = NBody.HillRadius(new Measured(1.0, 0.0), new Measured(0.99, 0.01), Measured.Exact(0.0003), Measured.Exact(1.3));
         Require(readme.Contains(warn.ToString(), StringComparison.Ordinal), "README warning output: " + warn);
