@@ -112,6 +112,10 @@ def listed(path: Path) -> list[bytes]:
             continue
         f = line.split("\t")
         fn = f[0]
+        if fn == "wisdom_holman" and f[2] == "-":
+            # The error rows of this file state a mutation of the baseline, not the inputs.
+            # The hand-written program invalid.cob tests invalid inputs instead.
+            continue
         mu, pos, vel = numbers(f[2]), numbers(f[3]), numbers(f[4])
         extra = [float(x) for x in f[5:7]] if fn == "wisdom_holman" else []
         rest = f[7:] if fn == "wisdom_holman" else f[5:]
