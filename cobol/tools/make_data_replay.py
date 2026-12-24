@@ -33,6 +33,8 @@ HEAD = struct.Struct("<8i")
 NUM = 3 + NARGS + MAXN * 7
 RECORD = HEAD.size + 8 * NUM
 KIND = {"-": 0, "InvalidInput": 1, "NoValue": 2}
+SHORT_LEN = {"short_pos": (0,), "short_vel": (1,), "short_acc": (2,)}
+SHORT_CODE = {"short_pos_c": 4, "short_vel_c": 5}
 # Files with one row per output component (columns: function case args system index error o scale k).
 PER_COMPONENT = ["suzuki.tsv", "kepler_drift.tsv", "leapfrog_compensated.tsv"]
 # Files with a list in o (columns: function case mu pos vel [dt steps] error o scale k).
@@ -72,7 +74,7 @@ def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
     """Pack one record. sizes are the lengths of pos, vel, acc and a short code."""
     if n > MAXN or len(args) > NARGS:
         sys.exit("make_data_replay: row too large: " + fn)
-    np_, nv, nw, short = sizes if sizes else (n, n, n, 0)
+    np_, nv, nw, short = sizes or (n, n, n, 0)
     rec = HEAD.pack(FUNCS.index(fn), short, n, np_, nv, nw, idx, kind)
     rec += struct.pack(f"<{NUM}d", *[*pad(args, NARGS), *out, *pad(mu, MAXN),
                                       *pad(pos, 3 * MAXN), *pad(vel, 3 * MAXN)])
@@ -84,6 +86,19 @@ def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
 def kind_of(want: str) -> int:
     """Error kind of the error column."""
     return KIND[want.split(":")[0]]
+
+
+def component_sizes(label: str, n: int, args: list[float]) -> tuple[tuple[int, int, int, int], list[float]]:
+    """Return the sizes (pos, vel, acc, short code) and the args that a case label asks for."""
+    sizes = [n, n, n, 0]
+    if n and label in SHORT_LEN:
+        sizes[SHORT_LEN[label][0]] = n - 1
+    elif n and label in SHORT_CODE:
+        sizes[3] = SHORT_CODE[label]
+    elif label[:3] in ("nan", "inf") and label.endswith(("pos_c", "vel_c")):
+        sizes[3] = 6 if label.endswith("pos_c") else 7
+        args = [*args, *[0.0] * (NARGS - 1 - len(args)), float(label[:3])]
+    return (sizes[0], sizes[1], sizes[2], sizes[3]), args
 
 
 def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[bytes]:
@@ -101,26 +116,8 @@ def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[
         mu = [vals[7 * i] for i in range(n)]
         pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
         vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
-        label = f[1]
-        np_, nv, nw, short = n, n, n, 0
-        if label == "short_pos" and n:
-            np_ = n - 1
-        elif label == "short_vel" and n:
-            nv = n - 1
-        elif label == "short_acc" and n:
-            nw = n - 1
-        elif label == "short_pos_c" and n:
-            short = 4
-        elif label == "short_vel_c" and n:
-            short = 5
-        elif label.endswith("pos_c") and label[:3] in ("nan", "inf"):
-            short = 6
-            args = [*args, *[0.0] * (NARGS - 1 - len(args)), float(label[:3])]
-        elif label.endswith("vel_c") and label[:3] in ("nan", "inf"):
-            short = 7
-            args = [*args, *[0.0] * (NARGS - 1 - len(args)), float(label[:3])]
-        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel,
-                           (np_, nv, nw, short)))
+        sizes, args = component_sizes(f[1], n, args)
+        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel, sizes))
     return recs
 
 
@@ -140,7 +137,7 @@ def listed(path: Path) -> list[bytes]:
         extra = [float(x) for x in f[5:7]] if fn == "wisdom_holman" else []
         rest = f[7:] if fn == "wisdom_holman" else f[5:]
         want = rest[0]
-        args = list(extra)
+        args = extra.copy()
         n = len(mu)
         if fn in ("pair_semi_major_axis", "pair_eccentricity"):
             args = [*mu, *pos, *vel]
@@ -200,8 +197,7 @@ def main() -> None:
         recs += listed(data / name)
     recs += collision(data / "collision.tsv")
     with (out / "data64.dat").open("wb") as fh:
-        for rec in recs:
-            fh.write(rec)
+        fh.writelines(recs)
     print("data64.dat", len(recs), "rows; record", RECORD)
 
 
