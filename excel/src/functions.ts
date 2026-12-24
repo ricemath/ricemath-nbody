@@ -604,7 +604,9 @@ export function mutual_hill_radius_u(
 ): Row {
   const m = measured([a1, a2, mu1, mu2, mu_central], [u_a1, u_a2, u_mu1, u_mu2, u_mu_central]);
   return call(() =>
-    row(engine().f64.mutualHillRadius(...(m as [Measured, Measured, Measured, Measured, Measured]))),
+    row(
+      engine().f64.mutualHillRadius(...(m as [Measured, Measured, Measured, Measured, Measured])),
+    ),
   );
 }
 /** Hill radius at periapsis with standard deviations.
