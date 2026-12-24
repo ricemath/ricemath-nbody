@@ -3,6 +3,7 @@
 ! Route O: |y - o| <= k * eps * scale, with the k and scale of the row.
 program more
   use, intrinsic :: iso_c_binding, only: c_double
+  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
   use rm_testkit
   use ricemath_nbody
   implicit none
@@ -262,7 +263,7 @@ contains
     character(len=:), allocatable :: line, fn, label, sysid, tag
     real(dp), allocatable :: a(:), mu(:), res(:)
     real(dp), allocatable :: pos(:, :), vel(:, :), acc(:, :), pc(:, :), vc(:, :)
-    integer :: u, status, n, np, nv, nw, si, s, i, idx, steps
+    integer :: u, status, n, np, nv, nw, npc, nvc, si, s, i, idx, steps
     allocate (character(len=200000) :: line)
     u = open_data(file)
     do while (next_row(u, line))
@@ -271,6 +272,7 @@ contains
       tag = fn // ' ' // label
       a = nums(field(line, 3))
       sysid = field(line, 4)
+      if (sysid == 'circular') sysid = 'kepler'
       idx = nint(num1(field(line, 5)))
       si = 0
       do s = 1, nsys
@@ -287,7 +289,11 @@ contains
       if (label == 'short_pos' .and. n > 0) np = n - 1
       if (label == 'short_vel' .and. n > 0) nv = n - 1
       if (label == 'short_acc' .and. n > 0) nw = n - 1
-      allocate (mu(n), pos(3, np), vel(3, nv), acc(3, nw), pc(3, np), vc(3, nv))
+      npc = n
+      nvc = n
+      if (label == 'short_pos_c' .and. n > 0) npc = n - 1
+      if (label == 'short_vel_c' .and. n > 0) nvc = n - 1
+      allocate (mu(n), pos(3, np), vel(3, nv), acc(3, nw), pc(3, npc), vc(3, nvc))
       do i = 1, n
         mu(i) = sysvals(7 * i - 6, si)
       end do
@@ -300,6 +306,14 @@ contains
       acc = 0
       pc = 0
       vc = 0
+      if (field(line, 4) == 'circular') then
+        mu(2) = 0
+        vel(:, 2) = [0.0_dp, 1.0_dp, 0.0_dp]
+      end if
+      if (label == 'nan_pos_c') pc(2, 1) = ieee_value(1.0_dp, ieee_quiet_nan)
+      if (label == 'nan_vel_c') vc(2, 1) = ieee_value(1.0_dp, ieee_quiet_nan)
+      if (label == 'inf_pos_c') pc(3, 1) = ieee_value(1.0_dp, ieee_positive_inf)
+      if (label == 'inf_vel_c') vc(3, 1) = ieee_value(1.0_dp, ieee_positive_inf)
       steps = nint(a(3))
       select case (fn)
       case ('suzuki4')
