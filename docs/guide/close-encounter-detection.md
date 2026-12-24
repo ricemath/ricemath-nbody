@@ -31,12 +31,12 @@ Ok::<(), Box<dyn core::error::Error>>(())
 
 ## Supply valid inputs
 
-| Input                  | Unit  | Valid range                   | Outside range  |
-| ---------------------- | ----- | ----------------------------- | -------------- |
-| `pos` (`closest_pair`) | `L`   | At least two finite 3-vectors | `InvalidInput` |
-| `r1`, `r2`             | `L`   | Finite 3-vectors              | `InvalidInput` |
-| `v1`, `v2`             | `L/t` | Finite 3-vectors              | `InvalidInput` |
-| `dt`                   | `t`   | Finite, ≥ 0                   | `InvalidInput` |
+| Input | Unit | Valid range | Outside range |
+|---|---|---|---|
+| `pos` (`closest_pair`) | `L` | At least two finite 3-vectors | `InvalidInput` |
+| `r1`, `r2` | `L` | Finite 3-vectors | `InvalidInput` |
+| `v1`, `v2` | `L/t` | Finite 3-vectors | `InvalidInput` |
+| `dt` | `t` | Finite, ≥ 0 | `InvalidInput` |
 
 `closest_pair` returns `(i, j, distance)` with `i < j`; ties retain the first pair in body order.
 `linear_closest_approach` returns `[time, distance]`, with time clamped to `[0, dt]`.
@@ -54,9 +54,9 @@ Rescale inputs that overflow intermediate arithmetic. The example propagates err
 
 The [validation report](../validation-report.json) gives worst oracle errors in units of `epsilon × scale`:
 
-| Function                  | `f64`    | `f32`    |
-| ------------------------- | -------- | -------- |
-| `closest_pair`            | 0.000e0  | 6.545e-2 |
+| Function | `f64` | `f32` |
+|---|---|---|
+| `closest_pair` | 0.000e0 | 6.545e-2 |
 | `linear_closest_approach` | 3.500e-1 | 1.486e-1 |
 
 These are fixture measurements, not uniform relative-error bounds; each row has its own scale and `k` ([PLAN N13](../../PLAN.md#design-points)).

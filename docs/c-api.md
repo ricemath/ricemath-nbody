@@ -39,13 +39,13 @@ LD_LIBRARY_PATH=target/release ./a.out
 Download the archives from [GitHub Releases](https://github.com/ricemath/ricemath-nbody/releases).
 The release workflow builds archives for these targets:
 
-| Target                      | System                      | Format    |
-| --------------------------- | --------------------------- | --------- |
-| `x86_64-unknown-linux-gnu`  | Linux x86-64 (Ubuntu 24.04) | `.tar.gz` |
-| `aarch64-unknown-linux-gnu` | Linux ARM64 (Ubuntu 24.04)  | `.tar.gz` |
-| `x86_64-apple-darwin`       | macOS Intel                 | `.tar.gz` |
-| `aarch64-apple-darwin`      | macOS Apple silicon         | `.tar.gz` |
-| `x86_64-pc-windows-msvc`    | Windows x86-64 (MSVC)       | `.zip`    |
+| Target | System | Format |
+| --- | --- | --- |
+| `x86_64-unknown-linux-gnu` | Linux x86-64 (Ubuntu 24.04) | `.tar.gz` |
+| `aarch64-unknown-linux-gnu` | Linux ARM64 (Ubuntu 24.04) | `.tar.gz` |
+| `x86_64-apple-darwin` | macOS Intel | `.tar.gz` |
+| `aarch64-apple-darwin` | macOS Apple silicon | `.tar.gz` |
+| `x86_64-pc-windows-msvc` | Windows x86-64 (MSVC) | `.zip` |
 
 The name is `ricemath-nbody-capi-<version>-<target>.tar.gz`.
 Windows uses `ricemath-nbody-capi-<version>-<target>.zip`.
@@ -146,7 +146,6 @@ change is `(energy_after - energy_before) / energy_before`. The gate builds it
 with both static and shared linking and compares each output with this block.
 
 <!-- expected output of capi/examples/example.c -->
-
 ```text
 energy -0.0525
 angular_momentum 0 0 0.3
@@ -161,51 +160,51 @@ hill_radius code 513 kind 1 invalid_input input 1 field e
 
 Names are `rm_nbody_<function>` for `double` and `rm_nbody_<function>_f32` for `float`. Arguments follow the order of the Rust function. Each body array is followed by its `size_t` length in bodies. Fixed vectors and scalar outputs have no length argument. Rust return values become output pointers. Every fallible function ends with an optional `rm_nbody_error_detail *detail`. Every function returns an `int32_t` status code. The helpers `rm_nbody_error_kind(code)`, `rm_nbody_error_kind_name(code)` and `rm_nbody_version()` are described under Errors.
 
-| Function                                                        | What it does                                                                                                                                                         |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`accelerations`](#accelerations)                               | Tells you how hard gravity pulls on each body, when you know where all the bodies are and how heavy they are. You need it to see the force before you move anything. |
-| [`energy`](#energy)                                             | Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.                                  |
-| [`momentum`](#momentum)                                         | Tells you the total push of the system in each direction. You need it to check that a run does not drift.                                                            |
-| [`angular_momentum`](#angular_momentum)                         | Tells you how much the system spins about the origin. You need it to check that a run keeps its spin.                                                                |
-| [`center_of_mass`](#center_of_mass)                             | Tells you the balance point of the system and how fast it moves. You need it to know where the system is as a whole.                                                 |
-| [`to_center_of_mass_frame`](#to_center_of_mass_frame)           | Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs.                                                |
-| [`moment_of_inertia`](#moment_of_inertia)                       | Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks.                                                    |
-| [`moment_of_inertia_rate`](#moment_of_inertia_rate)             | Tells you how fast the spread of the mass changes. You need it to see if the system expands or falls in.                                                             |
-| [`inertia_tensor`](#inertia_tensor)                             | Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched.                                                       |
-| [`leapfrog_kdk`](#leapfrog_kdk)                                 | Moves the bodies forward in time with a simple, steady method. You need it for a run where you want few force calculations. It kicks, drifts, then kicks again.      |
-| [`leapfrog_dkd`](#leapfrog_dkd)                                 | Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work.                        |
-| [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated)         | Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps.                                     |
-| [`yoshida4`](#yoshida4)                                         | Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.                                                        |
-| [`triple_jump6`](#triple_jump6)                                 | Moves the bodies forward with a still more exact method, at more work for each step.                                                                                 |
-| [`triple_jump8`](#triple_jump8)                                 | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step.                                                       |
-| [`suzuki4`](#suzuki4)                                           | Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step.                                               |
-| [`suzuki6`](#suzuki6)                                           | Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force calculations for each step.                                               |
-| [`to_jacobi`](#to_jacobi)                                       | Describes each body relative to the group of bodies before it. You need it for systems such as a star with planets.                                                  |
-| [`from_jacobi`](#from_jacobi)                                   | Turns the Jacobi coordinates back into the position and velocity of each body.                                                                                       |
-| [`kepler_drift`](#kepler_drift)                                 | Tells you where two bodies are after some time, when only their own pull counts. You need it for a body on an orbit.                                                 |
-| [`wisdom_holman`](#wisdom_holman)                               | Moves a system with one heavy body and light bodies on orbits forward in time, and it takes big steps. You need it for planets around a star.                        |
-| [`closest_pair`](#closest_pair)                                 | Tells you which two bodies are nearest to each other. You need it to find a close meeting.                                                                           |
-| [`linear_closest_approach`](#linear_closest_approach)           | Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting.                                            |
-| [`linear_collision_time`](#linear_collision_time)               | Tells you when two balls first touch, when you let them fly straight. You get no time when they do not touch.                                                        |
-| [`merge_pair`](#merge_pair)                                     | Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide.                                                          |
-| [`changeover_weight`](#changeover_weight)                       | Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows.                            |
-| [`changeover_weight_derivative`](#changeover_weight_derivative) | Tells you how fast `changeover_weight` changes with distance. You need it when a force must stay consistent across the changeover.                                   |
-| [`mutual_hill_radius`](#mutual_hill_radius)                     | Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe.                     |
-| [`min_free_fall_time`](#min_free_fall_time)                     | Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.                                                         |
-| [`min_crossing_time`](#min_crossing_time)                       | Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.                              |
-| [`hill_radius`](#hill_radius)                                   | Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.                                            |
-| [`virial_ratio`](#virial_ratio)                                 | Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.                                                          |
-| [`pair_semi_major_axis`](#pair_semi_major_axis)                 | Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.                                                                            |
-| [`pair_eccentricity`](#pair_eccentricity)                       | Tells you how stretched the orbit of two bodies is. 0 is a circle.                                                                                                   |
-| [`min_pair_period`](#min_pair_period)                           | Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.                                                                          |
-| [`kick`](#kick)                                                 | Changes the velocities by the pull times a time step. It is the kick half of a step.                                                                                 |
-| [`drift`](#drift)                                               | Moves the positions by the velocity times a time step. It is the drift half of a step.                                                                               |
-| [`add`](#add)                                                   | Adds two 3-part vectors.                                                                                                                                             |
-| [`sub`](#sub)                                                   | Subtracts the second 3-part vector from the first.                                                                                                                   |
-| [`scale`](#scale)                                               | Multiplies a 3-part vector by one number.                                                                                                                            |
-| [`dot`](#dot)                                                   | Gives the dot product of two 3-part vectors.                                                                                                                         |
-| [`cross`](#cross)                                               | Gives the cross product of two 3-part vectors.                                                                                                                       |
-| [`norm`](#norm)                                                 | Gives the length of a 3-part vector.                                                                                                                                 |
+| Function | What it does |
+|---|---|
+| [`accelerations`](#accelerations) | Tells you how hard gravity pulls on each body, when you know where all the bodies are and how heavy they are. You need it to see the force before you move anything. |
+| [`energy`](#energy) | Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy. |
+| [`momentum`](#momentum) | Tells you the total push of the system in each direction. You need it to check that a run does not drift. |
+| [`angular_momentum`](#angular_momentum) | Tells you how much the system spins about the origin. You need it to check that a run keeps its spin. |
+| [`center_of_mass`](#center_of_mass) | Tells you the balance point of the system and how fast it moves. You need it to know where the system is as a whole. |
+| [`to_center_of_mass_frame`](#to_center_of_mass_frame) | Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs. |
+| [`moment_of_inertia`](#moment_of_inertia) | Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks. |
+| [`moment_of_inertia_rate`](#moment_of_inertia_rate) | Tells you how fast the spread of the mass changes. You need it to see if the system expands or falls in. |
+| [`inertia_tensor`](#inertia_tensor) | Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched. |
+| [`leapfrog_kdk`](#leapfrog_kdk) | Moves the bodies forward in time with a simple, steady method. You need it for a run where you want few force calculations. It kicks, drifts, then kicks again. |
+| [`leapfrog_dkd`](#leapfrog_dkd) | Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work. |
+| [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated) | Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps. |
+| [`yoshida4`](#yoshida4) | Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step. |
+| [`triple_jump6`](#triple_jump6) | Moves the bodies forward with a still more exact method, at more work for each step. |
+| [`triple_jump8`](#triple_jump8) | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step. |
+| [`suzuki4`](#suzuki4) | Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step. |
+| [`suzuki6`](#suzuki6) | Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force calculations for each step. |
+| [`to_jacobi`](#to_jacobi) | Describes each body relative to the group of bodies before it. You need it for systems such as a star with planets. |
+| [`from_jacobi`](#from_jacobi) | Turns the Jacobi coordinates back into the position and velocity of each body. |
+| [`kepler_drift`](#kepler_drift) | Tells you where two bodies are after some time, when only their own pull counts. You need it for a body on an orbit. |
+| [`wisdom_holman`](#wisdom_holman) | Moves a system with one heavy body and light bodies on orbits forward in time, and it takes big steps. You need it for planets around a star. |
+| [`closest_pair`](#closest_pair) | Tells you which two bodies are nearest to each other. You need it to find a close meeting. |
+| [`linear_closest_approach`](#linear_closest_approach) | Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting. |
+| [`linear_collision_time`](#linear_collision_time) | Tells you when two balls first touch, when you let them fly straight. You get no time when they do not touch. |
+| [`merge_pair`](#merge_pair) | Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide. |
+| [`changeover_weight`](#changeover_weight) | Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows. |
+| [`changeover_weight_derivative`](#changeover_weight_derivative) | Tells you how fast `changeover_weight` changes with distance. You need it when a force must stay consistent across the changeover. |
+| [`mutual_hill_radius`](#mutual_hill_radius) | Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe. |
+| [`min_free_fall_time`](#min_free_fall_time) | Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size. |
+| [`min_crossing_time`](#min_crossing_time) | Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size. |
+| [`hill_radius`](#hill_radius) | Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre. |
+| [`virial_ratio`](#virial_ratio) | Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state. |
+| [`pair_semi_major_axis`](#pair_semi_major_axis) | Tells you the size of the orbit of two bodies. It is negative when the pair is not bound. |
+| [`pair_eccentricity`](#pair_eccentricity) | Tells you how stretched the orbit of two bodies is. 0 is a circle. |
+| [`min_pair_period`](#min_pair_period) | Tells you the shortest orbit time among the bound pairs. You need it to choose a step size. |
+| [`kick`](#kick) | Changes the velocities by the pull times a time step. It is the kick half of a step. |
+| [`drift`](#drift) | Moves the positions by the velocity times a time step. It is the drift half of a step. |
+| [`add`](#add) | Adds two 3-part vectors. |
+| [`sub`](#sub) | Subtracts the second 3-part vector from the first. |
+| [`scale`](#scale) | Multiplies a 3-part vector by one number. |
+| [`dot`](#dot) | Gives the dot product of two 3-part vectors. |
+| [`cross`](#cross) | Gives the cross product of two 3-part vectors. |
+| [`norm`](#norm) | Gives the length of a 3-part vector. |
 
 ### `accelerations`
 
@@ -215,16 +214,16 @@ Names are `rm_nbody_<function>` for `double` and `rm_nbody_<function>_f32` for `
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                          | Limits                                                                                                                                                                  |
-| ----------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²       | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.          |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                     | At least 1. Equal to the other body counts of the call.                                                                                                                 |
-| `pos`       | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                               |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                    | At least 1. Equal to the other body counts of the call.                                                                                                                 |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                    | It is finite and at least 0. Use the same value for the whole run.                                                                                                      |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                              | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                    | At least 1. Equal to the other body counts of the call.                                                                                                                 |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The pull on each body, written into `acc`, in length per time². The function writes scalar and vector outputs only on success.
 
@@ -272,17 +271,17 @@ acc 0.1 0 0 -1 0 0
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`       | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`       | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                             |
-| `out`       | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units. The function writes scalar and vector outputs only on success.
 
@@ -331,14 +330,14 @@ out -0.05
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`     | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Three numbers `[x, y, z]`: the total momentum times `G`, in length⁴ per time³. The function writes scalar and vector outputs only on success.
 
@@ -386,16 +385,16 @@ out 0 0.1 0
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`     | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Three numbers `[x, y, z]`: the spin times `G`, in length⁵ per time³. The function writes scalar and vector outputs only on success.
 
@@ -444,17 +443,17 @@ out 0 0 0.1
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`     | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out_pos` | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `out_vel` | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out_pos` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_vel` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Two triples: the balance point, then its velocity. The function writes scalar and vector outputs only on success.
 
@@ -506,15 +505,15 @@ out_vel 0 0.0909090909090909 0
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`     | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`     | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the shifted values. The function writes scalar and vector outputs only on success.
 
@@ -564,14 +563,14 @@ vel 0 -0.0909090909090909 0 0 0.909090909090909 0
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                          | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²       | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                     | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                    | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number, in length⁵ per time². The function writes scalar and vector outputs only on success.
 
@@ -619,16 +618,16 @@ out 0.0909090909090909
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`     | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number, in length⁵ per time³. The function writes scalar and vector outputs only on success.
 
@@ -677,14 +676,14 @@ out 0
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                          | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²       | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                     | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                    | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. A 3 by 3 table, in length⁵ per time². The function writes scalar and vector outputs only on success.
 
@@ -732,20 +731,20 @@ out 0 0 0 0 0.0909090909090909 0 0 0 0.0909090909090909
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -796,20 +795,20 @@ vel 0.0099865901090858 0.000499924533586297 0 -0.099865901090858 0.9950007546641
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -860,24 +859,24 @@ vel 0.00998641693556648 0.000499898358161282 0 -0.0998641693556648 0.99500101641
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos_c`     | `double *`                | none              | a work list of one `[x, y, z]` triple for each body                                            | Not null. It holds the rounding correction of `pos`. Start it with zeros. The function changes it in place: it must not overlap another array. The caller owns the memory.            |
-| `pos_c_len` | `size_t`                  | bodies            | the number of bodies in `pos_c`                                                                | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel_c`     | `double *`                | none              | a work list of one `[x, y, z]` triple for each body                                            | Not null. It holds the rounding correction of `vel`. Start it with zeros. The function changes it in place: it must not overlap another array. The caller owns the memory.            |
-| `vel_c_len` | `size_t`                  | bodies            | the number of bodies in `vel_c`                                                                | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `pos_c` | `double *` | none | a work list of one `[x, y, z]` triple for each body | Not null. It holds the rounding correction of `pos`. Start it with zeros. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_c_len` | `size_t` | bodies | the number of bodies in `pos_c` | At least 1. Equal to the other body counts of the call. |
+| `vel_c` | `double *` | none | a work list of one `[x, y, z]` triple for each body | Not null. It holds the rounding correction of `vel`. Start it with zeros. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_c_len` | `size_t` | bodies | the number of bodies in `vel_c` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos`, `vel` and `corr` hold the new state. The function writes scalar and vector outputs only on success.
 
@@ -934,20 +933,20 @@ vel_c -2.16840434497101e-19 4.74338450462408e-20 0 8.67361737988404e-19 3.426078
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -998,20 +997,20 @@ vel 0.00998665844723784 0.000499916318632876 0 -0.0998665844723784 0.99500083681
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -1062,20 +1061,20 @@ vel 0.00998665850439793 0.00049991632206371 0 -0.0998665850439793 0.995000836779
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -1126,20 +1125,20 @@ vel 0.0099866585044219 0.000499916322065047 0 -0.099866585044219 0.9950008367793
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -1190,20 +1189,20 @@ vel 0.00998665850341588 0.000499916321987637 0 -0.0998665850341587 0.99500083678
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory.                        |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `pos`       | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `vel`       | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `acc`       | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.               |
-| `acc_len`   | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                               |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                                                    |
-| `dt`        | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                |
-| `steps`     | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                  |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                 |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -1254,19 +1253,19 @@ vel 0.00998665850442192 0.000499916322065049 0 -0.0998665850442192 0.99500083677
 
 - **Inputs:**
 
-| Name          | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                     |
-| ------------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mu`          | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`      | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `pos`         | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                                                  |
-| `pos_len`     | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `vel`         | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                                                  |
-| `vel_len`     | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `out_pos`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                                                  |
-| `out_pos_len` | `size_t`                  | bodies            | the number of bodies in `out_pos`                                                              | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `out_vel`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                                                  |
-| `out_vel_len` | `size_t`                  | bodies            | the number of bodies in `out_vel`                                                              | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `detail`      | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                      |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out_pos` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_pos_len` | `size_t` | bodies | the number of bodies in `out_pos` | At least 1. Equal to the other body counts of the call. |
+| `out_vel` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_vel_len` | `size_t` | bodies | the number of bodies in `out_vel` | At least 1. Equal to the other body counts of the call. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `out_pos` and `out_vel` hold the new coordinates. Entry 0 is the balance point of the whole system. The function writes scalar and vector outputs only on success.
 
@@ -1318,19 +1317,19 @@ out_vel 0 0.0909090909090909 0 0 1 0
 
 - **Inputs:**
 
-| Name          | Type                      | Unit              | Meaning                                                                    | Limits                                                                                                                                                                                     |
-| ------------- | ------------------------- | ----------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mu`          | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`      | `size_t`                  | bodies            | the number of bodies in `mu`                                               | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `pos`         | `const double *`          | length            | the Jacobi positions from `to_jacobi`                                      | Not null. `vel`: the Jacobi velocities. Read-only: it may overlap other read-only arrays. The caller owns the memory.                                                                      |
-| `pos_len`     | `size_t`                  | bodies            | the number of bodies in `pos`                                              | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `vel`         | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body            | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                                                                               |
-| `vel_len`     | `size_t`                  | bodies            | the number of bodies in `vel`                                              | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `out_pos`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success           | Not null. Valid for the values in Result. Must not overlap another array.                                                                                                                  |
-| `out_pos_len` | `size_t`                  | bodies            | the number of bodies in `out_pos`                                          | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `out_vel`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success           | Not null. Valid for the values in Result. Must not overlap another array.                                                                                                                  |
-| `out_vel_len` | `size_t`                  | bodies            | the number of bodies in `out_vel`                                          | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `detail`      | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                 | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                      |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the Jacobi positions from `to_jacobi` | Not null. `vel`: the Jacobi velocities. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out_pos` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_pos_len` | `size_t` | bodies | the number of bodies in `out_pos` | At least 1. Equal to the other body counts of the call. |
+| `out_vel` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_vel_len` | `size_t` | bodies | the number of bodies in `out_vel` | At least 1. Equal to the other body counts of the call. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `out_pos` and `out_vel` hold the body coordinates. The function writes scalar and vector outputs only on success.
 
@@ -1382,14 +1381,14 @@ out_vel 0 -0.0909090909090909 0 0 0.909090909090909 0
 
 - **Inputs:**
 
-| Name     | Type                      | Unit              | Meaning                                                          | Limits                                                                                                                 |
-| -------- | ------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `gm`     | `double`                  | length³ per time² | the gravity constant times the sum of the two masses             | It is finite and above 0.                                                                                              |
-| `pos`    | `const double *`          | length            | the start position of one body relative to the other             | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `vel`    | `const double *`          | length per time   | the start relative velocity                                      | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                  |
-| `dt`     | `double`                  | time              | the time to move on, in time units                               | It is finite. It may be negative.                                                                                      |
-| `out`    | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                                              |
-| `detail` | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                  |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `gm` | `double` | length³ per time² | the gravity constant times the sum of the two masses | It is finite and above 0. |
+| `pos` | `const double *` | length | the start position of one body relative to the other | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel` | `const double *` | length per time | the start relative velocity | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `dt` | `double` | time | the time to move on, in time units | It is finite. It may be negative. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Two triples: the new relative position and the new relative velocity. The function writes scalar and vector outputs only on success.
 
@@ -1437,23 +1436,23 @@ out 0.877582561890373 0.479425538604203 0 -0.479425538604203 0.877582561890373 0
 
 - **Inputs:**
 
-| Name       | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                                                     |
-| ---------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mu`       | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`   | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `pos`      | `double *`                | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory.      |
-| `pos_len`  | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `vel`      | `double *`                | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory.      |
-| `vel_len`  | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `acc`      | `double *`                | length per time²  | a work list of one `[x, y, z]` triple for each body                                            | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory.                    |
-| `acc_len`  | `size_t`                  | bodies            | the number of bodies in `acc`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `jpos`     | `double *`                | length            | work lists for Jacobi positions and velocities, one triple for each body                       | Not null. The function changes it in place: it must not overlap another array. The caller owns the memory.                                                                                 |
-| `jpos_len` | `size_t`                  | bodies            | the number of bodies in `jpos`                                                                 | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `jvel`     | `double *`                | length per time   | work lists for Jacobi positions and velocities, one triple for each body                       | Not null. The function changes it in place: it must not overlap another array. The caller owns the memory.                                                                                 |
-| `jvel_len` | `size_t`                  | bodies            | the number of bodies in `jvel`                                                                 | At least 1. Equal to the other body counts of the call.                                                                                                                                    |
-| `dt`       | `double`                  | time              | the length of one time step, in time units                                                     | It is finite. It may be 0 or negative.                                                                                                                                                     |
-| `steps`    | `uint32_t`                | none              | how many steps to take, a whole number from 0 up                                               | none                                                                                                                                                                                       |
-| `detail`   | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                                                      |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. The first value is above 0. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `jpos` | `double *` | length | work lists for Jacobi positions and velocities, one triple for each body | Not null. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `jpos_len` | `size_t` | bodies | the number of bodies in `jpos` | At least 1. Equal to the other body counts of the call. |
+| `jvel` | `double *` | length per time | work lists for Jacobi positions and velocities, one triple for each body | Not null. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `jvel_len` | `size_t` | bodies | the number of bodies in `jvel` | At least 1. Equal to the other body counts of the call. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
 
@@ -1506,14 +1505,14 @@ vel 0.00998665850442192 0.00049991632206503 0 -0.0998665850442192 0.995000836779
 
 - **Inputs:**
 
-| Name           | Type                      | Unit       | Meaning                                                                          | Limits                                                                                                                                           |
-| -------------- | ------------------------- | ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pos`          | `const double *`          | length     | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list holds at least two bodies. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `pos_len`      | `size_t`                  | bodies     | the number of bodies in `pos`                                                    | At least 1. Equal to the other body counts of the call.                                                                                          |
-| `out_i`        | `size_t *`                | see Result | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                        |
-| `out_j`        | `size_t *`                | see Result | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                        |
-| `out_distance` | `double *`                | see Result | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                        |
-| `detail`       | `rm_nbody_error_detail *` | none       | where the function writes the error detail                                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                            |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list holds at least two bodies. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `out_i` | `size_t *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_j` | `size_t *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out_distance` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The two body numbers `(i, j)` with `i` below `j`, and their distance. The first pair wins a tie. The function writes scalar and vector outputs only on success.
 
@@ -1557,15 +1556,15 @@ out_distance 1
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `r1`     | `const double *`          | none       | the positions of the two bodies                                  | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v1`     | `const double *`          | none       | their velocities                                                 | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `r2`     | `const double *`          | none       | the positions of the two bodies                                  | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v2`     | `const double *`          | none       | their velocities                                                 | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `dt`     | `double`                  | time       | the length of time to look at                                    | It is finite and at least 0.                                                                            |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | `const double *` | none | the positions of the two bodies | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v1` | `const double *` | none | their velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `r2` | `const double *` | none | the positions of the two bodies | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v2` | `const double *` | none | their velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `dt` | `double` | time | the length of time to look at | It is finite and at least 0. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Two numbers: the time of the closest pass, and the distance then. The function writes scalar and vector outputs only on success.
 
@@ -1615,17 +1614,17 @@ out 2.5 0
 
 - **Inputs:**
 
-| Name          | Type                      | Unit       | Meaning                                                          | Limits                                                                                                  |
-| ------------- | ------------------------- | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `r1`          | `const double *`          | none       | the positions of the centres                                     | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v1`          | `const double *`          | none       | their velocities                                                 | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `r2`          | `const double *`          | none       | the positions of the centres                                     | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v2`          | `const double *`          | none       | their velocities                                                 | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `radius_sum`  | `double`                  | length     | the sum of the two radii                                         | It is finite and at least 0.                                                                            |
-| `dt`          | `double`                  | time       | the length of time to look at                                    | It is finite and at least 0.                                                                            |
-| `out_present` | `size_t *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                               |
-| `out`         | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                               |
-| `detail`      | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | `const double *` | none | the positions of the centres | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v1` | `const double *` | none | their velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `r2` | `const double *` | none | the positions of the centres | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v2` | `const double *` | none | their velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `radius_sum` | `double` | length | the sum of the two radii | It is finite and at least 0. |
+| `dt` | `double` | time | the length of time to look at | It is finite and at least 0. |
+| `out_present` | `size_t *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The time of the first touch, or no value (`None`) when they do not touch within `dt`. The function writes scalar and vector outputs only on success.
 
@@ -1678,16 +1677,16 @@ out 2
 
 - **Inputs:**
 
-| Name     | Type                      | Unit              | Meaning                                                          | Limits                                                                                                  |
-| -------- | ------------------------- | ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `mu1`    | `double`                  | length³ per time² | the mass of each body times `G`                                  | Each is finite and at least 0. At least one is above 0.                                                 |
-| `r1`     | `const double *`          | none              | the positions                                                    | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v1`     | `const double *`          | none              | the velocities                                                   | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu2`    | `double`                  | length³ per time² | the mass of each body times `G`                                  | Each is finite and at least 0. At least one is above 0.                                                 |
-| `r2`     | `const double *`          | none              | the positions                                                    | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `v2`     | `const double *`          | none              | the velocities                                                   | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                               |
-| `detail` | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu1` | `double` | length³ per time² | the mass of each body times `G` | Each is finite and at least 0. At least one is above 0. |
+| `r1` | `const double *` | none | the positions | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v1` | `const double *` | none | the velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu2` | `double` | length³ per time² | the mass of each body times `G` | Each is finite and at least 0. At least one is above 0. |
+| `r2` | `const double *` | none | the positions | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `v2` | `const double *` | none | the velocities | Not null. Each is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Three values: the joined mass times `G`, the new position and the new velocity. The function writes scalar and vector outputs only on success.
 
@@ -1737,12 +1736,12 @@ out 1.5 0.333333333333333 0 0 0 0.333333333333333 0
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `r`      | `double`                  | length     | the distance between the bodies                                  | It is finite and at least 0.                                                          |
-| `r_crit` | `double`                  | length     | the distance where the weight reaches 1                          | It is finite and above 0.                                                             |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.             |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | `double` | length | the distance between the bodies | It is finite and at least 0. |
+| `r_crit` | `double` | length | the distance where the weight reaches 1 | It is finite and above 0. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`. The function writes scalar and vector outputs only on success.
 
@@ -1788,12 +1787,12 @@ out 0.396687496824671
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `r`      | `double`                  | length     | the distance between the bodies                                  | It is finite and at least 0.                                                          |
-| `r_crit` | `double`                  | length     | the distance where the weight reaches 1                          | It is finite and above 0.                                                             |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.             |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | `double` | length | the distance between the bodies | It is finite and at least 0. |
+| `r_crit` | `double` | length | the distance where the weight reaches 1 | It is finite and above 0. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number: the slope, per length unit. The function writes scalar and vector outputs only on success.
 
@@ -1839,15 +1838,15 @@ out 2.03221053701163
 
 - **Inputs:**
 
-| Name         | Type                      | Unit              | Meaning                                                          | Limits                                                                                |
-| ------------ | ------------------------- | ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `a1`         | `double`                  | length            | the orbit sizes (semi-major axes) of the two bodies              | Each is finite and above 0.                                                           |
-| `a2`         | `double`                  | length            | the orbit sizes (semi-major axes) of the two bodies              | Each is finite and above 0.                                                           |
-| `mu1`        | `double`                  | length³ per time² | the mass of each body times `G`                                  | Each is finite and at least 0.                                                        |
-| `mu2`        | `double`                  | length³ per time² | the mass of each body times `G`                                  | Each is finite and at least 0.                                                        |
-| `mu_central` | `double`                  | length³ per time² | the mass of the central body times `G`                           | It is finite and above 0.                                                             |
-| `out`        | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.             |
-| `detail`     | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a1` | `double` | length | the orbit sizes (semi-major axes) of the two bodies | Each is finite and above 0. |
+| `a2` | `double` | length | the orbit sizes (semi-major axes) of the two bodies | Each is finite and above 0. |
+| `mu1` | `double` | length³ per time² | the mass of each body times `G` | Each is finite and at least 0. |
+| `mu2` | `double` | length³ per time² | the mass of each body times `G` | Each is finite and at least 0. |
+| `mu_central` | `double` | length³ per time² | the mass of the central body times `G` | It is finite and above 0. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One length. The function writes scalar and vector outputs only on success.
 
@@ -1893,14 +1892,14 @@ out 0.125
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                          | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²       | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                     | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                    | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                 | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One time. It is 0 when two bodies sit at the same place. The function writes scalar and vector outputs only on success.
 
@@ -1948,14 +1947,14 @@ out 0.953462589245592
 
 - **Inputs:**
 
-| Name      | Type                      | Unit            | Meaning                                                                                        | Limits                                                                                                                                         |
-| --------- | ------------------------- | --------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pos`     | `const double *`          | length          | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `pos_len` | `size_t`                  | bodies          | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                        |
-| `vel`     | `const double *`          | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `pos`. Read-only: it may overlap other read-only arrays. The caller owns the memory.     |
-| `vel_len` | `size_t`                  | bodies          | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                        |
-| `out`     | `double *`                | see Result      | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none            | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `pos`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One time. The function writes scalar and vector outputs only on success.
 
@@ -2003,14 +2002,14 @@ out 1
 
 - **Inputs:**
 
-| Name         | Type                      | Unit              | Meaning                                                          | Limits                                                                                |
-| ------------ | ------------------------- | ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `a`          | `double`                  | length            | the orbit size (semi-major axis)                                 | It is finite and above 0.                                                             |
-| `e`          | `double`                  | none              | the orbit shape (eccentricity)                                   | It is finite, at least 0 and below 1.                                                 |
-| `mu_body`    | `double`                  | length³ per time² | the body mass times `G`                                          | It is finite and at least 0.                                                          |
-| `mu_central` | `double`                  | length³ per time² | the central mass times `G`                                       | It is finite and above 0.                                                             |
-| `out`        | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.             |
-| `detail`     | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double` | length | the orbit size (semi-major axis) | It is finite and above 0. |
+| `e` | `double` | none | the orbit shape (eccentricity) | It is finite, at least 0 and below 1. |
+| `mu_body` | `double` | length³ per time² | the body mass times `G` | It is finite and at least 0. |
+| `mu_central` | `double` | length³ per time² | the central mass times `G` | It is finite and above 0. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One length. It is 0 for a body with no mass. The function writes scalar and vector outputs only on success.
 
@@ -2056,17 +2055,17 @@ out 0.0624025146915571
 
 - **Inputs:**
 
-| Name        | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| ----------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`        | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`    | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`       | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len`   | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`       | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len`   | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `softening` | `double`                  | length            | a small length that keeps close pairs from giving huge forces                                  | It is finite and at least 0. Use the same value for the whole run.                                                                                             |
-| `out`       | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`    | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number without unit. The function writes scalar and vector outputs only on success.
 
@@ -2115,13 +2114,13 @@ out 1
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                          | Limits                                                                                                                 |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `mu_pair` | `double`                  | length³ per time² | the gravity constant times the sum of the two masses             | It is finite and above 0.                                                                                              |
-| `dr`      | `const double *`          | none              | the relative position of the two bodies                          | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `dv`      | `const double *`          | none              | the relative velocity                                            | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                  |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                                              |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                  |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | `double` | length³ per time² | the gravity constant times the sum of the two masses | It is finite and above 0. |
+| `dr` | `const double *` | none | the relative position of the two bodies | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `dv` | `const double *` | none | the relative velocity | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One length. It is positive for a bound pair and negative for a free pair. The function writes scalar and vector outputs only on success.
 
@@ -2169,13 +2168,13 @@ out 0.916666666666667
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                          | Limits                                                                                                                 |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `mu_pair` | `double`                  | length³ per time² | the gravity constant times the sum of the two masses             | It is finite and above 0.                                                                                              |
-| `dr`      | `const double *`          | none              | the relative position of the two bodies                          | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `dv`      | `const double *`          | none              | the relative velocity                                            | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                  |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.                                              |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                  |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | `double` | length³ per time² | the gravity constant times the sum of the two masses | It is finite and above 0. |
+| `dr` | `const double *` | none | the relative position of the two bodies | Not null. It is finite and not all zero. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `dv` | `const double *` | none | the relative velocity | Not null. It is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number without unit. The function writes scalar and vector outputs only on success.
 
@@ -2223,16 +2222,16 @@ out 0.090909090909091
 
 - **Inputs:**
 
-| Name      | Type                      | Unit              | Meaning                                                                                        | Limits                                                                                                                                                         |
-| --------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mu`      | `const double *`          | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time²                     | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `mu_len`  | `size_t`                  | bodies            | the number of bodies in `mu`                                                                   | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `pos`     | `const double *`          | length            | the position of each body, one `[x, y, z]` triple for each body, in length units               | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `pos_len` | `size_t`                  | bodies            | the number of bodies in `pos`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `vel`     | `const double *`          | length per time   | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory.                      |
-| `vel_len` | `size_t`                  | bodies            | the number of bodies in `vel`                                                                  | At least 1. Equal to the other body counts of the call.                                                                                                        |
-| `out`     | `double *`                | see Result        | output: caller-owned storage that the function writes on success                               | Not null. Valid for the values in Result. Must not overlap another array.                                                                                      |
-| `detail`  | `rm_nbody_error_detail *` | none              | where the function writes the error detail                                                     | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                                                          |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `const double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One time. The function writes scalar and vector outputs only on success.
 
@@ -2276,7 +2275,6 @@ out 5.25775910875002
 Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
 
 ---
-
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
@@ -2291,14 +2289,14 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 - **Inputs:**
 
-| Name      | Type                      | Unit             | Meaning                                                             | Limits                                                                                                                          |
-| --------- | ------------------------- | ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `vel`     | `double *`                | length per time  | the velocity of each body, one `[x, y, z]` triple for each body     | Not null. Each part is finite. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `vel_len` | `size_t`                  | bodies           | the number of bodies in `vel`                                       | At least 1. Equal to the other body counts of the call.                                                                         |
-| `acc`     | `const double *`          | length per time² | the acceleration of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                    |
-| `acc_len` | `size_t`                  | bodies           | the number of bodies in `acc`                                       | At least 1. Equal to the other body counts of the call.                                                                         |
-| `h`       | `double`                  | time             | the length of one time step, in time units                          | It is finite.                                                                                                                   |
-| `detail`  | `rm_nbody_error_detail *` | none             | where the function writes the error detail                          | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                           |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `const double *` | length per time² | the acceleration of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `h` | `double` | time | the length of one time step, in time units | It is finite. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The new velocities. The function writes scalar and vector outputs only on success.
 
@@ -2345,14 +2343,14 @@ vel 0 0 0 -0.01 1 0
 
 - **Inputs:**
 
-| Name      | Type                      | Unit            | Meaning                                                         | Limits                                                                                                                          |
-| --------- | ------------------------- | --------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pos`     | `double *`                | length          | the position of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. The function changes it in place: it must not overlap another array. The caller owns the memory. |
-| `pos_len` | `size_t`                  | bodies          | the number of bodies in `pos`                                   | At least 1. Equal to the other body counts of the call.                                                                         |
-| `vel`     | `const double *`          | length per time | the velocity of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory.                    |
-| `vel_len` | `size_t`                  | bodies          | the number of bodies in `vel`                                   | At least 1. Equal to the other body counts of the call.                                                                         |
-| `h`       | `double`                  | time            | the length of one time step, in time units                      | It is finite.                                                                                                                   |
-| `detail`  | `rm_nbody_error_detail *` | none            | where the function writes the error detail                      | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.                                           |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `const double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body | Not null. Each part is finite. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `h` | `double` | time | the length of one time step, in time units | It is finite. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The new positions. The function writes scalar and vector outputs only on success.
 
@@ -2399,12 +2397,12 @@ pos 0 0 0 1 0.01 0
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `b`      | `const double *`          | none       | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `b` | `const double *` | none | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The sum, 3 numbers. The function writes scalar and vector outputs only on success.
 
@@ -2452,12 +2450,12 @@ out 5 7 9
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `b`      | `const double *`          | none       | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `b` | `const double *` | none | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The difference, 3 numbers. The function writes scalar and vector outputs only on success.
 
@@ -2505,12 +2503,12 @@ out -3 -3 -3
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `s`      | `double`                  | none       | the factor                                                       | It is finite.                                                                           |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | `double` | none | the factor | It is finite. |
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The scaled vector, 3 numbers. The function writes scalar and vector outputs only on success.
 
@@ -2557,12 +2555,12 @@ out 2 4 6
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `b`      | `const double *`          | none       | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `b` | `const double *` | none | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number. The function writes scalar and vector outputs only on success.
 
@@ -2610,12 +2608,12 @@ out 32
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `b`      | `const double *`          | none       | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `b` | `const double *` | none | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. The product vector, 3 numbers. The function writes scalar and vector outputs only on success.
 
@@ -2663,11 +2661,11 @@ out -3 6 -3
 
 - **Inputs:**
 
-| Name     | Type                      | Unit       | Meaning                                                          | Limits                                                                                  |
-| -------- | ------------------------- | ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `a`      | `const double *`          | length     | a vector with 3 finite values                                    | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
-| `out`    | `double *`                | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array.               |
-| `detail` | `rm_nbody_error_detail *` | none       | where the function writes the error detail                       | May be `NULL`. If not null, it must not overlap another argument. The caller owns it.   |
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | length | a vector with 3 finite values | Not null. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `out` | `double *` | see Result | output: caller-owned storage that the function writes on success | Not null. Valid for the values in Result. Must not overlap another array. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
 
 - **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. One number: the length. The function writes scalar and vector outputs only on success.
 
@@ -2712,14 +2710,14 @@ A return code is `kind + 256 * (k + 1)` when an input is identified, where `k` i
 its zero-based position in the C argument list. Each length argument counts.
 When no input is identified, the code is just `kind`.
 
-| Kind | Constant                 | Stable name     | Meaning                                         |
-| ---- | ------------------------ | --------------- | ----------------------------------------------- |
-| 0    | `RM_NBODY_OK`            | `ok`            | Success                                         |
-| 1    | `RM_NBODY_INVALID_INPUT` | `invalid_input` | Invalid core input or overlapping changed array |
-| 2    | `RM_NBODY_NO_VALUE`      | `no_value`      | Valid inputs have no finite result              |
-| 3    | `RM_NBODY_NULL_POINTER`  | `null_pointer`  | Required pointer is null                        |
-| 4    | `RM_NBODY_PANIC`         | `panic`         | A core panic was caught with std enabled        |
-| 5    | `RM_NBODY_UNKNOWN_ERROR` | `unknown_error` | A core error variant unknown to this version    |
+| Kind | Constant | Stable name | Meaning |
+|---|---|---|---|
+| 0 | `RM_NBODY_OK` | `ok` | Success |
+| 1 | `RM_NBODY_INVALID_INPUT` | `invalid_input` | Invalid core input or overlapping changed array |
+| 2 | `RM_NBODY_NO_VALUE` | `no_value` | Valid inputs have no finite result |
+| 3 | `RM_NBODY_NULL_POINTER` | `null_pointer` | Required pointer is null |
+| 4 | `RM_NBODY_PANIC` | `panic` | A core panic was caught with std enabled |
+| 5 | `RM_NBODY_UNKNOWN_ERROR` | `unknown_error` | A core error variant unknown to this version |
 
 `rm_nbody_error_kind(code)` extracts the kind; `rm_nbody_error_kind_name(code)`
 returns its static name (or `unknown` for an unrecognized kind). Kind numbers and
@@ -2747,27 +2745,27 @@ The final argument of every fallible function is caller-owned
 `rm_nbody_error_detail *detail`; `NULL` is allowed. It has size 208 bytes on every
 target, with this layout:
 
-| Member         | C type    | Byte offset |
-| -------------- | --------- | ----------- |
-| code           | int32_t   | 0           |
-| set            | uint32_t  | 4           |
-| expected       | uint64_t  | 8           |
-| found          | uint64_t  | 16          |
-| index          | uint64_t  | 24          |
-| expected_value | double    | 32          |
-| found_value    | double    | 40          |
-| field          | char[32]  | 48          |
-| reason         | char[128] | 80          |
+| Member | C type | Byte offset |
+|---|---|---|
+| code | int32_t | 0 |
+| set | uint32_t | 4 |
+| expected | uint64_t | 8 |
+| found | uint64_t | 16 |
+| index | uint64_t | 24 |
+| expected_value | double | 32 |
+| found_value | double | 40 |
+| field | char[32] | 48 |
+| reason | char[128] | 80 |
 
 `code` equals the returned code. `set` indicates which numeric fields are valid:
 
-| Bit constant                     | Value | Numeric field  |
-| -------------------------------- | ----- | -------------- |
-| `RM_NBODY_DETAIL_EXPECTED`       | 1     | expected       |
-| `RM_NBODY_DETAIL_FOUND`          | 2     | found          |
-| `RM_NBODY_DETAIL_INDEX`          | 4     | index          |
-| `RM_NBODY_DETAIL_EXPECTED_VALUE` | 8     | expected_value |
-| `RM_NBODY_DETAIL_FOUND_VALUE`    | 16    | found_value    |
+| Bit constant | Value | Numeric field |
+|---|---|---|
+| `RM_NBODY_DETAIL_EXPECTED` | 1 | expected |
+| `RM_NBODY_DETAIL_FOUND` | 2 | found |
+| `RM_NBODY_DETAIL_INDEX` | 4 | index |
+| `RM_NBODY_DETAIL_EXPECTED_VALUE` | 8 | expected_value |
+| `RM_NBODY_DETAIL_FOUND_VALUE` | 16 | found_value |
 
 This version sets none of these bits, so `set` and all numeric context fields are
 zero, also on error. `field` is the core field name; the status code identifies
@@ -2836,7 +2834,6 @@ writes nine row-major values; `kepler_drift` writes position followed by velocit
 each followed by its body count. They retain the core state on failure.
 
 ---
-
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

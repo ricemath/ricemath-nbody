@@ -18,58 +18,58 @@ Choose consistent length `L` and time `t` units. `mu = G m` has units `L^3/t^2`.
 
 Scalar results occupy one cell. All other results are a single horizontal row, flattened in body order, with x, y, z consecutive. Leave enough cells free to spill. Arguments `steps` must be integers from 0 through 4294967295; they are counts, not method enums. No UDF takes an enum selector. Signed finite integration `dt` and stage `h` are allowed; encounter search durations must be nonnegative.
 
-| Excel name                           | Arguments (units, in call order)                                                                                                     | C function                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `NBODY.KICK`                         | vel (L/t); acc (L/t^2); h (t)                                                                                                        | `rm_nbody_kick`                         |
-| `NBODY.DRIFT`                        | pos (L); vel (L/t); h (t)                                                                                                            | `rm_nbody_drift`                        |
-| `NBODY.ADD`                          | a (same units); b (same units)                                                                                                       | `rm_nbody_add`                          |
-| `NBODY.SUB`                          | a (same units); b (same units)                                                                                                       | `rm_nbody_sub`                          |
-| `NBODY.ACCELERATIONS`                | mu (L^3/t^2); pos (L); softening (L); acc (L/t^2)                                                                                    | `rm_nbody_accelerations`                |
-| `NBODY.ENERGY`                       | mu (L^3/t^2); pos (L); vel (L/t); softening (L)                                                                                      | `rm_nbody_energy`                       |
-| `NBODY.MOMENTUM`                     | mu (L^3/t^2); vel (L/t)                                                                                                              | `rm_nbody_momentum`                     |
-| `NBODY.ANGULAR_MOMENTUM`             | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_angular_momentum`             |
-| `NBODY.CENTER_OF_MASS`               | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_center_of_mass`               |
-| `NBODY.TO_CENTER_OF_MASS_FRAME`      | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_to_center_of_mass_frame`      |
-| `NBODY.MIN_FREE_FALL_TIME`           | mu (L^3/t^2); pos (L)                                                                                                                | `rm_nbody_min_free_fall_time`           |
-| `NBODY.MIN_CROSSING_TIME`            | pos (L); vel (L/t)                                                                                                                   | `rm_nbody_min_crossing_time`            |
-| `NBODY.HILL_RADIUS`                  | a (L); e (dimensionless); mu_body (L^3/t^2); mu_central (L^3/t^2)                                                                    | `rm_nbody_hill_radius`                  |
-| `NBODY.VIRIAL_RATIO`                 | mu (L^3/t^2); pos (L); vel (L/t); softening (L)                                                                                      | `rm_nbody_virial_ratio`                 |
-| `NBODY.LEAPFROG_KDK`                 | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_leapfrog_kdk`                 |
-| `NBODY.LEAPFROG_DKD`                 | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_leapfrog_dkd`                 |
-| `NBODY.YOSHIDA4`                     | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_yoshida4`                     |
-| `NBODY.TRIPLE_JUMP6`                 | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_triple_jump6`                 |
-| `NBODY.TRIPLE_JUMP8`                 | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_triple_jump8`                 |
-| `NBODY.TO_JACOBI`                    | mu (L^3/t^2); pos (L); vel (L/t); out_pos (L); out_vel (L/t)                                                                         | `rm_nbody_to_jacobi`                    |
-| `NBODY.FROM_JACOBI`                  | mu (L^3/t^2); pos (L); vel (L/t); out_pos (L); out_vel (L/t)                                                                         | `rm_nbody_from_jacobi`                  |
-| `NBODY.CLOSEST_PAIR`                 | pos (L)                                                                                                                              | `rm_nbody_closest_pair`                 |
-| `NBODY.LINEAR_CLOSEST_APPROACH`      | r1 (L); v1 (L/t); r2 (L); v2 (L/t); dt (t)                                                                                           | `rm_nbody_linear_closest_approach`      |
-| `NBODY.SCALE`                        | s (factor); a (L)                                                                                                                    | `rm_nbody_scale`                        |
-| `NBODY.DOT`                          | a (L); b (L)                                                                                                                         | `rm_nbody_dot`                          |
-| `NBODY.CROSS`                        | a (L); b (L)                                                                                                                         | `rm_nbody_cross`                        |
-| `NBODY.NORM`                         | a (L)                                                                                                                                | `rm_nbody_norm`                         |
-| `NBODY.CHANGEOVER_WEIGHT`            | r (L); r_crit (L)                                                                                                                    | `rm_nbody_changeover_weight`            |
-| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE` | r (L); r_crit (L)                                                                                                                    | `rm_nbody_changeover_weight_derivative` |
-| `NBODY.MUTUAL_HILL_RADIUS`           | a1 (L); a2 (L); mu1 (L^3/t^2); mu2 (L^3/t^2); mu_central (L^3/t^2)                                                                   | `rm_nbody_mutual_hill_radius`           |
-| `NBODY.LINEAR_COLLISION_TIME`        | r1 (L); v1 (L/t); r2 (L); v2 (L/t); radius_sum (L); dt (t)                                                                           | `rm_nbody_linear_collision_time`        |
-| `NBODY.MERGE_PAIR`                   | mu1 (L^3/t^2); r1 (L); v1 (L/t); mu2 (L^3/t^2); r2 (L); v2 (L/t)                                                                     | `rm_nbody_merge_pair`                   |
-| `NBODY.SUZUKI4`                      | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_suzuki4`                      |
-| `NBODY.SUZUKI6`                      | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer)                                                | `rm_nbody_suzuki6`                      |
-| `NBODY.MOMENT_OF_INERTIA`            | mu (L^3/t^2); pos (L)                                                                                                                | `rm_nbody_moment_of_inertia`            |
-| `NBODY.MOMENT_OF_INERTIA_RATE`       | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_moment_of_inertia_rate`       |
-| `NBODY.INERTIA_TENSOR`               | mu (L^3/t^2); pos (L)                                                                                                                | `rm_nbody_inertia_tensor`               |
-| `NBODY.PAIR_SEMI_MAJOR_AXIS`         | mu_pair (L^3/t^2); dr (L); dv (L/t)                                                                                                  | `rm_nbody_pair_semi_major_axis`         |
-| `NBODY.PAIR_ECCENTRICITY`            | mu_pair (L^3/t^2); dr (L); dv (L/t)                                                                                                  | `rm_nbody_pair_eccentricity`            |
-| `NBODY.MIN_PAIR_PERIOD`              | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_min_pair_period`              |
-| `NBODY.KEPLER_DRIFT`                 | gm (L^3/t^2); pos (L); vel (L/t); dt (t)                                                                                             | `rm_nbody_kepler_drift`                 |
-| `NBODY.WISDOM_HOLMAN`                | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); jpos (L); jvel (L/t); dt (t); steps (integer)                                         | `rm_nbody_wisdom_holman`                |
-| `NBODY.LEAPFROG_KDK_COMPENSATED`     | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); pos_c (L); vel_c (L/t); softening (L); dt (t); steps (integer)                        | `rm_nbody_leapfrog_kdk_compensated`     |
-| `NBODY.ACCELERATIONS_TILED_NHP07`    | mu (L^3/t^2); pos (L); softening (L); tile (integer, at least 1)                                                                     | `rm_nbody_accelerations_tiled_nhp07`    |
-| `NBODY.ACCELERATIONS_TREE_BH86`      | mu (L^3/t^2); pos (L); softening (L); theta (dimensionless)                                                                          | `rm_nbody_accelerations_tree_bh86`      |
-| `NBODY.TO_HENON_HM86`                | mu (L^3/t^2); pos (L); vel (L/t)                                                                                                     | `rm_nbody_to_henon_hm86`                |
-| `NBODY.TO_PHYSICAL`                  | length (L); mass (M); time (t); pos (system units); vel (system units)                                                               | `rm_nbody_to_physical`                  |
-| `NBODY.FROM_PHYSICAL`                | length (L); mass (M); time (t); pos (L); vel (L/t)                                                                                   | `rm_nbody_from_physical`                |
-| `NBODY.HYBRID_C99`                   | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); substeps (integer, at least 1)                                | `rm_nbody_hybrid_c99`                   |
-| `NBODY.HYBRID_DLL98`                 | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); levels (0 to 255); substeps (0 to 255); ratio (dimensionless) | `rm_nbody_hybrid_dll98`                 |
+| Excel name | Arguments (units, in call order) | C function |
+|---|---|---|
+| `NBODY.KICK` | vel (L/t); acc (L/t^2); h (t) | `rm_nbody_kick` |
+| `NBODY.DRIFT` | pos (L); vel (L/t); h (t) | `rm_nbody_drift` |
+| `NBODY.ADD` | a (same units); b (same units) | `rm_nbody_add` |
+| `NBODY.SUB` | a (same units); b (same units) | `rm_nbody_sub` |
+| `NBODY.ACCELERATIONS` | mu (L^3/t^2); pos (L); softening (L); acc (L/t^2) | `rm_nbody_accelerations` |
+| `NBODY.ENERGY` | mu (L^3/t^2); pos (L); vel (L/t); softening (L) | `rm_nbody_energy` |
+| `NBODY.MOMENTUM` | mu (L^3/t^2); vel (L/t) | `rm_nbody_momentum` |
+| `NBODY.ANGULAR_MOMENTUM` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_angular_momentum` |
+| `NBODY.CENTER_OF_MASS` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_center_of_mass` |
+| `NBODY.TO_CENTER_OF_MASS_FRAME` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_to_center_of_mass_frame` |
+| `NBODY.MIN_FREE_FALL_TIME` | mu (L^3/t^2); pos (L) | `rm_nbody_min_free_fall_time` |
+| `NBODY.MIN_CROSSING_TIME` | pos (L); vel (L/t) | `rm_nbody_min_crossing_time` |
+| `NBODY.HILL_RADIUS` | a (L); e (dimensionless); mu_body (L^3/t^2); mu_central (L^3/t^2) | `rm_nbody_hill_radius` |
+| `NBODY.VIRIAL_RATIO` | mu (L^3/t^2); pos (L); vel (L/t); softening (L) | `rm_nbody_virial_ratio` |
+| `NBODY.LEAPFROG_KDK` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_kdk` |
+| `NBODY.LEAPFROG_DKD` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_dkd` |
+| `NBODY.YOSHIDA4` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_yoshida4` |
+| `NBODY.TRIPLE_JUMP6` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_triple_jump6` |
+| `NBODY.TRIPLE_JUMP8` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_triple_jump8` |
+| `NBODY.TO_JACOBI` | mu (L^3/t^2); pos (L); vel (L/t); out_pos (L); out_vel (L/t) | `rm_nbody_to_jacobi` |
+| `NBODY.FROM_JACOBI` | mu (L^3/t^2); pos (L); vel (L/t); out_pos (L); out_vel (L/t) | `rm_nbody_from_jacobi` |
+| `NBODY.CLOSEST_PAIR` | pos (L) | `rm_nbody_closest_pair` |
+| `NBODY.LINEAR_CLOSEST_APPROACH` | r1 (L); v1 (L/t); r2 (L); v2 (L/t); dt (t) | `rm_nbody_linear_closest_approach` |
+| `NBODY.SCALE` | s (factor); a (L) | `rm_nbody_scale` |
+| `NBODY.DOT` | a (L); b (L) | `rm_nbody_dot` |
+| `NBODY.CROSS` | a (L); b (L) | `rm_nbody_cross` |
+| `NBODY.NORM` | a (L) | `rm_nbody_norm` |
+| `NBODY.CHANGEOVER_WEIGHT` | r (L); r_crit (L) | `rm_nbody_changeover_weight` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE` | r (L); r_crit (L) | `rm_nbody_changeover_weight_derivative` |
+| `NBODY.MUTUAL_HILL_RADIUS` | a1 (L); a2 (L); mu1 (L^3/t^2); mu2 (L^3/t^2); mu_central (L^3/t^2) | `rm_nbody_mutual_hill_radius` |
+| `NBODY.LINEAR_COLLISION_TIME` | r1 (L); v1 (L/t); r2 (L); v2 (L/t); radius_sum (L); dt (t) | `rm_nbody_linear_collision_time` |
+| `NBODY.MERGE_PAIR` | mu1 (L^3/t^2); r1 (L); v1 (L/t); mu2 (L^3/t^2); r2 (L); v2 (L/t) | `rm_nbody_merge_pair` |
+| `NBODY.SUZUKI4` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_suzuki4` |
+| `NBODY.SUZUKI6` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_suzuki6` |
+| `NBODY.MOMENT_OF_INERTIA` | mu (L^3/t^2); pos (L) | `rm_nbody_moment_of_inertia` |
+| `NBODY.MOMENT_OF_INERTIA_RATE` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_moment_of_inertia_rate` |
+| `NBODY.INERTIA_TENSOR` | mu (L^3/t^2); pos (L) | `rm_nbody_inertia_tensor` |
+| `NBODY.PAIR_SEMI_MAJOR_AXIS` | mu_pair (L^3/t^2); dr (L); dv (L/t) | `rm_nbody_pair_semi_major_axis` |
+| `NBODY.PAIR_ECCENTRICITY` | mu_pair (L^3/t^2); dr (L); dv (L/t) | `rm_nbody_pair_eccentricity` |
+| `NBODY.MIN_PAIR_PERIOD` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_min_pair_period` |
+| `NBODY.KEPLER_DRIFT` | gm (L^3/t^2); pos (L); vel (L/t); dt (t) | `rm_nbody_kepler_drift` |
+| `NBODY.WISDOM_HOLMAN` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); jpos (L); jvel (L/t); dt (t); steps (integer) | `rm_nbody_wisdom_holman` |
+| `NBODY.LEAPFROG_KDK_COMPENSATED` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); pos_c (L); vel_c (L/t); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_kdk_compensated` |
+| `NBODY.ACCELERATIONS_TILED_NHP07` | mu (L^3/t^2); pos (L); softening (L); tile (integer, at least 1) | `rm_nbody_accelerations_tiled_nhp07` |
+| `NBODY.ACCELERATIONS_TREE_BH86` | mu (L^3/t^2); pos (L); softening (L); theta (dimensionless) | `rm_nbody_accelerations_tree_bh86` |
+| `NBODY.TO_HENON_HM86` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_to_henon_hm86` |
+| `NBODY.TO_PHYSICAL` | length (L); mass (M); time (t); pos (system units); vel (system units) | `rm_nbody_to_physical` |
+| `NBODY.FROM_PHYSICAL` | length (L); mass (M); time (t); pos (L); vel (L/t) | `rm_nbody_from_physical` |
+| `NBODY.HYBRID_C99` | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); substeps (integer, at least 1) | `rm_nbody_hybrid_c99` |
+| `NBODY.HYBRID_DLL98` | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); levels (0 to 255); substeps (0 to 255); ratio (dimensionless) | `rm_nbody_hybrid_dll98` |
 
 The output groups are:
 
@@ -85,10 +85,10 @@ Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, 
 
 ## Errors
 
-| Condition                                                                                         | Excel error | Error number      |
-| ------------------------------------------------------------------------------------------------- | ----------- | ----------------- |
-| Invalid core input or no finite value; malformed vector length or nonnumeric/nonfinite range cell | `#NUM!`     | 36 (`xlerrNum`)   |
-| Range coercion or allocation failure; other C status                                              | `#VALUE!`   | 15 (`xlerrValue`) |
+| Condition | Excel error | Error number |
+|---|---|---|
+| Invalid core input or no finite value; malformed vector length or nonnumeric/nonfinite range cell | `#NUM!` | 36 (`xlerrNum`) |
+| Range coercion or allocation failure; other C status | `#VALUE!` | 15 (`xlerrValue`) |
 
 The C status kinds are 0 success, 1 invalid input, 2 no value, 3 null pointer, 4 panic and 5 unknown error. The XLL maps kinds 1 and 2 to `#NUM!` and other failures to `#VALUE!`; it does not expose C error details as a hover message.
 
@@ -127,16 +127,16 @@ This section is for a sheet that has a measured number and its standard deviatio
 
 A cell holds one number, so the same name cannot give a value and a standard deviation. A function with the suffix `_U` is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0. The result is one row of three cells: value, std_dev, note. The note cell is empty, or has the text `near_limit: <input>` when the nominal value plus or minus 2 standard deviations of that input leaves its range. A refused call shows `#NUM!`; an XLL error cell cannot carry a reason, so the reason is in the [Office.js add-in](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) error text. std_dev has the unit of its input.
 
-| Plain call                             | Call with standard deviations                                   |
-| -------------------------------------- | --------------------------------------------------------------- |
+| Plain call | Call with standard deviations |
+|---|---|
 | `=NBODY.HILL_RADIUS(1,0.2,0.0003,1.3)` | `=NBODY.HILL_RADIUS_U(1,0.2,0.0003,1.3,0.01,0.02,0.00001,0.03)` |
 
-| Excel name                             | Arguments (units, in call order)                               | C function                                |
-| -------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| `NBODY.CHANGEOVER_WEIGHT_U`            | r (L); r_crit (L); std_dev of r; std_dev of r_crit             | `rm_nbody_changeover_weight_u`            |
-| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U` | r (L); r_crit (L); std_dev of r; std_dev of r_crit             | `rm_nbody_changeover_weight_derivative_u` |
-| `NBODY.MUTUAL_HILL_RADIUS_U`           | a1; a2; mu1; mu2; mu_central; one std_dev for each, same order | `rm_nbody_mutual_hill_radius_u`           |
-| `NBODY.HILL_RADIUS_U`                  | a; e; mu_body; mu_central; one std_dev for each, same order    | `rm_nbody_hill_radius_u`                  |
+| Excel name | Arguments (units, in call order) | C function |
+|---|---|---|
+| `NBODY.CHANGEOVER_WEIGHT_U` | r (L); r_crit (L); std_dev of r; std_dev of r_crit | `rm_nbody_changeover_weight_u` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U` | r (L); r_crit (L); std_dev of r; std_dev of r_crit | `rm_nbody_changeover_weight_derivative_u` |
+| `NBODY.MUTUAL_HILL_RADIUS_U` | a1; a2; mu1; mu2; mu_central; one std_dev for each, same order | `rm_nbody_mutual_hill_radius_u` |
+| `NBODY.HILL_RADIUS_U` | a; e; mu_body; mu_central; one std_dev for each, same order | `rm_nbody_hill_radius_u` |
 
 The value cell has the same bits as the plain result. A function is in scope when [uncertainty-scope.md](https://github.com/ricemath/ricemath-nbody/blob/main/docs/uncertainty-scope.md) says so and Excel has the plain function today; `henon_units_hm86` has no Excel function and is listed on the main Excel page.
 
@@ -165,7 +165,6 @@ The runner changes to `target/xll`, keeps the Wine prefix in `target/xll/wine`, 
 The harness calls exports from three modules: vector NORM with `{1,2,3}`, encounter CHANGEOVER_WEIGHT with `r=0.5`, `r_crit=2`, and timescales HILL_RADIUS with `a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits (`%.12g`, which omits unnecessary trailing zeros). The expected output below is checked against those exported calls by the harness. It is not an oracle fixture.
 
 <!-- expected output of the XLL harness example -->
-
 ```text
 NBODY.NORM({1,2,3}) = 3.74165738677
 NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605

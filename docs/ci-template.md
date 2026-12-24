@@ -9,14 +9,14 @@ The files use the template from ricemath/ricemath-roots at commit
 
 Each file has one `env` block at the top. Change only these values for another library.
 
-| Name                 | Value                 | Files                          |
-| -------------------- | --------------------- | ------------------------------ |
-| `LIB_CRATE`          | `ricemath-nbody`      | `release-ci.yml`               |
-| `LIB_CAPI_PACKAGE`   | `ricemath-nbody-capi` | all three                      |
-| `LIB_CAPI_FILE`      | `ricemath_nbody_capi` | all three                      |
-| `LIB_HEADER`         | `ricemath_nbody.h`    | `c-release.yml`                |
-| `LIB_WASM_PACKAGE`   | `ricemath-nbody-wasm` | `release-ci.yml`, `wheels.yml` |
-| `LIB_PYTHON_PACKAGE` | `pyrmathnbody`        | `release-ci.yml`, `wheels.yml` |
+| Name | Value | Files |
+| --- | --- | --- |
+| `LIB_CRATE` | `ricemath-nbody` | `release-ci.yml` |
+| `LIB_CAPI_PACKAGE` | `ricemath-nbody-capi` | all three |
+| `LIB_CAPI_FILE` | `ricemath_nbody_capi` | all three |
+| `LIB_HEADER` | `ricemath_nbody.h` | `c-release.yml` |
+| `LIB_WASM_PACKAGE` | `ricemath-nbody-wasm` | `release-ci.yml`, `wheels.yml` |
+| `LIB_PYTHON_PACKAGE` | `pyrmathnbody` | `release-ci.yml`, `wheels.yml` |
 
 The `publish` job of `wheels.yml` has fixed text, because PyPI and `tools/gate.sh` check it.
 Keep its package name and URL when you copy a new template.

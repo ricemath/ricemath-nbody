@@ -8,10 +8,10 @@
 
 ## Functions in the task text
 
-| Function in the task text                                         | State                         |
-| ----------------------------------------------------------------- | ----------------------------- |
-| Hybrid encounter-switching integrator, changeover-function method | Built: `hybrid::hybrid_c99`   |
-| Hybrid encounter-switching integrator, nested time-step method    | Built: `hybrid::hybrid_dll98` |
+| Function in the task text | State |
+|---|---|
+| Hybrid encounter-switching integrator, changeover-function method | Built: `hybrid::hybrid_c99` |
+| Hybrid encounter-switching integrator, nested time-step method | Built: `hybrid::hybrid_dll98` |
 
 ## New public items (`ricemath_nbody::hybrid`)
 
@@ -32,28 +32,28 @@ Units, valid ranges, errors and examples are in the rustdoc of `src/hybrid.rs`.
 
 Democratic heliocentric variables with body 0 as the central body; see the module doc.
 
-- `c99`: after J. E. Chambers (1999). One changeover per pair. Bodies in an encounter get
+* `c99`: after J. E. Chambers (1999). One changeover per pair. Bodies in an encounter get
   `substeps` fixed triple-jump steps of order 4.
-- `dll98`: after M. J. Duncan, H. F. Levison and M. H. Lee (1998). Nested shells
+* `dll98`: after M. J. Duncan, H. F. Levison and M. H. Lee (1998). Nested shells
   `r_crit ratio^k`, each with a step `substeps` times shorter.
 
 Both papers: `read: none`, locators missing (not on this machine; the run was offline).
 
 ## Differences from the papers (chosen here, not copied)
 
-- The changeover is the fifth-degree weight already in the crate (`0.1 r_crit` to `r_crit`),
+* The changeover is the fifth-degree weight already in the crate (`0.1 r_crit` to `r_crit`),
   in both methods. No other changeover form is added.
-- The encounter integrator of `c99` has fixed sub-steps, not an adaptive integrator.
-- `dll98` takes shell ratio and sub-step count from the caller, and it divides the step for
+* The encounter integrator of `c99` has fixed sub-steps, not an adaptive integrator.
+* `dll98` takes shell ratio and sub-step count from the caller, and it divides the step for
   all bodies together, not for each encounter group.
 
 ## Left out, with the reason
 
-- Close approaches to the central body: democratic heliocentric switching does not resolve them.
-- Critical-radius rules (multiple of the Hill radius, velocity term): the caller gives
+* Close approaches to the central body: democratic heliocentric switching does not resolve them.
+* Critical-radius rules (multiple of the Hill radius, velocity term): the caller gives
   `r_crit`; `hill_radius` and `mutual_hill_radius` can make it.
-- Collisions, softening, compensated sums: not part of this task.
-- Re-export at the crate root, `spec/` entry and `tests/fixtures` rows: a root export
+* Collisions, softening, compensated sums: not part of this task.
+* Re-export at the crate root, `spec/` entry and `tests/fixtures` rows: a root export
   requires all the other bindings and user pages. Call the functions through
   `ricemath_nbody::hybrid`.
 

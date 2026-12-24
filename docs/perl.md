@@ -74,7 +74,6 @@ if ( !$ok ) {
 ```
 
 <!-- expected output of perl/examples/example.pl -->
-
 ```text
 energy -0.050000
 angular_momentum 0.000000 0.000000 0.100000
@@ -100,7 +99,6 @@ if ( !$ok ) {
 ```
 
 <!-- expected output of the error program -->
-
 ```text
 hill_radius status 513 kind invalid_input position 1 field e
 ```
@@ -129,51 +127,51 @@ momentum and angular momentum are `G` times their physical quantities. The
 binding does not convert units. See the [C API](c-api.md) and
 [function guide](guide/index.md) for domains and methods.
 
-| f64 function                   | f32 function                       | Arguments                                     | Result or changed arrays                  |
-| ------------------------------ | ---------------------------------- | --------------------------------------------- | ----------------------------------------- |
-| `kick`                         | `kick_f32`                         | vel, acc, h                                   | vel in place                              |
-| `drift`                        | `drift_f32`                        | pos, vel, h                                   | pos in place                              |
-| `add`                          | `add_f32`                          | a, b                                          | three-component vector                    |
-| `sub`                          | `sub_f32`                          | a, b                                          | three-component vector                    |
-| `scale`                        | `scale_f32`                        | s, a                                          | three-component vector                    |
-| `dot`                          | `dot_f32`                          | a, b                                          | scalar                                    |
-| `cross`                        | `cross_f32`                        | a, b                                          | three-component vector                    |
-| `norm`                         | `norm_f32`                         | a                                             | scalar                                    |
-| `closest_pair`                 | `closest_pair_f32`                 | pos                                           | `{i, j, distance}`; zero-based indices    |
-| `linear_closest_approach`      | `linear_closest_approach_f32`      | r1, v1, r2, v2, dt                            | `{time, distance}`                        |
-| `linear_collision_time`        | `linear_collision_time_f32`        | r1, v1, r2, v2, radius_sum, dt                | scalar time, or undef without a collision |
-| `merge_pair`                   | `merge_pair_f32`                   | mu1, r1, v1, mu2, r2, v2                      | `{mu, pos, vel}`                          |
-| `changeover_weight`            | `changeover_weight_f32`            | r, r_crit                                     | scalar                                    |
-| `changeover_weight_derivative` | `changeover_weight_derivative_f32` | r, r_crit                                     | scalar                                    |
-| `mutual_hill_radius`           | `mutual_hill_radius_f32`           | a1, a2, mu1, mu2, mu_central                  | scalar                                    |
-| `accelerations`                | `accelerations_f32`                | mu, pos, softening, acc                       | acc in place                              |
-| `energy`                       | `energy_f32`                       | mu, pos, vel, softening                       | scalar scaled energy                      |
-| `yoshida4`                     | `yoshida4_f32`                     | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `triple_jump6`                 | `triple_jump6_f32`                 | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `triple_jump8`                 | `triple_jump8_f32`                 | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `suzuki4`                      | `suzuki4_f32`                      | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `suzuki6`                      | `suzuki6_f32`                      | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `momentum`                     | `momentum_f32`                     | mu, vel                                       | three-component vector                    |
-| `angular_momentum`             | `angular_momentum_f32`             | mu, pos, vel                                  | three-component vector                    |
-| `center_of_mass`               | `center_of_mass_f32`               | mu, pos, vel                                  | `{pos, vel}`                              |
-| `to_center_of_mass_frame`      | `to_center_of_mass_frame_f32`      | mu, pos, vel                                  | pos, vel in place                         |
-| `moment_of_inertia`            | `moment_of_inertia_f32`            | mu, pos                                       | scalar                                    |
-| `moment_of_inertia_rate`       | `moment_of_inertia_rate_f32`       | mu, pos, vel                                  | scalar                                    |
-| `inertia_tensor`               | `inertia_tensor_f32`               | mu, pos                                       | three rows of three components            |
-| `to_jacobi`                    | `to_jacobi_f32`                    | mu, pos, vel, out_pos, out_vel                | out_pos, out_vel in place                 |
-| `from_jacobi`                  | `from_jacobi_f32`                  | mu, pos, vel, out_pos, out_vel                | out_pos, out_vel in place                 |
-| `kepler_drift`                 | `kepler_drift_f32`                 | gm, pos, vel, dt                              | `{pos, vel}`                              |
-| `wisdom_holman`                | `wisdom_holman_f32`                | mu, pos, vel, acc, jpos, jvel, dt, steps      | pos, vel in place; acc, jpos, jvel work   |
-| `leapfrog_kdk`                 | `leapfrog_kdk_f32`                 | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `leapfrog_dkd`                 | `leapfrog_dkd_f32`                 | mu, pos, vel, acc, softening, dt, steps       | pos, vel in place; acc work               |
-| `leapfrog_kdk_compensated`     | `leapfrog_kdk_compensated_f32`     | mu, pos, vel, acc, corr, softening, dt, steps | pos, vel, corr in place; acc work         |
-| `min_free_fall_time`           | `min_free_fall_time_f32`           | mu, pos                                       | scalar time                               |
-| `min_crossing_time`            | `min_crossing_time_f32`            | pos, vel                                      | scalar time                               |
-| `hill_radius`                  | `hill_radius_f32`                  | a, e, mu_body, mu_central                     | scalar length                             |
-| `virial_ratio`                 | `virial_ratio_f32`                 | mu, pos, vel, softening                       | scalar dimensionless ratio                |
-| `pair_semi_major_axis`         | `pair_semi_major_axis_f32`         | mu_pair, dr, dv                               | scalar length                             |
-| `pair_eccentricity`            | `pair_eccentricity_f32`            | mu_pair, dr, dv                               | scalar eccentricity                       |
-| `min_pair_period`              | `min_pair_period_f32`              | mu, pos, vel                                  | scalar time                               |
+| f64 function | f32 function | Arguments | Result or changed arrays |
+|---|---|---|---|
+| `kick` | `kick_f32` | vel, acc, h | vel in place |
+| `drift` | `drift_f32` | pos, vel, h | pos in place |
+| `add` | `add_f32` | a, b | three-component vector |
+| `sub` | `sub_f32` | a, b | three-component vector |
+| `scale` | `scale_f32` | s, a | three-component vector |
+| `dot` | `dot_f32` | a, b | scalar |
+| `cross` | `cross_f32` | a, b | three-component vector |
+| `norm` | `norm_f32` | a | scalar |
+| `closest_pair` | `closest_pair_f32` | pos | `{i, j, distance}`; zero-based indices |
+| `linear_closest_approach` | `linear_closest_approach_f32` | r1, v1, r2, v2, dt | `{time, distance}` |
+| `linear_collision_time` | `linear_collision_time_f32` | r1, v1, r2, v2, radius_sum, dt | scalar time, or undef without a collision |
+| `merge_pair` | `merge_pair_f32` | mu1, r1, v1, mu2, r2, v2 | `{mu, pos, vel}` |
+| `changeover_weight` | `changeover_weight_f32` | r, r_crit | scalar |
+| `changeover_weight_derivative` | `changeover_weight_derivative_f32` | r, r_crit | scalar |
+| `mutual_hill_radius` | `mutual_hill_radius_f32` | a1, a2, mu1, mu2, mu_central | scalar |
+| `accelerations` | `accelerations_f32` | mu, pos, softening, acc | acc in place |
+| `energy` | `energy_f32` | mu, pos, vel, softening | scalar scaled energy |
+| `yoshida4` | `yoshida4_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `triple_jump6` | `triple_jump6_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `triple_jump8` | `triple_jump8_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `suzuki4` | `suzuki4_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `suzuki6` | `suzuki6_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `momentum` | `momentum_f32` | mu, vel | three-component vector |
+| `angular_momentum` | `angular_momentum_f32` | mu, pos, vel | three-component vector |
+| `center_of_mass` | `center_of_mass_f32` | mu, pos, vel | `{pos, vel}` |
+| `to_center_of_mass_frame` | `to_center_of_mass_frame_f32` | mu, pos, vel | pos, vel in place |
+| `moment_of_inertia` | `moment_of_inertia_f32` | mu, pos | scalar |
+| `moment_of_inertia_rate` | `moment_of_inertia_rate_f32` | mu, pos, vel | scalar |
+| `inertia_tensor` | `inertia_tensor_f32` | mu, pos | three rows of three components |
+| `to_jacobi` | `to_jacobi_f32` | mu, pos, vel, out_pos, out_vel | out_pos, out_vel in place |
+| `from_jacobi` | `from_jacobi_f32` | mu, pos, vel, out_pos, out_vel | out_pos, out_vel in place |
+| `kepler_drift` | `kepler_drift_f32` | gm, pos, vel, dt | `{pos, vel}` |
+| `wisdom_holman` | `wisdom_holman_f32` | mu, pos, vel, acc, jpos, jvel, dt, steps | pos, vel in place; acc, jpos, jvel work |
+| `leapfrog_kdk` | `leapfrog_kdk_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `leapfrog_dkd` | `leapfrog_dkd_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `leapfrog_kdk_compensated` | `leapfrog_kdk_compensated_f32` | mu, pos, vel, acc, corr, softening, dt, steps | pos, vel, corr in place; acc work |
+| `min_free_fall_time` | `min_free_fall_time_f32` | mu, pos | scalar time |
+| `min_crossing_time` | `min_crossing_time_f32` | pos, vel | scalar time |
+| `hill_radius` | `hill_radius_f32` | a, e, mu_body, mu_central | scalar length |
+| `virial_ratio` | `virial_ratio_f32` | mu, pos, vel, softening | scalar dimensionless ratio |
+| `pair_semi_major_axis` | `pair_semi_major_axis_f32` | mu_pair, dr, dv | scalar length |
+| `pair_eccentricity` | `pair_eccentricity_f32` | mu_pair, dr, dv | scalar eccentricity |
+| `min_pair_period` | `min_pair_period_f32` | mu, pos, vel | scalar time |
 
 Stage calls `kick` and `drift` update entries up to the shorter array length;
 stages and vector arithmetic do not check finite values. Encounter interval
@@ -190,11 +188,11 @@ The index above is the table. These links go to the sections:
 - **Call:** `Math::RiceMath::Nbody::kick($vel, $acc, $h)` (import it with `use Math::RiceMath::Nbody qw(kick);`). For single precision, call `kick_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit             | Meaning                                        | Limits                |
-| ----- | ----------------------------------------------------------------- | ---------------- | ---------------------------------------------- | --------------------- |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time  | The velocity of each body, in length per time. | Same length as `acc`. |
-| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | The pull on each body, in length per time².    | Same length as `vel`. |
-| `h`   | number                                                            | time             | The time to apply the pull.                    | Any number.           |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, in length per time. | Same length as `acc`. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | The pull on each body, in length per time². | Same length as `vel`. |
+| `h` | number | time | The time to apply the pull. | Any number. |
 
 - **Result:** Nothing is returned. `vel` holds the new velocities.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -223,11 +221,11 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$vel};
 - **Call:** `Math::RiceMath::Nbody::drift($pos, $vel, $h)` (import it with `use Math::RiceMath::Nbody qw(drift);`). For single precision, call `drift_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit            | Meaning                                        | Limits                |
-| ----- | ----------------------------------------------------------------- | --------------- | ---------------------------------------------- | --------------------- |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length          | The position of each body, in length.          | Same length as `vel`. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, in length. | Same length as `vel`. |
 | `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, in length per time. | Same length as `pos`. |
-| `h`   | number                                                            | time            | The time to move.                              | Any number.           |
+| `h` | number | time | The time to move. | Any number. |
 
 - **Result:** Nothing is returned. `pos` holds the new positions.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -256,10 +254,10 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::add($a, $b)` (import it with `use Math::RiceMath::Nbody qw(add);`). For single precision, call `add_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit        | Meaning                        | Limits         |
-| ---- | ---------------------------- | ----------- | ------------------------------ | -------------- |
-| `a`  | array reference of 3 numbers | any unit    | The first vector `[x, y, z]`.  | Three numbers. |
-| `b`  | array reference of 3 numbers | same as `a` | The second vector `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | array reference of 3 numbers | any unit | The first vector `[x, y, z]`. | Three numbers. |
+| `b` | array reference of 3 numbers | same as `a` | The second vector `[x, y, z]`. | Three numbers. |
 
 - **Result:** A vector `[x, y, z]`, in the unit of the inputs.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -286,10 +284,10 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::sub($a, $b)` (import it with `use Math::RiceMath::Nbody qw(sub);`). For single precision, call `sub_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit        | Meaning                             | Limits         |
-| ---- | ---------------------------- | ----------- | ----------------------------------- | -------------- |
-| `a`  | array reference of 3 numbers | any unit    | The first vector `[x, y, z]`.       | Three numbers. |
-| `b`  | array reference of 3 numbers | same as `a` | The vector to subtract `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | array reference of 3 numbers | any unit | The first vector `[x, y, z]`. | Three numbers. |
+| `b` | array reference of 3 numbers | same as `a` | The vector to subtract `[x, y, z]`. | Three numbers. |
 
 - **Result:** A vector `[x, y, z]`, in the unit of the inputs.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -316,10 +314,10 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::scale($s, $a)` (import it with `use Math::RiceMath::Nbody qw(scale);`). For single precision, call `scale_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit     | Meaning                 | Limits         |
-| ---- | ---------------------------- | -------- | ----------------------- | -------------- |
-| `s`  | number                       | any unit | The factor.             | Any number.    |
-| `a`  | array reference of 3 numbers | any unit | The vector `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `s` | number | any unit | The factor. | Any number. |
+| `a` | array reference of 3 numbers | any unit | The vector `[x, y, z]`. | Three numbers. |
 
 - **Result:** A vector `[x, y, z]`, in the product of the two units.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -346,10 +344,10 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::dot($a, $b)` (import it with `use Math::RiceMath::Nbody qw(dot);`). For single precision, call `dot_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit     | Meaning                        | Limits         |
-| ---- | ---------------------------- | -------- | ------------------------------ | -------------- |
-| `a`  | array reference of 3 numbers | any unit | The first vector `[x, y, z]`.  | Three numbers. |
-| `b`  | array reference of 3 numbers | any unit | The second vector `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | array reference of 3 numbers | any unit | The first vector `[x, y, z]`. | Three numbers. |
+| `b` | array reference of 3 numbers | any unit | The second vector `[x, y, z]`. | Three numbers. |
 
 - **Result:** One number, in the product of the two units.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -376,10 +374,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::cross($a, $b)` (import it with `use Math::RiceMath::Nbody qw(cross);`). For single precision, call `cross_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit     | Meaning                        | Limits         |
-| ---- | ---------------------------- | -------- | ------------------------------ | -------------- |
-| `a`  | array reference of 3 numbers | any unit | The first vector `[x, y, z]`.  | Three numbers. |
-| `b`  | array reference of 3 numbers | any unit | The second vector `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | array reference of 3 numbers | any unit | The first vector `[x, y, z]`. | Three numbers. |
+| `b` | array reference of 3 numbers | any unit | The second vector `[x, y, z]`. | Three numbers. |
 
 - **Result:** A vector `[x, y, z]`, in the product of the two units.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -406,9 +404,9 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::norm($a)` (import it with `use Math::RiceMath::Nbody qw(norm);`). For single precision, call `norm_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit     | Meaning                 | Limits         |
-| ---- | ---------------------------- | -------- | ----------------------- | -------------- |
-| `a`  | array reference of 3 numbers | any unit | The vector `[x, y, z]`. | Three numbers. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | array reference of 3 numbers | any unit | The vector `[x, y, z]`. | Three numbers. |
 
 - **Result:** One number, in the unit of the input.
 - **Errors:** None for wrong values: the function does not check them. A wrong argument shape stops the call with `croak` before it reaches the C library.
@@ -434,12 +432,12 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::accelerations($mu, $pos, $softening, $acc)` (import it with `use Math::RiceMath::Nbody qw(accelerations);`). For single precision, call `accelerations_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.     |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.           |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
 
 - **Result:** The pull on each body, written into `acc`, in length per time².
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -469,12 +467,12 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$acc};
 - **Call:** `Math::RiceMath::Nbody::energy($mu, $pos, $vel, $softening)` (import it with `use Math::RiceMath::Nbody qw(energy);`). For single precision, call `energy_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.     |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
 
 - **Result:** One number: the total energy times `G`, in length⁵ per time⁴. It is not in mass units.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -503,10 +501,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::momentum($mu, $vel)` (import it with `use Math::RiceMath::Nbody qw(momentum);`). For single precision, call `momentum_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** Three numbers `[x, y, z]`: the total momentum times `G`, in length⁴ per time³.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -533,11 +531,11 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::angular_momentum($mu, $pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(angular_momentum);`). For single precision, call `angular_momentum_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** Three numbers `[x, y, z]`: the spin times `G`, in length⁵ per time³.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -565,11 +563,11 @@ printf "%.6g %.6g %.6g\n", @{$r};
 - **Call:** `Math::RiceMath::Nbody::center_of_mass($mu, $pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(center_of_mass);`). For single precision, call `center_of_mass_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** Two triples: the balance point, then its velocity.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. There is no balance point when the total mass is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -599,11 +597,11 @@ printf "%.6g %.6g %.6g\n", @{$r->{vel}};
 - **Call:** `Math::RiceMath::Nbody::to_center_of_mass_frame($mu, $pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(to_center_of_mass_frame);`). For single precision, call `to_center_of_mass_frame_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the shifted values.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -635,10 +633,10 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$vel};
 - **Call:** `Math::RiceMath::Nbody::moment_of_inertia($mu, $pos)` (import it with `use Math::RiceMath::Nbody qw(moment_of_inertia);`). For single precision, call `moment_of_inertia_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** One number, in length⁵ per time².
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -665,11 +663,11 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::moment_of_inertia_rate($mu, $pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(moment_of_inertia_rate);`). For single precision, call `moment_of_inertia_rate_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** One number, in length⁵ per time³.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -697,10 +695,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::inertia_tensor($mu, $pos)` (import it with `use Math::RiceMath::Nbody qw(inertia_tensor);`). For single precision, call `inertia_tensor_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** A 3 by 3 table, in length⁵ per time².
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. The total mass is 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -729,15 +727,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$r};
 - **Call:** `Math::RiceMath::Nbody::leapfrog_kdk($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(leapfrog_kdk);`). For single precision, call `leapfrog_kdk_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -770,15 +768,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::leapfrog_dkd($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(leapfrog_dkd);`). For single precision, call `leapfrog_dkd_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -811,16 +809,16 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::leapfrog_kdk_compensated($mu, $pos, $vel, $acc, $corr, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(leapfrog_kdk_compensated);`). For single precision, call `leapfrog_kdk_compensated_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit                     | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time²        | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length                   | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time          | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²         | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length                   | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `corr`      | array reference of vectors (each an array reference of 3 numbers) | length / length per time | Two work lists of one `[x, y, z]` triple for each body.          | They hold the rounding loss. Start them at 0 and keep them between calls.  |
-| `dt`        | number                                                            | time units               | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count                    | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `corr` | array reference of vectors (each an array reference of 3 numbers) | length / length per time | Two work lists of one `[x, y, z]` triple for each body. | They hold the rounding loss. Start them at 0 and keep them between calls. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos`, `vel` and `corr` hold the new state.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. A `corr` list has the wrong length or a value that is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -854,15 +852,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::yoshida4($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(yoshida4);`). For single precision, call `yoshida4_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -895,15 +893,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::triple_jump6($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(triple_jump6);`). For single precision, call `triple_jump6_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -936,15 +934,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::triple_jump8($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(triple_jump8);`). For single precision, call `triple_jump8_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -977,15 +975,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::suzuki4($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(suzuki4);`). For single precision, call `suzuki4_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1018,15 +1016,15 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::suzuki6($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(suzuki6);`). For single precision, call `suzuki6_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                     |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body.     |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
-| `acc`       | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.             | The function writes into it. Its start values do not matter.               |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.         |
-| `dt`        | number                                                            | time units        | The length of one time step.                                     | It is finite. It may be 0 or negative.                                     |
-| `steps`     | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                | none                                                                       |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1059,12 +1057,12 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::to_jacobi($mu, $pos, $vel, $out_pos, $out_vel)` (import it with `use Math::RiceMath::Nbody qw(to_jacobi);`). For single precision, call `to_jacobi_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name      | Type                                                              | Unit              | Meaning                                                          | Limits                                                                                             |
-| --------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `mu`      | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos`     | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                                                  |
-| `vel`     | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                                                  |
-| `out_pos` | array reference of vectors (each an array reference of 3 numbers) | length            | A work list for the result, one triple for each body.            | `out_vel`: the same for velocity.                                                                  |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `out_pos` | array reference of vectors (each an array reference of 3 numbers) | length | A work list for the result, one triple for each body. | `out_vel`: the same for velocity. |
 
 - **Result:** Nothing is returned. `out_pos` and `out_vel` hold the new coordinates. Entry 0 is the balance point of the whole system.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1098,11 +1096,11 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$out_vel};
 - **Call:** `Math::RiceMath::Nbody::from_jacobi($mu, $pos, $vel, $out_pos, $out_vel)` (import it with `use Math::RiceMath::Nbody qw(from_jacobi);`). For single precision, call `from_jacobi_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name      | Type                                                              | Unit              | Meaning                                               | Limits                                                                                             |
-| --------- | ----------------------------------------------------------------- | ----------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `mu`      | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos`     | array reference of vectors (each an array reference of 3 numbers) | length            | The Jacobi positions from `to_jacobi`.                | `vel`: the Jacobi velocities.                                                                      |
-| `out_pos` | array reference of vectors (each an array reference of 3 numbers) | length            | A work list for the result, one triple for each body. | `out_vel`: the same for velocity.                                                                  |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The Jacobi positions from `to_jacobi`. | `vel`: the Jacobi velocities. |
+| `out_pos` | array reference of vectors (each an array reference of 3 numbers) | length | A work list for the result, one triple for each body. | `out_vel`: the same for velocity. |
 
 - **Result:** Nothing is returned. `out_pos` and `out_vel` hold the body coordinates.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1136,12 +1134,12 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$out_vel};
 - **Call:** `Math::RiceMath::Nbody::kepler_drift($gm, $pos, $vel, $dt)` (import it with `use Math::RiceMath::Nbody qw(kepler_drift);`). For single precision, call `kepler_drift_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                         | Unit              | Meaning                                               | Limits                            |
-| ----- | ---------------------------- | ----------------- | ----------------------------------------------------- | --------------------------------- |
-| `gm`  | number                       | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0.         |
-| `pos` | array reference of 3 numbers | length            | The start position of one body relative to the other. | It is finite and not all zero.    |
-| `vel` | array reference of 3 numbers | length per time   | The start relative velocity.                          | It is finite.                     |
-| `dt`  | number                       | time units        | The time to move on.                                  | It is finite. It may be negative. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `gm` | number | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0. |
+| `pos` | array reference of 3 numbers | length | The start position of one body relative to the other. | It is finite and not all zero. |
+| `vel` | array reference of 3 numbers | length per time | The start relative velocity. | It is finite. |
+| `dt` | number | time units | The time to move on. | It is finite. It may be negative. |
 
 - **Result:** Two triples: the new relative position and the new relative velocity.
 - **Errors:** `gm` is not above 0, or a value is not finite, or `pos` is zero. The solver does not converge in 50 steps, or the result is too big for the type. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1172,16 +1170,16 @@ printf "%.6g %.6g %.6g\n", @{$r->{vel}};
 - **Call:** `Math::RiceMath::Nbody::wisdom_holman($mu, $pos, $vel, $acc, $jpos, $jvel, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(wisdom_holman);`). For single precision, call `wisdom_holman_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name    | Type                                                              | Unit              | Meaning                                                                   | Limits                                                                                             |
-| ------- | ----------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `mu`    | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.                     | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
-| `pos`   | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body.          | Each part is finite. The list is as long as `mu`. The function updates it.                         |
-| `vel`   | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body.          | Each part is finite. The list is as long as `mu`. The function updates it.                         |
-| `acc`   | array reference of vectors (each an array reference of 3 numbers) | length per time²  | A work list of one `[x, y, z]` triple for each body.                      | The function writes into it. Its start values do not matter.                                       |
-| `jpos`  | array reference of vectors (each an array reference of 3 numbers) | length            | Work lists for Jacobi positions and velocities, one triple for each body. | none                                                                                               |
-| `jvel`  | array reference of vectors (each an array reference of 3 numbers) | length per time   | Work lists for Jacobi positions and velocities, one triple for each body. | none                                                                                               |
-| `dt`    | number                                                            | time units        | The length of one time step.                                              | It is finite. It may be 0 or negative.                                                             |
-| `steps` | integer 0 to 4294967295                                           | count             | How many steps to take, a whole number from 0 up.                         | none                                                                                               |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. The first value is above 0. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `jpos` | array reference of vectors (each an array reference of 3 numbers) | length | Work lists for Jacobi positions and velocities, one triple for each body. | none |
+| `jvel` | array reference of vectors (each an array reference of 3 numbers) | length per time | Work lists for Jacobi positions and velocities, one triple for each body. | none |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
 
 - **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
 - **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or its first value is not above 0. The result is not finite. The lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1215,8 +1213,8 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 - **Call:** `Math::RiceMath::Nbody::closest_pair($pos)` (import it with `use Math::RiceMath::Nbody qw(closest_pair);`). For single precision, call `closest_pair_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit   | Meaning                                                          | Limits                                                   |
-| ----- | ----------------------------------------------------------------- | ------ | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
 | `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list holds at least two bodies. |
 
 - **Result:** The two body numbers `(i, j)` with `i` below `j`, and their distance. The first pair wins a tie.
@@ -1243,13 +1241,13 @@ printf "%d %d %.6g\n", @{$r}{qw(i j distance)};
 - **Call:** `Math::RiceMath::Nbody::linear_closest_approach($r1, $v1, $r2, $v2, $dt)` (import it with `use Math::RiceMath::Nbody qw(linear_closest_approach);`). For single precision, call `linear_closest_approach_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name | Type                         | Unit            | Meaning                          | Limits                       |
-| ---- | ---------------------------- | --------------- | -------------------------------- | ---------------------------- |
-| `r1` | array reference of 3 numbers | length          | The positions of the two bodies. | Each is finite.              |
-| `r2` | array reference of 3 numbers | length          | The positions of the two bodies. | Each is finite.              |
-| `v1` | array reference of 3 numbers | length per time | Their velocities.                | Each is finite.              |
-| `v2` | array reference of 3 numbers | length per time | Their velocities.                | Each is finite.              |
-| `dt` | number                       | time            | The length of time to look at.   | It is finite and at least 0. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `r1` | array reference of 3 numbers | length | The positions of the two bodies. | Each is finite. |
+| `r2` | array reference of 3 numbers | length | The positions of the two bodies. | Each is finite. |
+| `v1` | array reference of 3 numbers | length per time | Their velocities. | Each is finite. |
+| `v2` | array reference of 3 numbers | length per time | Their velocities. | Each is finite. |
+| `dt` | number | time | The length of time to look at. | It is finite and at least 0. |
 
 - **Result:** Two numbers: the time of the closest pass, and the distance then.
 - **Errors:** A value is not finite, `dt` is below 0, or the result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1279,14 +1277,14 @@ printf "%.6g %.6g\n", @{$r}{qw(time distance)};
 - **Call:** `Math::RiceMath::Nbody::linear_collision_time($r1, $v1, $r2, $v2, $radius_sum, $dt)` (import it with `use Math::RiceMath::Nbody qw(linear_collision_time);`). For single precision, call `linear_collision_time_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name         | Type                         | Unit            | Meaning                        | Limits                       |
-| ------------ | ---------------------------- | --------------- | ------------------------------ | ---------------------------- |
-| `r1`         | array reference of 3 numbers | length          | The positions of the centres.  | Each is finite.              |
-| `r2`         | array reference of 3 numbers | length          | The positions of the centres.  | Each is finite.              |
-| `v1`         | array reference of 3 numbers | length per time | Their velocities.              | Each is finite.              |
-| `v2`         | array reference of 3 numbers | length per time | Their velocities.              | Each is finite.              |
-| `radius_sum` | number                       | length          | The sum of the two radii.      | It is finite and at least 0. |
-| `dt`         | number                       | time            | The length of time to look at. | It is finite and at least 0. |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `r1` | array reference of 3 numbers | length | The positions of the centres. | Each is finite. |
+| `r2` | array reference of 3 numbers | length | The positions of the centres. | Each is finite. |
+| `v1` | array reference of 3 numbers | length per time | Their velocities. | Each is finite. |
+| `v2` | array reference of 3 numbers | length per time | Their velocities. | Each is finite. |
+| `radius_sum` | number | length | The sum of the two radii. | It is finite and at least 0. |
+| `dt` | number | time | The length of time to look at. | It is finite and at least 0. |
 
 - **Result:** The time of the first touch, or no value (`undef`) when they do not touch within `dt`.
 - **Errors:** A value is not finite, `radius_sum` or `dt` is below 0, or the time is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1317,14 +1315,14 @@ print defined $t ? sprintf( "%.6g", $t ) : "none", "\n";
 - **Call:** `Math::RiceMath::Nbody::merge_pair($mu1, $r1, $v1, $mu2, $r2, $v2)` (import it with `use Math::RiceMath::Nbody qw(merge_pair);`). For single precision, call `merge_pair_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                         | Unit              | Meaning                          | Limits                                                  |
-| ----- | ---------------------------- | ----------------- | -------------------------------- | ------------------------------------------------------- |
-| `mu1` | number                       | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
-| `mu2` | number                       | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
-| `r1`  | array reference of 3 numbers | length            | The positions.                   | Each is finite.                                         |
-| `r2`  | array reference of 3 numbers | length            | The positions.                   | Each is finite.                                         |
-| `v1`  | array reference of 3 numbers | length per time   | The velocities.                  | Each is finite.                                         |
-| `v2`  | array reference of 3 numbers | length per time   | The velocities.                  | Each is finite.                                         |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu1` | number | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
+| `mu2` | number | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. At least one is above 0. |
+| `r1` | array reference of 3 numbers | length | The positions. | Each is finite. |
+| `r2` | array reference of 3 numbers | length | The positions. | Each is finite. |
+| `v1` | array reference of 3 numbers | length per time | The velocities. | Each is finite. |
+| `v2` | array reference of 3 numbers | length per time | The velocities. | Each is finite. |
 
 - **Result:** Three values: the joined mass times `G`, the new position and the new velocity.
 - **Errors:** A value is not finite, a mass is below 0, or both masses are 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1359,10 +1357,10 @@ printf "%.6g %.6g %.6g\n", @{$r->{vel}};
 - **Call:** `Math::RiceMath::Nbody::changeover_weight($r, $r_crit)` (import it with `use Math::RiceMath::Nbody qw(changeover_weight);`). For single precision, call `changeover_weight_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name     | Type   | Unit   | Meaning                                  | Limits                       |
-| -------- | ------ | ------ | ---------------------------------------- | ---------------------------- |
-| `r`      | number | length | The distance between the bodies.         | It is finite and at least 0. |
-| `r_crit` | number | length | The distance where the weight reaches 1. | It is finite and above 0.    |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `r` | number | length | The distance between the bodies. | It is finite and at least 0. |
+| `r_crit` | number | length | The distance where the weight reaches 1. | It is finite and above 0. |
 
 - **Result:** One number from 0 to 1. It is 0 up to `0.1 * r_crit` and 1 from `r_crit`.
 - **Errors:** A value is not finite, `r` is below 0, or `r_crit` is not above 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1389,10 +1387,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::changeover_weight_derivative($r, $r_crit)` (import it with `use Math::RiceMath::Nbody qw(changeover_weight_derivative);`). For single precision, call `changeover_weight_derivative_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name     | Type   | Unit   | Meaning                                  | Limits                       |
-| -------- | ------ | ------ | ---------------------------------------- | ---------------------------- |
-| `r`      | number | length | The distance between the bodies.         | It is finite and at least 0. |
-| `r_crit` | number | length | The distance where the weight reaches 1. | It is finite and above 0.    |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `r` | number | length | The distance between the bodies. | It is finite and at least 0. |
+| `r_crit` | number | length | The distance where the weight reaches 1. | It is finite and above 0. |
 
 - **Result:** One number: the slope, per length unit.
 - **Errors:** A value is not finite, `r` is below 0, `r_crit` is not above 0, or the result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1419,13 +1417,13 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::mutual_hill_radius($a1, $a2, $mu1, $mu2, $mu_central)` (import it with `use Math::RiceMath::Nbody qw(mutual_hill_radius);`). For single precision, call `mutual_hill_radius_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name         | Type   | Unit              | Meaning                                              | Limits                         |
-| ------------ | ------ | ----------------- | ---------------------------------------------------- | ------------------------------ |
-| `a1`         | number | length            | The orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0.    |
-| `a2`         | number | length            | The orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0.    |
-| `mu1`        | number | length³ per time² | The mass of each body times `G`.                     | Each is finite and at least 0. |
-| `mu2`        | number | length³ per time² | The mass of each body times `G`.                     | Each is finite and at least 0. |
-| `mu_central` | number | length³ per time² | The mass of the central body times `G`.              | It is finite and above 0.      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a1` | number | length | The orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0. |
+| `a2` | number | length | The orbit sizes (semi-major axes) of the two bodies. | Each is finite and above 0. |
+| `mu1` | number | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. |
+| `mu2` | number | length³ per time² | The mass of each body times `G`. | Each is finite and at least 0. |
+| `mu_central` | number | length³ per time² | The mass of the central body times `G`. | It is finite and above 0. |
 
 - **Result:** One length.
 - **Errors:** A value is not finite, an orbit size is not above 0, a mass is below 0, `mu_central` is not above 0, or the result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1455,10 +1453,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::min_free_fall_time($mu, $pos)` (import it with `use Math::RiceMath::Nbody qw(min_free_fall_time);`). For single precision, call `min_free_fall_time_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** One time. It is 0 when two bodies sit at the same place.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. No pair has a positive total mass, or a pair time is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1485,10 +1483,10 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::min_crossing_time($pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(min_crossing_time);`). For single precision, call `min_crossing_time_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit            | Meaning                                                          | Limits                                                 |
-| ----- | ----------------------------------------------------------------- | --------------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length          | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list holds at least one body. |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `pos`.     |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list holds at least one body. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `pos`. |
 
 - **Result:** One time.
 - **Errors:** A list is empty, has the wrong length, or holds a value that is not finite. No pair has a speed difference. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1515,12 +1513,12 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::hill_radius($a, $e, $mu_body, $mu_central)` (import it with `use Math::RiceMath::Nbody qw(hill_radius);`). For single precision, call `hill_radius_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name         | Type   | Unit                  | Meaning                           | Limits                                |
-| ------------ | ------ | --------------------- | --------------------------------- | ------------------------------------- |
-| `a`          | number | length                | The orbit size (semi-major axis). | It is finite and above 0.             |
-| `e`          | number | none (a plain number) | The orbit shape (eccentricity).   | It is finite, at least 0 and below 1. |
-| `mu_body`    | number | length³ per time²     | The body mass times `G`.          | It is finite and at least 0.          |
-| `mu_central` | number | length³ per time²     | The central mass times `G`.       | It is finite and above 0.             |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | number | length | The orbit size (semi-major axis). | It is finite and above 0. |
+| `e` | number | none (a plain number) | The orbit shape (eccentricity). | It is finite, at least 0 and below 1. |
+| `mu_body` | number | length³ per time² | The body mass times `G`. | It is finite and at least 0. |
+| `mu_central` | number | length³ per time² | The central mass times `G`. | It is finite and above 0. |
 
 - **Result:** One length. It is 0 for a body with no mass.
 - **Errors:** A value is not finite, or one is outside its range. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1549,12 +1547,12 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::virial_ratio($mu, $pos, $vel, $softening)` (import it with `use Math::RiceMath::Nbody qw(virial_ratio);`). For single precision, call `virial_ratio_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name        | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`        | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos`       | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel`       | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `softening` | number                                                            | length            | A small length that keeps close pairs from giving huge forces.   | It is finite and at least 0. Use the same value for the whole run.     |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
 
 - **Result:** One number without unit.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. Two bodies sit at the same place and `softening` is 0, or the pull energy is not above 0. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1583,11 +1581,11 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::pair_semi_major_axis($mu_pair, $dr, $dv)` (import it with `use Math::RiceMath::Nbody qw(pair_semi_major_axis);`). For single precision, call `pair_semi_major_axis_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name      | Type                         | Unit              | Meaning                                               | Limits                         |
-| --------- | ---------------------------- | ----------------- | ----------------------------------------------------- | ------------------------------ |
-| `mu_pair` | number                       | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0.      |
-| `dr`      | array reference of 3 numbers | length            | The relative position of the two bodies.              | It is finite and not all zero. |
-| `dv`      | array reference of 3 numbers | length per time   | The relative velocity.                                | It is finite.                  |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu_pair` | number | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0. |
+| `dr` | array reference of 3 numbers | length | The relative position of the two bodies. | It is finite and not all zero. |
+| `dv` | array reference of 3 numbers | length per time | The relative velocity. | It is finite. |
 
 - **Result:** One length. It is positive for a bound pair and negative for a free pair.
 - **Errors:** A value is not finite, `mu_pair` is not above 0, or `dr` is zero. The result is not finite. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1615,11 +1613,11 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::pair_eccentricity($mu_pair, $dr, $dv)` (import it with `use Math::RiceMath::Nbody qw(pair_eccentricity);`). For single precision, call `pair_eccentricity_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name      | Type                         | Unit              | Meaning                                               | Limits                         |
-| --------- | ---------------------------- | ----------------- | ----------------------------------------------------- | ------------------------------ |
-| `mu_pair` | number                       | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0.      |
-| `dr`      | array reference of 3 numbers | length            | The relative position of the two bodies.              | It is finite and not all zero. |
-| `dv`      | array reference of 3 numbers | length per time   | The relative velocity.                                | It is finite.                  |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu_pair` | number | length³ per time² | The gravity constant times the sum of the two masses. | It is finite and above 0. |
+| `dr` | array reference of 3 numbers | length | The relative position of the two bodies. | It is finite and not all zero. |
+| `dv` | array reference of 3 numbers | length per time | The relative velocity. | It is finite. |
 
 - **Result:** One number without unit.
 - **Errors:** A value is not finite, `mu_pair` is not above 0, or `dr` is zero. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1647,11 +1645,11 @@ printf "%.6g\n", $r;
 - **Call:** `Math::RiceMath::Nbody::min_pair_period($mu, $pos, $vel)` (import it with `use Math::RiceMath::Nbody qw(min_pair_period);`). For single precision, call `min_pair_period_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
-| Name  | Type                                                              | Unit              | Meaning                                                          | Limits                                                                 |
-| ----- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `mu`  | array reference of numbers                                        | length³ per time² | The mass of each body times the gravity constant `G`.            | Each value is finite and at least 0. The list holds at least one body. |
-| `pos` | array reference of vectors (each an array reference of 3 numbers) | length            | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
-| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time   | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`.                      |
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. |
 
 - **Result:** One time.
 - **Errors:** Wrong list length, or a value that is not finite or is below its limit. No bound pair has a positive total mass. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
@@ -1679,14 +1677,14 @@ Catch a call with `eval`, save `$@` immediately, and use `->isa` to check its
 class, as in the example below. All binding exception classes inherit from
 `Math::RiceMath::Nbody::Error` and stringify to their message:
 
-| Class suffix under `Math::RiceMath::Nbody::Error::` | Meaning                                     |
-| --------------------------------------------------- | ------------------------------------------- |
-| `InvalidInput`                                      | C kind 1: invalid input                     |
-| `NoValue`                                           | C kind 2: no finite result for valid inputs |
-| `NullPointer`                                       | C kind 3: a required pointer is null        |
-| `Panic`                                             | C kind 4: caught core panic                 |
-| `UnknownError`                                      | C kind 5 or an unrecognized kind            |
-| `LibraryNotFound`                                   | shared library path does not exist          |
+| Class suffix under `Math::RiceMath::Nbody::Error::` | Meaning |
+|---|---|
+| `InvalidInput` | C kind 1: invalid input |
+| `NoValue` | C kind 2: no finite result for valid inputs |
+| `NullPointer` | C kind 3: a required pointer is null |
+| `Panic` | C kind 4: caught core panic |
+| `UnknownError` | C kind 5 or an unrecognized kind |
+| `LibraryNotFound` | shared library path does not exist |
 
 For C errors, accessors include `status`, `kind`, `kind_name`, `position` (the
 zero-based **C** argument position, including length arguments, or undef),
@@ -1826,7 +1824,6 @@ then removes the temporary copy. It skips with a reason if make is missing.
 The test has a 45-second command budget; it leaves no build files in the tree.
 
 ---
-
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

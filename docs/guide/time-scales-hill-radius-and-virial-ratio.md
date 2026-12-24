@@ -34,16 +34,16 @@ Ok::<(), Box<dyn core::error::Error>>(())
 
 ## Supply valid inputs
 
-| Input                     | Unit          | Valid range                                            | Outside range  |
-| ------------------------- | ------------- | ------------------------------------------------------ | -------------- |
-| `mu` (free-fall, virial)  | `L³/t²`       | Nonempty; finite values ≥ 0; 0 denotes a test particle | `InvalidInput` |
-| `pos`                     | `L`           | Nonempty; one finite 3-vector per body                 | `InvalidInput` |
-| `vel` (crossing, virial)  | `L/t`         | Same length as `pos`; finite 3-vectors                 | `InvalidInput` |
-| `softening` (virial only) | `L`           | Finite, ≥ 0                                            | `InvalidInput` |
-| `a` (Hill semimajor axis) | `L`           | Finite, > 0                                            | `InvalidInput` |
-| `e` (eccentricity)        | Dimensionless | Finite, 0 ≤ `e` < 1                                    | `InvalidInput` |
-| `mu_body` (Hill)          | `L³/t²`       | Finite, ≥ 0                                            | `InvalidInput` |
-| `mu_central` (Hill)       | `L³/t²`       | Finite, > 0                                            | `InvalidInput` |
+| Input | Unit | Valid range | Outside range |
+|---|---|---|---|
+| `mu` (free-fall, virial) | `L³/t²` | Nonempty; finite values ≥ 0; 0 denotes a test particle | `InvalidInput` |
+| `pos` | `L` | Nonempty; one finite 3-vector per body | `InvalidInput` |
+| `vel` (crossing, virial) | `L/t` | Same length as `pos`; finite 3-vectors | `InvalidInput` |
+| `softening` (virial only) | `L` | Finite, ≥ 0 | `InvalidInput` |
+| `a` (Hill semimajor axis) | `L` | Finite, > 0 | `InvalidInput` |
+| `e` (eccentricity) | Dimensionless | Finite, 0 ≤ `e` < 1 | `InvalidInput` |
+| `mu_body` (Hill) | `L³/t²` | Finite, ≥ 0 | `InvalidInput` |
+| `mu_central` (Hill) | `L³/t²` | Finite, > 0 | `InvalidInput` |
 
 The free-fall scale is the minimum `r sqrt(r / (mu_i + mu_j))` over positive-total-mass pairs.
 The crossing scale is the minimum `sqrt(dr·dr / dv·dv)` over pairs with positive squared relative speed.
@@ -63,12 +63,12 @@ A nonfinite Hill radius gives `NoValue`. Rescale overflow-prone inputs; the exam
 
 The [validation report](../validation-report.json) gives worst oracle errors in units of `epsilon × scale`:
 
-| Function             | `f64`    | `f32`    |
-| -------------------- | -------- | -------- |
+| Function | `f64` | `f32` |
+|---|---|---|
 | `min_free_fall_time` | 5.002e-1 | 7.109e-1 |
-| `min_crossing_time`  | 6.250e-1 | 4.655e-1 |
-| `hill_radius`        | 7.106e-1 | 6.558e-1 |
-| `virial_ratio`       | 1.351e0  | 6.400e-1 |
+| `min_crossing_time` | 6.250e-1 | 4.655e-1 |
+| `hill_radius` | 7.106e-1 | 6.558e-1 |
+| `virial_ratio` | 1.351e0 | 6.400e-1 |
 
 These are fixture results, not uniform relative-error bounds; each row has its own scale and `k` ([PLAN N13](../../PLAN.md#design-points)).
 Time scales help choose a step but do not guarantee an integration error bound. Check convergence with smaller steps.

@@ -69,7 +69,6 @@ fprintf('message = %s\n', err.message);
 ```
 
 <!-- expected output of matlab/examples/example.m -->
-
 ```text
 dot = 32
 cross = 0 0 1
@@ -99,52 +98,53 @@ Choose a length unit L and a time unit t. Use the same units throughout a call. 
 
 Use real `double` arrays, or `single` arrays for single precision. A single input selects single precision for all inputs and outputs. Use column vectors: each body occupies three consecutive x, y, z entries. Use n mass values and 3n position or velocity values. System calls do not broadcast body lists. Fixed-size vector and scalar calls support scalar expansion. Inputs remain unchanged; assign the returned vector to keep the result.
 
-| C export                                | MATLAB call                                                                                                                   | Result                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `rm_nbody_accelerations`                | [`ricemath.nbody.accelerations(mu, pos, softening)`](#accelerations)                                                          | column vector packed in this order: acc                         |
-| `rm_nbody_add`                          | [`ricemath.nbody.add(a, b)`](#add)                                                                                            | 3 value(s) per call                                             |
-| `rm_nbody_angular_momentum`             | [`ricemath.nbody.angular_momentum(mu, pos, vel)`](#angular_momentum)                                                          | column vector packed in this order: out                         |
-| `rm_nbody_center_of_mass`               | [`ricemath.nbody.center_of_mass(mu, pos, vel)`](#center_of_mass)                                                              | column vector packed in this order: out_pos, out_vel            |
-| `rm_nbody_changeover_weight`            | [`ricemath.nbody.changeover_weight(r, r_crit)`](#changeover_weight)                                                           | 1 value(s) per call                                             |
-| `rm_nbody_changeover_weight_derivative` | [`ricemath.nbody.changeover_weight_derivative(r, r_crit)`](#changeover_weight_derivative)                                     | 1 value(s) per call                                             |
-| `rm_nbody_closest_pair`                 | [`ricemath.nbody.closest_pair(pos)`](#closest_pair)                                                                           | column vector: zero-based i, zero-based j, distance             |
-| `rm_nbody_cross`                        | [`ricemath.nbody.cross(a, b)`](#cross)                                                                                        | 3 value(s) per call                                             |
-| `rm_nbody_dot`                          | [`ricemath.nbody.dot(a, b)`](#dot)                                                                                            | 1 value(s) per call                                             |
-| `rm_nbody_drift`                        | [`ricemath.nbody.drift(pos, vel, h)`](#drift)                                                                                 | column vector packed in this order: pos                         |
-| `rm_nbody_energy`                       | [`ricemath.nbody.energy(mu, pos, vel, softening)`](#energy)                                                                   | column vector packed in this order: out                         |
-| `rm_nbody_from_jacobi`                  | [`ricemath.nbody.from_jacobi(mu, pos, vel)`](#from_jacobi)                                                                    | column vector packed in this order: out_pos, out_vel            |
-| `rm_nbody_hill_radius`                  | [`ricemath.nbody.hill_radius(a, e, mu_body, mu_central)`](#hill_radius)                                                       | 1 value(s) per call                                             |
-| `rm_nbody_inertia_tensor`               | [`ricemath.nbody.inertia_tensor(mu, pos)`](#inertia_tensor)                                                                   | column vector packed in this order: out                         |
-| `rm_nbody_kepler_drift`                 | [`ricemath.nbody.kepler_drift(gm, pos, vel, dt)`](#kepler_drift)                                                              | 6 value(s) per call                                             |
-| `rm_nbody_kick`                         | [`ricemath.nbody.kick(vel, acc, h)`](#kick)                                                                                   | column vector packed in this order: vel                         |
-| `rm_nbody_leapfrog_dkd`                 | [`ricemath.nbody.leapfrog_dkd(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_dkd)                                       | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_leapfrog_kdk`                 | [`ricemath.nbody.leapfrog_kdk(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_kdk)                                       | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_leapfrog_kdk_compensated`     | [`ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)`](#leapfrog_kdk_compensated) | column vector packed in this order: pos, vel, acc, pos_c, vel_c |
-| `rm_nbody_linear_closest_approach`      | [`ricemath.nbody.linear_closest_approach(r1, v1, r2, v2, dt)`](#linear_closest_approach)                                      | 2 value(s) per call                                             |
-| `rm_nbody_linear_collision_time`        | [`ricemath.nbody.linear_collision_time(r1, v1, r2, v2, radius_sum, dt)`](#linear_collision_time)                              | two rows: presence (0 or 1), time (zero when absent)            |
-| `rm_nbody_merge_pair`                   | [`ricemath.nbody.merge_pair(mu1, r1, v1, mu2, r2, v2)`](#merge_pair)                                                          | 7 value(s) per call                                             |
-| `rm_nbody_min_crossing_time`            | [`ricemath.nbody.min_crossing_time(pos, vel)`](#min_crossing_time)                                                            | column vector packed in this order: out                         |
-| `rm_nbody_min_free_fall_time`           | [`ricemath.nbody.min_free_fall_time(mu, pos)`](#min_free_fall_time)                                                           | column vector packed in this order: out                         |
-| `rm_nbody_min_pair_period`              | [`ricemath.nbody.min_pair_period(mu, pos, vel)`](#min_pair_period)                                                            | column vector packed in this order: out                         |
-| `rm_nbody_moment_of_inertia`            | [`ricemath.nbody.moment_of_inertia(mu, pos)`](#moment_of_inertia)                                                             | column vector packed in this order: out                         |
-| `rm_nbody_moment_of_inertia_rate`       | [`ricemath.nbody.moment_of_inertia_rate(mu, pos, vel)`](#moment_of_inertia_rate)                                              | column vector packed in this order: out                         |
-| `rm_nbody_momentum`                     | [`ricemath.nbody.momentum(mu, vel)`](#momentum)                                                                               | column vector packed in this order: out                         |
-| `rm_nbody_mutual_hill_radius`           | [`ricemath.nbody.mutual_hill_radius(a1, a2, mu1, mu2, mu_central)`](#mutual_hill_radius)                                      | 1 value(s) per call                                             |
-| `rm_nbody_norm`                         | [`ricemath.nbody.norm(a)`](#norm)                                                                                             | 1 value(s) per call                                             |
-| `rm_nbody_pair_eccentricity`            | [`ricemath.nbody.pair_eccentricity(mu_pair, dr, dv)`](#pair_eccentricity)                                                     | 1 value(s) per call                                             |
-| `rm_nbody_pair_semi_major_axis`         | [`ricemath.nbody.pair_semi_major_axis(mu_pair, dr, dv)`](#pair_semi_major_axis)                                               | 1 value(s) per call                                             |
-| `rm_nbody_scale`                        | [`ricemath.nbody.scale(s, a)`](#scale)                                                                                        | 3 value(s) per call                                             |
-| `rm_nbody_sub`                          | [`ricemath.nbody.sub(a, b)`](#sub)                                                                                            | 3 value(s) per call                                             |
-| `rm_nbody_suzuki4`                      | [`ricemath.nbody.suzuki4(mu, pos, vel, acc, softening, dt, steps)`](#suzuki4)                                                 | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_suzuki6`                      | [`ricemath.nbody.suzuki6(mu, pos, vel, acc, softening, dt, steps)`](#suzuki6)                                                 | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_to_center_of_mass_frame`      | [`ricemath.nbody.to_center_of_mass_frame(mu, pos, vel)`](#to_center_of_mass_frame)                                            | column vector packed in this order: pos, vel                    |
-| `rm_nbody_to_jacobi`                    | [`ricemath.nbody.to_jacobi(mu, pos, vel)`](#to_jacobi)                                                                        | column vector packed in this order: out_pos, out_vel            |
-| `rm_nbody_triple_jump6`                 | [`ricemath.nbody.triple_jump6(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump6)                                       | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_triple_jump8`                 | [`ricemath.nbody.triple_jump8(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump8)                                       | column vector packed in this order: pos, vel, acc               |
-| `rm_nbody_version`                      | [`ricemath.nbody.version()`](#version)                                                                                        | character row vector                                            |
-| `rm_nbody_virial_ratio`                 | [`ricemath.nbody.virial_ratio(mu, pos, vel, softening)`](#virial_ratio)                                                       | column vector packed in this order: out                         |
-| `rm_nbody_wisdom_holman`                | [`ricemath.nbody.wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps)`](#wisdom_holman)                                    | column vector packed in this order: pos, vel, acc, jpos, jvel   |
-| `rm_nbody_yoshida4`                     | [`ricemath.nbody.yoshida4(mu, pos, vel, acc, softening, dt, steps)`](#yoshida4)                                               | column vector packed in this order: pos, vel, acc               |
+| C export | MATLAB call | Result |
+| --- | --- | --- |
+| `rm_nbody_accelerations` | [`ricemath.nbody.accelerations(mu, pos, softening)`](#accelerations) | column vector packed in this order: acc |
+| `rm_nbody_add` | [`ricemath.nbody.add(a, b)`](#add) | 3 value(s) per call |
+| `rm_nbody_angular_momentum` | [`ricemath.nbody.angular_momentum(mu, pos, vel)`](#angular_momentum) | column vector packed in this order: out |
+| `rm_nbody_center_of_mass` | [`ricemath.nbody.center_of_mass(mu, pos, vel)`](#center_of_mass) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_changeover_weight` | [`ricemath.nbody.changeover_weight(r, r_crit)`](#changeover_weight) | 1 value(s) per call |
+| `rm_nbody_changeover_weight_derivative` | [`ricemath.nbody.changeover_weight_derivative(r, r_crit)`](#changeover_weight_derivative) | 1 value(s) per call |
+| `rm_nbody_closest_pair` | [`ricemath.nbody.closest_pair(pos)`](#closest_pair) | column vector: zero-based i, zero-based j, distance |
+| `rm_nbody_cross` | [`ricemath.nbody.cross(a, b)`](#cross) | 3 value(s) per call |
+| `rm_nbody_dot` | [`ricemath.nbody.dot(a, b)`](#dot) | 1 value(s) per call |
+| `rm_nbody_drift` | [`ricemath.nbody.drift(pos, vel, h)`](#drift) | column vector packed in this order: pos |
+| `rm_nbody_energy` | [`ricemath.nbody.energy(mu, pos, vel, softening)`](#energy) | column vector packed in this order: out |
+| `rm_nbody_from_jacobi` | [`ricemath.nbody.from_jacobi(mu, pos, vel)`](#from_jacobi) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_hill_radius` | [`ricemath.nbody.hill_radius(a, e, mu_body, mu_central)`](#hill_radius) | 1 value(s) per call |
+| `rm_nbody_inertia_tensor` | [`ricemath.nbody.inertia_tensor(mu, pos)`](#inertia_tensor) | column vector packed in this order: out |
+| `rm_nbody_kepler_drift` | [`ricemath.nbody.kepler_drift(gm, pos, vel, dt)`](#kepler_drift) | 6 value(s) per call |
+| `rm_nbody_kick` | [`ricemath.nbody.kick(vel, acc, h)`](#kick) | column vector packed in this order: vel |
+| `rm_nbody_leapfrog_dkd` | [`ricemath.nbody.leapfrog_dkd(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_dkd) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_leapfrog_kdk` | [`ricemath.nbody.leapfrog_kdk(mu, pos, vel, acc, softening, dt, steps)`](#leapfrog_kdk) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_leapfrog_kdk_compensated` | [`ricemath.nbody.leapfrog_kdk_compensated(mu, pos, vel, acc, pos_c, vel_c, softening, dt, steps)`](#leapfrog_kdk_compensated) | column vector packed in this order: pos, vel, acc, pos_c, vel_c |
+| `rm_nbody_linear_closest_approach` | [`ricemath.nbody.linear_closest_approach(r1, v1, r2, v2, dt)`](#linear_closest_approach) | 2 value(s) per call |
+| `rm_nbody_linear_collision_time` | [`ricemath.nbody.linear_collision_time(r1, v1, r2, v2, radius_sum, dt)`](#linear_collision_time) | two rows: presence (0 or 1), time (zero when absent) |
+| `rm_nbody_merge_pair` | [`ricemath.nbody.merge_pair(mu1, r1, v1, mu2, r2, v2)`](#merge_pair) | 7 value(s) per call |
+| `rm_nbody_min_crossing_time` | [`ricemath.nbody.min_crossing_time(pos, vel)`](#min_crossing_time) | column vector packed in this order: out |
+| `rm_nbody_min_free_fall_time` | [`ricemath.nbody.min_free_fall_time(mu, pos)`](#min_free_fall_time) | column vector packed in this order: out |
+| `rm_nbody_min_pair_period` | [`ricemath.nbody.min_pair_period(mu, pos, vel)`](#min_pair_period) | column vector packed in this order: out |
+| `rm_nbody_moment_of_inertia` | [`ricemath.nbody.moment_of_inertia(mu, pos)`](#moment_of_inertia) | column vector packed in this order: out |
+| `rm_nbody_moment_of_inertia_rate` | [`ricemath.nbody.moment_of_inertia_rate(mu, pos, vel)`](#moment_of_inertia_rate) | column vector packed in this order: out |
+| `rm_nbody_momentum` | [`ricemath.nbody.momentum(mu, vel)`](#momentum) | column vector packed in this order: out |
+| `rm_nbody_mutual_hill_radius` | [`ricemath.nbody.mutual_hill_radius(a1, a2, mu1, mu2, mu_central)`](#mutual_hill_radius) | 1 value(s) per call |
+| `rm_nbody_norm` | [`ricemath.nbody.norm(a)`](#norm) | 1 value(s) per call |
+| `rm_nbody_pair_eccentricity` | [`ricemath.nbody.pair_eccentricity(mu_pair, dr, dv)`](#pair_eccentricity) | 1 value(s) per call |
+| `rm_nbody_pair_semi_major_axis` | [`ricemath.nbody.pair_semi_major_axis(mu_pair, dr, dv)`](#pair_semi_major_axis) | 1 value(s) per call |
+| `rm_nbody_scale` | [`ricemath.nbody.scale(s, a)`](#scale) | 3 value(s) per call |
+| `rm_nbody_sub` | [`ricemath.nbody.sub(a, b)`](#sub) | 3 value(s) per call |
+| `rm_nbody_suzuki4` | [`ricemath.nbody.suzuki4(mu, pos, vel, acc, softening, dt, steps)`](#suzuki4) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_suzuki6` | [`ricemath.nbody.suzuki6(mu, pos, vel, acc, softening, dt, steps)`](#suzuki6) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_to_center_of_mass_frame` | [`ricemath.nbody.to_center_of_mass_frame(mu, pos, vel)`](#to_center_of_mass_frame) | column vector packed in this order: pos, vel |
+| `rm_nbody_to_jacobi` | [`ricemath.nbody.to_jacobi(mu, pos, vel)`](#to_jacobi) | column vector packed in this order: out_pos, out_vel |
+| `rm_nbody_triple_jump6` | [`ricemath.nbody.triple_jump6(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump6) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_triple_jump8` | [`ricemath.nbody.triple_jump8(mu, pos, vel, acc, softening, dt, steps)`](#triple_jump8) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_version` | [`ricemath.nbody.version()`](#version) | character row vector |
+| `rm_nbody_virial_ratio` | [`ricemath.nbody.virial_ratio(mu, pos, vel, softening)`](#virial_ratio) | column vector packed in this order: out |
+| `rm_nbody_wisdom_holman` | [`ricemath.nbody.wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps)`](#wisdom_holman) | column vector packed in this order: pos, vel, acc, jpos, jvel |
+| `rm_nbody_yoshida4` | [`ricemath.nbody.yoshida4(mu, pos, vel, acc, softening, dt, steps)`](#yoshida4) | column vector packed in this order: pos, vel, acc |
+
 
 ### accelerations
 
@@ -154,11 +154,11 @@ Use real `double` arrays, or `single` arrays for single precision. A single inpu
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit  | Meaning                       | Limits                                                         |
-| ----------- | -------------------------------- | ----- | ----------------------------- | -------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.         |
-| `pos`       | real double or single; 3n values | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu. |
-| `softening` | real double or single scalar     | L     | Length to soften close forces | Finite Plummer length in L, at least zero.                     |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: acc. Result unit: L/t².
 
@@ -177,6 +177,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds up the pull of every other body on each body, pair by pair.
 
+
 ### add
 
 **In plain words:** Adds two vectors, one component at a time.
@@ -185,10 +186,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit       | Meaning                                     | Limits                                                     |
-| ---- | ------------------------------- | ---------- | ------------------------------------------- | ---------------------------------------------------------- |
-| `a`  | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
-| `b`  | real double or single; 3 values | input unit | Second vector                               | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
@@ -207,6 +208,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses component sums.
 
+
 ### angular_momentum
 
 **In plain words:** Tells you how much the system spins about the origin. You need it to check that a run keeps its spin.
@@ -215,11 +217,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                            |
-| ----- | -------------------------------- | ----- | ------------------------- | ----------------------------------------------------------------- |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.    |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
@@ -238,6 +240,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds the mass times the cross product of position and velocity of every body.
 
+
 ### center_of_mass
 
 **In plain words:** Tells you the balance point of the system and how fast it moves. You need it to know where the system is as a whole.
@@ -246,11 +249,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -269,6 +272,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
 
+
 ### changeover_weight
 
 **In plain words:** Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows.
@@ -277,10 +281,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name     | Type and size                | Unit | Meaning                 | Limits                                          |
-| -------- | ---------------------------- | ---- | ----------------------- | ----------------------------------------------- |
-| `r`      | real double or single scalar | L    | Separation              | Finite separation in L, at least zero.          |
-| `r_crit` | real double or single scalar | L    | Outer changeover radius | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | real double or single scalar | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | real double or single scalar | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
@@ -299,6 +303,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses a smooth polynomial of the fifth degree between the two distances.
 
+
 ### changeover_weight_derivative
 
 **In plain words:** Tells you how fast `changeover_weight` changes with distance. You need it when a force must stay consistent across the changeover.
@@ -307,10 +312,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name     | Type and size                | Unit | Meaning                 | Limits                                          |
-| -------- | ---------------------------- | ---- | ----------------------- | ----------------------------------------------- |
-| `r`      | real double or single scalar | L    | Separation              | Finite separation in L, at least zero.          |
-| `r_crit` | real double or single scalar | L    | Outer changeover radius | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | real double or single scalar | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | real double or single scalar | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1/L.
 
@@ -329,6 +334,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the exact slope of the same polynomial.
 
+
 ### closest_pair
 
 **In plain words:** Tells you which two bodies are nearest to each other. You need it to find a close meeting.
@@ -337,9 +343,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit | Meaning                  | Limits                                                             |
-| ----- | -------------------------------- | ---- | ------------------------ | ------------------------------------------------------------------ |
-| `pos` | real double or single; 3n values | L    | Positions, in body order | Finite positions in L; at least two bodies, three components each. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; at least two bodies, three components each. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector: zero-based i, zero-based j, distance.. Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie.
 
@@ -358,6 +364,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Compares the squared distance of every pair.
 
+
 ### cross
 
 **In plain words:** Gives a vector at right angles to both input vectors.
@@ -366,10 +373,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit       | Meaning                                     | Limits                                              |
-| ---- | ------------------------------- | ---------- | ------------------------------------------- | --------------------------------------------------- |
-| `a`  | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
-| `b`  | real double or single; 3 values | input unit | Second vector                               | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: product of input units.
 
@@ -388,6 +395,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses the right-handed vector cross product.
 
+
 ### dot
 
 **In plain words:** Multiplies matching vector components and adds the three products.
@@ -396,10 +404,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit       | Meaning                                     | Limits                                              |
-| ---- | ------------------------------- | ---------- | ------------------------------------------- | --------------------------------------------------- |
-| `a`  | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
-| `b`  | real double or single; 3 values | input unit | Second vector                               | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: product of input units.
 
@@ -418,6 +426,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses the sum of three component products.
 
+
 ### drift
 
 **In plain words:** Changes position with a fixed velocity over a time interval.
@@ -426,15 +435,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ---- | ------------------------- | ------------------------------------------------------------------------------ |
-| `pos` | real double or single; 3n values | L    | Positions, in body order  | Positions in L; finite values, matching vel length, three components per body. |
-| `vel` | real double or single; 3n values | L/t  | Velocities, in body order | Velocities in L/t; finite values, matching pos length.                         |
-| `h`   | real double or single scalar     | t    | Time interval             | Signed finite interval in t.                                                   |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Positions in L; finite values, matching vel length, three components per body. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching pos length. |
+| `h` | real double or single scalar | t | Time interval | Signed finite interval in t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos. Result unit: L.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available.  Use two outputs for C status details; see [Errors](#errors).
 
 **Example:** Use one length unit and one time unit.
 
@@ -449,6 +458,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses position plus interval times velocity.
 
+
 ### energy
 
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
@@ -457,12 +467,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit  | Meaning                       | Limits                                                            |
-| ----------- | -------------------------------- | ----- | ----------------------------- | ----------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos`       | real double or single; 3n values | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu.    |
-| `vel`       | real double or single; 3n values | L/t   | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | real double or single scalar     | L     | Length to soften close forces | Finite Plummer length in L, at least zero.                        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t⁴.
 
@@ -481,6 +491,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds the motion energy of each body to the pull energy of each pair.
 
+
 ### from_jacobi
 
 **In plain words:** Turns the Jacobi coordinates back into the position and velocity of each body.
@@ -489,11 +500,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                              |
-| ----- | -------------------------------- | ----- | ------------------------- | ----------------------------------------------------------------------------------- |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                      |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.                   |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -512,6 +523,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Rebuilds the bodies one by one with the balance point of the earlier bodies.
 
+
 ### hill_radius
 
 **In plain words:** Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.
@@ -520,12 +532,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name         | Type and size                | Unit        | Meaning                                     | Limits                                       |
-| ------------ | ---------------------------- | ----------- | ------------------------------------------- | -------------------------------------------- |
-| `a`          | real double or single scalar | L           | First vector, or orbit size for hill_radius | Finite positive semimajor axis in L.         |
-| `e`          | real double or single scalar | 1 (no unit) | Orbit shape                                 | Finite dimensionless eccentricity in [0, 1). |
-| `mu_body`    | real double or single scalar | L³/t²       | Orbiting mass times G                       | Finite nonnegative G times mass in L^3/t^2.  |
-| `mu_central` | real double or single scalar | L³/t²       | Central mass times G                        | Finite positive G times mass in L^3/t^2.     |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single scalar | L | First vector, or orbit size for hill_radius | Finite positive semimajor axis in L. |
+| `e` | real double or single scalar | 1 (no unit) | Orbit shape | Finite dimensionless eccentricity in [0, 1). |
+| `mu_body` | real double or single scalar | L³/t² | Orbiting mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | real double or single scalar | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -544,6 +556,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses the closest distance `a * (1 - e)` times the cube root of the mass ratio over three.
 
+
 ### inertia_tensor
 
 **In plain words:** Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched.
@@ -552,10 +565,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t².
 
@@ -574,6 +587,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Builds the table from the offsets of the bodies from the balance point.
 
+
 ### kepler_drift
 
 **In plain words:** Tells you where two bodies are after some time, when only their own pull counts. You need it for a body on an orbit.
@@ -582,12 +596,12 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                      | Limits                                              |
-| ----- | -------------------------------- | ----- | ---------------------------- | --------------------------------------------------- |
-| `gm`  | real double or single scalar     | L³/t² | Total mass times G           | Finite positive gravitational parameter in L^3/t^2. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order     | Three finite components in L; nonzero position.     |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order    | Three finite components in L/t.                     |
-| `dt`  | real double or single scalar     | t     | Time step or search interval | Signed finite interval in t; zero allowed.          |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `gm` | real double or single scalar | L³/t² | Total mass times G | Finite positive gravitational parameter in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Three finite components in L; nonzero position. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Three finite components in L/t. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite interval in t; zero allowed. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 6 value(s) per call.. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -606,6 +620,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Solves the universal Kepler equation with Newton steps and applies the f and g functions.
 
+
 ### kick
 
 **In plain words:** Changes velocity with a fixed acceleration over a time interval.
@@ -614,15 +629,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit | Meaning                   | Limits                                                                            |
-| ----- | -------------------------------- | ---- | ------------------------- | --------------------------------------------------------------------------------- |
-| `vel` | real double or single; 3n values | L/t  | Velocities, in body order | Velocities in L/t; finite values, matching acc length, three components per body. |
-| `acc` | real double or single; 3n values | L/t² | Work accelerations        | Accelerations in L/t^2; finite values, matching vel length.                       |
-| `h`   | real double or single scalar     | t    | Time interval             | Signed finite interval in t.                                                      |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching acc length, three components per body. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Accelerations in L/t^2; finite values, matching vel length. |
+| `h` | real double or single scalar | t | Time interval | Signed finite interval in t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: vel. Result unit: L/t.
 
-**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. Use two outputs for C status details; see [Errors](#errors).
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available.  Use two outputs for C status details; see [Errors](#errors).
 
 **Example:** Use one length unit and one time unit.
 
@@ -637,6 +652,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses velocity plus interval times acceleration.
 
+
 ### leapfrog_dkd
 
 **In plain words:** Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work.
@@ -645,15 +661,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite nonnegative Plummer length in L.                                                      |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -672,6 +688,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Drift-kick-drift leapfrog: second order, one force calculation for each step.
 
+
 ### leapfrog_kdk
 
 **In plain words:** Moves the bodies forward in time with a simple, steady method. You need it for a run where you want few force calculations. It kicks, drifts, then kicks again.
@@ -680,15 +697,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite nonnegative Plummer length in L.                                                      |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -707,6 +724,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Kick-drift-kick leapfrog: second order, one force calculation for each step.
 
+
 ### leapfrog_kdk_compensated
 
 **In plain words:** Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps.
@@ -715,17 +733,17 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `pos_c`     | real double or single; 3n values | L           | Position corrections          | Rounding correction. Start with zeros; keep the returned correction between calls.           |
-| `vel_c`     | real double or single; 3n values | L/t         | Velocity corrections          | Rounding correction. Start with zeros; keep the returned correction between calls.           |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite nonnegative Plummer length in L.                                                      |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `pos_c` | real double or single; 3n values | L | Position corrections | Rounding correction. Start with zeros; keep the returned correction between calls. |
+| `vel_c` | real double or single; 3n values | L/t | Velocity corrections | Rounding correction. Start with zeros; keep the returned correction between calls. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, pos_c, vel_c. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t).
 
@@ -744,6 +762,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Kick-drift-kick leapfrog that keeps a running correction for each sum.
 
+
 ### linear_closest_approach
 
 **In plain words:** Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting.
@@ -752,13 +771,13 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit | Meaning                      | Limits                                      |
-| ---- | ------------------------------- | ---- | ---------------------------- | ------------------------------------------- |
-| `r1` | real double or single; 3 values | L    | First position               | Finite position in L; three components.     |
-| `v1` | real double or single; 3 values | L/t  | First velocity               | Finite velocity in L/t; three components.   |
-| `r2` | real double or single; 3 values | L    | Second position              | Finite position in L; three components.     |
-| `v2` | real double or single; 3 values | L/t  | Second velocity              | Finite velocity in L/t; three components.   |
-| `dt` | real double or single scalar    | t    | Time step or search interval | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `dt` | real double or single scalar | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 2 value(s) per call.. Two entries: time (t), distance (L).
 
@@ -777,6 +796,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Finds the minimum of the distance on a straight path, within the time window.
 
+
 ### linear_collision_time
 
 **In plain words:** Tells you when two balls first touch, when you let them fly straight. You get no time when they do not touch.
@@ -785,14 +805,14 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name         | Type and size                   | Unit | Meaning                      | Limits                                      |
-| ------------ | ------------------------------- | ---- | ---------------------------- | ------------------------------------------- |
-| `r1`         | real double or single; 3 values | L    | First position               | Finite position in L; three components.     |
-| `v1`         | real double or single; 3 values | L/t  | First velocity               | Finite velocity in L/t; three components.   |
-| `r2`         | real double or single; 3 values | L    | Second position              | Finite position in L; three components.     |
-| `v2`         | real double or single; 3 values | L/t  | Second velocity              | Finite velocity in L/t; three components.   |
-| `radius_sum` | real double or single scalar    | L    | Sum of body radii            | Finite sum of radii in L, at least zero.    |
-| `dt`         | real double or single scalar    | t    | Time step or search interval | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `radius_sum` | real double or single scalar | L | Sum of body radii | Finite sum of radii in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. two rows: presence (0 or 1), time (zero when absent).. Two entries: presence (0 or 1), time (t; 0 when absent).
 
@@ -811,6 +831,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Solves the quadratic equation for the distance between the centres on a straight path.
 
+
 ### merge_pair
 
 **In plain words:** Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide.
@@ -819,14 +840,14 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                   | Unit  | Meaning             | Limits                                                              |
-| ----- | ------------------------------- | ----- | ------------------- | ------------------------------------------------------------------- |
-| `mu1` | real double or single scalar    | L³/t² | First mass times G  | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r1`  | real double or single; 3 values | L     | First position      | Finite position in L; three components.                             |
-| `v1`  | real double or single; 3 values | L/t   | First velocity      | Finite velocity in L/t; three components.                           |
-| `mu2` | real double or single scalar    | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r2`  | real double or single; 3 values | L     | Second position     | Finite position in L; three components.                             |
-| `v2`  | real double or single; 3 values | L/t   | Second velocity     | Finite velocity in L/t; three components.                           |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu1` | real double or single scalar | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
+| `r1` | real double or single; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | real double or single; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `mu2` | real double or single scalar | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
+| `r2` | real double or single; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | real double or single; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 7 value(s) per call.. Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t).
 
@@ -845,6 +866,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the mass-weighted average of the positions and of the velocities.
 
+
 ### min_crossing_time
 
 **In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
@@ -853,10 +875,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit | Meaning                   | Limits                                                             |
-| ----- | -------------------------------- | ---- | ------------------------- | ------------------------------------------------------------------ |
-| `pos` | real double or single; 3n values | L    | Positions, in body order  | Nonempty finite positions in L; three components per body.         |
-| `vel` | real double or single; 3n values | L/t  | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | real double or single; 3n values | L | Positions, in body order | Nonempty finite positions in L; three components per body. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -875,6 +897,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Divides the distance of each pair by its relative speed and keeps the smallest.
 
+
 ### min_free_fall_time
 
 **In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
@@ -883,10 +906,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | -------------------------------------------------------------- |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.         |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -905,6 +928,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the smallest pair time over all pairs with mass.
 
+
 ### min_pair_period
 
 **In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
@@ -913,11 +937,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                             |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.             |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.     |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: t.
 
@@ -936,6 +960,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
 
+
 ### moment_of_inertia
 
 **In plain words:** Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks.
@@ -944,10 +969,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t².
 
@@ -966,6 +991,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds the mass times the squared distance from the balance point.
 
+
 ### moment_of_inertia_rate
 
 **In plain words:** Tells you how fast the spread of the mass changes. You need it to see if the system expands or falls in.
@@ -974,11 +1000,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁵/t³.
 
@@ -997,6 +1023,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds twice the mass times the dot product of position and velocity, both about the balance point.
 
+
 ### momentum
 
 **In plain words:** Tells you the total push of the system in each direction. You need it to check that a run does not drift.
@@ -1005,10 +1032,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                            |
-| ----- | -------------------------------- | ----- | ------------------------- | ----------------------------------------------------------------- |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: L⁴/t³.
 
@@ -1027,6 +1054,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Adds the mass times the velocity of every body.
 
+
 ### mutual_hill_radius
 
 **In plain words:** Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe.
@@ -1035,13 +1063,13 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name         | Type and size                | Unit  | Meaning              | Limits                                      |
-| ------------ | ---------------------------- | ----- | -------------------- | ------------------------------------------- |
-| `a1`         | real double or single scalar | L     | First orbit size     | Finite positive semimajor axis in L.        |
-| `a2`         | real double or single scalar | L     | Second orbit size    | Finite positive semimajor axis in L.        |
-| `mu1`        | real double or single scalar | L³/t² | First mass times G   | Finite nonnegative G times mass in L^3/t^2. |
-| `mu2`        | real double or single scalar | L³/t² | Second mass times G  | Finite nonnegative G times mass in L^3/t^2. |
-| `mu_central` | real double or single scalar | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2.    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a1` | real double or single scalar | L | First orbit size | Finite positive semimajor axis in L. |
+| `a2` | real double or single scalar | L | Second orbit size | Finite positive semimajor axis in L. |
+| `mu1` | real double or single scalar | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu2` | real double or single scalar | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | real double or single scalar | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -1060,6 +1088,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the mean orbit size times the cube root of the summed masses over three times the central mass.
 
+
 ### norm
 
 **In plain words:** Tells you the length of a vector.
@@ -1068,9 +1097,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit       | Meaning                                     | Limits                                              |
-| ---- | ------------------------------- | ---------- | ------------------------------------------- | --------------------------------------------------- |
-| `a`  | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: input unit.
 
@@ -1100,6 +1129,7 @@ single 5
 
 **Method:** Uses the square root of the sum of squared components.
 
+
 ### pair_eccentricity
 
 **In plain words:** Tells you how stretched the orbit of two bodies is. 0 is a circle.
@@ -1108,11 +1138,11 @@ single 5
 
 **Inputs:**
 
-| Name      | Type and size                   | Unit  | Meaning                        | Limits                                                   |
-| --------- | ------------------------------- | ----- | ------------------------------ | -------------------------------------------------------- |
-| `mu_pair` | real double or single scalar    | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2.           |
-| `dr`      | real double or single; 3 values | L     | Relative position              | Three finite relative position components in L; nonzero. |
-| `dv`      | real double or single; 3 values | L/t   | Relative velocity              | Three finite relative velocity components in L/t.        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | real double or single scalar | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | real double or single; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | real double or single; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: 1.
 
@@ -1131,6 +1161,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Takes the length of the eccentricity vector of the pair.
 
+
 ### pair_semi_major_axis
 
 **In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
@@ -1139,11 +1170,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name      | Type and size                   | Unit  | Meaning                        | Limits                                                   |
-| --------- | ------------------------------- | ----- | ------------------------------ | -------------------------------------------------------- |
-| `mu_pair` | real double or single scalar    | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2.           |
-| `dr`      | real double or single; 3 values | L     | Relative position              | Three finite relative position components in L; nonzero. |
-| `dv`      | real double or single; 3 values | L/t   | Relative velocity              | Three finite relative velocity components in L/t.        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | real double or single scalar | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | real double or single; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | real double or single; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 1 value(s) per call.. Result unit: L.
 
@@ -1162,6 +1193,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses the energy of the pair: one over two over r minus speed squared over `mu_pair`.
 
+
 ### scale
 
 **In plain words:** Multiplies each component of a vector by a number.
@@ -1170,10 +1202,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit        | Meaning                                     | Limits                                              |
-| ---- | ------------------------------- | ----------- | ------------------------------------------- | --------------------------------------------------- |
-| `s`  | real double or single scalar    | factor unit | Scale factor                                | Scalar; no checked range, in scalar units.          |
-| `a`  | real double or single; 3 values | input unit  | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | real double or single scalar | factor unit | Scale factor | Scalar; no checked range, in scalar units. |
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components; no checked range, in input units. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: factor times input unit.
 
@@ -1192,6 +1224,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses scalar multiplication.
 
+
 ### sub
 
 **In plain words:** Subtracts the second vector from the first, one component at a time.
@@ -1200,10 +1233,10 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size                   | Unit       | Meaning                                     | Limits                                                     |
-| ---- | ------------------------------- | ---------- | ------------------------------------------- | ---------------------------------------------------------- |
-| `a`  | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
-| `b`  | real double or single; 3 values | input unit | Second vector                               | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | real double or single; 3 values | input unit | First vector, or orbit size for hill_radius | Three components in the same units as b; no checked range. |
+| `b` | real double or single; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. 3 value(s) per call.. Result unit: input unit.
 
@@ -1222,6 +1255,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Uses component differences.
 
+
 ### suzuki4
 
 **In plain words:** Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step.
@@ -1230,15 +1264,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1257,6 +1291,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Fourth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
 
+
 ### suzuki6
 
 **In plain words:** Moves the bodies forward with a sixth-order method of the Suzuki family. It takes 25 force calculations for each step.
@@ -1265,15 +1300,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1292,6 +1327,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Sixth-order Suzuki fractal composition of the drift-kick-drift leapfrog.
 
+
 ### to_center_of_mass_frame
 
 **In plain words:** Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs.
@@ -1300,11 +1336,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                         |
-| ----- | -------------------------------- | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1323,6 +1359,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Subtracts the balance point from each position and its velocity from each velocity.
 
+
 ### to_jacobi
 
 **In plain words:** Describes each body relative to the group of bodies before it. You need it for systems such as a star with planets.
@@ -1331,11 +1368,11 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name  | Type and size                    | Unit  | Meaning                   | Limits                                                                              |
-| ----- | -------------------------------- | ----- | ------------------------- | ----------------------------------------------------------------------------------- |
-| `mu`  | real double or single; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos` | real double or single; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                      |
-| `vel` | real double or single; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.                   |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out_pos, out_vel. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1354,6 +1391,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Builds each coordinate from the balance point of the earlier bodies.
 
+
 ### triple_jump6
 
 **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
@@ -1362,15 +1400,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1389,6 +1427,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Sixth-order triple-jump composition built on `yoshida4`.
 
+
 ### triple_jump8
 
 **In plain words:** Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step.
@@ -1397,15 +1436,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1424,6 +1463,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Eighth-order triple-jump composition built on `triple_jump6`.
 
+
 ### version
 
 **In plain words:** Tells you which version of the library you use.
@@ -1432,9 +1472,9 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name | Type and size | Unit | Meaning  | Limits     |
-| ---- | ------------- | ---- | -------- | ---------- |
-| None | —             | —    | No input | No inputs. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | No input | No inputs. |
 
 **Result:** Character row vector: the library version. It has no unit.
 
@@ -1453,6 +1493,7 @@ fprintf('%s\n', out);
 
 **Method:** Reads the version string from the library.
 
+
 ### virial_ratio
 
 **In plain words:** Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.
@@ -1461,12 +1502,12 @@ fprintf('%s\n', out);
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit  | Meaning                       | Limits                                                            |
-| ----------- | -------------------------------- | ----- | ----------------------------- | ----------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos`       | real double or single; 3n values | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu.    |
-| `vel`       | real double or single; 3n values | L/t   | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | real double or single scalar     | L     | Length to soften close forces | Finite nonnegative Plummer length in L.                           |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: out. Result unit: 1.
 
@@ -1485,6 +1526,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Divides twice the motion energy by the size of the pull energy.
 
+
 ### wisdom_holman
 
 **In plain words:** Moves a system with one heavy body and light bodies on orbits forward in time, and it takes big steps. You need it for planets around a star.
@@ -1493,16 +1535,16 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name    | Type and size                    | Unit        | Meaning                      | Limits                                                                                       |
-| ------- | -------------------------------- | ----------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`    | real double or single; n values  | L³/t²       | Mass of each body times G    | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.          |
-| `pos`   | real double or single; 3n values | L           | Positions, in body order     | Finite positions in L; three components per body, matching mu.                               |
-| `vel`   | real double or single; 3n values | L/t         | Velocities, in body order    | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`   | real double or single; 3n values | L/t²        | Work accelerations           | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `jpos`  | real double or single; 3n values | L           | Work Jacobi positions        | Jacobi workspace in L; three components per body, contents unspecified.                      |
-| `jvel`  | real double or single; 3n values | L/t         | Work Jacobi velocities       | Jacobi workspace in L/t; three components per body, contents unspecified.                    |
-| `dt`    | real double or single scalar     | t           | Time step or search interval | Signed finite step size in t; zero allowed.                                                  |
-| `steps` | real double or single scalar     | 1 (no unit) | Number of steps              | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `jpos` | real double or single; 3n values | L | Work Jacobi positions | Jacobi workspace in L; three components per body, contents unspecified. |
+| `jvel` | real double or single; 3n values | L/t | Work Jacobi velocities | Jacobi workspace in L/t; three components per body, contents unspecified. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc, jpos, jvel. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t).
 
@@ -1521,6 +1563,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Method:** Kick-drift-kick splitting: orbit steps by `kepler_drift`, small pulls between the bodies as kicks.
 
+
 ### yoshida4
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
@@ -1529,15 +1572,15 @@ fprintf('%.12g ', out); fprintf('\n');
 
 **Inputs:**
 
-| Name        | Type and size                    | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | real double or single; n values  | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | real double or single; 3n values | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | real double or single; 3n values | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | real double or single; 3n values | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | real double or single scalar     | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | real double or single scalar     | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | real double or single scalar     | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1617,6 +1660,7 @@ Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/
 
 Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
 
+
 ## Technical notes
 
 The functions call the C library through `matlab/src/mex_core.c`. MATLAB `checkcode` is a manual check that needs a MATLAB licence.
@@ -1632,8 +1676,8 @@ The result has the bits of the Rust core, for both `double` and `single`.
 - `matlab/tests/run_tests.m` runs every `matlab/tests/test_*.m` (`%!test` blocks), among them the replay of the
   fixture rows and the checks of this document.
 
----
 
+---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.

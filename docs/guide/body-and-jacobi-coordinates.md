@@ -27,10 +27,10 @@ Ok::<(), Box<dyn core::error::Error>>(())
 
 ## Supply valid inputs
 
-| Input                | Unit       | Valid range                                     | Outside range                |
-| -------------------- | ---------- | ----------------------------------------------- | ---------------------------- |
-| `mu`                 | `L³/t²`    | Nonempty; finite values ≥ 0; first value > 0    | `InvalidInput`               |
-| `pos`, `vel`         | `L`, `L/t` | One finite 3-vector per body                    | `InvalidInput`               |
+| Input | Unit | Valid range | Outside range |
+|---|---|---|---|
+| `mu` | `L³/t²` | Nonempty; finite values ≥ 0; first value > 0 | `InvalidInput` |
+| `pos`, `vel` | `L`, `L/t` | One finite 3-vector per body | `InvalidInput` |
 | `out_pos`, `out_vel` | `L`, `L/t` | One 3-vector per body; initial contents ignored | Wrong length: `InvalidInput` |
 
 For the inverse, `pos` and `vel` hold Jacobi coordinates. The output holds body coordinates.
@@ -46,9 +46,9 @@ The example propagates errors with `?`.
 
 The [validation report](../validation-report.json) gives worst oracle errors in units of `epsilon × scale`:
 
-| Function      | `f64`    | `f32`    |
-| ------------- | -------- | -------- |
-| `to_jacobi`   | 4.576e-1 | 4.468e-1 |
+| Function | `f64` | `f32` |
+|---|---|---|
+| `to_jacobi` | 4.576e-1 | 4.468e-1 |
 | `from_jacobi` | 9.153e-1 | 3.688e-1 |
 
 These are fixture results, not uniform relative-error bounds; each row has its own scale and `k` ([PLAN N13](../../PLAN.md#design-points)). General round trips can incur rounding.

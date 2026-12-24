@@ -13,26 +13,26 @@ The inputs vary across 101 radii in the open transition interval.
 The pair inputs have finite masses, nonzero positions and bound orbits.
 Both float types use the same inputs, rounded to their type.
 
-| Function                             | Type | Elements | Scalar loop ns/element | Scalar batch ns/element | SIMD batch ns/element |
-| ------------------------------------ | ---- | -------- | ---------------------- | ----------------------- | --------------------- |
-| `changeover_weight_batch`            | f32  | 64       | 23.155                 | 22.333                  | 94.648                |
-| `changeover_weight_derivative_batch` | f32  | 64       | 33.612                 | 19.932                  | 110.238               |
-| `pair_semi_major_axis_batch`         | f32  | 64       | 28.424                 | 30.541                  | 104.809               |
-| `changeover_weight_batch`            | f32  | 1000     | 18.172                 | 16.037                  | 84.018                |
-| `changeover_weight_derivative_batch` | f32  | 1000     | 21.499                 | 18.145                  | 94.713                |
-| `pair_semi_major_axis_batch`         | f32  | 1000     | 22.170                 | 22.028                  | 113.500               |
-| `changeover_weight_batch`            | f32  | 100000   | 16.669                 | 15.662                  | 90.283                |
-| `changeover_weight_derivative_batch` | f32  | 100000   | 18.074                 | 17.261                  | 89.201                |
-| `pair_semi_major_axis_batch`         | f32  | 100000   | 22.251                 | 22.053                  | 129.514               |
-| `changeover_weight_batch`            | f64  | 64       | 13.340                 | 15.483                  | 55.021                |
-| `changeover_weight_derivative_batch` | f64  | 64       | 19.001                 | 17.810                  | 65.721                |
-| `pair_semi_major_axis_batch`         | f64  | 64       | 35.393                 | 32.480                  | 78.388                |
-| `changeover_weight_batch`            | f64  | 1000     | 14.517                 | 18.917                  | 47.334                |
-| `changeover_weight_derivative_batch` | f64  | 1000     | 26.491                 | 16.784                  | 58.097                |
-| `pair_semi_major_axis_batch`         | f64  | 1000     | 35.092                 | 36.883                  | 79.466                |
-| `changeover_weight_batch`            | f64  | 100000   | 19.056                 | 17.389                  | 51.922                |
-| `changeover_weight_derivative_batch` | f64  | 100000   | 20.594                 | 19.539                  | 59.356                |
-| `pair_semi_major_axis_batch`         | f64  | 100000   | 32.738                 | 30.049                  | 87.764                |
+| Function | Type | Elements | Scalar loop ns/element | Scalar batch ns/element | SIMD batch ns/element |
+|---|---|---|---|---|---|
+| `changeover_weight_batch` | f32 | 64 | 23.155 | 22.333 | 94.648 |
+| `changeover_weight_derivative_batch` | f32 | 64 | 33.612 | 19.932 | 110.238 |
+| `pair_semi_major_axis_batch` | f32 | 64 | 28.424 | 30.541 | 104.809 |
+| `changeover_weight_batch` | f32 | 1000 | 18.172 | 16.037 | 84.018 |
+| `changeover_weight_derivative_batch` | f32 | 1000 | 21.499 | 18.145 | 94.713 |
+| `pair_semi_major_axis_batch` | f32 | 1000 | 22.170 | 22.028 | 113.500 |
+| `changeover_weight_batch` | f32 | 100000 | 16.669 | 15.662 | 90.283 |
+| `changeover_weight_derivative_batch` | f32 | 100000 | 18.074 | 17.261 | 89.201 |
+| `pair_semi_major_axis_batch` | f32 | 100000 | 22.251 | 22.053 | 129.514 |
+| `changeover_weight_batch` | f64 | 64 | 13.340 | 15.483 | 55.021 |
+| `changeover_weight_derivative_batch` | f64 | 64 | 19.001 | 17.810 | 65.721 |
+| `pair_semi_major_axis_batch` | f64 | 64 | 35.393 | 32.480 | 78.388 |
+| `changeover_weight_batch` | f64 | 1000 | 14.517 | 18.917 | 47.334 |
+| `changeover_weight_derivative_batch` | f64 | 1000 | 26.491 | 16.784 | 58.097 |
+| `pair_semi_major_axis_batch` | f64 | 1000 | 35.092 | 36.883 | 79.466 |
+| `changeover_weight_batch` | f64 | 100000 | 19.056 | 17.389 | 51.922 |
+| `changeover_weight_derivative_batch` | f64 | 100000 | 20.594 | 19.539 | 59.356 |
+| `pair_semi_major_axis_batch` | f64 | 100000 | 32.738 | 30.049 | 87.764 |
 
 The SIMD kernel was slower in every measured case.
 It took about 2.2 to 5.9 times the time of the scalar batch kernel.
@@ -72,9 +72,9 @@ Each sample runs three calls; the value is the median of five samples, in nanose
 The inputs are the same for both codes; the old code is a copy of the pair loop before the change.
 
 | Bodies | Old pair loop ns/pair | Four-pair blocked loop ns/pair |
-| ------ | --------------------- | ------------------------------ |
-| 100    | 11.5 to 16.4          | 14.8 to 25.5                   |
-| 1000   | 15.0 to 16.4          | 19.3 to 25.0                   |
+|---|---|---|
+| 100 | 11.5 to 16.4 | 14.8 to 25.5 |
+| 1000 | 15.0 to 16.4 | 19.3 to 25.0 |
 
 The four-pair version was slower in every run on this machine, so it is not in the library.
 The result bits of the two codes were equal in the tests of `tests/gravity_four_pairs.rs`.
@@ -89,11 +89,11 @@ These three calls match the existing batch benchmark candidates. The repository
 has no caller usage counts; this selection represents the frequently repeated
 scalar kernels, rather than a measured popularity ranking.
 
-| Plain function               | f32 ns/call | f64 ns/call |
-| ---------------------------- | ----------- | ----------- |
-| changeover_weight            | 16.096      | 16.860      |
-| changeover_weight_derivative | 16.915      | 19.292      |
-| pair_semi_major_axis         | 22.597      | 27.293      |
+| Plain function | f32 ns/call | f64 ns/call |
+|---|---|---|
+| changeover_weight | 16.096 | 16.860 |
+| changeover_weight_derivative | 16.915 | 19.292 |
+| pair_semi_major_axis | 22.597 | 27.293 |
 
 Each number is the median of five samples of 1,010,000 calls. Before timing,
 each function gets 101 warm-up calls. Setup and allocation are outside the

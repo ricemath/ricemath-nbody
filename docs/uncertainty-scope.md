@@ -6,105 +6,105 @@ A scalar relation is in scope when all inputs are real scalars and the result is
 
 The limits below come from the checks and formulas in [encounter.rs](../src/encounter.rs), [timescales.rs](../src/timescales.rs), and [units.rs](../src/units.rs). All limits apply to both f32 and f64. Finite inputs can still overflow or underflow in intermediate operations. The result checks apply after the stated operation order; no uncertainty may extend through an invalid-input or NoValue boundary without a policy.
 
-| Public function                                       | Decision     | Input limits or exclusion reason                                                                          |
-| ----------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
-| `batch::changeover_weight_batch`                      | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel)                                    |
-| `batch::changeover_weight_derivative_batch`           | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel)                                    |
-| `batch::kernel::batch_kernel`                         | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel)                                    |
-| `batch::pair_semi_major_axis_batch`                   | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel)                                    |
-| `composition::suzuki4`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `composition::suzuki6`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `composition::triple_jump6`                           | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `composition::triple_jump8`                           | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `composition::yoshida4`                               | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `encounter::changeover_weight_derivative`             | In scope     | finite r >= 0; finite r_crit > 0; finite output                                                           |
-| `encounter::changeover_weight`                        | In scope     | finite r >= 0; finite r_crit > 0; output in [0, 1]                                                        |
-| `encounter::closest_pair`                             | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `encounter::linear_closest_approach`                  | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `encounter::linear_collision_time`                    | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `encounter::merge_pair`                               | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `encounter::mutual_hill_radius`                       | In scope     | finite a1, a2, mu_central > 0; finite mu1, mu2 >= 0; finite output                                        |
+| Public function | Decision | Input limits or exclusion reason |
+|---|---|---|
+| `batch::changeover_weight_batch` | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel) |
+| `batch::changeover_weight_derivative_batch` | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel) |
+| `batch::kernel::batch_kernel` | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel) |
+| `batch::pair_semi_major_axis_batch` | Not in scope | Batch dispatch or array interface (including the selected SIMD kernel) |
+| `composition::suzuki4` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `composition::suzuki6` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `composition::triple_jump6` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `composition::triple_jump8` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `composition::yoshida4` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `encounter::changeover_weight_derivative` | In scope | finite r >= 0; finite r_crit > 0; finite output |
+| `encounter::changeover_weight` | In scope | finite r >= 0; finite r_crit > 0; output in [0, 1] |
+| `encounter::closest_pair` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `encounter::linear_closest_approach` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `encounter::linear_collision_time` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `encounter::merge_pair` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `encounter::mutual_hill_radius` | In scope | finite a1, a2, mu_central > 0; finite mu1, mu2 >= 0; finite output |
 | `encounter_u::changeover_weight_derivative_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `encounter_u::changeover_weight_derivative_u`         | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `encounter_u::changeover_weight_propagate`            | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `encounter_u::changeover_weight_u`                    | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `encounter_u::mutual_hill_radius_propagate`           | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `encounter_u::mutual_hill_radius_u`                   | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `float::Float::abs`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::acos`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::asin`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::asinh`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::atan2`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::atan`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::atanh`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::cbrt`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::copysign`                              | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::cos`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::cosh`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::exp_m1`                                | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::exp`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::from_f64`                              | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::hypot`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::is_finite`                             | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::is_nan`                                | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::ln_1p`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::ln`                                    | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::max`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::min`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::round`                                 | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::sin`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::sinh`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::sqrt`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::tan`                                   | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::tanh`                                  | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `float::Float::to_f64`                                | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `gravity::accelerations`                              | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `gravity::energy`                                     | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `gravity_tiled::accelerations_tiled_nhp07`            | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `hybrid::hybrid_c99`                                  | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `hybrid::hybrid_dll98`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::angular_momentum`                        | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::center_of_mass`                          | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::inertia_tensor`                          | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::moment_of_inertia_rate`                  | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::moment_of_inertia`                       | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::momentum`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `invariants::to_center_of_mass_frame`                 | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `jacobi::from_jacobi`                                 | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `jacobi::kepler_drift`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `jacobi::to_jacobi`                                   | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `jacobi::wisdom_holman`                               | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `leapfrog::leapfrog_dkd`                              | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `leapfrog::leapfrog_kdk_compensated`                  | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `leapfrog::leapfrog_kdk`                              | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `stages::drift`                                       | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `stages::kick`                                        | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::hill_radius`                             | In scope     | finite a, mu_central > 0; finite 0 <= e < 1; finite mu_body >= 0; finite output                           |
-| `timescales::min_crossing_time`                       | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::min_free_fall_time`                      | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::min_pair_period`                         | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::pair_eccentricity`                       | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::pair_semi_major_axis`                    | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales::virial_ratio`                            | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `timescales_u::hill_radius_propagate`                 | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `timescales_u::hill_radius_u`                         | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `tree::accelerations_tree_bh86`                       | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `uncertain::exact`                                    | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `uncertain::new`                                      | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `uncertain::std_dev`                                  | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `uncertain::value`                                    | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `units::UnitSystem::from_physical`                    | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `units::UnitSystem::to_physical`                      | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `units::henon_units_hm86`                             | In scope     | finite total_mass, virial_radius, g > 0; computed time finite and > 0; returns length, mass, time         |
-| `units::to_henon_hm86`                                | Not in scope | Takes arrays or slices; system, vector or workspace interface                                             |
-| `units_u::henon_units_hm86_propagate`                 | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `units_u::henon_units_hm86_u`                         | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
-| `vector::add`                                         | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `vector::cross`                                       | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `vector::dot`                                         | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `vector::norm`                                        | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `vector::scale`                                       | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
-| `vector::sub`                                         | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation                            |
+| `encounter_u::changeover_weight_derivative_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::changeover_weight_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::changeover_weight_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::mutual_hill_radius_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `encounter_u::mutual_hill_radius_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `float::Float::abs` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::acos` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::asin` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::asinh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::atan2` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::atan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::atanh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::cbrt` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::copysign` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::cos` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::cosh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::exp_m1` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::exp` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::from_f64` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::hypot` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::is_finite` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::is_nan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::ln_1p` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::ln` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::max` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::min` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::round` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::sin` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::sinh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::sqrt` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::tan` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::tanh` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `float::Float::to_f64` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `gravity::accelerations` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `gravity::energy` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `gravity_tiled::accelerations_tiled_nhp07` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `hybrid::hybrid_c99` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `hybrid::hybrid_dll98` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::angular_momentum` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::center_of_mass` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::inertia_tensor` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::moment_of_inertia_rate` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::moment_of_inertia` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::momentum` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants::to_center_of_mass_frame` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `jacobi::from_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `jacobi::kepler_drift` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `jacobi::to_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `jacobi::wisdom_holman` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `leapfrog::leapfrog_dkd` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `leapfrog::leapfrog_kdk_compensated` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `leapfrog::leapfrog_kdk` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `stages::drift` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `stages::kick` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::hill_radius` | In scope | finite a, mu_central > 0; finite 0 <= e < 1; finite mu_body >= 0; finite output |
+| `timescales::min_crossing_time` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::min_free_fall_time` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::min_pair_period` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::pair_eccentricity` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::pair_semi_major_axis` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales::virial_ratio` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `timescales_u::hill_radius_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `timescales_u::hill_radius_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `tree::accelerations_tree_bh86` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `uncertain::exact` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::new` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::std_dev` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `uncertain::value` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `units::UnitSystem::from_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `units::UnitSystem::to_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `units::henon_units_hm86` | In scope | finite total_mass, virial_radius, g > 0; computed time finite and > 0; returns length, mass, time |
+| `units::to_henon_hm86` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `units_u::henon_units_hm86_propagate` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `units_u::henon_units_hm86_u` | Not in scope | Uncertain form or type helper of a function that is already in scope; the plain function has the decision |
+| `vector::add` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector::cross` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector::dot` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector::norm` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector::scale` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector::sub` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 
 ## Seams and one-sided slopes
 
@@ -112,20 +112,20 @@ These are mathematical branch limits, calculated independently from the formulas
 
 For a typical caller with output std_dev = 0.001 in the output unit, the step threshold is 0.00001 (1%). A step at most this threshold is classified as a corner, otherwise as a jump. This convention labels even a smooth seam a corner; it does not assert a first-derivative discontinuity. The std_dev is an explicit example, not an estimate made by the library.
 
-| Function                       | Seam r (L) | Left value | Right value | Absolute step | Left slope | Right slope | Result |
-| ------------------------------ | ---------- | ---------- | ----------- | ------------- | ---------- | ----------- | ------ |
-| `changeover_weight`            | 0.1 r_crit | 0.0        | 0.0         | 0.0           | 0.0        | 0.0         | corner |
-| `changeover_weight`            | r_crit     | 1.0        | 1.0         | 0.0           | 0.0        | 0.0         | corner |
-| `changeover_weight_derivative` | 0.1 r_crit | 0.0        | 0.0         | 0.0           | 0.0        | 0.0         | corner |
-| `changeover_weight_derivative` | r_crit     | 0.0        | 0.0         | 0.0           | 0.0        | 0.0         | corner |
+| Function | Seam r (L) | Left value | Right value | Absolute step | Left slope | Right slope | Result |
+|---|---|---|---|---|---|---|---|
+| `changeover_weight` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
+| `changeover_weight` | r_crit | 1.0 | 1.0 | 0.0 | 0.0 | 0.0 | corner |
+| `changeover_weight_derivative` | 0.1 r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
+| `changeover_weight_derivative` | r_crit | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | corner |
 
 The weight slopes are per L; derivative-call slopes are per L squared. For other positive r_crit the weight slopes scale by 1/r_crit and the derivative slopes by 1/r_crit squared. All seam steps and slopes remain zero.
 
-| Other in-scope function | Interior seams                                                                         | Boundary behavior                                                                                                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hill_radius`           | None: a(1-e)cbrt(mu_body/(3 mu_central)) throughout the domain                         | At mu_body = 0 the value is continuous with right slope +infinity in mu_body. There is no valid left branch. e = 1, a = 0 and mu_central = 0 are excluded.                   |
-| `mutual_hill_radius`    | None: ((a1+a2)/2)cbrt((mu1+mu2)/(3 mu_central)) throughout the domain                  | At mu1 = mu2 = 0 the value is continuous with right slope +infinity in either mass parameter; no valid negative-mass branch. a1 = 0, a2 = 0 and mu_central = 0 are excluded. |
-| `henon_units_hm86`      | None: length=virial_radius, mass=total_mass, time=sqrt(virial_radius^3/(g total_mass)) | All three inputs must be strictly positive; zero boundaries have no valid left branch. No clamp or regime switch.                                                            |
+| Other in-scope function | Interior seams | Boundary behavior |
+|---|---|---|
+| `hill_radius` | None: a(1-e)cbrt(mu_body/(3 mu_central)) throughout the domain | At mu_body = 0 the value is continuous with right slope +infinity in mu_body. There is no valid left branch. e = 1, a = 0 and mu_central = 0 are excluded. |
+| `mutual_hill_radius` | None: ((a1+a2)/2)cbrt((mu1+mu2)/(3 mu_central)) throughout the domain | At mu1 = mu2 = 0 the value is continuous with right slope +infinity in either mass parameter; no valid negative-mass branch. a1 = 0, a2 = 0 and mu_central = 0 are excluded. |
+| `henon_units_hm86` | None: length=virial_radius, mass=total_mass, time=sqrt(virial_radius^3/(g total_mass)) | All three inputs must be strictly positive; zero boundaries have no valid left branch. No clamp or regime switch. |
 
 A one-sided domain endpoint cannot be assigned a two-sided corner/jump label. For example, with a = 1, e = 0 and mu_central = 1, the Hill radius is cbrt(mu_body/3), whose derivative is 1/(3 cbrt(3) mu_body^(2/3)); its positive-side limit diverges. The same argument applies to the mutual radius with a1 = a2 = 1 and the other body mass zero. These singular slopes require special treatment if input uncertainty reaches zero mass.
 

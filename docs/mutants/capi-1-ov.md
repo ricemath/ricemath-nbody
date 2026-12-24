@@ -1,11 +1,11 @@
 Before this row 4 mutants were not caught; this row kills 4 and lists 0 as equivalent (the cargo-mutants tool was not on the machine, so each change was reasoned by hand against the new tests).
 
-| Location                               | Mutation    | Killed by                                                                                             |
-| -------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `capi/src/lib.rs` `ov`, `an > 0`       | `>` to `>=` | `empty_vel_range_inside_acc_is_not_an_overlap` (an empty range inside another must not give code 769) |
-| `capi/src/lib.rs` `ov`, `a0 < b1`      | `<` to `<=` | `acc_range_ending_where_vel_begins_is_accepted` (the end of one range equals the start of the other)  |
-| `capi/src/lib.rs` `ov`, `b0 < a1`      | `<` to `<=` | `vel_range_ending_where_acc_begins_is_accepted` (same, other order)                                   |
-| `capi/src/lib.rs` `VERSION_LEN`, `+ 1` | `+` to `*`  | `version_is_the_core_version_with_a_final_nul` (the byte after the version text must be 0)            |
+| Location | Mutation | Killed by |
+| --- | --- | --- |
+| `capi/src/lib.rs` `ov`, `an > 0` | `>` to `>=` | `empty_vel_range_inside_acc_is_not_an_overlap` (an empty range inside another must not give code 769) |
+| `capi/src/lib.rs` `ov`, `a0 < b1` | `<` to `<=` | `acc_range_ending_where_vel_begins_is_accepted` (the end of one range equals the start of the other) |
+| `capi/src/lib.rs` `ov`, `b0 < a1` | `<` to `<=` | `vel_range_ending_where_acc_begins_is_accepted` (same, other order) |
+| `capi/src/lib.rs` `VERSION_LEN`, `+ 1` | `+` to `*` | `version_is_the_core_version_with_a_final_nul` (the byte after the version text must be 0) |
 
 No mutant here is equivalent: each one changes a result that a C caller can see.
 

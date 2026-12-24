@@ -70,51 +70,51 @@ f32 variant. Vector arguments are ranges with three components per body, read in
 Office.js vector results are columns, or one row for records. The XLL returns rows. Units are the units of the caller (L for length,
 t for time); the functions are scale free. The functions check system ranges. Basic vector formulas do not check finite values.
 
-| Excel name                                                                 | Arguments (units and ranges)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Rust function                             |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [`NBODY.KICK`](#nbodykick)                                                 | vel: Velocities in L/t; finite values, matching acc length, three components per body; acc: Accelerations in L/t^2; finite values, matching vel length; h: Signed finite interval in t                                                                                                                                                                                                                                                                                                                                                                                                                                             | `stages::kick`                            |
-| [`NBODY.DRIFT`](#nbodydrift)                                               | pos: Positions in L; finite values, matching vel length, three components per body; vel: Velocities in L/t; finite values, matching pos length; h: Signed finite interval in t                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `stages::drift`                           |
-| [`NBODY.ADD`](#nbodyadd)                                                   | a: Three components in the same units as b; no checked range; b: Three components in the same units as a; no checked range                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `vector::add`                             |
-| [`NBODY.SUB`](#nbodysub)                                                   | a: Three components in the same units as b; no checked range; b: Three components in the same units as a; no checked range                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `vector::sub`                             |
-| [`NBODY.SCALE`](#nbodyscale)                                               | s: Scalar; no checked range, in scalar units; a: Three components; no checked range, in input units                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `vector::scale`                           |
-| [`NBODY.DOT`](#nbodydot)                                                   | a: Three components; no checked range, in input units; b: Three components; no checked range, in input units                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `vector::dot`                             |
-| [`NBODY.CROSS`](#nbodycross)                                               | a: Three components; no checked range, in input units; b: Three components; no checked range, in input units                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `vector::cross`                           |
-| [`NBODY.NORM`](#nbodynorm)                                                 | a: Three components; no checked range, in input units                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `vector::norm`                            |
-| [`NBODY.CLOSEST_PAIR`](#nbodyclosest_pair)                                 | pos: Finite positions in L; at least two bodies, three components each                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `encounter::closest_pair`                 |
-| [`NBODY.LINEAR_CLOSEST_APPROACH`](#nbodylinear_closest_approach)           | r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components; dt: Finite search duration in t, at least zero                                                                                                                                                                                                                                                                                                                                                                                                 | `encounter::linear_closest_approach`      |
-| [`NBODY.LINEAR_COLLISION_TIME`](#nbodylinear_collision_time)               | r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components; radius_sum: Finite sum of radii in L, at least zero; dt: Finite search duration in t, at least zero                                                                                                                                                                                                                                                                                                                                            | `encounter::linear_collision_time`        |
-| [`NBODY.MERGE_PAIR`](#nbodymerge_pair)                                     | mu1: Finite nonnegative G times mass in L^3/t^2; total must be positive; r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; mu2: Finite nonnegative G times mass in L^3/t^2; total must be positive; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components                                                                                                                                                                                                                                                                                               | `encounter::merge_pair`                   |
-| [`NBODY.CHANGEOVER_WEIGHT`](#nbodychangeover_weight)                       | r: Finite separation in L, at least zero; r_crit: Finite critical radius in L, greater than zero                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `encounter::changeover_weight`            |
-| [`NBODY.CHANGEOVER_WEIGHT_DERIVATIVE`](#nbodychangeover_weight_derivative) | r: Finite separation in L, at least zero; r_crit: Finite critical radius in L, greater than zero                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `encounter::changeover_weight_derivative` |
-| [`NBODY.MUTUAL_HILL_RADIUS`](#nbodymutual_hill_radius)                     | a1: Finite positive semimajor axis in L; a2: Finite positive semimajor axis in L; mu1: Finite nonnegative G times mass in L^3/t^2; mu2: Finite nonnegative G times mass in L^3/t^2; mu_central: Finite positive G times mass in L^3/t^2                                                                                                                                                                                                                                                                                                                                                                                            | `encounter::mutual_hill_radius`           |
-| [`NBODY.ACCELERATIONS`](#nbodyaccelerations)                               | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; softening: Finite Plummer length in L, at least zero; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored                                                                                                                                                                                                                                                                                                                                              | `gravity::accelerations`                  |
-| [`NBODY.ENERGY`](#nbodyenergy)                                             | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; softening: Finite Plummer length in L, at least zero                                                                                                                                                                                                                                                                                                                                                                         | `gravity::energy`                         |
-| [`NBODY.YOSHIDA4`](#nbodyyoshida4)                                         | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                      | `composition::yoshida4`                   |
-| [`NBODY.TRIPLE_JUMP6`](#nbodytriple_jump6)                                 | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                      | `composition::triple_jump6`               |
-| [`NBODY.TRIPLE_JUMP8`](#nbodytriple_jump8)                                 | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                      | `composition::triple_jump8`               |
-| [`NBODY.SUZUKI4`](#nbodysuzuki4)                                           | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                      | `composition::suzuki4`                    |
-| [`NBODY.SUZUKI6`](#nbodysuzuki6)                                           | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                      | `composition::suzuki6`                    |
-| [`NBODY.MOMENTUM`](#nbodymomentum)                                         | mu: Nonempty finite nonnegative G times masses in L^3/t^2; vel: Finite velocities in L/t; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `invariants::momentum`                    |
-| [`NBODY.ANGULAR_MOMENTUM`](#nbodyangular_momentum)                         | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                                               | `invariants::angular_momentum`            |
-| [`NBODY.CENTER_OF_MASS`](#nbodycenter_of_mass)                             | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                       | `invariants::center_of_mass`              |
-| [`NBODY.TO_CENTER_OF_MASS_FRAME`](#nbodyto_center_of_mass_frame)           | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                       | `invariants::to_center_of_mass_frame`     |
-| [`NBODY.MOMENT_OF_INERTIA`](#nbodymoment_of_inertia)                       | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `invariants::moment_of_inertia`           |
-| [`NBODY.MOMENT_OF_INERTIA_RATE`](#nbodymoment_of_inertia_rate)             | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                       | `invariants::moment_of_inertia_rate`      |
-| [`NBODY.INERTIA_TENSOR`](#nbodyinertia_tensor)                             | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `invariants::inertia_tensor`              |
-| [`NBODY.TO_JACOBI`](#nbodyto_jacobi)                                       | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; out_pos: Output positions in L; three components per body; contents ignored; out_vel: Output velocities in L/t; three components per body; contents ignored                                                                                                                                                                                                                                     | `jacobi::to_jacobi`                       |
-| [`NBODY.FROM_JACOBI`](#nbodyfrom_jacobi)                                   | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; out_pos: Output positions in L; three components per body; contents ignored; out_vel: Output velocities in L/t; three components per body; contents ignored                                                                                                                                                                                                                                     | `jacobi::from_jacobi`                     |
-| [`NBODY.KEPLER_DRIFT`](#nbodykepler_drift)                                 | gm: Finite positive gravitational parameter in L^3/t^2; pos: Three finite components in L; nonzero position; vel: Three finite components in L/t; dt: Signed finite interval in t; zero allowed                                                                                                                                                                                                                                                                                                                                                                                                                                    | `jacobi::kepler_drift`                    |
-| [`NBODY.LEAPFROG_KDK`](#nbodyleapfrog_kdk)                                 | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                         | `leapfrog::leapfrog_kdk`                  |
-| [`NBODY.LEAPFROG_DKD`](#nbodyleapfrog_dkd)                                 | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration                                                                                                                                         | `leapfrog::leapfrog_dkd`                  |
-| [`NBODY.WISDOM_HOLMAN`](#nbodywisdom_holman)                               | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; jpos: Jacobi workspace in L; three components per body, contents unspecified; jvel: Jacobi workspace in L/t; three components per body, contents unspecified; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `jacobi::wisdom_holman`                   |
-| [`NBODY.LEAPFROG_KDK_COMPENSATED`](#nbodyleapfrog_kdk_compensated)         | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; corr: Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration               | `leapfrog::leapfrog_kdk_compensated`      |
-| [`NBODY.MIN_FREE_FALL_TIME`](#nbodymin_free_fall_time)                     | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `timescales::min_free_fall_time`          |
-| [`NBODY.MIN_CROSSING_TIME`](#nbodymin_crossing_time)                       | pos: Nonempty finite positions in L; three components per body; vel: Finite velocities in L/t; three components per body, matching pos                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `timescales::min_crossing_time`           |
-| [`NBODY.HILL_RADIUS`](#nbodyhill_radius)                                   | a: Finite positive semimajor axis in L; e: Finite dimensionless eccentricity in [0, 1); mu_body: Finite nonnegative G times mass in L^3/t^2; mu_central: Finite positive G times mass in L^3/t^2                                                                                                                                                                                                                                                                                                                                                                                                                                   | `timescales::hill_radius`                 |
-| [`NBODY.VIRIAL_RATIO`](#nbodyvirial_ratio)                                 | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; softening: Finite nonnegative Plummer length in L                                                                                                                                                                                                                                                                                                                                                                            | `timescales::virial_ratio`                |
-| [`NBODY.PAIR_SEMI_MAJOR_AXIS`](#nbodypair_semi_major_axis)                 | mu_pair: Finite positive total G times mass in L^3/t^2; dr: Three finite relative position components in L; nonzero; dv: Three finite relative velocity components in L/t                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `timescales::pair_semi_major_axis`        |
-| [`NBODY.PAIR_ECCENTRICITY`](#nbodypair_eccentricity)                       | mu_pair: Finite positive total G times mass in L^3/t^2; dr: Three finite relative position components in L; nonzero; dv: Three finite relative velocity components in L/t                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `timescales::pair_eccentricity`           |
-| [`NBODY.MIN_PAIR_PERIOD`](#nbodymin_pair_period)                           | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching pos                                                                                                                                                                                                                                                                                                                                                                                                                              | `timescales::min_pair_period`             |
+| Excel name | Arguments (units and ranges) | Rust function |
+|---|---|---|
+| [`NBODY.KICK`](#nbodykick) | vel: Velocities in L/t; finite values, matching acc length, three components per body; acc: Accelerations in L/t^2; finite values, matching vel length; h: Signed finite interval in t | `stages::kick` |
+| [`NBODY.DRIFT`](#nbodydrift) | pos: Positions in L; finite values, matching vel length, three components per body; vel: Velocities in L/t; finite values, matching pos length; h: Signed finite interval in t | `stages::drift` |
+| [`NBODY.ADD`](#nbodyadd) | a: Three components in the same units as b; no checked range; b: Three components in the same units as a; no checked range | `vector::add` |
+| [`NBODY.SUB`](#nbodysub) | a: Three components in the same units as b; no checked range; b: Three components in the same units as a; no checked range | `vector::sub` |
+| [`NBODY.SCALE`](#nbodyscale) | s: Scalar; no checked range, in scalar units; a: Three components; no checked range, in input units | `vector::scale` |
+| [`NBODY.DOT`](#nbodydot) | a: Three components; no checked range, in input units; b: Three components; no checked range, in input units | `vector::dot` |
+| [`NBODY.CROSS`](#nbodycross) | a: Three components; no checked range, in input units; b: Three components; no checked range, in input units | `vector::cross` |
+| [`NBODY.NORM`](#nbodynorm) | a: Three components; no checked range, in input units | `vector::norm` |
+| [`NBODY.CLOSEST_PAIR`](#nbodyclosest_pair) | pos: Finite positions in L; at least two bodies, three components each | `encounter::closest_pair` |
+| [`NBODY.LINEAR_CLOSEST_APPROACH`](#nbodylinear_closest_approach) | r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components; dt: Finite search duration in t, at least zero | `encounter::linear_closest_approach` |
+| [`NBODY.LINEAR_COLLISION_TIME`](#nbodylinear_collision_time) | r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components; radius_sum: Finite sum of radii in L, at least zero; dt: Finite search duration in t, at least zero | `encounter::linear_collision_time` |
+| [`NBODY.MERGE_PAIR`](#nbodymerge_pair) | mu1: Finite nonnegative G times mass in L^3/t^2; total must be positive; r1: Finite position in L; three components; v1: Finite velocity in L/t; three components; mu2: Finite nonnegative G times mass in L^3/t^2; total must be positive; r2: Finite position in L; three components; v2: Finite velocity in L/t; three components | `encounter::merge_pair` |
+| [`NBODY.CHANGEOVER_WEIGHT`](#nbodychangeover_weight) | r: Finite separation in L, at least zero; r_crit: Finite critical radius in L, greater than zero | `encounter::changeover_weight` |
+| [`NBODY.CHANGEOVER_WEIGHT_DERIVATIVE`](#nbodychangeover_weight_derivative) | r: Finite separation in L, at least zero; r_crit: Finite critical radius in L, greater than zero | `encounter::changeover_weight_derivative` |
+| [`NBODY.MUTUAL_HILL_RADIUS`](#nbodymutual_hill_radius) | a1: Finite positive semimajor axis in L; a2: Finite positive semimajor axis in L; mu1: Finite nonnegative G times mass in L^3/t^2; mu2: Finite nonnegative G times mass in L^3/t^2; mu_central: Finite positive G times mass in L^3/t^2 | `encounter::mutual_hill_radius` |
+| [`NBODY.ACCELERATIONS`](#nbodyaccelerations) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; softening: Finite Plummer length in L, at least zero; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored | `gravity::accelerations` |
+| [`NBODY.ENERGY`](#nbodyenergy) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; softening: Finite Plummer length in L, at least zero | `gravity::energy` |
+| [`NBODY.YOSHIDA4`](#nbodyyoshida4) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `composition::yoshida4` |
+| [`NBODY.TRIPLE_JUMP6`](#nbodytriple_jump6) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `composition::triple_jump6` |
+| [`NBODY.TRIPLE_JUMP8`](#nbodytriple_jump8) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `composition::triple_jump8` |
+| [`NBODY.SUZUKI4`](#nbodysuzuki4) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `composition::suzuki4` |
+| [`NBODY.SUZUKI6`](#nbodysuzuki6) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite Plummer length in L, at least zero; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `composition::suzuki6` |
+| [`NBODY.MOMENTUM`](#nbodymomentum) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; vel: Finite velocities in L/t; three components per body, matching mu | `invariants::momentum` |
+| [`NBODY.ANGULAR_MOMENTUM`](#nbodyangular_momentum) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu | `invariants::angular_momentum` |
+| [`NBODY.CENTER_OF_MASS`](#nbodycenter_of_mass) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu | `invariants::center_of_mass` |
+| [`NBODY.TO_CENTER_OF_MASS_FRAME`](#nbodyto_center_of_mass_frame) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu | `invariants::to_center_of_mass_frame` |
+| [`NBODY.MOMENT_OF_INERTIA`](#nbodymoment_of_inertia) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu | `invariants::moment_of_inertia` |
+| [`NBODY.MOMENT_OF_INERTIA_RATE`](#nbodymoment_of_inertia_rate) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu | `invariants::moment_of_inertia_rate` |
+| [`NBODY.INERTIA_TENSOR`](#nbodyinertia_tensor) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive; pos: Finite positions in L; three components per body, matching mu | `invariants::inertia_tensor` |
+| [`NBODY.TO_JACOBI`](#nbodyto_jacobi) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; out_pos: Output positions in L; three components per body; contents ignored; out_vel: Output velocities in L/t; three components per body; contents ignored | `jacobi::to_jacobi` |
+| [`NBODY.FROM_JACOBI`](#nbodyfrom_jacobi) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; out_pos: Output positions in L; three components per body; contents ignored; out_vel: Output velocities in L/t; three components per body; contents ignored | `jacobi::from_jacobi` |
+| [`NBODY.KEPLER_DRIFT`](#nbodykepler_drift) | gm: Finite positive gravitational parameter in L^3/t^2; pos: Three finite components in L; nonzero position; vel: Three finite components in L/t; dt: Signed finite interval in t; zero allowed | `jacobi::kepler_drift` |
+| [`NBODY.LEAPFROG_KDK`](#nbodyleapfrog_kdk) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `leapfrog::leapfrog_kdk` |
+| [`NBODY.LEAPFROG_DKD`](#nbodyleapfrog_dkd) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `leapfrog::leapfrog_dkd` |
+| [`NBODY.WISDOM_HOLMAN`](#nbodywisdom_holman) | mu: Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; jpos: Jacobi workspace in L; three components per body, contents unspecified; jvel: Jacobi workspace in L/t; three components per body, contents unspecified; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `jacobi::wisdom_holman` |
+| [`NBODY.LEAPFROG_KDK_COMPENSATED`](#nbodyleapfrog_kdk_compensated) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; acc: Work accelerations in L/t^2; three components per body, matching mu; initial values ignored; corr: Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls; softening: Finite nonnegative Plummer length in L; dt: Signed finite step size in t; zero allowed; steps: Dimensionless whole count in [0, 4294967295], checked before integration | `leapfrog::leapfrog_kdk_compensated` |
+| [`NBODY.MIN_FREE_FALL_TIME`](#nbodymin_free_fall_time) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu | `timescales::min_free_fall_time` |
+| [`NBODY.MIN_CROSSING_TIME`](#nbodymin_crossing_time) | pos: Nonempty finite positions in L; three components per body; vel: Finite velocities in L/t; three components per body, matching pos | `timescales::min_crossing_time` |
+| [`NBODY.HILL_RADIUS`](#nbodyhill_radius) | a: Finite positive semimajor axis in L; e: Finite dimensionless eccentricity in [0, 1); mu_body: Finite nonnegative G times mass in L^3/t^2; mu_central: Finite positive G times mass in L^3/t^2 | `timescales::hill_radius` |
+| [`NBODY.VIRIAL_RATIO`](#nbodyvirial_ratio) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching mu; softening: Finite nonnegative Plummer length in L | `timescales::virial_ratio` |
+| [`NBODY.PAIR_SEMI_MAJOR_AXIS`](#nbodypair_semi_major_axis) | mu_pair: Finite positive total G times mass in L^3/t^2; dr: Three finite relative position components in L; nonzero; dv: Three finite relative velocity components in L/t | `timescales::pair_semi_major_axis` |
+| [`NBODY.PAIR_ECCENTRICITY`](#nbodypair_eccentricity) | mu_pair: Finite positive total G times mass in L^3/t^2; dr: Three finite relative position components in L; nonzero; dv: Three finite relative velocity components in L/t | `timescales::pair_eccentricity` |
+| [`NBODY.MIN_PAIR_PERIOD`](#nbodymin_pair_period) | mu: Nonempty finite nonnegative G times masses in L^3/t^2; pos: Finite positions in L; three components per body, matching mu; vel: Finite velocities in L/t; three components per body, matching pos | `timescales::min_pair_period` |
 
 Office.js vector results spill down a column. Records spill across one row. The XLL spills all nonscalar results across one row. Leave the output cells empty. Ranges are read in row order. Put x, y, z for each body next to each other, then the next body. Each range cell must be numeric and finite. `steps` is a whole number from 0 through 4294967295.
 
@@ -126,15 +126,15 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name  | Type and size              | Unit | Meaning                   | Limits                                                                            |
-| ----- | -------------------------- | ---- | ------------------------- | --------------------------------------------------------------------------------- |
-| `vel` | numeric range; 3n values   | L/t  | Velocities, in body order | Velocities in L/t; finite values, matching acc length, three components per body. |
-| `acc` | numeric range; 3n values   | L/t² | Work accelerations        | Accelerations in L/t^2; finite values, matching vel length.                       |
-| `h`   | number or one numeric cell | t    | Time interval             | Signed finite interval in t.                                                      |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching acc length, three components per body. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Accelerations in L/t^2; finite values, matching vel length. |
+| `h` | number or one numeric cell | t | Time interval | Signed finite interval in t. |
 
 **Result:** Velocities in L/t, as a column in body and component order. Result unit: L/t.
 
-**Errors:** `#NUM!` means invalid input or no finite result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result.  Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
 **Example:** Use one length unit and one time unit. The shown result uses Office.js.
 
@@ -156,15 +156,15 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name  | Type and size              | Unit | Meaning                   | Limits                                                                         |
-| ----- | -------------------------- | ---- | ------------------------- | ------------------------------------------------------------------------------ |
-| `pos` | numeric range; 3n values   | L    | Positions, in body order  | Positions in L; finite values, matching vel length, three components per body. |
-| `vel` | numeric range; 3n values   | L/t  | Velocities, in body order | Velocities in L/t; finite values, matching pos length.                         |
-| `h`   | number or one numeric cell | t    | Time interval             | Signed finite interval in t.                                                   |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | numeric range; 3n values | L | Positions, in body order | Positions in L; finite values, matching vel length, three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Velocities in L/t; finite values, matching pos length. |
+| `h` | number or one numeric cell | t | Time interval | Signed finite interval in t. |
 
 **Result:** Positions in L, as a column in body and component order. Result unit: L.
 
-**Errors:** `#NUM!` means invalid input or no finite result. Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
+**Errors:** `#NUM!` means invalid input or no finite result.  Correct the values or the range size. Office.js gives `#VALUE!` for a vector that is too short. The XLL gives `#NUM!` for malformed vectors. See [Errors](#errors).
 
 **Example:** Use one length unit and one time unit. The shown result uses Office.js.
 
@@ -186,10 +186,10 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size           | Unit       | Meaning                                  | Limits                                                     |
-| ---- | ----------------------- | ---------- | ---------------------------------------- | ---------------------------------------------------------- |
-| `a`  | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components in the same units as b; no checked range. |
-| `b`  | numeric range; 3 values | input unit | Second vector                            | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components in the same units as b; no checked range. |
+| `b` | numeric range; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** Three components in the input units, as a column. Result unit: input unit.
 
@@ -215,10 +215,10 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size           | Unit       | Meaning                                  | Limits                                                     |
-| ---- | ----------------------- | ---------- | ---------------------------------------- | ---------------------------------------------------------- |
-| `a`  | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components in the same units as b; no checked range. |
-| `b`  | numeric range; 3 values | input unit | Second vector                            | Three components in the same units as a; no checked range. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components in the same units as b; no checked range. |
+| `b` | numeric range; 3 values | input unit | Second vector | Three components in the same units as a; no checked range. |
 
 **Result:** Three components in the input units, as a column. Result unit: input unit.
 
@@ -244,10 +244,10 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size              | Unit        | Meaning                                  | Limits                                              |
-| ---- | -------------------------- | ----------- | ---------------------------------------- | --------------------------------------------------- |
-| `s`  | number or one numeric cell | factor unit | Scale factor                             | Scalar; no checked range, in scalar units.          |
-| `a`  | numeric range; 3 values    | input unit  | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | number or one numeric cell | factor unit | Scale factor | Scalar; no checked range, in scalar units. |
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
 
 **Result:** Column in scalar times input units. Result unit: factor times input unit.
 
@@ -273,10 +273,10 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size           | Unit       | Meaning                                  | Limits                                              |
-| ---- | ----------------------- | ---------- | ---------------------------------------- | --------------------------------------------------- |
-| `a`  | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
-| `b`  | numeric range; 3 values | input unit | Second vector                            | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
+| `b` | numeric range; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** Scalar in the product of input units. Result unit: product of input units.
 
@@ -302,10 +302,10 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size           | Unit       | Meaning                                  | Limits                                              |
-| ---- | ----------------------- | ---------- | ---------------------------------------- | --------------------------------------------------- |
-| `a`  | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
-| `b`  | numeric range; 3 values | input unit | Second vector                            | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
+| `b` | numeric range; 3 values | input unit | Second vector | Three components; no checked range, in input units. |
 
 **Result:** Column in the product of input units. Result unit: product of input units.
 
@@ -331,9 +331,9 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size           | Unit       | Meaning                                  | Limits                                              |
-| ---- | ----------------------- | ---------- | ---------------------------------------- | --------------------------------------------------- |
-| `a`  | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | numeric range; 3 values | input unit | First vector; orbit size for HILL_RADIUS | Three components; no checked range, in input units. |
 
 **Result:** Length in input units. Result unit: input unit.
 
@@ -359,9 +359,9 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name  | Type and size            | Unit | Meaning                  | Limits                                                             |
-| ----- | ------------------------ | ---- | ------------------------ | ------------------------------------------------------------------ |
-| `pos` | numeric range; 3n values | L    | Positions, in body order | Finite positions in L; at least two bodies, three components each. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; at least two bodies, three components each. |
 
 **Result:** One row: i, j (zero-based), distance (L). Three entries: zero-based i, zero-based j, distance (L). The first pair wins a tie.
 
@@ -387,13 +387,13 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name | Type and size              | Unit | Meaning                      | Limits                                      |
-| ---- | -------------------------- | ---- | ---------------------------- | ------------------------------------------- |
-| `r1` | numeric range; 3 values    | L    | First position               | Finite position in L; three components.     |
-| `v1` | numeric range; 3 values    | L/t  | First velocity               | Finite velocity in L/t; three components.   |
-| `r2` | numeric range; 3 values    | L    | Second position              | Finite position in L; three components.     |
-| `v2` | numeric range; 3 values    | L/t  | Second velocity              | Finite velocity in L/t; three components.   |
-| `dt` | number or one numeric cell | t    | Time step or search interval | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | numeric range; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | numeric range; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | numeric range; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | numeric range; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** One row: time (t), distance (L). Two entries: time (t), distance (L).
 
@@ -419,14 +419,14 @@ Office.js vector results spill down a column. Records spill across one row. The 
 
 **Inputs:**
 
-| Name         | Type and size              | Unit | Meaning                      | Limits                                      |
-| ------------ | -------------------------- | ---- | ---------------------------- | ------------------------------------------- |
-| `r1`         | numeric range; 3 values    | L    | First position               | Finite position in L; three components.     |
-| `v1`         | numeric range; 3 values    | L/t  | First velocity               | Finite velocity in L/t; three components.   |
-| `r2`         | numeric range; 3 values    | L    | Second position              | Finite position in L; three components.     |
-| `v2`         | numeric range; 3 values    | L/t  | Second velocity              | Finite velocity in L/t; three components.   |
-| `radius_sum` | number or one numeric cell | L    | Sum of body radii            | Finite sum of radii in L, at least zero.    |
-| `dt`         | number or one numeric cell | t    | Time step or search interval | Finite search duration in t, at least zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r1` | numeric range; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | numeric range; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
+| `r2` | numeric range; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | numeric range; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
+| `radius_sum` | number or one numeric cell | L | Sum of body radii | Finite sum of radii in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Finite search duration in t, at least zero. |
 
 **Result:** Contact time in t, or FALSE when there is no contact. The XLL gives `#NUM!` when no contact occurs within dt.
 
@@ -462,14 +462,14 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size              | Unit  | Meaning             | Limits                                                              |
-| ----- | -------------------------- | ----- | ------------------- | ------------------------------------------------------------------- |
-| `mu1` | number or one numeric cell | L³/t² | First mass times G  | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r1`  | numeric range; 3 values    | L     | First position      | Finite position in L; three components.                             |
-| `v1`  | numeric range; 3 values    | L/t   | First velocity      | Finite velocity in L/t; three components.                           |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu1` | number or one numeric cell | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
+| `r1` | numeric range; 3 values | L | First position | Finite position in L; three components. |
+| `v1` | numeric range; 3 values | L/t | First velocity | Finite velocity in L/t; three components. |
 | `mu2` | number or one numeric cell | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2; total must be positive. |
-| `r2`  | numeric range; 3 values    | L     | Second position     | Finite position in L; three components.                             |
-| `v2`  | numeric range; 3 values    | L/t   | Second velocity     | Finite velocity in L/t; three components.                           |
+| `r2` | numeric range; 3 values | L | Second position | Finite position in L; three components. |
+| `v2` | numeric range; 3 values | L/t | Second velocity | Finite velocity in L/t; three components. |
 
 **Result:** One row: mu (L^3/t^2), pos x/y/z (L), vel x/y/z (L/t). Seven entries: mu (L³/t²), position x/y/z (L), velocity x/y/z (L/t).
 
@@ -495,10 +495,10 @@ FALSE
 
 **Inputs:**
 
-| Name     | Type and size              | Unit | Meaning                 | Limits                                          |
-| -------- | -------------------------- | ---- | ----------------------- | ----------------------------------------------- |
-| `r`      | number or one numeric cell | L    | Separation              | Finite separation in L, at least zero.          |
-| `r_crit` | number or one numeric cell | L    | Outer changeover radius | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | number or one numeric cell | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | number or one numeric cell | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** Dimensionless weight. Result unit: 1.
 
@@ -524,10 +524,10 @@ FALSE
 
 **Inputs:**
 
-| Name     | Type and size              | Unit | Meaning                 | Limits                                          |
-| -------- | -------------------------- | ---- | ----------------------- | ----------------------------------------------- |
-| `r`      | number or one numeric cell | L    | Separation              | Finite separation in L, at least zero.          |
-| `r_crit` | number or one numeric cell | L    | Outer changeover radius | Finite critical radius in L, greater than zero. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | number or one numeric cell | L | Separation | Finite separation in L, at least zero. |
+| `r_crit` | number or one numeric cell | L | Outer changeover radius | Finite critical radius in L, greater than zero. |
 
 **Result:** Radial slope in 1/L. Result unit: 1/L.
 
@@ -553,13 +553,13 @@ FALSE
 
 **Inputs:**
 
-| Name         | Type and size              | Unit  | Meaning              | Limits                                      |
-| ------------ | -------------------------- | ----- | -------------------- | ------------------------------------------- |
-| `a1`         | number or one numeric cell | L     | First orbit size     | Finite positive semimajor axis in L.        |
-| `a2`         | number or one numeric cell | L     | Second orbit size    | Finite positive semimajor axis in L.        |
-| `mu1`        | number or one numeric cell | L³/t² | First mass times G   | Finite nonnegative G times mass in L^3/t^2. |
-| `mu2`        | number or one numeric cell | L³/t² | Second mass times G  | Finite nonnegative G times mass in L^3/t^2. |
-| `mu_central` | number or one numeric cell | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2.    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a1` | number or one numeric cell | L | First orbit size | Finite positive semimajor axis in L. |
+| `a2` | number or one numeric cell | L | Second orbit size | Finite positive semimajor axis in L. |
+| `mu1` | number or one numeric cell | L³/t² | First mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu2` | number or one numeric cell | L³/t² | Second mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | number or one numeric cell | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** Radius in L. Result unit: L.
 
@@ -585,12 +585,12 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit  | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `softening` | number or one numeric cell | L     | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `acc`       | numeric range; 3n values   | L/t²  | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
 
 **Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
 
@@ -616,12 +616,12 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit  | Meaning                       | Limits                                                            |
-| ----------- | -------------------------- | ----- | ----------------------------- | ----------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos`       | numeric range; 3n values   | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu.    |
-| `vel`       | numeric range; 3n values   | L/t   | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | number or one numeric cell | L     | Length to soften close forces | Finite Plummer length in L, at least zero.                        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
 
 **Result:** G times energy in L^5/t^4. Result unit: L⁵/t⁴.
 
@@ -647,15 +647,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -681,15 +681,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -715,15 +715,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -749,15 +749,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -783,15 +783,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite Plummer length in L, at least zero.                                                   |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -817,10 +817,10 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                            |
-| ----- | ------------------------ | ----- | ------------------------- | ----------------------------------------------------------------- |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** Three-component column in L^4/t^3. Result unit: L⁴/t³.
 
@@ -846,11 +846,11 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                            |
-| ----- | ------------------------ | ----- | ------------------------- | ----------------------------------------------------------------- |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.    |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** Three-component column in L^5/t^3. Result unit: L⁵/t³.
 
@@ -876,11 +876,11 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -906,11 +906,11 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** One row: pos (L), vel (L/t), each in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -936,10 +936,10 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** L^5/t^2. Result unit: L⁵/t².
 
@@ -965,11 +965,11 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
 
 **Result:** L^5/t^3. Result unit: L⁵/t³.
 
@@ -995,10 +995,10 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                 |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. Total must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** L^5/t^2, as a column in tensor row order. Nine entries in row order: Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz. Unit L⁵/t².
 
@@ -1024,13 +1024,13 @@ FALSE
 
 **Inputs:**
 
-| Name      | Type and size            | Unit  | Meaning                   | Limits                                                                              |
-| --------- | ------------------------ | ----- | ------------------------- | ----------------------------------------------------------------------------------- |
-| `mu`      | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos`     | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                      |
-| `vel`     | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.                   |
-| `out_pos` | numeric range; 3n values | L     | Work output positions     | Output positions in L; three components per body; contents ignored.                 |
-| `out_vel` | numeric range; 3n values | L/t   | Work output velocities    | Output velocities in L/t; three components per body; contents ignored.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `out_pos` | numeric range; 3n values | L | Work output positions | Output positions in L; three components per body; contents ignored. |
+| `out_vel` | numeric range; 3n values | L/t | Work output velocities | Output velocities in L/t; three components per body; contents ignored. |
 
 **Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1056,13 +1056,13 @@ FALSE
 
 **Inputs:**
 
-| Name      | Type and size            | Unit  | Meaning                   | Limits                                                                              |
-| --------- | ------------------------ | ----- | ------------------------- | ----------------------------------------------------------------------------------- |
-| `mu`      | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
-| `pos`     | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.                      |
-| `vel`     | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu.                   |
-| `out_pos` | numeric range; 3n values | L     | Work output positions     | Output positions in L; three components per body; contents ignored.                 |
-| `out_vel` | numeric range; 3n values | L/t   | Work output velocities    | Output velocities in L/t; three components per body; contents ignored.              |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `out_pos` | numeric range; 3n values | L | Work output positions | Output positions in L; three components per body; contents ignored. |
+| `out_vel` | numeric range; 3n values | L/t | Work output velocities | Output velocities in L/t; three components per body; contents ignored. |
 
 **Result:** One row: out_pos (L), out_vel (L/t), in body/component order. Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1088,12 +1088,12 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size              | Unit  | Meaning                      | Limits                                              |
-| ----- | -------------------------- | ----- | ---------------------------- | --------------------------------------------------- |
-| `gm`  | number or one numeric cell | L³/t² | Total mass times G           | Finite positive gravitational parameter in L^3/t^2. |
-| `pos` | numeric range; 3n values   | L     | Positions, in body order     | Three finite components in L; nonzero position.     |
-| `vel` | numeric range; 3n values   | L/t   | Velocities, in body order    | Three finite components in L/t.                     |
-| `dt`  | number or one numeric cell | t     | Time step or search interval | Signed finite interval in t; zero allowed.          |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `gm` | number or one numeric cell | L³/t² | Total mass times G | Finite positive gravitational parameter in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Three finite components in L; nonzero position. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Three finite components in L/t. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite interval in t; zero allowed. |
 
 **Result:** One row: pos x/y/z (L), vel x/y/z (L/t). Position components have unit L. Velocity components have unit L/t. All positions come before all velocities.
 
@@ -1119,15 +1119,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite nonnegative Plummer length in L.                                                      |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1153,15 +1153,15 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit        | Meaning                       | Limits                                                                                       |
-| ----------- | -------------------------- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t²       | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.                                       |
-| `pos`       | numeric range; 3n values   | L           | Positions, in body order      | Finite positions in L; three components per body, matching mu.                               |
-| `vel`       | numeric range; 3n values   | L/t         | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`       | numeric range; 3n values   | L/t²        | Work accelerations            | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `softening` | number or one numeric cell | L           | Length to soften close forces | Finite nonnegative Plummer length in L.                                                      |
-| `dt`        | number or one numeric cell | t           | Time step or search interval  | Signed finite step size in t; zero allowed.                                                  |
-| `steps`     | number or one numeric cell | 1 (no unit) | Number of steps               | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
 
@@ -1187,16 +1187,16 @@ FALSE
 
 **Inputs:**
 
-| Name    | Type and size              | Unit        | Meaning                      | Limits                                                                                       |
-| ------- | -------------------------- | ----------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `mu`    | numeric range; n values    | L³/t²       | Mass of each body times G    | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive.          |
-| `pos`   | numeric range; 3n values   | L           | Positions, in body order     | Finite positions in L; three components per body, matching mu.                               |
-| `vel`   | numeric range; 3n values   | L/t         | Velocities, in body order    | Finite velocities in L/t; three components per body, matching mu.                            |
-| `acc`   | numeric range; 3n values   | L/t²        | Work accelerations           | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
-| `jpos`  | numeric range; 3n values   | L           | Work Jacobi positions        | Jacobi workspace in L; three components per body, contents unspecified.                      |
-| `jvel`  | numeric range; 3n values   | L/t         | Work Jacobi velocities       | Jacobi workspace in L/t; three components per body, contents unspecified.                    |
-| `dt`    | number or one numeric cell | t           | Time step or search interval | Signed finite step size in t; zero allowed.                                                  |
-| `steps` | number or one numeric cell | 1 (no unit) | Number of steps              | Dimensionless whole count in [0, 4294967295], checked before integration.                    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. First mass must be positive. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `jpos` | numeric range; 3n values | L | Work Jacobi positions | Jacobi workspace in L; three components per body, contents unspecified. |
+| `jvel` | numeric range; 3n values | L/t | Work Jacobi velocities | Jacobi workspace in L/t; three components per body, contents unspecified. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), jpos (L), jvel (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then Jacobi positions (L) and velocities (L/t).
 
@@ -1222,17 +1222,17 @@ FALSE
 
 **Inputs:**
 
-| Name                        | Type and size                                                 | Unit        | Meaning                            | Limits                                                                                                              |
-| --------------------------- | ------------------------------------------------------------- | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `mu`                        | numeric range; n values                                       | L³/t²       | Mass of each body times G          | Nonempty finite nonnegative G times masses in L^3/t^2.                                                              |
-| `pos`                       | numeric range; 3n values                                      | L           | Positions, in body order           | Finite positions in L; three components per body, matching mu.                                                      |
-| `vel`                       | numeric range; 3n values                                      | L/t         | Velocities, in body order          | Finite velocities in L/t; three components per body, matching mu.                                                   |
-| `acc`                       | numeric range; 3n values                                      | L/t²        | Work accelerations                 | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.                        |
-| `pos_c`, `vel_c` (XLL only) | two numeric ranges; 3n values each                            | L, L/t      | Position corrections               | Finite corrections. Start at zero and retain the returned values between calls.                                     |
-| `corr` (Office.js only)     | numeric range; 6n values (position then velocity corrections) | L then L/t  | Position then velocity corrections | Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls. |
-| `softening`                 | number or one numeric cell                                    | L           | Length to soften close forces      | Finite nonnegative Plummer length in L.                                                                             |
-| `dt`                        | number or one numeric cell                                    | t           | Time step or search interval       | Signed finite step size in t; zero allowed.                                                                         |
-| `steps`                     | number or one numeric cell                                    | 1 (no unit) | Number of steps                    | Dimensionless whole count in [0, 4294967295], checked before integration.                                           |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | numeric range; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `pos_c`, `vel_c` (XLL only) | two numeric ranges; 3n values each | L, L/t | Position corrections | Finite corrections. Start at zero and retain the returned values between calls. |
+| `corr` (Office.js only) | numeric range; 6n values (position then velocity corrections) | L then L/t | Position then velocity corrections | Finite corrections: 3n position values (L), then 3n velocity values (L/t); initialize to zero, retain across calls. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
+| `dt` | number or one numeric cell | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | number or one numeric cell | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
 
 **Result:** One row: pos (L), vel (L/t), acc (L/t^2), pos_c (L), vel_c (L/t), in body/component order. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries. Then position corrections (L) and velocity corrections (L/t).
 
@@ -1258,10 +1258,10 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                         |
-| ----- | ------------------------ | ----- | ------------------------- | -------------------------------------------------------------- |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.         |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
 
 **Result:** t. Result unit: t.
 
@@ -1287,10 +1287,10 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit | Meaning                   | Limits                                                             |
-| ----- | ------------------------ | ---- | ------------------------- | ------------------------------------------------------------------ |
-| `pos` | numeric range; 3n values | L    | Positions, in body order  | Nonempty finite positions in L; three components per body.         |
-| `vel` | numeric range; 3n values | L/t  | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pos` | numeric range; 3n values | L | Positions, in body order | Nonempty finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** t. Result unit: t.
 
@@ -1316,12 +1316,12 @@ FALSE
 
 **Inputs:**
 
-| Name         | Type and size              | Unit        | Meaning                                  | Limits                                       |
-| ------------ | -------------------------- | ----------- | ---------------------------------------- | -------------------------------------------- |
-| `a`          | number or one numeric cell | L           | First vector; orbit size for HILL_RADIUS | Finite positive semimajor axis in L.         |
-| `e`          | number or one numeric cell | 1 (no unit) | Orbit shape                              | Finite dimensionless eccentricity in [0, 1). |
-| `mu_body`    | number or one numeric cell | L³/t²       | Orbiting mass times G                    | Finite nonnegative G times mass in L^3/t^2.  |
-| `mu_central` | number or one numeric cell | L³/t²       | Central mass times G                     | Finite positive G times mass in L^3/t^2.     |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number or one numeric cell | L | First vector; orbit size for HILL_RADIUS | Finite positive semimajor axis in L. |
+| `e` | number or one numeric cell | 1 (no unit) | Orbit shape | Finite dimensionless eccentricity in [0, 1). |
+| `mu_body` | number or one numeric cell | L³/t² | Orbiting mass times G | Finite nonnegative G times mass in L^3/t^2. |
+| `mu_central` | number or one numeric cell | L³/t² | Central mass times G | Finite positive G times mass in L^3/t^2. |
 
 **Result:** L. Result unit: L.
 
@@ -1347,12 +1347,12 @@ FALSE
 
 **Inputs:**
 
-| Name        | Type and size              | Unit  | Meaning                       | Limits                                                            |
-| ----------- | -------------------------- | ----- | ----------------------------- | ----------------------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t² | Mass of each body times G     | Nonempty finite nonnegative G times masses in L^3/t^2.            |
-| `pos`       | numeric range; 3n values   | L     | Positions, in body order      | Finite positions in L; three components per body, matching mu.    |
-| `vel`       | numeric range; 3n values   | L/t   | Velocities, in body order     | Finite velocities in L/t; three components per body, matching mu. |
-| `softening` | number or one numeric cell | L     | Length to soften close forces | Finite nonnegative Plummer length in L.                           |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite nonnegative Plummer length in L. |
 
 **Result:** dimensionless units. Result unit: 1.
 
@@ -1378,11 +1378,11 @@ FALSE
 
 **Inputs:**
 
-| Name      | Type and size              | Unit  | Meaning                        | Limits                                                   |
-| --------- | -------------------------- | ----- | ------------------------------ | -------------------------------------------------------- |
-| `mu_pair` | number or one numeric cell | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2.           |
-| `dr`      | numeric range; 3 values    | L     | Relative position              | Three finite relative position components in L; nonzero. |
-| `dv`      | numeric range; 3 values    | L/t   | Relative velocity              | Three finite relative velocity components in L/t.        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | number or one numeric cell | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | numeric range; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | numeric range; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** L. Result unit: L.
 
@@ -1408,11 +1408,11 @@ FALSE
 
 **Inputs:**
 
-| Name      | Type and size              | Unit  | Meaning                        | Limits                                                   |
-| --------- | -------------------------- | ----- | ------------------------------ | -------------------------------------------------------- |
-| `mu_pair` | number or one numeric cell | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2.           |
-| `dr`      | numeric range; 3 values    | L     | Relative position              | Three finite relative position components in L; nonzero. |
-| `dv`      | numeric range; 3 values    | L/t   | Relative velocity              | Three finite relative velocity components in L/t.        |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu_pair` | number or one numeric cell | L³/t² | Sum of the pair masses times G | Finite positive total G times mass in L^3/t^2. |
+| `dr` | numeric range; 3 values | L | Relative position | Three finite relative position components in L; nonzero. |
+| `dv` | numeric range; 3 values | L/t | Relative velocity | Three finite relative velocity components in L/t. |
 
 **Result:** dimensionless units. Result unit: 1.
 
@@ -1438,11 +1438,11 @@ FALSE
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                                             |
-| ----- | ------------------------ | ----- | ------------------------- | ------------------------------------------------------------------ |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2.             |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body, matching mu.     |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching pos. |
 
 **Result:** t. Result unit: t.
 
@@ -1470,12 +1470,12 @@ A cell holds one number, so the same name cannot give a value and a standard dev
 
 The note cell is empty, or it has the text `near_limit: <input>`. That text means that the nominal value plus or minus 2 standard deviations of that input leaves the range of the input. The result is complete; the note is not a failure. A nominal value outside the range, or a standard deviation that is negative, infinite or not a number, gives `#NUM!`; the Office.js error text names the input (`std_dev` for a bad standard deviation). An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell.
 
-| Plain function                                           | Function with standard deviations                                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `NBODY.CHANGEOVER_WEIGHT(r, r_crit)`                     | `NBODY.CHANGEOVER_WEIGHT_U(r, r_crit, u_r, u_r_crit)`                                              |
-| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(r, r_crit)`          | `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U(r, r_crit, u_r, u_r_crit)`                                   |
+| Plain function | Function with standard deviations |
+|---|---|
+| `NBODY.CHANGEOVER_WEIGHT(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_U(r, r_crit, u_r, u_r_crit)` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U(r, r_crit, u_r, u_r_crit)` |
 | `NBODY.MUTUAL_HILL_RADIUS(a1, a2, mu1, mu2, mu_central)` | `NBODY.MUTUAL_HILL_RADIUS_U(a1, a2, mu1, mu2, mu_central, u_a1, u_a2, u_mu1, u_mu2, u_mu_central)` |
-| `NBODY.HILL_RADIUS(a, e, mu_body, mu_central)`           | `NBODY.HILL_RADIUS_U(a, e, mu_body, mu_central, u_a, u_e, u_mu_body, u_mu_central)`                |
+| `NBODY.HILL_RADIUS(a, e, mu_body, mu_central)` | `NBODY.HILL_RADIUS_U(a, e, mu_body, mu_central, u_a, u_e, u_mu_body, u_mu_central)` |
 
 The four names are `NBODY.CHANGEOVER_WEIGHT_U`, `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U`, `NBODY.MUTUAL_HILL_RADIUS_U` and `NBODY.HILL_RADIUS_U`.
 
@@ -1513,10 +1513,10 @@ A function that Excel does not have today has no `_U` function. `henon_units_hm8
 
 The Rust status of a failed call maps to an Excel error cell:
 
-| Rust status             | Excel error |
-| ----------------------- | ----------- |
-| invalid input, no value | `#NUM!`     |
-| any other status        | `#VALUE!`   |
+| Rust status | Excel error |
+|---|---|
+| invalid input, no value | `#NUM!` |
+| any other status | `#VALUE!` |
 
 The hover message of the cell is the text of the wrapper error: the name of the input, a colon and
 the reason, for example `a must be finite and above 0`.
@@ -1544,6 +1544,7 @@ Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/
 ## Help
 
 Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
+
 
 ## Technical notes
 
@@ -1599,7 +1600,6 @@ node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_n
 `docs.test.ts` runs the example and compares its output with the following block.
 
 <!-- expected output of excel/examples/example.ts -->
-
 ```text
 =NBODY.NORM(A1:C1) -> 13
 =NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0) -> -0.05
@@ -1665,7 +1665,6 @@ console.log(lines.join("\n"));
 ```
 
 ---
-
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
@@ -1682,12 +1681,12 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name        | Type and size              | Unit  | Meaning                       | Limits                                            |
-| ----------- | -------------------------- | ----- | ----------------------------- | ------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t² | Mass of each body times G     | Nonempty finite G times masses in L^3/t^2.        |
-| `pos`       | numeric range; 3n values   | L     | Positions, in body order      | Finite positions in L; three components per body. |
-| `softening` | number or one numeric cell | L     | Length to soften close forces | Finite Plummer length in L, at least zero.        |
-| `tile`      | number or one numeric cell | none  | Bodies in one block           | Whole number, at least 1.                         |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `tile` | number or one numeric cell | none | Bodies in one block | Whole number, at least 1. |
 
 **Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
 
@@ -1715,12 +1714,12 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name        | Type and size              | Unit  | Meaning                       | Limits                                            |
-| ----------- | -------------------------- | ----- | ----------------------------- | ------------------------------------------------- |
-| `mu`        | numeric range; n values    | L³/t² | Mass of each body times G     | Nonempty finite G times masses in L^3/t^2.        |
-| `pos`       | numeric range; 3n values   | L     | Positions, in body order      | Finite positions in L; three components per body. |
-| `softening` | number or one numeric cell | L     | Length to soften close forces | Finite Plummer length in L, at least zero.        |
-| `theta`     | number or one numeric cell | none  | Opening angle                 | Finite, at least zero; 0 gives the direct sum.    |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `softening` | number or one numeric cell | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `theta` | number or one numeric cell | none | Opening angle | Finite, at least zero; 0 gives the direct sum. |
 
 **Result:** Acceleration column in L/t^2, body then component order. Result unit: L/t².
 
@@ -1748,11 +1747,11 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name  | Type and size            | Unit  | Meaning                   | Limits                                               |
-| ----- | ------------------------ | ----- | ------------------------- | ---------------------------------------------------- |
-| `mu`  | numeric range; n values  | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2.           |
-| `pos` | numeric range; 3n values | L     | Positions, in body order  | Finite positions in L; three components per body.    |
-| `vel` | numeric range; 3n values | L/t   | Velocities, in body order | Finite velocities in L/t; three components per body. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
 
 **Result:** One row: length (L), mass (M), time (t), then mu, pos and vel in Henon units. Result unit: mixed, as listed.
 
@@ -1780,13 +1779,13 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name     | Type and size              | Unit         | Meaning     | Limits                                           |
-| -------- | -------------------------- | ------------ | ----------- | ------------------------------------------------ |
-| `length` | number or one numeric cell | L            | Length unit | Finite positive length unit in L.                |
-| `mass`   | number or one numeric cell | M            | Mass unit   | Finite positive mass unit in M.                  |
-| `time`   | number or one numeric cell | t            | Time unit   | Finite positive time unit in t.                  |
-| `pos`    | numeric range; 3n values   | system units | Positions   | Finite positions in system units.                |
-| `vel`    | numeric range; 3n values   | system units | Velocities  | Finite velocities in system units, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | number or one numeric cell | L | Length unit | Finite positive length unit in L. |
+| `mass` | number or one numeric cell | M | Mass unit | Finite positive mass unit in M. |
+| `time` | number or one numeric cell | t | Time unit | Finite positive time unit in t. |
+| `pos` | numeric range; 3n values | system units | Positions | Finite positions in system units. |
+| `vel` | numeric range; 3n values | system units | Velocities | Finite velocities in system units, matching pos. |
 
 **Result:** One row: pos (L), then vel (L/t). Result unit: L and L/t.
 
@@ -1814,13 +1813,13 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name     | Type and size              | Unit | Meaning     | Limits                                  |
-| -------- | -------------------------- | ---- | ----------- | --------------------------------------- |
-| `length` | number or one numeric cell | L    | Length unit | Finite positive length unit in L.       |
-| `mass`   | number or one numeric cell | M    | Mass unit   | Finite positive mass unit in M.         |
-| `time`   | number or one numeric cell | t    | Time unit   | Finite positive time unit in t.         |
-| `pos`    | numeric range; 3n values   | L    | Positions   | Finite positions in L.                  |
-| `vel`    | numeric range; 3n values   | L/t  | Velocities  | Finite velocities in L/t, matching pos. |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | number or one numeric cell | L | Length unit | Finite positive length unit in L. |
+| `mass` | number or one numeric cell | M | Mass unit | Finite positive mass unit in M. |
+| `time` | number or one numeric cell | t | Time unit | Finite positive time unit in t. |
+| `pos` | numeric range; 3n values | L | Positions | Finite positions in L. |
+| `vel` | numeric range; 3n values | L/t | Velocities | Finite velocities in L/t, matching pos. |
 
 **Result:** One row: pos and vel in system units. Result unit: system units.
 
@@ -1848,15 +1847,15 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name       | Type and size              | Unit  | Meaning                        | Limits                                               |
-| ---------- | -------------------------- | ----- | ------------------------------ | ---------------------------------------------------- |
-| `mu`       | numeric range; n values    | L³/t² | Mass of each body times G      | Nonempty finite G times masses in L^3/t^2.           |
-| `pos`      | numeric range; 3n values   | L     | Positions, in body order       | Finite positions in L; three components per body.    |
-| `vel`      | numeric range; 3n values   | L/t   | Velocities, in body order      | Finite velocities in L/t; three components per body. |
-| `r_crit`   | numeric range; n values    | L     | Changeover radius of each body | Finite positive radius in L.                         |
-| `dt`       | number or one numeric cell | t     | Step size                      | Finite step size in t.                               |
-| `steps`    | number or one numeric cell | none  | Number of steps                | Whole number in [0, 4294967295].                     |
-| `substeps` | number or one numeric cell | none  | Substeps in a close encounter  | Whole number, at least 1.                            |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
+| `r_crit` | numeric range; n values | L | Changeover radius of each body | Finite positive radius in L. |
+| `dt` | number or one numeric cell | t | Step size | Finite step size in t. |
+| `steps` | number or one numeric cell | none | Number of steps | Whole number in [0, 4294967295]. |
+| `substeps` | number or one numeric cell | none | Substeps in a close encounter | Whole number, at least 1. |
 
 **Result:** One row: pos (L), then vel (L/t), after the steps. Result unit: L and L/t.
 
@@ -1884,17 +1883,17 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Inputs:**
 
-| Name       | Type and size              | Unit  | Meaning                        | Limits                                               |
-| ---------- | -------------------------- | ----- | ------------------------------ | ---------------------------------------------------- |
-| `mu`       | numeric range; n values    | L³/t² | Mass of each body times G      | Nonempty finite G times masses in L^3/t^2.           |
-| `pos`      | numeric range; 3n values   | L     | Positions, in body order       | Finite positions in L; three components per body.    |
-| `vel`      | numeric range; 3n values   | L/t   | Velocities, in body order      | Finite velocities in L/t; three components per body. |
-| `r_crit`   | numeric range; n values    | L     | Changeover radius of each body | Finite positive radius in L.                         |
-| `dt`       | number or one numeric cell | t     | Step size                      | Finite step size in t.                               |
-| `steps`    | number or one numeric cell | none  | Number of steps                | Whole number in [0, 4294967295].                     |
-| `levels`   | number or one numeric cell | none  | Number of levels               | Whole number in [0, 255].                            |
-| `substeps` | number or one numeric cell | none  | Substeps in each level         | Whole number in [0, 255].                            |
-| `ratio`    | number or one numeric cell | none  | Radius ratio between levels    | Finite number.                                       |
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | numeric range; n values | L³/t² | Mass of each body times G | Nonempty finite G times masses in L^3/t^2. |
+| `pos` | numeric range; 3n values | L | Positions, in body order | Finite positions in L; three components per body. |
+| `vel` | numeric range; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body. |
+| `r_crit` | numeric range; n values | L | Changeover radius of each body | Finite positive radius in L. |
+| `dt` | number or one numeric cell | t | Step size | Finite step size in t. |
+| `steps` | number or one numeric cell | none | Number of steps | Whole number in [0, 4294967295]. |
+| `levels` | number or one numeric cell | none | Number of levels | Whole number in [0, 255]. |
+| `substeps` | number or one numeric cell | none | Substeps in each level | Whole number in [0, 255]. |
+| `ratio` | number or one numeric cell | none | Radius ratio between levels | Finite number. |
 
 **Result:** One row: pos (L), then vel (L/t), after the steps. Result unit: L and L/t.
 

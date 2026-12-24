@@ -5,7 +5,7 @@ name: release-ci
 
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -19,13 +19,13 @@ env:
   LIB_PYTHON_PACKAGE: pyrmathroots
   LIB_REPLAY_EXAMPLE: catalog_results
   # Official Rust image on Alpine (Rust 1.100.1, edition 2024 capable); the digest is the multi-architecture index.
-  LIB_MUSL_IMAGE: "rust:1.100.1-alpine@sha256:68c96a48cf7f805dc474b7f73379b03b79753d9894bf35d2fbdfa5c59b06e8b0"
+  LIB_MUSL_IMAGE: 'rust:1.100.1-alpine@sha256:68c96a48cf7f805dc474b7f73379b03b79753d9894bf35d2fbdfa5c59b06e8b0'
   CARGO_TERM_COLOR: never
-  CARGO_BUILD_JOBS: "2"
+  CARGO_BUILD_JOBS: '2'
   # LF line ends on every runner: git reads these before the checkout step.
-  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_COUNT: '2'
   GIT_CONFIG_KEY_0: core.autocrlf
-  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_VALUE_0: 'false'
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
 
