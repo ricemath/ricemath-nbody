@@ -1673,6 +1673,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### NBODY.ACCELERATIONS_TILED_NHP07
 
+**Name:** `NBODY.ACCELERATIONS_TILED_NHP07`
+
 **In plain words:** Tells you how hard gravity pulls on each body, like ACCELERATIONS, but it works through the bodies in blocks. The answer is the same for any block size.
 
 **Call:** `=NBODY.ACCELERATIONS_TILED_NHP07(mu, pos, softening, tile)`
@@ -1703,6 +1705,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Method:** Adds up the pull of the bodies block by block, pair by pair.
 
 ### NBODY.ACCELERATIONS_TREE_BH86
+
+**Name:** `NBODY.ACCELERATIONS_TREE_BH86`
 
 **In plain words:** Tells you the pull on each body with a tree of cells, which is faster for many bodies. With theta 0 it gives the exact sum.
 
@@ -1735,6 +1739,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### NBODY.TO_HENON_HM86
 
+**Name:** `NBODY.TO_HENON_HM86`
+
 **In plain words:** Rewrites a system in N-body (Henon) units, where the total mass is 1 and G is 1. You need it to compare systems of different size.
 
 **Call:** `=NBODY.TO_HENON_HM86(mu, pos, vel)`
@@ -1764,6 +1770,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Method:** Moves to the centre of mass frame, then scales length, mass and time so that G, the total mass and the energy fit Henon units.
 
 ### NBODY.TO_PHYSICAL
+
+**Name:** `NBODY.TO_PHYSICAL`
 
 **In plain words:** Turns positions and velocities from system units into your own units.
 
@@ -1797,6 +1805,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### NBODY.FROM_PHYSICAL
 
+**Name:** `NBODY.FROM_PHYSICAL`
+
 **In plain words:** Turns positions and velocities from your own units into system units.
 
 **Call:** `=NBODY.FROM_PHYSICAL(length, mass, time, pos, vel)`
@@ -1828,6 +1838,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Method:** Divides positions by the length unit and velocities by the length unit over the time unit.
 
 ### NBODY.HYBRID_C99
+
+**Name:** `NBODY.HYBRID_C99`
 
 **In plain words:** Moves the bodies forward in time with a hybrid method that switches to small steps when two bodies come close. Body 0 is the central body.
 
@@ -1862,6 +1874,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Method:** Blends a smooth step and a close encounter step with a changeover weight that depends on the pair distance.
 
 ### NBODY.HYBRID_DLL98
+
+**Name:** `NBODY.HYBRID_DLL98`
 
 **In plain words:** Moves the bodies forward in time with a hybrid method that uses nested levels of changeover radii. Body 0 is the central body.
 
