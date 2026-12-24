@@ -808,6 +808,257 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
 
+## Vector helpers and single stages
+
+These small functions work on three numbers or on a list of bodies. They check nothing: they are the pieces of a step that you write yourself.
+
+### add
+
+**In plain words:** Adds two vectors of three numbers. You need it for your own step code, when you want the same rounding as the library.
+
+**Inputs:**
+- `a`, `b`: two vectors of three numbers.
+
+**Result:** One vector of three numbers, `a + b`.
+
+**It fails when:** It does not check its input. A value that is not finite gives a result that is not finite.
+
+**Method:** Adds the three parts one by one.
+
+**More detail:** The vector helpers give the same result as the plain sum of the parts. They do not allocate and do not fail.
+
+**How it fits:** [dot](#dot) and [norm](#norm) read vectors of the same kind. [kick](#kick) and [drift](#drift) apply the same sum to a list of bodies.
+
+### dot
+
+**In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
+
+**Inputs:**
+- `a`, `b`: two vectors of three numbers.
+
+**Result:** One number, `a.x b.x + a.y b.y + a.z b.z`.
+
+**It fails when:** It does not check its input. A value that is not finite gives a result that is not finite.
+
+**Method:** Multiplies the parts in pairs and adds them.
+
+**More detail:** The result is 0 when the two vectors are at a right angle.
+
+**How it fits:** [norm](#norm) is the dot product of a vector with itself, as a square root. [add](#add) adds two vectors.
+
+### norm
+
+**In plain words:** Gives the length of a vector. You need it for a distance or a speed.
+
+**Inputs:**
+- `a`: a vector of three numbers.
+
+**Result:** One number, the length of `a`, never below 0.
+
+**It fails when:** It does not check its input. A value that is not finite gives a result that is not finite.
+
+**Method:** Takes the square root of the sum of the squares of the parts.
+
+**More detail:** The function avoids an overflow in the squares when a part is very large.
+
+**How it fits:** [dot](#dot) gives the dot product. [closest_pair](#closest_pair) uses lengths of this kind.
+
+### kick
+
+**In plain words:** Changes the velocities of all bodies by their pulls over a short time. It is one half of a step of your own method.
+
+**Inputs:**
+- `vel`: the velocity of each body, changed in place, in length per time.
+- `acc`: the pull on each body, in length per time². The list is as long as `vel`.
+- `h`: the time, in time units. It may be negative.
+
+**Result:** `vel` holds `vel + h acc` for each body.
+
+**It fails when:** It does not check its input. A value that is not finite gives a value that is not finite. Only the first bodies of the shorter list are used.
+
+**Method:** Adds `h` times the pull to the velocity of each body.
+
+**More detail:** A leapfrog step is a kick of half a step, a [drift](#drift) of a whole step and a kick of half a step. The time `h` may be 0 or negative.
+
+**How it fits:** Use [accelerations](#accelerations) to get `acc`. [leapfrog_kdk](#leapfrog_kdk) does the whole step for you.
+
+### drift
+
+**In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
+
+**Inputs:**
+- `pos`: the position of each body, changed in place, in length units.
+- `vel`: the velocity of each body, in length per time. The list is as long as `pos`.
+- `h`: the time, in time units. It may be negative.
+
+**Result:** `pos` holds `pos + h vel` for each body.
+
+**It fails when:** It does not check its input. A value that is not finite gives a value that is not finite. Only the first bodies of the shorter list are used.
+
+**Method:** Adds `h` times the velocity to the position of each body.
+
+**More detail:** The bodies move in straight lines, with no pull between them.
+
+**How it fits:** Use it with [kick](#kick). [kepler_drift](#kepler_drift) moves one body on its orbit instead.
+
+## Faster forces, hybrid steps and units
+
+### accelerations_tiled_nhp07
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but works through the pairs in small blocks. You need it for many bodies, when the blocks make better use of the memory of the processor.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `tile`: the number of bodies in one block. It is at least 1.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time². It agrees with [accelerations](#accelerations) to the rounding of the sums.
+
+**It fails when:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `tile` is 0. Two bodies sit at the same place and `softening` is 0.
+
+**Method:** Adds up the pull of every body on every other body, one block of `tile` bodies at a time.
+
+**More detail:** Every block size gives the same pull, up to the order of the additions. A block of 16 to 64 bodies is usual.
+
+**How it fits:** [accelerations_tree_bh86](#accelerations_tree_bh86) trades some accuracy for speed.
+
+### accelerations_tree_bh86
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `theta`: the opening angle. It is finite and at least 0. With 0 no lump is used and the result is the exact sum.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time².
+
+**It fails when:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `theta` is not finite or is negative. Two bodies sit at the same place and `softening` is 0.
+
+**Method:** Builds a tree of cubes around the bodies. A cube that is far enough away counts as one body at its centre of mass.
+
+**More detail:** A larger `theta` gives a faster call and a larger error. The error is about 1e-2 of the pull at `theta` 0.3 for a cloud of bodies, and 1e-12 at `theta` 0. The tree is made inside the call.
+
+**How it fits:** [accelerations_tiled_nhp07](#accelerations_tiled_nhp07) is exact for every block size.
+
+### hybrid_c99
+
+**In plain words:** Moves a star with its planets forward in time, and switches to a fine method when two planets pass close to each other. You need it for planets with close meetings.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Body 1 is the central body and is above 0.
+- `pos`, `vel`: the state of each body, changed in place.
+- `r_crit`: one radius for each body: a pair that comes closer than this is treated with fine steps. A few Hill radii is usual.
+- `dt`: the step, in time units. It may be negative.
+- `steps`: the number of steps, from 0 up.
+- `substeps`: the number of fine steps for a close pair, from 1 to 65535.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**It fails when:** A list has the wrong length. A value is not finite. `mu` has a negative value, or the central mass is not above 0. `r_crit` is not above 0. `substeps` is out of range. A Kepler step does not converge.
+
+**Method:** Each step is a pair kick, a Kepler step for each body around the centre, and a pair kick. A smooth changeover function shares the close pair force between the two parts.
+
+**More detail:** The method is of the kind of Chambers (1999). The work arrays that the C library needs are made inside the call.
+
+**How it fits:** [hybrid_dll98](#hybrid_dll98) uses nested time steps. [wisdom_holman](#wisdom_holman) does no switching. [changeover_weight](#changeover_weight) is the changeover function.
+
+### hybrid_dll98
+
+**In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
+
+**Inputs:**
+- `mu`, `pos`, `vel`, `r_crit`, `dt`, `steps`: as for [hybrid_c99](#hybrid_c99).
+- `levels`: the number of shells, from 0 to 8.
+- `substeps`: the number of finer steps in each level, at least 1.
+- `ratio`: the ratio of the radii of two shells, above 0 and below 1.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**It fails when:** The same as for [hybrid_c99](#hybrid_c99). Also `levels` above 8, `substeps` below 1, or `ratio` outside the range.
+
+**Method:** A pair in the shell of level `k` is moved with `substeps` steps of level `k + 1`.
+
+**More detail:** The method is of the kind of Duncan, Levison and Lee (1998). With `levels` 0 the call does no switching.
+
+**How it fits:** [hybrid_c99](#hybrid_c99) has one switch only.
+
+### henon_units_hm86
+
+**In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
+
+**Inputs:**
+- `total_mass`: the total mass. It is finite and above 0.
+- `virial_radius`: the length of one length unit. It is finite and above 0.
+- `g`: the gravity constant in your units. It is finite and above 0.
+
+**Result:** Three numbers: the length unit, the mass unit and the time unit. The time is `sqrt(length³ / (g mass))`.
+
+**It fails when:** A value is not finite or is not above 0, or the time is not finite.
+
+**Method:** Takes the length and the mass as given and works out the time from them.
+
+**More detail:** The convention is that of Heggie and Mathieu (1986).
+
+**How it fits:** [to_henon_hm86](#to_henon_hm86) scales a system. [to_physical](#to_physical) and [from_physical](#from_physical) change the units of a state.
+
+### to_henon_hm86
+
+**In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
+
+**Inputs:**
+- `mu`, `pos`, `vel`: the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0).
+
+**Result:** The scaled state, and three numbers: the old length unit, the old mass unit and the old time unit.
+
+**It fails when:** A value is not finite, `mu` has a negative value or its total is 0, two bodies sit at the same place, or the energy is not below 0.
+
+**Method:** Shifts the system to the centre-of-mass frame, then scales mass, length and time.
+
+**More detail:** After the call the masses sum to 1 and the energy is -1/4. On an error the lists are not scaled; they may be shifted.
+
+**How it fits:** [henon_units_hm86](#henon_units_hm86) works out the unit sizes alone. [to_physical](#to_physical) scales back.
+
+### to_physical
+
+**In plain words:** Changes a state from system units into your units, with the sizes of the three base units. You need it to read a result in metres and seconds.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` times `length`, and `vel` times `length / time`.
+
+**It fails when:** A size is not finite or is not above 0, or a result is not finite.
+
+**Method:** Multiplies positions by the length unit and velocities by the length unit over the time unit.
+
+**More detail:** Use the sizes that [to_henon_hm86](#to_henon_hm86) or [henon_units_hm86](#henon_units_hm86) gave. The `mass` is only checked.
+
+**How it fits:** [from_physical](#from_physical) is the inverse.
+
+### from_physical
+
+**In plain words:** Changes a state from your units into system units, with the sizes of the three base units. You need it before a run, when you start with metres and seconds.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` over `length`, and `vel` over `length / time`.
+
+**It fails when:** A size is not finite or is not above 0, or a result is not finite.
+
+**Method:** Divides positions by the length unit and velocities by the length unit over the time unit.
+
+**More detail:** Use the same sizes as for [to_physical](#to_physical). The two calls undo each other up to rounding.
+
+**How it fits:** [to_physical](#to_physical) is the inverse.
+
 ## Numbers with an uncertainty
 
 The calls above stay as they are. If you measured an input, you can give it with its standard deviation: pass one `Measured` (value, `std_dev`) for each input, in the same order, to the function with the suffix `_u`. The result holds the same value as the plain call, its `std_dev`, and a `warning` when the nominal value is within 2 standard deviations of the edge of an input range or of a corner. Use `exact(value)` for an input with no uncertainty. The `_propagate` form takes arrays and an optional correlation matrix, and also gives the full gradient.
