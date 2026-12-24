@@ -605,6 +605,9 @@ if command -v cobc >/dev/null 2>&1; then
   mkdir -p target/cobol
   cobc -x -j -free -Wall -Werror -I cobol/copy cobol/tests/uncertain.cob \
     target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/cobol/uncertain
+  python3 -I cobol/tools/make_data_replay.py . target/cobol
+  cobc -x -j -free -Wall -Werror -I cobol/copy cobol/tests/replaydata64.cob \
+    target/release/libricemath_nbody_capi.a -ldl -lpthread -lm -o target/cobol/replaydata64
 else echo "SKIPPED: cobc is missing"; fi
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
