@@ -24,6 +24,7 @@ module ricemath_nbody
   public :: rm_henon_units_hm86, rm_to_henon_hm86, rm_to_physical, rm_from_physical
   ! Numbers with an uncertainty: rm_hill_radius also accepts type(measured) arguments.
   public :: measured, measured_out, rm_hill_radius_u, rm_note_text
+  public :: rm_changeover_weight_u, rm_changeover_weight_derivative_u, rm_mutual_hill_radius_u, rm_henon_units_hm86_u
   integer, parameter, public :: rm_bad_std_dev = 6, rm_bad_correlation = 7, rm_unavailable = 8
   integer, parameter, public :: rm_note_none = 0, rm_note_near_limit = 1, rm_note_unavailable = 2
 
@@ -34,17 +35,30 @@ module ricemath_nbody
   end type
 
   ! One output: value, std_dev, the note (0 none, otherwise kind + 256 * (input + 1)) and the
-  ! gradient, one entry for each input in the order of the arguments.
+  ! gradient, one entry for each input in the order of the arguments (the entries after the last
+  ! input are 0).
   type :: measured_out
     real(c_double) :: value = 0
     real(c_double) :: std_dev = 0
     integer :: note = 0
-    real(c_double) :: gradient(4) = 0
+    real(c_double) :: gradient(5) = 0
   end type
 
   ! The plain procedure and the uncertain one have the same name.
   interface rm_hill_radius
     module procedure rm_hill_radius, rm_hill_radius_u
+  end interface
+  interface rm_changeover_weight
+    module procedure rm_changeover_weight, rm_changeover_weight_u
+  end interface
+  interface rm_changeover_weight_derivative
+    module procedure rm_changeover_weight_derivative, rm_changeover_weight_derivative_u
+  end interface
+  interface rm_mutual_hill_radius
+    module procedure rm_mutual_hill_radius, rm_mutual_hill_radius_u
+  end interface
+  interface rm_henon_units_hm86
+    module procedure rm_henon_units_hm86, rm_henon_units_hm86_u
   end interface
 
   interface
@@ -468,6 +482,46 @@ module ricemath_nbody
       type(c_ptr), value :: det
       integer(c_int32_t) :: s
     end function
+    function c_changeover_weight_propagate(v, s, corr, ov, os, on, og, det) &
+        bind(C, name="rm_nbody_changeover_weight_propagate") result(st)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: v(*), s(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: ov(*), os(*), og(*)
+      integer(c_int32_t), intent(inout) :: on(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: st
+    end function
+    function c_changeover_weight_derivative_propagate(v, s, corr, ov, os, on, og, det) &
+        bind(C, name="rm_nbody_changeover_weight_derivative_propagate") result(st)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: v(*), s(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: ov(*), os(*), og(*)
+      integer(c_int32_t), intent(inout) :: on(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: st
+    end function
+    function c_mutual_hill_radius_propagate(v, s, corr, ov, os, on, og, det) &
+        bind(C, name="rm_nbody_mutual_hill_radius_propagate") result(st)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: v(*), s(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: ov(*), os(*), og(*)
+      integer(c_int32_t), intent(inout) :: on(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: st
+    end function
+    function c_henon_units_hm86_propagate(v, s, corr, ov, os, on, og, det) &
+        bind(C, name="rm_nbody_henon_units_hm86_propagate") result(st)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: v(*), s(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: ov(*), os(*), og(*)
+      integer(c_int32_t), intent(inout) :: on(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: st
+    end function
     function c_tree_node_size() bind(C, name="rm_nbody_tree_node_size") result(n)
       import :: c_size_t
       integer(c_size_t) :: n
@@ -771,10 +825,113 @@ contains
     out%value = ov(1)
     out%std_dev = os(1)
     out%note = on(1)
-    out%gradient = og
+    out%gradient(1:4) = og
   end subroutine
 
   ! The text of a note: empty for none, "near_limit: input N" (N counts from 1) or "unavailable".
+  subroutine rm_changeover_weight_u(r, r_crit, out, status, corr)
+    type(measured), intent(in) :: r, r_crit
+    type(measured_out), intent(out) :: out
+    integer, intent(out) :: status
+    real(c_double), intent(in), target, optional :: corr(2, 2)
+    real(c_double) :: v(2), s(2), ov(1), os(1), og(2)
+    integer(c_int32_t) :: on(1)
+    type(c_ptr) :: cp
+    v = [r%value, r_crit%value]
+    s = [r%std_dev, r_crit%std_dev]
+    ov = 0
+    os = 0
+    og = 0
+    on = 0
+    cp = c_null_ptr
+    if (present(corr)) cp = c_loc(corr)
+    status = c_changeover_weight_propagate(v, s, cp, ov, os, on, og, c_null_ptr)
+    if (status /= 0) return
+    out%value = ov(1)
+    out%std_dev = os(1)
+    out%note = on(1)
+    out%gradient = 0
+    out%gradient(1:2) = og
+  end subroutine
+
+  subroutine rm_changeover_weight_derivative_u(r, r_crit, out, status, corr)
+    type(measured), intent(in) :: r, r_crit
+    type(measured_out), intent(out) :: out
+    integer, intent(out) :: status
+    real(c_double), intent(in), target, optional :: corr(2, 2)
+    real(c_double) :: v(2), s(2), ov(1), os(1), og(2)
+    integer(c_int32_t) :: on(1)
+    type(c_ptr) :: cp
+    v = [r%value, r_crit%value]
+    s = [r%std_dev, r_crit%std_dev]
+    ov = 0
+    os = 0
+    og = 0
+    on = 0
+    cp = c_null_ptr
+    if (present(corr)) cp = c_loc(corr)
+    status = c_changeover_weight_derivative_propagate(v, s, cp, ov, os, on, og, c_null_ptr)
+    if (status /= 0) return
+    out%value = ov(1)
+    out%std_dev = os(1)
+    out%note = on(1)
+    out%gradient = 0
+    out%gradient(1:2) = og
+  end subroutine
+
+  subroutine rm_mutual_hill_radius_u(a1, a2, mu1, mu2, mu_central, out, status, corr)
+    type(measured), intent(in) :: a1, a2, mu1, mu2, mu_central
+    type(measured_out), intent(out) :: out
+    integer, intent(out) :: status
+    real(c_double), intent(in), target, optional :: corr(5, 5)
+    real(c_double) :: v(5), s(5), ov(1), os(1), og(5)
+    integer(c_int32_t) :: on(1)
+    type(c_ptr) :: cp
+    v = [a1%value, a2%value, mu1%value, mu2%value, mu_central%value]
+    s = [a1%std_dev, a2%std_dev, mu1%std_dev, mu2%std_dev, mu_central%std_dev]
+    ov = 0
+    os = 0
+    og = 0
+    on = 0
+    cp = c_null_ptr
+    if (present(corr)) cp = c_loc(corr)
+    status = c_mutual_hill_radius_propagate(v, s, cp, ov, os, on, og, c_null_ptr)
+    if (status /= 0) return
+    out%value = ov(1)
+    out%std_dev = os(1)
+    out%note = on(1)
+    out%gradient = 0
+    out%gradient(1:5) = og
+  end subroutine
+
+  subroutine rm_henon_units_hm86_u(total_mass, virial_radius, g, out, status, corr)
+    type(measured), intent(in) :: total_mass, virial_radius, g
+    type(measured_out), intent(out) :: out(3)
+    integer, intent(out) :: status
+    real(c_double), intent(in), target, optional :: corr(3, 3)
+    real(c_double) :: v(3), s(3), ov(3), os(3), og(9)
+    integer(c_int32_t) :: on(3)
+    type(c_ptr) :: cp
+    integer :: i
+    v = [total_mass%value, virial_radius%value, g%value]
+    s = [total_mass%std_dev, virial_radius%std_dev, g%std_dev]
+    ov = 0
+    os = 0
+    og = 0
+    on = 0
+    cp = c_null_ptr
+    if (present(corr)) cp = c_loc(corr)
+    status = c_henon_units_hm86_propagate(v, s, cp, ov, os, on, og, c_null_ptr)
+    if (status /= 0) return
+    do i = 1, 3
+      out(i)%value = ov(i)
+      out(i)%std_dev = os(i)
+      out(i)%note = on(i)
+      out(i)%gradient = 0
+      out(i)%gradient(1:3) = og(3 * i - 2:3 * i)
+    end do
+  end subroutine
+
   function rm_note_text(note) result(text)
     integer, intent(in) :: note
     character(len=:), allocatable :: text
