@@ -1,7 +1,0 @@
-NBODY-R-PACKAGE-IS-NAMED-RICEMATHNBODY: rename the R package to ricemathnbody
-
-nbody belongs to another author on CRAN, so the R package is renamed
-ricemathnbody. Package, useDynLib, R_init, namespace calls, tests, docs
-and the gate's R test line change. Function names and results do not change.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
