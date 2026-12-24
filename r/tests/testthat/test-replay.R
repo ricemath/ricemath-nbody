@@ -87,7 +87,7 @@ test_that("every float64 fixture row gives the result of the C library", {
     a <- hex_to_num(r[5L])
     expected <- hex_to_num(r[6L])
     status <- as.integer(r[7L])
-    res <- do.call(nbody:::.nb_raw, c(list(f), c_args(f, a)))
+    res <- do.call(ricemathnbody:::.nb_raw, c(list(f), c_args(f, a)))
     called <- union(called, f)
     got <- res$values
     if (f == "linear_collision_time" && status == 0L) {

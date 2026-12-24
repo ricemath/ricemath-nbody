@@ -8,7 +8,7 @@ The source is in the [r folder](https://github.com/ricemath/ricemath-nbody/tree/
 
 `ricemath-nbody` works out how bodies move when they pull on each other with gravity. You give it
 the mass, position and velocity of each body. It tells you where they go next. The R package is
-named `nbody`.
+named `ricemathnbody`, because `nbody` belongs to another author on CRAN.
 
 ## How to install it
 
@@ -25,7 +25,7 @@ R CMD INSTALL r
 A light body moves on a circle around a heavy body. The program takes 1000 steps.
 
 ```r
-library(nbody)
+library(ricemathnbody)
 mu  <- c(1, 0.000001)
 pos <- c(0, 0, 0,  1, 0, 0)
 vel <- c(0, 0, 0,  0, 1, 0)
