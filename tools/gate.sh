@@ -693,7 +693,7 @@ cargo build --offline --locked $J --release -p ricemath-nbody-capi
 mkdir -p target/r/lib
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/r/fixture_results.tsv
 R CMD INSTALL --no-test-load --library=target/r/lib r
-R_LIBS="$PWD/target/r/lib" RICEMATH_NBODY_RESULTS="$PWD/target/r/fixture_results.tsv" Rscript -e 'library(testthat); library(nbody); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+R_LIBS="$PWD/target/r/lib" RICEMATH_NBODY_RESULTS="$PWD/target/r/fixture_results.tsv" Rscript -e 'library(testthat); library(ricemathnbody); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 git ls-files --others --exclude-standard r | grep -E '\.(o|so)$' && fail "build files in r/" || true
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)

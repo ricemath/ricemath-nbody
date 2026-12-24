@@ -1,2 +1,2 @@
-useDynLib(nbody, .registration = TRUE)
+useDynLib(ricemathnbody, .registration = TRUE)
 exportPattern("^nbody_")
