@@ -539,7 +539,7 @@ function releaseProblems(text) {
     problems.push('cargo publish step missing');
   } else {
     if (!step[1].includes("if: steps.exists.outputs.found == 'false'")) problems.push('found == false condition missing');
-    if (!/^ {8}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/m.test(step[1])) {
+    if (!/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/m.test(step[1])) {
       problems.push('token env from the auth step missing in cargo publish step');
     }
   }
