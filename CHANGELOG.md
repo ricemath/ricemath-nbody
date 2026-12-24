@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- R: the package is renamed from `nbody` to `ricemathnbody`, because `nbody` belongs to another author on CRAN. Function names do not change, and no result changes.
+
 - C# binding: `Measured`, `MeasuredResult` and overloads with the same name for `HillRadius`, `ChangeoverWeight`, `ChangeoverWeightDerivative` and `MutualHillRadius`, plus `...Propagate` methods with a correlation matrix. `ErrorKind` has the new kinds `BadStdDev`, `BadCorrelation` and `Unavailable`. Plain calls do not change.
 
 - Guide page `docs/guide/numbers-with-an-uncertainty.md`: plain and uncertain calls side by side, warnings, corners, unavailable outputs and linked inputs; the Rust examples run in `tests/uncertain_guide.rs`. README.md and the language pages link to it. Plain calls do not change.

@@ -1,4 +1,4 @@
-/* .Call layer of the R package nbody: one entry point that calls a function of the C library. */
+/* .Call layer of the R package ricemathnbody:one entry point that calls a function of the C library. */
 #include <R.h>
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>

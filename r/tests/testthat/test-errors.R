@@ -23,7 +23,7 @@ test_that("a vector of the wrong size for a fixed size function is an error", {
 })
 
 test_that("an unknown name and a text input are errors", {
-  expect_error(nbody:::.nb("no_such_function", 1), class = "nbody_error")
+  expect_error(ricemathnbody:::.nb("no_such_function", 1), class = "nbody_error")
   expect_error(nbody_norm("a"), class = "nbody_error")
 })
 
