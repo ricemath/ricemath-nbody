@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- COBOL: `cobol/tests/replaydata64.cob` replays the reference files of `tests/data/` for 13 more C functions (`suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time`, `merge_pair`, `wisdom_holman`). The gate runs it. No result changes.
+
 - R: the package is renamed from `nbody` to `ricemathnbody`, because `nbody` belongs to another author on CRAN. Function names do not change, and no result changes.
 
 - C# binding: `Measured`, `MeasuredResult` and overloads with the same name for `HillRadius`, `ChangeoverWeight`, `ChangeoverWeightDerivative` and `MutualHillRadius`, plus `...Propagate` methods with a correlation matrix. `ErrorKind` has the new kinds `BadStdDev`, `BadCorrelation` and `Unavailable`. Plain calls do not change.

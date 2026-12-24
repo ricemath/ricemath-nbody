@@ -4,6 +4,14 @@ COBOL programs call the C library with `CALL STATIC`. The copybooks `copy/RMCONS
 
 Plain calls are `rm_nbody_hill_radius` and the other functions of the C library. See `tests/byvalue.cob`.
 
+## Functions checked against reference data
+
+COBOL has no wrapper layer: each C function is called with `CALL STATIC`, so the C name (`rm_nbody_` and the name) is the COBOL name. `tests/replaydata64.cob` calls these functions on the rows of `tests/data/` and `tests/fixtures/systems.tsv`, with the tolerance `k * eps * scale` of each row, and checks the error kind of the error rows: `suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time` (the result is the flag `present` and the time), `merge_pair` and `wisdom_holman`. `cobol/tools/make_data_replay.py` turns the files into the binary file `target/cobol/data64.dat`; it types no value.
+
+A call with several results writes them to one array or to several fields, as in `tests/replaydata64.cob`: `kepler_drift` gives 6 values (position, then velocity), `inertia_tensor` 9 values and `merge_pair` 7 values (mu, position, velocity). Status 0 is success; any other status is `kind + 256 * (k + 1)`.
+
+Not yet in COBOL (open): `dot`, `sub`, `norm`, `kick`, `drift`, `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `hybrid_c99`, `hybrid_dll98`, `to_physical`, `from_physical`, `to_henon_hm86`, and the `_f32` forms of all functions.
+
 ## Numbers with an uncertainty
 
 Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
