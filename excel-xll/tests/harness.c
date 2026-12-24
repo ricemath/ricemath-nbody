@@ -362,9 +362,10 @@ static void check_x13_forces(HMODULE library, X13 *x) {
     }
     e.raw = GetProcAddress(library, "xll_accelerations_tree_bh86"); CHECK(e.raw != NULL);
     if (e.raw != NULL) {
-        size_t order[N] = {0}; size_t cells = CELLS; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align();
+        size_t cells = CELLS; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align();
         unsigned char *raw = malloc(cells * size + align); CHECK(raw != NULL);
         if (raw != NULL) {
+            size_t order[N] = {0};
             CHECK(rm_nbody_accelerations_tree_bh86(x->mu, N, x->pos, N, 0.01, 0.5, raw + (align - ((uintptr_t)raw % align)) % align, cells, order, N, a, N, NULL) == 0);
             check_result(e.two(&x->rm, &x->rp, 0.01, 0.5), a, N3); free(raw);
         }
@@ -380,8 +381,8 @@ static void check_x13_units(HMODULE library, X13 *x) {
         memcpy(m2, x->mu, sizeof(m2)); memcpy(p2, x->pos, sizeof(p2)); memcpy(v2, x->vel, sizeof(v2));
         CHECK(rm_nbody_to_henon_hm86(m2, N, p2, N, v2, N, want, NULL) == 0);
         memcpy(want + 3, m2, sizeof(m2)); memcpy(want + 3 + N, p2, sizeof(p2)); memcpy(want + 3 + N4, v2, sizeof(v2));
-        check_result(e.three(&x->rm, &x->rp, &rv), want, 3 + N7);
-        x->cm[0].val.num = -1.0; const XLOPER12 *bad = e.three(&x->rm, &x->rp, &rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum); x->cm[0].val.num = x->mu[0];
+        check_result(e.three(&x->rm, &x->rp, &x->rv), want, 3 + N7);
+        x->cm[0].val.num = -1.0; const XLOPER12 *bad = e.three(&x->rm, &x->rp, &x->rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum); x->cm[0].val.num = x->mu[0];
     }
     for (int inverse = 0; inverse < 2; ++inverse) {
         e.raw = GetProcAddress(library, inverse ? "xll_from_physical" : "xll_to_physical"); CHECK(e.raw != NULL);
@@ -389,8 +390,8 @@ static void check_x13_units(HMODULE library, X13 *x) {
         double p2[N3]; double v2[N3]; memcpy(p2, x->pos, sizeof(p2)); memcpy(v2, x->vel, sizeof(v2));
         CHECK((inverse ? rm_nbody_from_physical(2.0, 3.0, 5.0, p2, N, v2, N, NULL) : rm_nbody_to_physical(2.0, 3.0, 5.0, p2, N, v2, N, NULL)) == 0);
         memcpy(want, p2, sizeof(p2)); memcpy(want + N3, v2, sizeof(v2));
-        check_result(e.units(2.0, 3.0, 5.0, &x->rp, &rv), want, N6);
-        const XLOPER12 *bad = e.units(0.0, 3.0, 5.0, &x->rp, &rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+        check_result(e.units(2.0, 3.0, 5.0, &x->rp, &x->rv), want, N6);
+        const XLOPER12 *bad = e.units(0.0, 3.0, 5.0, &x->rp, &x->rv); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
     }
 }
 static void check_x13_hybrid(HMODULE library, X13 *x) {
