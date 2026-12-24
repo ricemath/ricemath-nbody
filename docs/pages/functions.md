@@ -47,6 +47,8 @@ accelerations(&mu, &pos, 0.0, &mut acc).unwrap();
 assert_eq!(acc[1], [-0.25, 0.0, 0.0]);         // pull of 1 / 2², toward the heavy body
 ```
 
+The Fortran module has every function on this page as `rm_<name>` (for example `rm_suzuki4`), with the arguments in the same order and a last argument `status`. The [Fortran page](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) gives the units, the errors and an example with its output for each of them.
+
 ## Words to know
 
 - **Body**: one object in the system, such as a star or a planet.
