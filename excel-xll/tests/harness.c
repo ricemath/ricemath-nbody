@@ -394,10 +394,10 @@ static void check_x13(HMODULE library) {
     if (e.raw != NULL) {
         double p2[3 * N]; double v2[3 * N]; double q[3 * N] = {0}; double w[3 * N] = {0}; uint8_t close[N] = {0};
         memcpy(p2, pos, sizeof(p2)); memcpy(v2, vel, sizeof(v2));
-        CHECK(rm_nbody_hybrid_dll98(mu, N, p2, N, v2, N, rc, N, q, N, w, N, close, N, 0.01, 20, 2, 2, 2.0, NULL) == 0);
+        CHECK(rm_nbody_hybrid_dll98(mu, N, p2, N, v2, N, rc, N, q, N, w, N, close, N, 0.01, 20, 2, 2, 0.5, NULL) == 0);
         memcpy(want, p2, sizeof(p2)); memcpy(want + 3 * N, v2, sizeof(v2));
-        check_result(e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 2, 2, 2.0), want, 6 * N);
-        const XLOPER12 *bad = e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 256, 2, 2.0); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+        check_result(e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 2, 2, 0.5), want, 6 * N);
+        const XLOPER12 *bad = e.dll98(&rm, &rp, &rv, &rr, 0.01, 20, 256, 2, 0.5); CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
     }
 }
 static void check_lifecycle(HMODULE library) {
