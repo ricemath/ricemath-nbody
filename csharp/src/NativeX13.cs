@@ -1,5 +1,8 @@
-
 // Generated from capi/include/ricemath_nbody_x13.h and ricemath_nbody_hybrid.h.
+using System.Runtime.InteropServices;
+
+namespace RiceMath.Nbody;
+
 internal static partial class Native
 {
     [LibraryImport(Lib, EntryPoint = "rm_nbody_accelerations_tiled_nhp07")]

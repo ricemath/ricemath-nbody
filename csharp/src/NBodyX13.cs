@@ -16,7 +16,7 @@ public static partial class NBody
         }
     }
 
-    private static TResult WithNodes<TResult>(int bodies, bool single, Func<nint, nuint, TResult> use)
+    private static (byte[] Raw, nint Start, nuint Cells) Nodes(int bodies, bool single)
     {
         nuint size = single ? Native.TreeNodeSizeF32() : Native.TreeNodeSize();
         nuint align = single ? Native.TreeNodeAlignF32() : Native.TreeNodeAlign();
@@ -24,9 +24,7 @@ public static partial class NBody
         byte[] raw = GC.AllocateUninitializedArray<byte>(checked((int)((cells * size) + align)), pinned: true);
         nint start = Marshal.UnsafeAddrOfPinnedArrayElement(raw, 0);
         nint shift = (nint)((align - ((nuint)start % align)) % align);
-        TResult result = use(start + shift, cells);
-        GC.KeepAlive(raw);
-        return result;
+        return (raw, start + shift, cells);
     }
 
     public static double[] AccelerationsTiledNhp07(ReadOnlySpan<double> mu, ReadOnlySpan<double> pos, double softening, int tile)
@@ -43,8 +41,9 @@ public static partial class NBody
         var acc = new double[pos.Length];
         var order = new nuint[mu.Length];
         NativeDetail detail = default;
-        int code = WithNodes(mu.Length, false, (nodes, cells) =>
-            Native.AccelerationsTreeBh86(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, theta, nodes, cells, ref Mut<nuint>(order), (nuint)order.Length, ref Mut(acc), (nuint)mu.Length, ref detail));
+        var (raw, nodes, cells) = Nodes(mu.Length, false);
+        int code = Native.AccelerationsTreeBh86(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, theta, nodes, cells, ref Mut<nuint>(order), (nuint)order.Length, ref Mut(acc), (nuint)mu.Length, ref detail);
+        GC.KeepAlive(raw);
         Check(code, in detail);
         return acc;
     }
@@ -114,8 +113,9 @@ public static partial class NBody
         var acc = new float[pos.Length];
         var order = new nuint[mu.Length];
         NativeDetail detail = default;
-        int code = WithNodes(mu.Length, true, (nodes, cells) =>
-            Native.AccelerationsTreeBh86F32(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, theta, nodes, cells, ref Mut<nuint>(order), (nuint)order.Length, ref Mut(acc), (nuint)mu.Length, ref detail));
+        var (raw, nodes, cells) = Nodes(mu.Length, true);
+        int code = Native.AccelerationsTreeBh86F32(in Ref(mu), (nuint)mu.Length, in Ref(pos), Bodies(pos.Length, "pos"), softening, theta, nodes, cells, ref Mut<nuint>(order), (nuint)order.Length, ref Mut(acc), (nuint)mu.Length, ref detail);
+        GC.KeepAlive(raw);
         Check(code, in detail);
         return acc;
     }
