@@ -1,1 +1,0 @@
-Review finding: ruff S603 and E501 in python/tests/test_threads_four.py. Fixed by wrapping the subprocess.run call and adding a noqa with reason. Ran ruff with tools/lint/ruff.toml: clean. Next: commit; full gate not run here.
