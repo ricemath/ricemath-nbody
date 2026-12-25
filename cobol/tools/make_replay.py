@@ -110,7 +110,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     syst = systems(fixtures / "systems.tsv")
     # yoshida6.tsv has the rows of the seven-stage method in the format of cases.tsv.
-    for cases, name in ((["cases.tsv", "yoshida6.tsv"], "replay64.dat"), (["cases_f32.tsv"], "replay32.dat")):
+    jobs = ((["cases.tsv", "yoshida6.tsv"], "replay64.dat"), (["cases_f32.tsv"], "replay32.dat"))
+    for cases, name in jobs:
         rows = convert([fixtures / c for c in cases], syst, out / name)
         print(name, rows, "rows")
     print("record", RECORD)
