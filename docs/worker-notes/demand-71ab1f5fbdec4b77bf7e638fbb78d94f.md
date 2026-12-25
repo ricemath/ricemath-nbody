@@ -1,2 +1,0 @@
-- run1: CHANGELOG merged (kept both lines); fixed yoshida6 test clippy; gate now fails ruff E501 in tools/oracle/formulas.py, gen_fixtures.py
-- 2026-12-25T02:15:03Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: CHANGELOG.md, cobol/README.md, cobol/tests/replaydata64.cob, cobol/tools/make_data_replay.py, docs/worker-notes/demand-71ab1f5fbdec4b77bf7e638fbb78d94f.md, tests/yoshida6.rs, tools/gate.sh, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
