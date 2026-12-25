@@ -213,6 +213,24 @@ fn compose<T: Float>(
 ///
 /// [`crate::triple_jump6`]: sixth order with more force evaluations (9 per step).
 /// [`crate::yoshida4`]: fourth order with fewer force evaluations.
+///
+/// # Units
+///
+/// `mu = G m` in `L^3/t^2`; `pos` and `softening` in `L`; `vel` in `L/t`; `acc` in `L/t^2`; `dt` in
+/// `t`; `steps` is a count. The state keeps its units.
+///
+/// # Domain
+///
+/// All slices have the same nonzero length; `mu` is finite and nonnegative; positions and
+/// velocities are finite; `softening` is finite and nonnegative; `dt` is finite and may be zero or
+/// negative; `steps` is any `u32`.
+///
+/// # Float types
+///
+/// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
+/// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
+/// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
+/// nonfinite results that are reported as `Error::NoValue`.
 pub fn yoshida6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
