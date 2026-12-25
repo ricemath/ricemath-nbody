@@ -6,3 +6,4 @@
 - capi/tests/replay_later.rs enumerates fresh families; adding yoshida6 to fresh table breaks it (capi untouched). Reverted generator change. Instead: sverif.rs coverage test skips yoshida6 (own fixture file).
 - 2026-12-25T03:50:53Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 - Harness auto-commits wip snapshots; base fresh table had 132 yoshida6 rows from older generator. Set generator exclusion back; regenerating.
+- 2026-12-25T03:52:55Z launcher: no commit for 60 s; 425 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
