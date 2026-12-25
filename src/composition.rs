@@ -61,7 +61,7 @@
 //! ```
 //!
 
-use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
+use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors, Error};
 use crate::float::Float;
 use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
@@ -89,9 +89,7 @@ const W7_W1: f64 = -1.177_679_984_178_87;
 const W7_W2: f64 = 0.235_573_213_359_357;
 const W7_W3: f64 = 0.784_513_610_477_56;
 const W7_W0: f64 = 1.315_186_320_683_906;
-const W7: [f64; 7] = [
-    W7_W3, W7_W2, W7_W1, W7_W0, W7_W1, W7_W2, W7_W3,
-];
+const W7: [f64; 7] = [W7_W3, W7_W2, W7_W1, W7_W0, W7_W1, W7_W2, W7_W3];
 const W8: [f64; 27] = [
     1.771_633_385_195_536_1,
     -2.232_118_194_704_368,

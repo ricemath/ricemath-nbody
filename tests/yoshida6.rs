@@ -46,7 +46,10 @@ fn weights_add_up_to_one_on_a_free_body() {
 fn order_is_six_on_an_eccentric_orbit() {
     let coarse = kepler_error(64);
     let fine = kepler_error(128);
-    assert!(coarse.is_finite() && fine > 0.0, "coarse {coarse}, fine {fine}");
+    assert!(
+        coarse.is_finite() && fine > 0.0,
+        "coarse {coarse}, fine {fine}"
+    );
     let ratio = coarse / fine;
     assert!((50.0..80.0).contains(&ratio), "ratio {ratio}");
 }
@@ -74,8 +77,14 @@ fn zero_steps_keep_the_state() {
     let mut acc = [[0.0; 3]];
     yoshida6(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 0).unwrap();
     yoshida6(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.0, 9).unwrap();
-    assert_eq!(pos[0].map(f64::to_bits), [0.1f64, 0.2, 0.3].map(f64::to_bits));
-    assert_eq!(vel[0].map(f64::to_bits), [0.4f64, 0.5, 0.6].map(f64::to_bits));
+    assert_eq!(
+        pos[0].map(f64::to_bits),
+        [0.1f64, 0.2, 0.3].map(f64::to_bits)
+    );
+    assert_eq!(
+        vel[0].map(f64::to_bits),
+        [0.4f64, 0.5, 0.6].map(f64::to_bits)
+    );
 }
 
 /// The `f32` version runs and keeps the same order of accuracy for a short run.
@@ -102,12 +111,28 @@ fn invalid_inputs_are_rejected_by_name() {
     let mut pos = [[1.0, 0.0, 0.0]];
     let mut vel = [[0.0, 1.0, 0.0]];
     let mut acc = [[0.0; 3]];
-    let r = |mu: &[f64], pos: &mut [[f64; 3]], vel: &mut [[f64; 3]], acc: &mut [[f64; 3]],
-             soft: f64, dt: f64| yoshida6(mu, pos, vel, acc, soft, dt, 1);
-    assert_eq!(invalid_name(r(&[-1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.1)), "mu");
-    assert_eq!(invalid_name(r(&[], &mut pos, &mut vel, &mut acc, 0.0, 0.1)), "mu");
-    assert_eq!(invalid_name(r(&[1.0], &mut pos, &mut vel, &mut acc, -1.0, 0.1)), "softening");
-    assert_eq!(invalid_name(r(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, f64::NAN)), "dt");
+    let r = |mu: &[f64],
+             pos: &mut [[f64; 3]],
+             vel: &mut [[f64; 3]],
+             acc: &mut [[f64; 3]],
+             soft: f64,
+             dt: f64| yoshida6(mu, pos, vel, acc, soft, dt, 1);
+    assert_eq!(
+        invalid_name(r(&[-1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.1)),
+        "mu"
+    );
+    assert_eq!(
+        invalid_name(r(&[], &mut pos, &mut vel, &mut acc, 0.0, 0.1)),
+        "mu"
+    );
+    assert_eq!(
+        invalid_name(r(&[1.0], &mut pos, &mut vel, &mut acc, -1.0, 0.1)),
+        "softening"
+    );
+    assert_eq!(
+        invalid_name(r(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, f64::NAN)),
+        "dt"
+    );
     let mut short_vel: [[f64; 3]; 0] = [];
     assert_eq!(
         invalid_name(r(&[1.0], &mut pos, &mut short_vel, &mut acc, 0.0, 0.1)),
