@@ -1856,7 +1856,7 @@ console.log(measured.value, measured.stdDev);
 
 ## Accuracy
 
-The Rust core was compared with reference values that were worked out with 60 digits of precision, and with numpy and SciPy results for the trajectory checks. The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) lists 3,276 compared cases. The largest error in it is 4.607e6, in units of `eps * scale` (`eps` is the rounding step of the number type, `scale` is the size of the result), for `triple_jump8` in `f64`. High-order steps can have large rounding errors in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. This module gives the same bits as native Rust for the recorded test cases, including `f32` rounding, error statuses and NaN bits.
+The Rust core was compared with reference values that were worked out with 60 digits of precision, and with numpy and SciPy results for the trajectory checks. The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) lists the compared cases of each function that has reference rows. Its errors are in units of `eps * scale` (`eps` is the rounding step of the number type, `scale` is the size of the result). The largest ones are for the integrators. High-order steps can have large rounding errors in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. This module gives the same bits as native Rust for the recorded test cases, including `f32` rounding, error statuses and NaN bits.
 
 ## Release notes
 
