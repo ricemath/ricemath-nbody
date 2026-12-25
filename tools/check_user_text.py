@@ -28,7 +28,8 @@ SPEC_FIELD = re.compile(r"^\s*(?:-\s*)?(source|via|read|locator|note):")
 DOC_COMMENT = re.compile(r"^\s*(///|//!)")
 
 
-def problems(name, lines):
+def problems(name: str, lines: list[str]) -> list[str]:
+    """Return one finding per line that matches a rule."""
     out = []
     for no, text in enumerate(lines, 1):
         for rx, what in (
@@ -41,7 +42,8 @@ def problems(name, lines):
     return out
 
 
-def text_lines(path):
+def text_lines(path: Path) -> list[str]:
+    """Return the lines of a page, with fenced code blocks blanked."""
     lines, fence = [], False
     for raw in path.read_text(encoding="utf-8").splitlines():
         if raw.lstrip().startswith("```"):
@@ -52,21 +54,24 @@ def text_lines(path):
     return lines
 
 
-def spec_lines(path):
+def spec_lines(path: Path) -> list[str]:
+    """Return only the citation field lines of a spec file."""
     return [
         line if SPEC_FIELD.match(line) else ""
         for line in path.read_text(encoding="utf-8").splitlines()
     ]
 
 
-def src_lines(path):
+def src_lines(path: Path) -> list[str]:
+    """Return only the doc comment lines of a source file."""
     return [
         line if DOC_COMMENT.match(line) else ""
         for line in path.read_text(encoding="utf-8").splitlines()
     ]
 
 
-def targets():
+def targets() -> list[Path]:
+    """Return the user-facing files that are checked."""
     files = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
     files += sorted(ROOT.glob("*/README.md"))
     files += sorted((ROOT / "docs").glob("*.md"))
@@ -86,7 +91,8 @@ def targets():
     ]
 
 
-def check_repo():
+def check_repo() -> list[str]:
+    """Return every finding in the user-facing files."""
     found = []
     for f in targets():
         rel = f.relative_to(ROOT).as_posix()
@@ -102,7 +108,8 @@ def check_repo():
     return found
 
 
-def self_test():
+def self_test() -> int:
+    """Run the built-in cases; return 0 when they all pass."""
     cases = [
         ("plan row", ["see the plan row here"], 1),
         ("plan rows", ["two plan rows"], 1),
@@ -125,7 +132,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test and then the repository check."""
     if "--self-test" in argv:
         return self_test()
     if self_test():
