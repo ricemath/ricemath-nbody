@@ -1,0 +1,15 @@
+# Method notes: Jacobi coordinates and orbit steps (src/jacobi.rs)
+
+Jacobi coordinates of `n` bodies: body 0 is replaced by the centre of mass of all bodies; body `k >= 1` is replaced by its position relative to the centre of mass of bodies `0..k`. Checks of all four functions: `mu` finite, at least 0 with `mu[0] > 0`, slices of one length (`InvalidInput`).
+
+## to_jacobi
+Definition, applied to positions and, with the same linear map, to velocities. With `M_k = mu_0 + ... + mu_(k-1)` and `S_k = sum over j < k of mu_j x_j`: `q_k = x_k - S_k / M_k` for `k >= 1`, and `q_0 = S_n / M_n`. Steps: one pass in body order that keeps the running `S` and `M`; the first entry is set after the pass. `NoValue` if a result is not finite.
+
+## from_jacobi
+Inverts `to_jacobi`. Derivation: the first definition solved for `x_k` gives `x_k = q_k + S_k / M_k`. Let `B_k = S_k / M_k` be the centre of mass of bodies `0..k`. Then `B_(k+1) = B_k + (mu_k / M_(k+1)) q_k`, and `B_1 = x_0`, `B_n = q_0`. Going downward from `B_n = q_0`, `x_0 = q_0 - sum over k >= 1 of (mu_k / M_(k+1)) q_k`. Steps in the code: accumulate that sum to get `x_0`, then go upward with `x_k = q_k + B_k` and update `B`. Same errors as `to_jacobi`.
+
+## kepler_drift
+Advances one body on a Kepler orbit by a time `dt` about a mass `gm` with the universal variable `chi`. Steps: `r0 = |x|`, radial speed `u = x.v / r0`, `alpha = 2 / r0 - v.v / gm`. Solve `F(chi) = (r0 u / sqrt(gm)) chi^2 C(z) + (1 - alpha r0) chi^3 S(z) + r0 chi - sqrt(gm) dt = 0` with `z = alpha chi^2` by Newton's method: start `chi = sqrt(gm) alpha dt` for `alpha > 0` (else `sqrt(gm) dt / r0`), at most 50 iterations, stop when the step is at most `4 eps |chi|`. Stumpff functions `C(z) = (1 - cos sqrt(z)) / z` and `S(z) = (sqrt(z) - sin sqrt(z)) / z^(3/2)` for `z > 0` (cosh and sinh for `z < 0`), and a 12 term series for `|z| < 0.1`. Then `f = 1 - chi^2 C / r0`, `g = dt - chi^3 S / sqrt(gm)`, the new position `f x + g v`, and the velocity from `f'` and `g'`. Errors: `gm <= 0` or a zero position is `InvalidInput`; no convergence or a nonfinite result is `NoValue`. A zero `dt` returns the input bits. The equations are not derived here and no source was read, so the function is in the gap list.
+
+## wisdom_holman
+Kick-drift-kick splitting of the Hamiltonian into a Kepler part for each Jacobi coordinate and a perturbation part. Steps: check inputs; compute the acceleration once; return when `steps = 0` or `dt = 0`; convert to Jacobi coordinates; for each step: half kick of the Jacobi velocities by the perturbation (convert back to inertial positions, compute the accelerations, convert them to Jacobi form, subtract the central part `gm / r^3 q` of each body), then for body 0 a straight drift and for each other body a `kepler_drift` with `gm = mu_0 M_(k+1) / M_k`, then the second half kick; at the end convert back with `from_jacobi`. Inner failures are reported as `NoValue`. The paper that names the method was not read; the function is in the gap list.

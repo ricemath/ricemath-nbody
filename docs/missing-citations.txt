@@ -1,0 +1,8 @@
+yoshida6	constants of a paper that nobody read; no derivation of the digits
+leapfrog_kdk_compensated	no source was read for the compensated summation
+kepler_drift	no source was read; no full derivation in the method notes
+wisdom_holman	the paper was not read (read none, locator missing)
+accelerations_tiled_nhp07	the paper was not read (read none, locator missing)
+accelerations_tree_bh86	the paper was not read (read none, locator missing)
+hybrid_c99	the paper was not read (read none, locator missing)
+hybrid_dll98	the paper was not read (read none, locator missing)

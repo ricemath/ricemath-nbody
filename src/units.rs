@@ -68,6 +68,11 @@ fn positive<T: Float>(name: &'static str, v: T) -> Result<(), Error> {
 /// all three finite and above 0.
 /// # Float types
 /// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+///
+/// # References
+///
+/// Kind: definition. Method: `docs/methods/units.md#henon_units_hm86`
+/// - Heggie, D. C. and Mathieu, R. D. (1986), Standardised units and time scales: locator missing; read: none; role: see-also.
 pub fn henon_units_hm86<T: Float>(
     total_mass: T,
     virial_radius: T,
@@ -119,6 +124,11 @@ pub fn henon_units_hm86<T: Float>(
 /// `mu` finite, at least 0, total above 0; bound system.
 /// # Float types
 /// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+///
+/// # References
+///
+/// Kind: derived. Method: `docs/methods/units.md#to_henon_hm86`
+/// - Heggie, D. C. and Mathieu, R. D. (1986), Standardised units and time scales: locator missing; read: none; role: see-also.
 pub fn to_henon_hm86<T: Float>(
     mu: &mut [T],
     pos: &mut [[T; 3]],
@@ -179,6 +189,11 @@ impl<T: Float> UnitSystem<T> {
     /// ```
     /// # See also
     /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: `docs/methods/units.md#unitsystemto_physical`
+    /// - No outside source is named; the method file holds the derivation.
     pub fn to_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
         Self::apply(pos, vel, self.length, self.length / self.time)
@@ -205,6 +220,11 @@ impl<T: Float> UnitSystem<T> {
     /// ```
     /// # See also
     /// [`crate::to_center_of_mass_frame`]: the frame shift used first.
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: `docs/methods/units.md#unitsystemfrom_physical`
+    /// - No outside source is named; the method file holds the derivation.
     pub fn from_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
         Self::apply(pos, vel, T::ONE / self.length, self.time / self.length)

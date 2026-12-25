@@ -28,3 +28,10 @@ any other GPL or LGPL code. Their existence may be named; their text and code ma
 
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes or of an N-body package while writing this repository. Nothing was downloaded.
+
+Owner decision of 2026-12-25 about sources: use only public academic papers, government publications and open
+source works whose licence fits MIT OR Apache-2.0. A paid standard (ISO, IEC, ASTM and others), a draft or a
+copy of one, and code with a conflicting licence are not read or used. The register of works and functions is in
+`docs/bibliography/`; the formula is published in the cited work, and this repository does not copy its text,
+tables or figures. No function of the checked modules names a paid standard as its only source, so no gap
+carries the reason "only a paid standard; closed by the owner's decision of 2026-12-25".

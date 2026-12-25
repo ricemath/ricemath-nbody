@@ -416,6 +416,12 @@ fn run<T: Float>(
 /// # Float types
 ///
 /// The contract is the same for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+///
+/// # References
+///
+/// Kind: algorithm. Method: `docs/methods/hybrid.md#hybrid_c99`
+/// - Chambers, J. E. (1999), A hybrid symplectic integrator that permits close encounters between massive bodies: locator missing; read: none; role: algorithm.
+/// - Open gap: the paper was not read (read none, locator missing)
 pub fn hybrid_c99<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -480,6 +486,12 @@ pub fn hybrid_c99<T: Float>(
 /// # Float types
 ///
 /// The contract is the same for `f32` and `f64`; rounding errors scale with `T::EPSILON`.
+///
+/// # References
+///
+/// Kind: algorithm. Method: `docs/methods/hybrid.md#hybrid_dll98`
+/// - Duncan, M. J. and others (1998), A multiple time step symplectic algorithm for integrating close encounters: locator missing; read: none; role: algorithm.
+/// - Open gap: the paper was not read (read none, locator missing)
 pub fn hybrid_dll98<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],

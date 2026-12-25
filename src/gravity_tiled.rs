@@ -33,6 +33,12 @@ use crate::vector::{dot, sub};
 /// `f32` and `f64`; rounding errors scale with `T::EPSILON`.
 /// Citation: Nyland, Harris and Prins 2007, "Fast N-Body Simulation with CUDA", GPU Gems 3;
 /// read: none; locator missing. Only the tile scheme is used.
+///
+/// # References
+///
+/// Kind: algorithm. Method: `docs/methods/gravity_tiled.md#accelerations_tiled_nhp07`
+/// - Nyland, L. and others (2007), Fast N-Body Simulation with CUDA: locator missing; read: none; role: algorithm.
+/// - Open gap: the paper was not read (read none, locator missing)
 pub fn accelerations_tiled_nhp07<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

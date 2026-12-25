@@ -1,0 +1,64 @@
+# Register of works named by the functions. `checked` says where the publication data were checked.
+# `read` is not here: it is in each ref of functions.toml. A work that nobody read has read none.
+
+[yoshida1990]
+kind = "paper"
+authors = ["Yoshida, H."]
+title = "Construction of higher order symplectic integrators"
+year = 1990
+container = "Physics Letters A"
+volume = "150"
+issue = "5-7"
+pages = "262-268"
+doi = "10.1016/0375-9601(90)90092-3"
+checked = "Crossref register, 2026-12-25"
+
+[wisdom1991]
+kind = "paper"
+authors = ["Wisdom, J.", "Holman, M."]
+title = "Symplectic maps for the n-body problem"
+year = 1991
+container = "The Astronomical Journal"
+volume = "102"
+pages = "1528"
+doi = "10.1086/115978"
+checked = "Crossref register, 2026-12-25"
+
+[chambers1999]
+kind = "paper"
+authors = ["Chambers, J. E."]
+title = "A hybrid symplectic integrator that permits close encounters between massive bodies"
+year = 1999
+checked = "no"
+
+[duncan1998]
+kind = "paper"
+authors = ["Duncan, M. J.", "Levison, H. F.", "Lee, M. H."]
+title = "A multiple time step symplectic algorithm for integrating close encounters"
+year = 1998
+checked = "no"
+
+[barnes1986]
+kind = "paper"
+authors = ["Barnes, J.", "Hut, P."]
+title = "A hierarchical O(N log N) force-calculation algorithm"
+year = 1986
+container = "Nature"
+volume = "324"
+pages = "446"
+checked = "no"
+
+[nyland2007]
+kind = "book"
+authors = ["Nyland, L.", "Harris, M.", "Prins, J."]
+title = "Fast N-Body Simulation with CUDA"
+year = 2007
+container = "GPU Gems 3"
+checked = "no"
+
+[heggie1986]
+kind = "paper"
+authors = ["Heggie, D. C.", "Mathieu, R. D."]
+title = "Standardised units and time scales"
+year = 1986
+checked = "no"
