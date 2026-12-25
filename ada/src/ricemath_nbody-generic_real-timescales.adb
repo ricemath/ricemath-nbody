@@ -153,8 +153,7 @@ is
    end Min_Crossing_Time;
 
    function Virial_Ratio
-     (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real)
-      return Result
+     (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result
    is
       N      : constant Natural := Mu'Length;
       E      : Error := G.Check_Mu (Mu);
@@ -220,8 +219,7 @@ is
       return Value (1.0 / W);
    end Pair_Semi_Major_Axis;
 
-   function Pair_Eccentricity
-     (Mu_Pair : Real; Dr, Dv : Vector_3) return Result
+   function Pair_Eccentricity (Mu_Pair : Real; Dr, Dv : Vector_3) return Result
    is
       R      : Real;
       E      : constant Error := Check_Pair (Mu_Pair, Dr, Dv, R);
@@ -240,8 +238,7 @@ is
       --  Divide each part: a reciprocal of a small mu can overflow.
       return
         Value
-          (V.Norm
-             ([Num (1) / Mu_Pair, Num (2) / Mu_Pair, Num (3) / Mu_Pair]));
+          (V.Norm ([Num (1) / Mu_Pair, Num (2) / Mu_Pair, Num (3) / Mu_Pair]));
    end Pair_Eccentricity;
 
    function Min_Pair_Period
