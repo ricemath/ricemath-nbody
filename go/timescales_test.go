@@ -44,7 +44,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"kick": Kick[float64], "drift": Drift[float64], "add": Add[float64], "sub": Sub[float64], "scale": Scale[float64], "dot": Dot[float64], "cross": Cross[float64], "norm": Norm[float64],
 		"accelerations": Accelerations[float64], "energy": Energy[float64], "momentum": Momentum[float64], "angular_momentum": AngularMomentum[float64], "center_of_mass": CenterOfMass[float64], "to_center_of_mass_frame": ToCenterOfMassFrame[float64],
 		"moment_of_inertia": MomentOfInertia[float64], "moment_of_inertia_rate": MomentOfInertiaRate[float64], "inertia_tensor": InertiaTensor[float64],
-		"yoshida4": Yoshida4[float64], "triple_jump6": TripleJump6[float64], "triple_jump8": TripleJump8[float64], "suzuki4": Suzuki4[float64], "suzuki6": Suzuki6[float64],
+		"yoshida4": Yoshida4[float64], "triple_jump6": TripleJump6[float64], "triple_jump8": TripleJump8[float64], "suzuki4": Suzuki4[float64], "suzuki6": Suzuki6[float64], "yoshida6": Yoshida6[float64],
 		"closest_pair": ClosestPair[float64], "linear_closest_approach": LinearClosestApproach[float64], "linear_collision_time": LinearCollisionTime[float64], "merge_pair": MergePair[float64], "changeover_weight": ChangeoverWeight[float64], "changeover_weight_derivative": ChangeoverWeightDerivative[float64], "mutual_hill_radius": MutualHillRadius[float64],
 		"to_jacobi": ToJacobi[float64], "from_jacobi": FromJacobi[float64], "kepler_drift": KeplerDrift[float64], "wisdom_holman": WisdomHolman[float64],
 		"leapfrog_kdk": LeapfrogKdk[float64], "leapfrog_dkd": LeapfrogDkd[float64], "leapfrog_kdk_compensated": LeapfrogKdkCompensated[float64],
@@ -63,5 +63,5 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			seen[name] = true
 		}
 	}
-	require(t, len(seen) == 47 && len(ports) == len(seen), len(seen))
+	require(t, len(seen) == 48 && len(ports) == len(seen), len(seen))
 }

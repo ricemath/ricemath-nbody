@@ -1810,4 +1810,3 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: yoshida6 (not yet in the binding)
