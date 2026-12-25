@@ -1,0 +1,2 @@
+- Plan: fix gate failure (spec yoshida6 has no rows in cases.tsv) by generating fixture rows via tools/oracle, then re-run tools/gate.sh.
+- Scope: only gate-blocking items; no new functions unless needed.
