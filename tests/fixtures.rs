@@ -6,7 +6,7 @@ mod common;
 use common::Case;
 use ricemath_nbody::{Error, Float};
 
-const PLAN: [&str; 19] = [
+const PLAN: [&str; 20] = [
     "accelerations",
     "angular_momentum",
     "center_of_mass",
@@ -26,6 +26,7 @@ const PLAN: [&str; 19] = [
     "triple_jump8",
     "virial_ratio",
     "yoshida4",
+    "yoshida6",
 ];
 
 /// The oracle values of the case of row `c` (and the stated error of an error row).
