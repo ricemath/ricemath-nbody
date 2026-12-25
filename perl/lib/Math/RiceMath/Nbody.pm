@@ -62,7 +62,7 @@ my @TABLE = (
     [ mutual_hill_radius           => 's:a1 s:a2 s:mu1 s:mu2 s:mu_central',    'o1' ],
     [ accelerations                => 'm:mu v:pos s:softening w:acc',          q{} ],
     [ energy                       => 'm:mu v:pos v:vel s:softening',          'o1' ],
-    ( map { [ $_, $COMP, q{} ] } qw(yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
+    ( map { [ $_, $COMP, q{} ] } qw(yoshida4 yoshida6 triple_jump6 triple_jump8 suzuki4 suzuki6) ),
     @PART3,
 );
 
@@ -1330,6 +1330,73 @@ Method: Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
 =head2 yoshida4_f32
 
 Single precision form of C<yoshida4>. Call C<yoshida4_f32> with the same arguments. It rounds the inputs to C<f32>, and it returns the single precision results as Perl numbers. The limits and the errors are the same as for C<yoshida4>.
+
+=head2 yoshida6
+
+In plain words: Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than C<triple_jump6> (9).
+
+Call: C<Math::RiceMath::Nbody::yoshida6($mu, $pos, $vel, $acc, $softening, $dt, $steps)> (import it with C<use Math::RiceMath::Nbody qw(yoshida6);>). For single precision, call C<yoshida6_f32> with the same arguments: it rounds the inputs to C<f32>.
+
+Inputs:
+
+=over 4
+
+=item yoshida6 argument mu
+
+Type: array reference of numbers. Unit: length^3 per time^2. The mass of each body times the gravity constant C<G>. Limits: Each value is finite and at least 0. The list holds at least one body.
+
+=item yoshida6 argument pos
+
+Type: array reference of vectors (each an array reference of 3 numbers). Unit: length. The position of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
+
+=item yoshida6 argument vel
+
+Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time. The velocity of each body, one C<[x, y, z]> triple for each body. Limits: Each part is finite. The list is as long as C<mu>. The function updates it.
+
+=item yoshida6 argument acc
+
+Type: array reference of vectors (each an array reference of 3 numbers). Unit: length per time^2. A work list of one C<[x, y, z]> triple for each body. Limits: The function writes into it. Its start values do not matter.
+
+=item yoshida6 argument softening
+
+Type: number. Unit: length. A small length that keeps close pairs from giving huge forces. Limits: It is finite and at least 0. Use the same value for the whole run.
+
+=item yoshida6 argument dt
+
+Type: number. Unit: time units. The length of one time step. Limits: It is finite. It may be 0 or negative.
+
+=item yoshida6 argument steps
+
+Type: integer 0 to 4294967295. Unit: count. How many steps to take, a whole number from 0 up. Limits: none
+
+=back
+
+Result: Nothing is returned. C<pos> and C<vel> hold the state after the steps.
+
+Errors: A list has the wrong length. A value is not finite. C<mu> has a negative value. C<softening> is negative. Two bodies sit at the same place and C<softening> is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws C<Math::RiceMath::Nbody::Error::InvalidInput> when an input is wrong. Correct the input that the C<field> accessor names. It throws C<Math::RiceMath::Nbody::Error::NoValue> when the inputs are valid but no finite result exists. Change the values. Catch it with C<eval> and test it with C<< ->isa >>.
+
+Example:
+
+    use Math::RiceMath::Nbody qw(yoshida6);
+
+    my $mu = [ 1, 0.1 ];
+    my $pos = [ [ 0, 0, 0 ], [ 1, 0, 0 ] ];
+    my $vel = [ [ 0, 0, 0 ], [ 0, 1, 0 ] ];
+    my $acc = [ [ 0, 0, 0 ], [ 0, 0, 0 ] ];
+    my $softening = 0;
+    my $dt = 0.01;
+    my $steps = 10;
+    yoshida6($mu, $pos, $vel, $acc, $softening, $dt, $steps);
+    printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
+
+    0.000499667 1.6665e-05 0
+    0.995003 0.0998334 0
+
+Method: Sixth-order composition of seven sub-steps (solution A of Yoshida, 1990). Some weights are negative.
+
+=head2 yoshida6_f32
+
+Single precision form of C<yoshida6>. Call C<yoshida6_f32> with the same arguments. It rounds the inputs to C<f32>, and it returns the single precision results as Perl numbers. The limits and the errors are the same as for C<yoshida6>.
 
 =head2 triple_jump6
 

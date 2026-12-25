@@ -59,7 +59,7 @@ my %TABLE = (
     pair_eccentricity    => [ 's:mu_pair x:dr x:dv', 'mu_pair dr dv' ],
     min_pair_period      => [ $SYS,                  'mu pos vel' ],
     (   map { $_ => [ $INT, 'mu pos vel acc softening dt steps', 'pos vel acc' ] }
-            qw(leapfrog_kdk leapfrog_dkd yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6)
+            qw(leapfrog_kdk leapfrog_dkd yoshida4 yoshida6 triple_jump6 triple_jump8 suzuki4 suzuki6)
     ),
 );
 
