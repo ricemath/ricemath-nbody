@@ -50,6 +50,7 @@ macro_rules! replay {
                 };
                 if cache.as_ref().is_none_or(|c| c.0 != *label) {
                     let a = args.split(',').map(num).collect::<Result<Vec<_>, _>>()?;
+                    let [soft, dt, nsteps] = a.as_slice() else { return Err(format!("bad args {args:?}")) };
                     let b = bodies(system)?;
                     let n = b.len();
                     let cut = |want: &str| if *label == want { n.saturating_sub(1) } else { n };
@@ -57,14 +58,14 @@ macro_rules! replay {
                     let mut pos: Vec<[$t; 3]> = b.iter().take(cut("short_pos")).map(|x| [cv::<$t>(x[1]), cv::<$t>(x[2]), cv::<$t>(x[3])]).collect();
                     let mut vel: Vec<[$t; 3]> = b.iter().take(cut("short_vel")).map(|x| [cv::<$t>(x[4]), cv::<$t>(x[5]), cv::<$t>(x[6])]).collect();
                     let mut acc: Vec<[$t; 3]> = vec![[0.0; 3]; cut("short_acc")];
-                    let steps = format!("{}", a[2]).parse::<u32>().map_err(|e| e.to_string())?;
+                    let steps = format!("{nsteps}").parse::<u32>().map_err(|e| e.to_string())?;
                     // SAFETY: each pointer is valid for the length given with it.
                     let code = unsafe {
                         $call(mu.as_ptr(), mu.len(), pos.as_mut_ptr(), pos.len(), vel.as_mut_ptr(),
-                            vel.len(), acc.as_mut_ptr(), acc.len(), cv::<$t>(a[0]), cv::<$t>(a[1]), steps, core::ptr::null_mut())
+                            vel.len(), acc.as_mut_ptr(), acc.len(), cv::<$t>(*soft), cv::<$t>(*dt), steps, core::ptr::null_mut())
                     };
                     let state: Vec<$t> = b.iter().enumerate().flat_map(|(i, _)| {
-                        let at = |v: &Vec<[$t; 3]>, j: usize| v.get(i).map_or(0.0, |r| r[j]);
+                        let at = |v: &Vec<[$t; 3]>, j: usize| v.get(i).and_then(|r| r.get(j)).copied().unwrap_or(0.0);
                         [at(&pos, 0), at(&pos, 1), at(&pos, 2), at(&vel, 0), at(&vel, 1), at(&vel, 2)]
                     }).collect();
                     cache = Some(((*label).to_string(), code, state));
