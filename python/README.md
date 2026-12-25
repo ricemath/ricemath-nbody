@@ -21,6 +21,12 @@ pip install pyrmathnbody
 import pyrmathnbody as nb
 ```
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS, Windows (abi3, Python 3.11 or later) | wheel | on PyPI |
+| Any platform with Rust (for example FreeBSD, riscv64, ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | version-specific wheel | built by the release workflow, not on PyPI yet |
+
 Read the [install guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python-notes.md).
 The [Python guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/python.md) describes the package in full, for example how it finds its library.
 
