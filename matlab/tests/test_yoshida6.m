@@ -96,7 +96,7 @@ function bad = check_row(res, f, eps_val)
         if strncmp(err_spec, 'InvalidInput', 12)
             want_kind = 1;
         end
-        bad = double(res.ok || res.err.kind ~= want_kind);
+        bad = double(res.ok || mod(res.err.status, 256) ~= want_kind);
     else
         idx = str2double(f{5}) + 1;
         o = str2double(f{7});
@@ -127,5 +127,5 @@ end
 %! [~, err] = ricemath.nbody.yoshida6([1; 0.001], [0; 0; 0; 1; 0; 0], ...
 %!   [0; 0; 0; 0; 1; 0], zeros(6, 1), -1, 0.01, 1);
 %! assert(~isempty(err));
-%! assert(err.kind, 1);
+%! assert(mod(err.status, 256), 1);
 %! assert(err.field, 'softening');
