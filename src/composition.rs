@@ -208,6 +208,11 @@ fn compose<T: Float>(
 ///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10,
 /// ).unwrap();
 /// ```
+///
+/// # See also
+///
+/// [`crate::triple_jump6`]: sixth order with more force evaluations (9 per step).
+/// [`crate::yoshida4`]: fourth order with fewer force evaluations.
 pub fn yoshida6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],

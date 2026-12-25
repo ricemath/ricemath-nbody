@@ -7,3 +7,4 @@
 - 2026-12-25T02:05:24Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-2c97b7a19dc04ec18ab7a870dedf46c0.md, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
 - 2026-12-25T02:07:24Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-2c97b7a19dc04ec18ab7a870dedf46c0.md, tests/fixtures/MANIFEST, tests/fixtures/cases.tsv, tests/fixtures/cases_f32.tsv, tests/fixtures/systems.tsv, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
 - 2026-12-25T02:08:25Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-2c97b7a19dc04ec18ab7a870dedf46c0.md, tests/fixtures/MANIFEST, tests/fixtures/cases.tsv, tests/fixtures/cases_f32.tsv, tests/fixtures/systems.tsv, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
+- Regenerated fixtures OK. Added See also to yoshida6 doc. Rerunning gate.
