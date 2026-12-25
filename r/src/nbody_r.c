@@ -7,6 +7,8 @@
 
 #include "ricemath_nbody.h"
 #include "ricemath_nbody_uncertain.h"
+#include "ricemath_nbody_x13.h"
+#include "ricemath_nbody_hybrid.h"
 
 #define MAXARG 12
 
@@ -256,8 +258,83 @@ W(drift)
     return s;
 }
 
+W(accelerations_tiled_nhp07)
+{
+    *outn = 3 * n[1];
+    return rm_nbody_accelerations_tiled_nhp07(a[0], n[0], a[1], n[1], a[2][0], (size_t)a[3][0], out,
+                                              n[1], d);
+}
+/* The tree needs work cells: 8 per body and 64 more serve a close pair (see the module doc). */
+W(accelerations_tree_bh86)
+{
+    size_t cells = 8 * n[1] + 64;
+    size_t size = rm_nbody_tree_node_size();
+    size_t align = rm_nbody_tree_node_align();
+    char *raw = (char *)R_alloc(cells * size + align, 1);
+    void *nodes = (void *)(((uintptr_t)raw + align - 1) / align * align);
+    size_t *order = (size_t *)R_alloc(n[1] + 1, sizeof(size_t));
+    *outn = 3 * n[1];
+    return rm_nbody_accelerations_tree_bh86(a[0], n[0], a[1], n[1], a[2][0], a[3][0], nodes, cells,
+                                            order, n[1], out, n[1], d);
+}
+W(henon_units_hm86)
+{
+    *outn = 3;
+    return rm_nbody_henon_units_hm86(a[0][0], a[1][0], a[2][0], out, d);
+}
+/* Answer: the three unit sizes (length, mass, time), then mu, pos, vel as changed. */
+W(to_henon_hm86)
+{
+    int32_t s = rm_nbody_to_henon_hm86(a[0], n[0], a[1], n[1], a[2], n[2], out, d);
+    *outn = 3;
+    memcpy(out + 3, a[0], n[0] * sizeof(double));
+    *outn += n[0];
+    put(out, outn, a[1], n[1]);
+    put(out, outn, a[2], n[2]);
+    return s;
+}
+W(to_physical)
+{
+    int32_t s = rm_nbody_to_physical(a[0][0], a[1][0], a[2][0], a[3], n[3], a[4], n[4], d);
+    put(out, outn, a[3], n[3]);
+    put(out, outn, a[4], n[4]);
+    return s;
+}
+W(from_physical)
+{
+    int32_t s = rm_nbody_from_physical(a[0][0], a[1][0], a[2][0], a[3], n[3], a[4], n[4], d);
+    put(out, outn, a[3], n[3]);
+    put(out, outn, a[4], n[4]);
+    return s;
+}
+/* Work lists of the hybrid integrators; the answer is pos, then vel. */
+W(hybrid_c99)
+{
+    double *q = (double *)R_alloc(3 * n[1] + 1, sizeof(double));
+    double *v = (double *)R_alloc(3 * n[1] + 1, sizeof(double));
+    uint8_t *close = (uint8_t *)R_alloc(n[1] + 1, 1);
+    int32_t s = rm_nbody_hybrid_c99(a[0], n[0], a[1], n[1], a[2], n[2], a[3], n[3], q, n[1], v,
+                                    n[1], close, n[1], a[4][0], steps_of(a[5][0]),
+                                    steps_of(a[6][0]), d);
+    put(out, outn, a[1], n[1]);
+    put(out, outn, a[2], n[2]);
+    return s;
+}
+W(hybrid_dll98)
+{
+    double *q = (double *)R_alloc(3 * n[1] + 1, sizeof(double));
+    double *v = (double *)R_alloc(3 * n[1] + 1, sizeof(double));
+    uint8_t *close = (uint8_t *)R_alloc(n[1] + 1, 1);
+    int32_t s = rm_nbody_hybrid_dll98(a[0], n[0], a[1], n[1], a[2], n[2], a[3], n[3], q, n[1], v,
+                                      n[1], close, n[1], a[4][0], steps_of(a[5][0]),
+                                      (uint8_t)a[6][0], (uint8_t)a[7][0], a[8][0], d);
+    put(out, outn, a[1], n[1]);
+    put(out, outn, a[2], n[2]);
+    return s;
+}
+
 /* mask: one letter per argument: m one number for each body, p three numbers for each body,
- * s one number, n one whole number of steps, 3 three numbers.
+ * s one number, n one whole number of steps, b one whole number from 0 to 255, 3 three numbers.
  * The C library takes the length of a list in bodies. */
 typedef struct {
     const char *name;
@@ -281,6 +358,9 @@ static const entry TABLE[] = {
     E(pair_semi_major_axis, "s33"), E(pair_eccentricity, "s33"), E(kepler_drift, "s33s"),
     E(add, "33"), E(sub, "33"), E(scale, "s3"), E(dot, "33"), E(cross, "33"), E(norm, "3"),
     E(kick, "pps"), E(drift, "pps"),
+    E(accelerations_tiled_nhp07, "mpsn"), E(accelerations_tree_bh86, "mpss"),
+    E(henon_units_hm86, "sss"), E(to_henon_hm86, "mpp"), E(to_physical, "ssspp"),
+    E(from_physical, "ssspp"), E(hybrid_c99, "mppmsnn"), E(hybrid_dll98, "mppmsnbbs"),
 };
 
 static SEXP make_result(int32_t status, const char *kind_name, int kind, const double *out,
@@ -332,7 +412,7 @@ SEXP nb_run(SEXP name, SEXP args)
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
             n[k] = (size_t)XLENGTH(x);
-            int one = mask[k] == 's' || mask[k] == 'n';
+            int one = mask[k] == 's' || mask[k] == 'n' || mask[k] == 'b';
             if ((one && n[k] != 1) || (mask[k] == '3' && n[k] != 3) ||
                 (mask[k] == 'p' && n[k] % 3 != 0)) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
@@ -346,8 +426,9 @@ SEXP nb_run(SEXP name, SEXP args)
                 n[k] /= 3;
             }
             /* A step count that is not a whole number in range would run for hours. */
-            if (mask[k] == 'n' && !(a[k][0] >= 0.0 && a[k][0] <= 4294967295.0 &&
-                                    a[k][0] == (double)(uint32_t)a[k][0])) {
+            double top = mask[k] == 'b' ? 255.0 : 4294967295.0;
+            if ((mask[k] == 'n' || mask[k] == 'b') &&
+                !(a[k][0] >= 0.0 && a[k][0] <= top && a[k][0] == (double)(uint32_t)a[k][0])) {
                 return make_result(-1, "BadArguments", -1, NULL, 0, NULL);
             }
         }

@@ -14,6 +14,16 @@ function system(a: number[], k: number): [R, R, R] {
   const n = at(a, 0);
   return [r(a, k, k + n), r(a, k + n, k + 4 * n), r(a, k + 4 * n, k + 7 * n)];
 }
+// These functions have no rows in the results table; excel/tests/missing.test.ts replays their references.
+const separate = new Set([
+  "accelerations_tiled_nhp07",
+  "accelerations_tree_bh86",
+  "to_henon_hm86",
+  "to_physical",
+  "from_physical",
+  "hybrid_c99",
+  "hybrid_dll98",
+]);
 const adapters: Record<string, (a: number[]) => Output> = {
   add: (a) => f.add(r(a, 0, 3), r(a, 3)),
   sub: (a) => f.sub(r(a, 0, 3), r(a, 3)),
@@ -96,6 +106,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   const members = Object.keys(engine().f64).filter((name) => name !== "call");
   function binding(member: string): void {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    if (separate.has(name)) return;
     assert.ok(
       adapters[name] && Object.hasOwn(f, name),
       `missing custom function for wrapper member ${member}`,
@@ -107,7 +118,7 @@ await test("Given native results, when bound Excel functions run, then bits and 
   }, /missingMember/);
   for (const member of members) binding(member);
   // The _u forms have no fixture rows; excel/tests/uncertain.test.ts replays the reference table.
-  const plain = Object.keys(f).filter((name) => !name.endsWith("_u"));
+  const plain = Object.keys(f).filter((name) => !name.endsWith("_u") && !separate.has(name));
   assert.deepEqual(Object.keys(adapters).sort(), plain.sort());
   for (const row of rows) {
     const [, , name, label, args, expected, status, detail] = row;
