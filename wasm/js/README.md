@@ -628,6 +628,49 @@ console.log(JSON.stringify(result));
 
 - **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
 
+### `yoshida6`
+
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `tripleJump6`.
+
+- **Call:** `m.f64.yoshida6(n, softening, dt, steps, mu, pos, vel, acc)`. For single precision use `m.f32.yoshida6` with the same arguments. In TypeScript the declaration is `yoshida6(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | none | the number of bodies | At least 1. It equals the number of values in `mu`. |
+| `softening` | `number` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `number` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `number` | none | how many steps to take, a whole number from 0 up | none |
+| `mu` | `number[]`, `Float32Array` or `Float64Array` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | `number[]`, `Float32Array` or `Float64Array` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | `number[]`, `Float32Array` or `Float64Array` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | `number[]`, `Float32Array` or `Float64Array` | length per time² | a work list of one `[x, y, z]` triple for each body | The function writes into it. Its start values do not matter. |
+
+- **Result:** type `StepResult`, an object with `pos` (final positions), `vel` (final velocities) and `acc` (accelerations of the last step); each is an array of `n * 3` numbers. Nothing is returned. `pos` and `vel` hold the state after the steps.
+
+- **Errors:** the function throws `NbodyError` with `code` `invalid_input` when this is true: a list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the input that `error.input` names. It throws `code` `no_value` when the inputs are valid but no finite result exists.
+
+- **Example:**
+
+```js
+import { load } from "@ricemath/nbody";
+
+const m = await load();
+const mu = [1,  0.1];
+const pos = [0,  0,  0,  1,  0,  0];
+const vel = [0,  0,  0,  0,  1,  0];
+const acc = [0,  0,  0,  -1,  0,  0];
+const result = m.f64.yoshida6(2, 0, 0.01, 10, mu, pos, vel, acc);
+console.log(JSON.stringify(result));
+```
+
+```text
+{"pos":[0.0004996665306107664,0.000016664995077770876,0,0.9950033346938928,0.09983335004922228,0],"vel":[0.00998665850442126,0.0004999163220650053,0,-0.09986658504421263,0.9950008367793503,0],"acc":[0.09962872851866855,0.009604609420964279,0,-0.9962872851866855,-0.09604609420964279,0]}
+```
+
+- **Method:** Seven-stage sixth-order composition of the leapfrog (Yoshida 1990, solution A), with the weights `w3, w2, w1, w0, w1, w2, w3`.
+
 ### `tripleJump6`
 
 - **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
