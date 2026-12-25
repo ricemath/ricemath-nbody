@@ -32,7 +32,7 @@ pub use uncertain::*;
 use core::ffi::c_char;
 use ricemath_nbody::composition::{suzuki4, suzuki6};
 use ricemath_nbody::{
-    Error, Float, leapfrog_dkd, leapfrog_kdk, triple_jump6, triple_jump8, yoshida4,
+    Error, Float, leapfrog_dkd, leapfrog_kdk, triple_jump6, triple_jump8, yoshida4, yoshida6,
 };
 
 // The core functions return errors and do not panic, and a static library is the last Rust
@@ -895,6 +895,7 @@ export!(rm_nbody_virial_ratio_f32, f32, virial_ratio_impl, mu: p, mu_len: l, pos
 integrator!(rm_nbody_leapfrog_kdk, f64, leapfrog_kdk);
 integrator!(rm_nbody_leapfrog_dkd, f64, leapfrog_dkd);
 integrator!(rm_nbody_yoshida4, f64, yoshida4);
+integrator!(rm_nbody_yoshida6, f64, yoshida6);
 integrator!(rm_nbody_triple_jump6, f64, triple_jump6);
 integrator!(rm_nbody_triple_jump8, f64, triple_jump8);
 jacobi!(rm_nbody_to_jacobi, f64, to_jacobi);
@@ -904,6 +905,7 @@ export!(rm_nbody_linear_closest_approach, f64, linear_closest_approach_impl, r1:
 integrator!(rm_nbody_leapfrog_kdk_f32, f32, leapfrog_kdk);
 integrator!(rm_nbody_leapfrog_dkd_f32, f32, leapfrog_dkd);
 integrator!(rm_nbody_yoshida4_f32, f32, yoshida4);
+integrator!(rm_nbody_yoshida6_f32, f32, yoshida6);
 integrator!(rm_nbody_triple_jump6_f32, f32, triple_jump6);
 integrator!(rm_nbody_triple_jump8_f32, f32, triple_jump8);
 jacobi!(rm_nbody_to_jacobi_f32, f32, to_jacobi);

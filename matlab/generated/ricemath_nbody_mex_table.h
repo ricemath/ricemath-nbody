@@ -860,6 +860,34 @@ static int32_t rm_call32_yoshida4(const void *const *in, const size_t *len, void
     const int32_t code = rm_nbody_yoshida4_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
     return code;
 }
+static size_t rm_size_yoshida6(const size_t *len)
+{ (void)len; return len[1] + len[2] + len[3] + 0u; }
+static int32_t rm_call64_yoshida6(const void *const *in, const size_t *len, void *out,
+                            rm_nbody_error_detail *det)
+{
+    (void)len;
+    if (len[1] != 0u) {
+        (void)memcpy(((double *)out + 0u), in[1], sizeof(double) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1]), in[2], sizeof(double) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((double *)out + 0u + len[1] + len[2]), in[3], sizeof(double) * len[3]); }
+    const int32_t code = rm_nbody_yoshida6((const double *)in[0], len[0] / 1u, ((double *)out + 0u), len[1] / 3u, ((double *)out + 0u + len[1]), len[2] / 3u, ((double *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const double *)in[4], *(const double *)in[5], (uint32_t)(*(const double *)in[6]), det);
+    return code;
+}
+static int32_t rm_call32_yoshida6(const void *const *in, const size_t *len, void *out,
+                            rm_nbody_error_detail *det)
+{
+    (void)len;
+    if (len[1] != 0u) {
+        (void)memcpy(((float *)out + 0u), in[1], sizeof(float) * len[1]); }
+    if (len[2] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1]), in[2], sizeof(float) * len[2]); }
+    if (len[3] != 0u) {
+        (void)memcpy(((float *)out + 0u + len[1] + len[2]), in[3], sizeof(float) * len[3]); }
+    const int32_t code = rm_nbody_yoshida6_f32((const float *)in[0], len[0] / 1u, ((float *)out + 0u), len[1] / 3u, ((float *)out + 0u + len[1]), len[2] / 3u, ((float *)out + 0u + len[1] + len[2]), len[3] / 3u, *(const float *)in[4], *(const float *)in[5], (uint32_t)(*(const float *)in[6]), det);
+    return code;
+}
 static const rm_entry rm_table[] = {
     {"accelerations", "abs", 0u, rm_size_accelerations, rm_call64_accelerations, rm_call32_accelerations},
     {"add", "vv", 3u, rm_size_add, rm_call64_add, rm_call32_add},
@@ -904,6 +932,7 @@ static const rm_entry rm_table[] = {
     {"virial_ratio", "abbs", 0u, rm_size_virial_ratio, rm_call64_virial_ratio, rm_call32_virial_ratio},
     {"wisdom_holman", "abbbbbsu", 0u, rm_size_wisdom_holman, rm_call64_wisdom_holman, rm_call32_wisdom_holman},
     {"yoshida4", "abbbssu", 0u, rm_size_yoshida4, rm_call64_yoshida4, rm_call32_yoshida4},
+    {"yoshida6", "abbbssu", 0u, rm_size_yoshida6, rm_call64_yoshida6, rm_call32_yoshida6},
 };
-#define RM_COUNT 43u
+#define RM_COUNT 44u
 #endif

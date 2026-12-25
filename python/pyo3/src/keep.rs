@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function; nothing reads it.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 130] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 132] = [
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations_f32 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations_tiled_nhp07 as *mut ()),
@@ -136,4 +136,6 @@ pub(crate) static KEEP: [AtomicPtr<()>; 130] = [
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_wisdom_holman_f32 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_yoshida4 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_yoshida4_f32 as *mut ()),
+    AtomicPtr::new(ricemath_nbody_capi::rm_nbody_yoshida6 as *mut ()),
+    AtomicPtr::new(ricemath_nbody_capi::rm_nbody_yoshida6_f32 as *mut ()),
 ];

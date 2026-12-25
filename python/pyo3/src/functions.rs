@@ -393,6 +393,7 @@ integrator!(
     suzuki4, suzuki4_f32, ricemath_nbody::composition::suzuki4;
     suzuki6, suzuki6_f32, ricemath_nbody::composition::suzuki6;
     yoshida4, yoshida4_f32, ricemath_nbody::yoshida4;
+    yoshida6, yoshida6_f32, ricemath_nbody::yoshida6;
     triple_jump6, triple_jump6_f32, ricemath_nbody::triple_jump6;
     triple_jump8, triple_jump8_f32, ricemath_nbody::triple_jump8;
 );
@@ -471,7 +472,7 @@ pub(crate) fn add_all(module: &Bound<'_, PyModule>) -> PyResult<()> {
         merge_pair, merge_pair_f32, changeover_weight, changeover_weight_f32,
         changeover_weight_derivative, changeover_weight_derivative_f32, mutual_hill_radius,
         mutual_hill_radius_f32, suzuki4, suzuki4_f32, suzuki6, suzuki6_f32, yoshida4,
-        yoshida4_f32, triple_jump6, triple_jump6_f32, triple_jump8, triple_jump8_f32, momentum,
+        yoshida4_f32, yoshida6, yoshida6_f32, triple_jump6, triple_jump6_f32, triple_jump8, triple_jump8_f32, momentum,
         momentum_f32, angular_momentum, angular_momentum_f32, center_of_mass, center_of_mass_f32,
         to_center_of_mass_frame, to_center_of_mass_frame_f32, moment_of_inertia,
         moment_of_inertia_f32, moment_of_inertia_rate, moment_of_inertia_rate_f32,

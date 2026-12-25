@@ -133,6 +133,7 @@ W(changeover_weight_derivative)
 INTEGRATOR(leapfrog_kdk)
 INTEGRATOR(leapfrog_dkd)
 INTEGRATOR(yoshida4)
+INTEGRATOR(yoshida6)
 INTEGRATOR(triple_jump6)
 INTEGRATOR(triple_jump8)
 INTEGRATOR(suzuki4)
@@ -350,7 +351,8 @@ static const entry TABLE[] = {
     E(moment_of_inertia_rate, "mpp"), E(inertia_tensor, "mp"), E(min_pair_period, "mpp"),
     E(hill_radius, "ssss"), E(mutual_hill_radius, "sssss"), E(changeover_weight, "ss"),
     E(changeover_weight_derivative, "ss"), E(leapfrog_kdk, "mpppssn"),
-    E(leapfrog_dkd, "mpppssn"), E(yoshida4, "mpppssn"), E(triple_jump6, "mpppssn"),
+    E(leapfrog_dkd, "mpppssn"), E(yoshida4, "mpppssn"), E(yoshida6, "mpppssn"),
+    E(triple_jump6, "mpppssn"),
     E(triple_jump8, "mpppssn"), E(suzuki4, "mpppssn"), E(suzuki6, "mpppssn"),
     E(leapfrog_kdk_compensated, "mpppppssn"), E(wisdom_holman, "mpppppsn"), E(to_jacobi, "mpp"),
     E(from_jacobi, "mpp"), E(closest_pair, "p"), E(linear_closest_approach, "3333s"),

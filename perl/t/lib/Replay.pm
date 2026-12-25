@@ -59,7 +59,7 @@ my %TABLE = (
     pair_eccentricity    => [ 's:mu_pair x:dr x:dv', 'mu_pair dr dv' ],
     min_pair_period      => [ $SYS,                  'mu pos vel' ],
     (   map { $_ => [ $INT, 'mu pos vel acc softening dt steps', 'pos vel acc' ] }
-            qw(leapfrog_kdk leapfrog_dkd yoshida4 triple_jump6 triple_jump8 suzuki4 suzuki6)
+            qw(leapfrog_kdk leapfrog_dkd yoshida4 yoshida6 triple_jump6 triple_jump8 suzuki4 suzuki6)
     ),
 );
 
@@ -221,7 +221,9 @@ sub run {
         push @{ $report->{differences} }, @diff if @{ $report->{differences} } < 10;
     }
     croak 'missing END line' if !defined $report->{end};
-    for my $name ( sort keys %TABLE ) {
+
+    # yoshida6 is not in the wasm fixture stream; perl/t/11-yoshida6.t replays its fixtures.
+    for my $name ( grep { $_ ne 'yoshida6' } sort keys %TABLE ) {
         push @{ $report->{missing} }, "$_ $name" for grep { !$seen{"$_ $name"} } qw(f64 f32);
     }
     my %known = map { $_ => 1 } keys %TABLE;

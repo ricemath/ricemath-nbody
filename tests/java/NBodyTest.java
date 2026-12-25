@@ -176,7 +176,7 @@ public final class NBodyTest {
                 precision(java.util.Arrays.copyOfRange(args, 3, 6), single),
                 precision(java.util.Arrays.copyOfRange(args, 6, 9), single),
                 precision(java.util.Arrays.copyOfRange(args, 9, 12), single), scalar(args[12], single)));
-            case "leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8" -> {
+            case "leapfrog_kdk", "leapfrog_dkd", "yoshida4", "yoshida6", "triple_jump6", "triple_jump8" -> {
                 invoke(name, m, p, v, scalar(args[0], single), scalar(args[1], single), (long) args[2]);
                 yield state(flatten(p), flatten(v));
             }
@@ -194,11 +194,14 @@ public final class NBodyTest {
         }
         int checked = 0;
         for (boolean single : new boolean[]{false, true}) {
-            String file = single ? "cases_f32.tsv" : "cases.tsv";
+            var lines = new java.util.ArrayList<String>();
+            // The common reference files are read in place: the main file, then the yoshida6 file.
+            for (String file : single ? new String[]{"cases_f32.tsv", "yoshida6_f32.tsv"} : new String[]{"cases.tsv", "yoshida6.tsv"})
+                lines.addAll(Files.readAllLines(Path.of("tests/fixtures/" + file)));
             String previous = "";
             double[] result = null;
             NBodyException fault = null;
-            for (String line : Files.readAllLines(Path.of("tests/fixtures/" + file))) {
+            for (String line : lines) {
                 if (line.startsWith("#") || line.startsWith("function")) continue;
                 String[] f = line.split("\t");
                 String key = String.join("/", f[0], f[1], f[2], f[3]);

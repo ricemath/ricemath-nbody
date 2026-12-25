@@ -2,11 +2,9 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
-Not in this language: yoshida6 (not yet in the binding)
-
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
-The Perl module `Math::RiceMath::Nbody` has 43 functions. Each one has a double precision name and a single precision name that ends in `_f32`.
+The Perl module `Math::RiceMath::Nbody` has 44 functions. Each one has a double precision name and a single precision name that ends in `_f32`.
 
 ## Install
 
@@ -151,6 +149,7 @@ binding does not convert units. See the [C API](c-api.md) and
 | `accelerations` | `accelerations_f32` | mu, pos, softening, acc | acc in place |
 | `energy` | `energy_f32` | mu, pos, vel, softening | scalar scaled energy |
 | `yoshida4` | `yoshida4_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
+| `yoshida6` | `yoshida6_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
 | `triple_jump6` | `triple_jump6_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
 | `triple_jump8` | `triple_jump8_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
 | `suzuki4` | `suzuki4_f32` | mu, pos, vel, acc, softening, dt, steps | pos, vel in place; acc work |
@@ -184,7 +183,7 @@ denotes a test particle.
 
 The index above is the table. These links go to the sections:
 
-[`kick`](#kick), [`drift`](#drift), [`add`](#add), [`sub`](#sub), [`scale`](#scale), [`dot`](#dot), [`cross`](#cross), [`norm`](#norm), [`accelerations`](#accelerations), [`energy`](#energy), [`momentum`](#momentum), [`angular_momentum`](#angular_momentum), [`center_of_mass`](#center_of_mass), [`to_center_of_mass_frame`](#to_center_of_mass_frame), [`moment_of_inertia`](#moment_of_inertia), [`moment_of_inertia_rate`](#moment_of_inertia_rate), [`inertia_tensor`](#inertia_tensor), [`leapfrog_kdk`](#leapfrog_kdk), [`leapfrog_dkd`](#leapfrog_dkd), [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated), [`yoshida4`](#yoshida4), [`triple_jump6`](#triple_jump6), [`triple_jump8`](#triple_jump8), [`suzuki4`](#suzuki4), [`suzuki6`](#suzuki6), [`to_jacobi`](#to_jacobi), [`from_jacobi`](#from_jacobi), [`kepler_drift`](#kepler_drift), [`wisdom_holman`](#wisdom_holman), [`closest_pair`](#closest_pair), [`linear_closest_approach`](#linear_closest_approach), [`linear_collision_time`](#linear_collision_time), [`merge_pair`](#merge_pair), [`changeover_weight`](#changeover_weight), [`changeover_weight_derivative`](#changeover_weight_derivative), [`mutual_hill_radius`](#mutual_hill_radius), [`min_free_fall_time`](#min_free_fall_time), [`min_crossing_time`](#min_crossing_time), [`hill_radius`](#hill_radius), [`virial_ratio`](#virial_ratio), [`pair_semi_major_axis`](#pair_semi_major_axis), [`pair_eccentricity`](#pair_eccentricity), [`min_pair_period`](#min_pair_period).
+[`kick`](#kick), [`drift`](#drift), [`add`](#add), [`sub`](#sub), [`scale`](#scale), [`dot`](#dot), [`cross`](#cross), [`norm`](#norm), [`accelerations`](#accelerations), [`energy`](#energy), [`momentum`](#momentum), [`angular_momentum`](#angular_momentum), [`center_of_mass`](#center_of_mass), [`to_center_of_mass_frame`](#to_center_of_mass_frame), [`moment_of_inertia`](#moment_of_inertia), [`moment_of_inertia_rate`](#moment_of_inertia_rate), [`inertia_tensor`](#inertia_tensor), [`leapfrog_kdk`](#leapfrog_kdk), [`leapfrog_dkd`](#leapfrog_dkd), [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated), [`yoshida4`](#yoshida4), [`yoshida6`](#yoshida6), [`triple_jump6`](#triple_jump6), [`triple_jump8`](#triple_jump8), [`suzuki4`](#suzuki4), [`suzuki6`](#suzuki6), [`to_jacobi`](#to_jacobi), [`from_jacobi`](#from_jacobi), [`kepler_drift`](#kepler_drift), [`wisdom_holman`](#wisdom_holman), [`closest_pair`](#closest_pair), [`linear_closest_approach`](#linear_closest_approach), [`linear_collision_time`](#linear_collision_time), [`merge_pair`](#merge_pair), [`changeover_weight`](#changeover_weight), [`changeover_weight_derivative`](#changeover_weight_derivative), [`mutual_hill_radius`](#mutual_hill_radius), [`min_free_fall_time`](#min_free_fall_time), [`min_crossing_time`](#min_crossing_time), [`hill_radius`](#hill_radius), [`virial_ratio`](#virial_ratio), [`pair_semi_major_axis`](#pair_semi_major_axis), [`pair_eccentricity`](#pair_eccentricity), [`min_pair_period`](#min_pair_period).
 
 ### `kick`
 
@@ -890,6 +889,47 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 ```
 
 - **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
+
+### `yoshida6`
+
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+- **Call:** `Math::RiceMath::Nbody::yoshida6($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(yoshida6);`). For single precision, call `yoshida6_f32` with the same arguments: it rounds the inputs to `f32`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | array reference of numbers | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | array reference of vectors (each an array reference of 3 numbers) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | array reference of vectors (each an array reference of 3 numbers) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | array reference of vectors (each an array reference of 3 numbers) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | integer 0 to 4294967295 | count | How many steps to take, a whole number from 0 up. | none |
+
+- **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
+- **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call throws `Math::RiceMath::Nbody::Error::InvalidInput` when an input is wrong. Correct the input that the `field` accessor names. It throws `Math::RiceMath::Nbody::Error::NoValue` when the inputs are valid but no finite result exists. Change the values. Catch it with `eval` and test it with `->isa`.
+- **Example:**
+
+```perl
+use Math::RiceMath::Nbody qw(yoshida6);
+
+my $mu = [ 1, 0.1 ];
+my $pos = [ [ 0, 0, 0 ], [ 1, 0, 0 ] ];
+my $vel = [ [ 0, 0, 0 ], [ 0, 1, 0 ] ];
+my $acc = [ [ 0, 0, 0 ], [ 0, 0, 0 ] ];
+my $softening = 0;
+my $dt = 0.01;
+my $steps = 10;
+yoshida6($mu, $pos, $vel, $acc, $softening, $dt, $steps);
+printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
+```
+
+```text
+0.000499667 1.6665e-05 0
+0.995003 0.0998334 0
+```
+
+- **Method:** Sixth-order seven-stage composition of Yoshida (1990, solution A) of the drift-kick-drift leapfrog.
 
 ### `triple_jump6`
 
@@ -1755,7 +1795,7 @@ The tests compare each result with reference values that high-precision tools ma
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Perl module is in this repository. It is not on CPAN. It has all 43 functions, in `f64` and `f32`. New plain-language text for every function.
+- **Unreleased:** The Perl module is in this repository. It is not on CPAN. It has all 44 functions, in `f64` and `f32`. New plain-language text for every function.
 - **0.1.1 (2026-12-08):** The library version is 0.1.1. The Rust crate `ricemath-nbody` has this version on crates.io. Fixes to the package files and to the documentation.
 - **0.1.0 (2026-12-08):** First version of the library, with these functions: `accelerations`, `energy`, `momentum`, `angular_momentum`, `center_of_mass`, `to_center_of_mass_frame`, `leapfrog_kdk`, `leapfrog_dkd`, `yoshida4`, `triple_jump6`, `triple_jump8`, `to_jacobi`, `from_jacobi`, `closest_pair`, `linear_closest_approach`, `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`, in `f32` and `f64`.
 

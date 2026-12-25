@@ -203,7 +203,7 @@ contains
     case ('to_center_of_mass_frame')
       call rm_to_center_of_mass_frame(mu, pos, vel, status)
       res = interleave(pos, vel)
-    case ('leapfrog_kdk', 'leapfrog_dkd', 'yoshida4', 'triple_jump6', 'triple_jump8')
+    case ('leapfrog_kdk', 'leapfrog_dkd', 'yoshida4', 'yoshida6', 'triple_jump6', 'triple_jump8')
       nsteps = int(argv(args, 2))
       select case (fn)
       case ('leapfrog_kdk')
@@ -212,6 +212,8 @@ contains
         call rm_leapfrog_dkd(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case ('yoshida4')
         call rm_yoshida4(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
+      case ('yoshida6')
+        call rm_yoshida6(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case ('triple_jump6')
         call rm_triple_jump6(mu, pos, vel, acc, argv(args, 0), argv(args, 1), nsteps, status)
       case default

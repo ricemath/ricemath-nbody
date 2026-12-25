@@ -72,9 +72,9 @@ my $text_block = qr/ ```text \n (.*?) ^ ``` $ /msx;
 while ( $doc =~ /$perl_block $note_line $text_block/gmsx ) {
     push @examples, [ $1, $2 ];
 }
-is( scalar @examples, 46, 'the page has three programs and 43 function examples' );
+is( scalar @examples, 47, 'the page has three programs and 44 function examples' );
 my @sections = $doc =~ / ^ \#\#\# [ ] ` (\w+) ` $ /gmsx;
-is( scalar @sections, 43, 'the page has 43 function sections' );
+is( scalar @sections, 44, 'the page has 44 function sections' );
 my $library_ready = eval { require FFI::Platypus; 1 }
     && ( $ENV{RICEMATH_NBODY_LIB}
     || -e File::Spec->catfile( $root, 'target', 'release', 'libricemath_nbody_capi.so' )

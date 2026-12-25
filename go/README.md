@@ -853,14 +853,47 @@ for _, row := range pos {
 ### `Yoshida6`
 
 - **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
-- **Call:** `func Yoshida6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error`. Use it as `nbody.Yoshida6(...)`. The arguments and units are those of `Yoshida4`.
-- **Errors:** the same as `Yoshida4`: `InvalidInputError` for bad input, and a `NoValueError` leaves partial state.
-- **Accuracy:** order 6 by the error ratio of a circular orbit when the step is halved; the test `TestYoshida6Replay` checks the rows of the yoshida6 table against the reference values.
+- **Call:** `func Yoshida6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error`. Use it as `nbody.Yoshida6(...)`. `T` is `float32` or `float64`: the type of the arguments picks the precision, and there is no separate single precision name.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | slice of numbers (`[]T`) | length³ per time² | The mass of each body times the gravity constant `G`. | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | slice of `[3]T` (`[][3]T`) | length | The position of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | slice of `[3]T` (`[][3]T`) | length per time | The velocity of each body, one `[x, y, z]` triple for each body. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | slice of `[3]T` (`[][3]T`) | length per time² | A work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | number (`T`) | length | A small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | number (`T`) | time units | The length of one time step. | It is finite. It may be 0 or negative. |
+| `steps` | `uint32` | count | How many steps to take, a whole number from 0 up. | none |
+
+- **Result:** Nothing is returned. `pos` and `vel` hold the state after the steps. Go type: `error`.
+- **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. The call gives `*nbody.InvalidInputError` when an input is wrong. Correct the input that its `Name` field gives. It gives `*nbody.NoValueError` when the inputs are valid but no finite result exists. Change the values. Test with `errors.Is(err, nbody.ErrInvalidInput)` or `errors.Is(err, nbody.ErrNoValue)`, and read the fields with `errors.As`.
 - **Example:**
 
 ```go
-err := nbody.Yoshida6(mu, pos, vel, acc, 0, 0.01, 100)
+mu := []float64{1.0, 0.1}
+pos := [][3]float64{{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}}
+vel := [][3]float64{{0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}}
+acc := [][3]float64{{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}}
+softening := 0.0
+dt := 0.01
+steps := uint32(10)
+err := nbody.Yoshida6(mu, pos, vel, acc, softening, dt, steps)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+for _, row := range pos {
+	fmt.Printf("%.6g %.6g %.6g\n", row[0], row[1], row[2])
+}
 ```
+
+```text
+0.000499667 1.6665e-05 0
+0.995003 0.0998334 0
+```
+
+- **Method:** Sixth-order seven-stage composition of Yoshida (1990, solution A) of the drift-kick-drift leapfrog.
 
 ### `TripleJump6`
 

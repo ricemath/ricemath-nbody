@@ -126,6 +126,10 @@ nbody_yoshida4 <- function(mu, pos, vel, dt, steps, softening = 0, acc = NULL) {
   .integrator("yoshida4", mu, pos, vel, softening, dt, steps, acc)
 }
 #' @export
+nbody_yoshida6 <- function(mu, pos, vel, dt, steps, softening = 0, acc = NULL) {
+  .integrator("yoshida6", mu, pos, vel, softening, dt, steps, acc)
+}
+#' @export
 nbody_triple_jump6 <- function(mu, pos, vel, dt, steps, softening = 0, acc = NULL) {
   .integrator("triple_jump6", mu, pos, vel, softening, dt, steps, acc)
 }

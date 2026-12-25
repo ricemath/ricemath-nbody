@@ -87,7 +87,7 @@ func TestReadmeFunctionExamplesPrintTheirOutput(t *testing.T) {
 			snippets = append(snippets, ex)
 		}
 	}
-	require(t, len(snippets) == 43, "expected one example for each of the 43 functions, found "+strconv.Itoa(len(snippets)))
+	require(t, len(snippets) == 44, "expected one example for each of the 44 functions, found "+strconv.Itoa(len(snippets)))
 	var src strings.Builder
 	src.WriteString("package main\n\nimport (\n\t\"fmt\"\n\tnbody \"ricemath.com/nbody\"\n)\n\n")
 	for i, ex := range snippets {
@@ -123,7 +123,7 @@ func functionOutputs(t *testing.T, page, lang string) map[string]string {
 func TestPerlPageExamplesMatchGoReplay(t *testing.T) {
 	goOut := functionOutputs(t, readLocal(t, "README.md"), "go")
 	perlOut := functionOutputs(t, readText(t, "docs/perl.md"), "perl")
-	require(t, len(perlOut) == 43 && len(goOut) == 43, "each page needs 43 function examples")
+	require(t, len(perlOut) == 44 && len(goOut) == 44, "each page needs 44 function examples")
 	for name, want := range goOut {
 		require(t, perlOut[name] == want, "Perl example of "+name+" differs from the Go replay")
 	}

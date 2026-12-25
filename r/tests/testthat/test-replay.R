@@ -23,7 +23,7 @@ bits <- function(x) {
 LAYOUT <- list(
   accelerations = list(1, "mp", 0), energy = list(1, "mpv", 0), virial_ratio = list(1, "mpv", 0),
   leapfrog_kdk = list(3, "mpv", 1), leapfrog_dkd = list(3, "mpv", 1), yoshida4 = list(3, "mpv", 1),
-  triple_jump6 = list(3, "mpv", 1), triple_jump8 = list(3, "mpv", 1),
+  yoshida6 = list(3, "mpv", 1), triple_jump6 = list(3, "mpv", 1), triple_jump8 = list(3, "mpv", 1),
   suzuki4 = list(3, "mpv", 1), suzuki6 = list(3, "mpv", 1),
   leapfrog_kdk_compensated = list(3, "mpv", 3), wisdom_holman = list(2, "mpv", 3),
   angular_momentum = list(0, "mpv", 0), center_of_mass = list(0, "mpv", 0),

@@ -145,6 +145,7 @@
                    BY REFERENCE RM-DETAIL RETURNING ST
                PERFORM INTERLEAVE-PV
            WHEN 6 THRU 10
+           WHEN 20
                MOVE ARG (3) TO ONE
                COMPUTE NS = ARG (3)
                PERFORM INTEGRATE
@@ -259,6 +260,14 @@
                    BY REFERENCE RM-DETAIL RETURNING ST
            WHEN 9
                CALL STATIC "rm_nbody_triple_jump6" USING
+                   BY REFERENCE MU (1) BY VALUE SZ-N
+                   BY REFERENCE POS (1) BY VALUE SZ-NP
+                   BY REFERENCE VEL (1) BY VALUE SZ-NV
+                   BY REFERENCE ACC (1) BY VALUE SZ-NW
+                   BY VALUE ARG (1) ARG (2) NS
+                   BY REFERENCE RM-DETAIL RETURNING ST
+           WHEN 20
+               CALL STATIC "rm_nbody_yoshida6" USING
                    BY REFERENCE MU (1) BY VALUE SZ-N
                    BY REFERENCE POS (1) BY VALUE SZ-NP
                    BY REFERENCE VEL (1) BY VALUE SZ-NV
