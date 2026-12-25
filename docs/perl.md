@@ -890,7 +890,7 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 
 ### `yoshida6`
 
-- **In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `triple_jump6` (9).
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 - **Call:** `Math::RiceMath::Nbody::yoshida6($mu, $pos, $vel, $acc, $softening, $dt, $steps)` (import it with `use Math::RiceMath::Nbody qw(yoshida6);`). For single precision, call `yoshida6_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 

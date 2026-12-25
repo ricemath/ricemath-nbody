@@ -191,7 +191,7 @@ Names are `rm_nbody_<function>` for `double` and `rm_nbody_<function>_f32` for `
 | [`leapfrog_dkd`](#leapfrog_dkd) | Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work. |
 | [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated) | Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps. |
 | [`yoshida4`](#yoshida4) | Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step. |
-| [`yoshida6`](#yoshida6) | Moves the bodies forward with a sixth-order method that needs 7 force calculations for each step. |
+| [`yoshida6`](#yoshida6) | Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`. |
 | [`triple_jump6`](#triple_jump6) | Moves the bodies forward with a still more exact method, at more work for each step. |
 | [`triple_jump8`](#triple_jump8) | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step. |
 | [`suzuki4`](#suzuki4) | Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step. |
@@ -1072,7 +1072,7 @@ vel 0.00998665850439793 0.00049991632206371 0 -0.0998665850439793 0.995000836779
 
 ### `yoshida6`
 
-- **In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `triple_jump6` (9).
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 
 - **Call:** `int32_t rm_nbody_yoshida6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_yoshida6_f32`: the same call with `float` in place of `double`.
 

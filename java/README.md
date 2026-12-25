@@ -141,7 +141,7 @@ for the mathematical definitions and limits.
 
 ### yoshida6
 
-**In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `triple_jump6` (9).
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 
 ### triple_jump6
 

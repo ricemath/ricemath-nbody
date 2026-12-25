@@ -149,7 +149,7 @@ The functions of this group change `pos`, `vel` and `acc` in place. `steps` is a
 
 `call rm_yoshida6(mu, pos, vel, acc, softening, dt, steps, status)`
 
-**In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `rm_triple_jump6` (9).
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 
 ### triple_jump6
 

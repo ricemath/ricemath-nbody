@@ -587,7 +587,7 @@ The program prints this:
 
 ### `yoshida6`
 
-- **In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `triple_jump6` (9).
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 - **Call:** `yoshida6(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None`
 - **Inputs:**
 
