@@ -181,6 +181,9 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, X
 static int32_t core_##name(Call *c) {  c->count = 0; int32_t status = rm_nbody_##name(c->p[0], c->n[0], c->p[1], c->n[1], c->p[2], c->n[2], c->p[3], c->n[3], c->p[4], c->n[4], c->p[5], c->n[5], c->s[0], c->s[1], (uint32_t)c->s[2], NULL);  collect(c, 1); collect(c, 2); collect(c, 3); collect(c, 4); collect(c, 5); return status; } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, XLOPER12 *vel, XLOPER12 *acc, XLOPER12 *pos_c, XLOPER12 *vel_c, double softening, double dt, double steps) { return evaluate(((XLOPER12 *[]) {mu, pos, vel, acc, pos_c, vel_c}), ((double[]) {softening, dt, steps}), "mvvvvv", 2, core_##name); }
 /* Tree, tiled, Henon-unit, physical-unit and hybrid forms. Work arrays belong to the call. */
+/* The tree node geometry comes from the C library; a plain function keeps the header use visible to the linter. */
+static size_t tree_node_size(void) { return rm_nbody_tree_node_size(); }
+static size_t tree_node_align(void) { return rm_nbody_tree_node_align(); }
 static int whole(double value, double limit) { return value >= 0 && value <= limit && (double)(uint64_t)value == value; }
 #define SHAPE28(name) \
 static int32_t core_##name(Call *c) { \
@@ -190,7 +193,7 @@ static int32_t core_##name(Call *c) { \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double tile); XLOPER12 *WINAPI xll_##name(XLOPER12 *mu, XLOPER12 *pos, double softening, double tile) { return evaluate(((XLOPER12 *[]) {mu, pos}), ((double[]) {softening, tile}), "mv", -1, core_##name); }
 #define SHAPE29(name) \
 static int32_t core_##name(Call *c) { \
-    size_t bodies = c->n[0]; size_t size = rm_nbody_tree_node_size(); size_t align = rm_nbody_tree_node_align(); \
+    size_t bodies = c->n[0]; size_t size = tree_node_size(); size_t align = tree_node_align(); \
     size_t slots = 65 * (bodies > 0 ? bodies : 1); \
     if (size == 0 || slots > (SIZE_MAX / 2 - align) / size) { return RM_NBODY_INVALID_INPUT; } \
     unsigned char *raw = malloc(slots * size + align); size_t *order = calloc(bodies + 1, sizeof(size_t)); int32_t status = RM_NBODY_NO_VALUE; \
