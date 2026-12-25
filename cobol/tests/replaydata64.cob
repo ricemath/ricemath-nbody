@@ -46,6 +46,8 @@
        01 VD           COMP-2 OCCURS 3.
        01 EPS          COMP-2 VALUE 2.220446049250313E-16.
        01 TOL          COMP-2.
+       01 TINY         COMP-2 VALUE 1.0E-100.
+       01 NEG-TINY     COMP-2 VALUE -1.0E-100.
        01 DIFF         COMP-2.
        01 Y            COMP-2.
        01 ST           BINARY-LONG.
@@ -285,6 +287,11 @@
                PERFORM FAILED
            ELSE
                MOVE RES (R-IDX + 1) TO Y
+      *> Negative zero and values below 1E-100 break the decimal arithmetic
+      *> of the runtime. The smallest tolerance is 1E-15, so use +0 for them.
+               IF Y < TINY AND Y > NEG-TINY
+                   MOVE 0 TO Y
+               END-IF
                COMPUTE TOL = R-K * EPS * R-SCALE
                COMPUTE DIFF = Y - R-O
                IF DIFF < 0
