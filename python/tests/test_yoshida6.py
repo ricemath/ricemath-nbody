@@ -2,11 +2,11 @@
 
 import math
 import struct
+from collections.abc import Callable
 from pathlib import Path
 
-import pytest
-
 import pyrmathnbody as nb
+import pytest
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 
@@ -29,7 +29,12 @@ def _cut(label: str, want: str, n: int) -> int:
     return n - 1 if label == want else n
 
 
-def _run(call, eps: float, rows: list[list[str]], round_to) -> None:
+def _run(
+    call: Callable[..., None],
+    eps: float,
+    rows: list[list[str]],
+    round_to: Callable[[float], float],
+) -> None:
     systems = _systems()
     cache: dict[str, object] = {}
     for _, label, args, system, index, error, o, scale, k, _x in rows:
@@ -37,11 +42,13 @@ def _run(call, eps: float, rows: list[list[str]], round_to) -> None:
         if label not in cache:
             bodies = systems[system]
             mu = [round_to(b[0]) for b in bodies]
-            pos = [[round_to(c) for c in b[1:4]] for b in bodies[: _cut(label, "short_pos", len(bodies))]]
-            vel = [[round_to(c) for c in b[4:7]] for b in bodies[: _cut(label, "short_vel", len(bodies))]]
-            acc = [[0.0] * 3 for _ in bodies[: _cut(label, "short_acc", len(bodies))]]
+            count = len(bodies)
+            pos = [[round_to(c) for c in b[1:4]] for b in bodies[: _cut(label, "short_pos", count)]]
+            vel = [[round_to(c) for c in b[4:7]] for b in bodies[: _cut(label, "short_vel", count)]]
+            acc = [[0.0] * 3 for _ in bodies[: _cut(label, "short_acc", count)]]
+            soft_r, dt_r = round_to(float(soft)), round_to(float(dt))
             try:
-                call(mu, pos, vel, acc, round_to(float(soft)), round_to(float(dt)), int(float(steps)))
+                call(mu, pos, vel, acc, soft_r, dt_r, int(float(steps)))
                 cache[label] = [x for p, v in zip(pos, vel, strict=True) for x in (*p, *v)]
             except nb.NbodyError as exc:
                 cache[label] = exc
@@ -60,14 +67,17 @@ def _f32(x: float) -> float:
 
 
 def test_yoshida6_replays_f64() -> None:
+    """Given the f64 rows, when replayed, then each value meets its bound."""
     _run(nb.yoshida6, 2.0**-52, _rows("yoshida6.tsv"), float)
 
 
 def test_yoshida6_replays_f32() -> None:
+    """Given the f32 rows, when replayed, then each value meets its bound."""
     _run(nb.yoshida6_f32, 2.0**-23, _rows("yoshida6_f32.tsv"), _f32)
 
 
 def test_yoshida6_rejects_a_negative_softening() -> None:
+    """Given a negative softening, when called, then InvalidInputError is raised."""
     mu, pos, vel = [1.0, 0.001], [[0.0] * 3, [1.0, 0.0, 0.0]], [[0.0] * 3, [0.0, 1.0, 0.0]]
     acc = [[0.0] * 3 for _ in mu]
     with pytest.raises(nb.InvalidInputError):
