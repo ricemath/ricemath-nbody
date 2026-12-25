@@ -212,6 +212,48 @@ nbody_kick <- function(vel, acc, h) .nb("kick", vel, acc, h)
 #' @export
 nbody_drift <- function(pos, vel, h) .nb("drift", pos, vel, h)
 
+#' @export
+nbody_accelerations_tiled_nhp07 <- function(mu, pos, softening = 0, tile = 64) {
+  .nb("accelerations_tiled_nhp07", mu, pos, softening, tile)
+}
+#' @export
+nbody_accelerations_tree_bh86 <- function(mu, pos, softening = 0, theta = 0.5) {
+  .nb("accelerations_tree_bh86", mu, pos, softening, theta)
+}
+# The three unit sizes of a system: a list with length, mass and time.
+.units <- function(v) list(length = v[1L], mass = v[2L], time = v[3L])
+#' @export
+nbody_henon_units_hm86 <- function(total_mass, virial_radius, g = 1) {
+  .units(.nb("henon_units_hm86", total_mass, virial_radius, g))
+}
+#' @export
+nbody_to_henon_hm86 <- function(mu, pos, vel) {
+  v <- .nb("to_henon_hm86", mu, pos, vel)
+  rest <- .split(v[-(1:3)], c(length(mu), length(pos), length(vel)), c("mu", "pos", "vel"))
+  c(list(units = .units(v[1:3])), rest)
+}
+#' @export
+nbody_to_physical <- function(length, mass, time, pos, vel) {
+  .split(.nb("to_physical", length, mass, time, pos, vel), c(length(pos), length(vel)),
+         c("pos", "vel"))
+}
+#' @export
+nbody_from_physical <- function(length, mass, time, pos, vel) {
+  .split(.nb("from_physical", length, mass, time, pos, vel), c(length(pos), length(vel)),
+         c("pos", "vel"))
+}
+#' @export
+nbody_hybrid_c99 <- function(mu, pos, vel, r_crit, dt, steps, substeps = 8) {
+  .split(.nb("hybrid_c99", mu, pos, vel, r_crit, dt, steps, substeps),
+         c(length(pos), length(vel)), c("pos", "vel"))
+}
+#' @export
+nbody_hybrid_dll98 <- function(mu, pos, vel, r_crit, dt, steps, levels = 4, substeps = 3,
+                               ratio = 0.5) {
+  .split(.nb("hybrid_dll98", mu, pos, vel, r_crit, dt, steps, levels, substeps, ratio),
+         c(length(pos), length(vel)), c("pos", "vel"))
+}
+
 # ---- Numbers with an uncertainty (S3 class `uncertain`) ----
 # Used only when an argument has the class `uncertain`; a plain call never reaches this code.
 # The package knows only the class name and the accessors nominal() and std_dev(), which it looks
