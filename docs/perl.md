@@ -924,7 +924,7 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 
 ```text
 0.000499667 1.6665e-05 0
-0.995003 0.0998333 0
+0.995003 0.0998334 0
 ```
 
 - **Method:** Sixth-order seven-stage composition of Yoshida (1990, solution A) of the drift-kick-drift leapfrog.
