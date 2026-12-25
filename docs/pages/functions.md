@@ -1110,3 +1110,5 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 ## Added in the language folders
 
 The functions `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `to_henon_hm86`, `to_physical`, `from_physical`, `hybrid_c99` and `hybrid_dll98` (and `henon_units_hm86` in R) now exist in R, C#, the Excel add-in and the Excel XLL, with the same units and errors as the C library. Example: `to_physical` with length 2, mass 1, time 4, position (1, 0, 0) and velocity (1, 0, 0) gives position x = 2 and velocity x = 0.5.
+
+In Ada, `hill_radius` is `Hill_Radius` in the package `Timescales`, with an overload for numbers with an uncertainty. In JavaScript, `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `henon_units_hm86` and `to_henon_hm86` are `tree.f64.accelerationsTiled`, `tree.f64.accelerationsBarnesHut`, `units.f64.henon` and `units.f64.toHenon`.

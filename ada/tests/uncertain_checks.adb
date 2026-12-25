@@ -3,6 +3,7 @@ with Fixture_Reader;
 with Ricemath_Nbody;
 with Ricemath_Nbody.Generic_Real;
 with Ricemath_Nbody.Generic_Real.Encounter;
+with Ricemath_Nbody.Generic_Real.Timescales;
 with Ricemath_Nbody.Generic_Real.Units;
 
 package body Uncertain_Checks is
@@ -13,6 +14,7 @@ package body Uncertain_Checks is
    package R is new Ricemath_Nbody.Generic_Real (Long_Float);
    package E is new R.Encounter;
    package U is new R.Units;
+   package T is new R.Timescales;
    package F is new Ricemath_Nbody.Generic_Real (Float);
    package FE is new F.Encounter;
 
@@ -122,6 +124,19 @@ package body Uncertain_Checks is
                   Compare (Name, Got.Output, Want, Std, Grad);
                   Rows := Rows + 1;
                end;
+            elsif Name = "hill_radius" then
+               declare
+                  Got : constant T.Result_U :=
+                    T.Hill_Radius (M (0), M (1), M (2), M (3));
+               begin
+                  Assert (Got.Kind = Ok, Name & ": status");
+                  Compare (Name, Got.Output, Want, Std, Grad);
+                  Assert
+                    (Got.Output.Value
+                     = T.Hill_Radius (V (0), V (1), V (2), V (3)).Value,
+                     Name & ": same bits as the plain call");
+                  Rows := Rows + 1;
+               end;
             elsif Name'Length > 17
               and then Name (Name'First .. Name'First + 16)
                        = "henon_units_hm86_"
@@ -144,7 +159,7 @@ package body Uncertain_Checks is
             end if;
          end;
       end loop;
-      Assert (Rows = 12, "rows replayed:" & Natural'Image (Rows));
+      Assert (Rows = 14, "rows replayed:" & Natural'Image (Rows));
    end Replay;
 
    --  Given an input near its limit, when the call runs, then the result is
