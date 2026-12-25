@@ -39,6 +39,15 @@ is
       Dt        : Real;
       Steps     : Step_Count) return Result;
 
+   --  Formula: seven-stage Yoshida (1990, solution A), order 6, 7 forces.
+   function Yoshida6
+     (Mu        : Real_Array;
+      Pos, Vel  : in out Vector_Array;
+      Acc       : in out Vector_Array;
+      Softening : Real;
+      Dt        : Real;
+      Steps     : Step_Count) return Result;
+
    --  Formula: triple jump of Triple_Jump6, order 8, 27 forces per step.
    function Triple_Jump8
      (Mu        : Real_Array;
