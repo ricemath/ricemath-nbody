@@ -1,3 +1,0 @@
-- Plan: add tests/tool_present/mod.rs, guard Command::new(python3/cc) tests in fn_docs.rs, lint_standard.rs, capi/tests/pages_examples.rs with tool_present; keep gate RICEMATH_REPO_TESTS=1.
-- Found the helper and all guards already on base commit; verified focused tests under restricted PATH (fn_docs 6, lint_standard 4, oracle_lint_refactor 2, capi pages_examples 2, uncertain_c 1: all pass; gate-mode missing python3 fails). Full workspace proof not run (time).
-- Final: no source changes needed by this run; wrapping up.
