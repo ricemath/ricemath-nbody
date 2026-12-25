@@ -19,8 +19,7 @@ is
    --  Errors: Invalid_Input for a (finite, above 0), e (in [0, 1)), mu_body
    --  (finite, not below 0), mu_central (finite, above 0), in this order;
    --  No_Value if the result is not finite.
-   function Hill_Radius
-     (A, E, Mu_Body, Mu_Central : Real) return Result;
+   function Hill_Radius (A, E, Mu_Body, Mu_Central : Real) return Result;
 
    --  Formula: min over pairs with m=mu_i+mu_j>0 of r sqrt (r/m). Unit: t.
    --  Errors: Invalid_Input for mu, pos; No_Value for no such pair.

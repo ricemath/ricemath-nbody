@@ -92,13 +92,11 @@ is
       return U * Factor;
    end Cube_Root;
 
-   function Hill_Radius
-     (A, E, Mu_Body, Mu_Central : Real) return Result
-   is
-      Names : constant array (1 .. 4) of String (1 .. 10) :=
+   function Hill_Radius (A, E, Mu_Body, Mu_Central : Real) return Result is
+      Names   : constant array (1 .. 4) of String (1 .. 10) :=
         ["a         ", "e         ", "mu_body   ", "mu_central"];
       Lengths : constant array (1 .. 4) of Positive := [1, 1, 7, 10];
-      Ok_In : constant array (1 .. 4) of Boolean :=
+      Ok_In   : constant array (1 .. 4) of Boolean :=
         [Finite (A) and then A > 0.0,
          Finite (E) and then E >= 0.0 and then E < 1.0,
          Finite (Mu_Body) and then Mu_Body >= 0.0,
@@ -111,14 +109,13 @@ is
                 (Invalid
                    (Names (I) (1 .. Lengths (I)),
                     (case I is
-                       when 1 | 4 => "must be finite and above 0",
-                       when 2 => "must be finite, at least 0 and below 1",
+                       when 1 | 4  => "must be finite and above 0",
+                       when 2      => "must be finite, at least 0 and below 1",
                        when others => "must be finite and at least 0")));
          end if;
       end loop;
       return
-        Value
-          ((A * (1.0 - E)) * Cube_Root (Mu_Body / (3.0 * Mu_Central)));
+        Value ((A * (1.0 - E)) * Cube_Root (Mu_Body / (3.0 * Mu_Central)));
    end Hill_Radius;
 
    function Hill_Radius
