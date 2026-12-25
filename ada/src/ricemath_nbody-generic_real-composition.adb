@@ -199,7 +199,7 @@ is
    is (Compose (Mu, Pos, Vel, Acc, Softening, Dt, Steps, Y6));
 
    function Triple_Jump8
-     (Mu       : Real_Array;
+     (Mu        : Real_Array;
       Pos, Vel  : in out Vector_Array;
       Acc       : in out Vector_Array;
       Softening : Real;
