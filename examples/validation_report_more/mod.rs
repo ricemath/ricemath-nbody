@@ -149,6 +149,6 @@ pub(crate) use flows::{
     collision_rows, hybrid_rows, merge_rows, tiled_rows, tree_rows, units_rows,
 };
 pub(crate) use tables::{
-    changeover_rows, drift_rows, inertia_rows, pair_rows, suzuki_rows, wisdom_rows,
-    compensated_rows,
+    changeover_rows, compensated_rows, drift_rows, inertia_rows, pair_rows, suzuki_rows,
+    wisdom_rows,
 };

@@ -2,12 +2,12 @@
 
 use super::{Check, fields, list, num, table, triples, typed};
 use crate::common::Report;
+use ricemath_nbody::Float;
 use ricemath_nbody::encounter::{linear_collision_time, merge_pair};
 use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
 use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
 use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
 use ricemath_nbody::units::to_henon_hm86;
-use ricemath_nbody::Float;
 
 fn eps<T: Float>() -> f64 {
     T::EPSILON.to_f64()
@@ -28,8 +28,22 @@ pub(crate) fn collision_rows<T: Float>() -> Result<Report, String> {
         }
         rep.rows += 1;
         let a = typed::<T>(&list(args)?);
-        let [r1x, r1y, r1z, v1x, v1y, v1z, r2x, r2y, r2z, v2x, v2y, v2z, radius, dt] =
-            <[T; 14]>::try_from(a).map_err(|_| format!("{case}: want 14 arguments"))?;
+        let [
+            r1x,
+            r1y,
+            r1z,
+            v1x,
+            v1y,
+            v1z,
+            r2x,
+            r2y,
+            r2z,
+            v2x,
+            v2y,
+            v2z,
+            radius,
+            dt,
+        ] = <[T; 14]>::try_from(a).map_err(|_| format!("{case}: want 14 arguments"))?;
         let got = linear_collision_time(
             [r1x, r1y, r1z],
             [v1x, v1y, v1z],
@@ -55,7 +69,11 @@ pub(crate) fn collision_rows<T: Float>() -> Result<Report, String> {
 /// `merge_pair` (rows of `tests/sverif/generated/fresh_points.tsv`; `tests/sverif.rs`: `k = 16`).
 pub(crate) fn merge_rows<T: Float>() -> Result<Report, String> {
     let mut rep = Report::default();
-    let ty = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    let ty = if T::MANTISSA_DIGITS == 53 {
+        "f64"
+    } else {
+        "f32"
+    };
     let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
     for row in table(text) {
         let [name, t, inputs, index, o, scale, _, _, _] = fields::<9>(&row)?;
@@ -63,10 +81,7 @@ pub(crate) fn merge_rows<T: Float>() -> Result<Report, String> {
             continue;
         }
         rep.rows += 1;
-        let x: Vec<f64> = inputs
-            .split(' ')
-            .map(num)
-            .collect::<Result<_, _>>()?;
+        let x: Vec<f64> = inputs.split(' ').map(num).collect::<Result<_, _>>()?;
         let (a, b) = (
             x.get(1..7).map(triples::<T>).unwrap_or_default(),
             x.get(8..14).map(triples::<T>).unwrap_or_default(),
@@ -171,16 +186,32 @@ pub(crate) fn hybrid_rows<T: Float>(c99: bool) -> Result<Report, String> {
     let n = data.len();
     let mu = typed::<T>(&col(1));
     let (x0, y0, vx0, vy0) = (col(2), col(3), col(4), col(5));
-    let mut pos: Vec<[T; 3]> = x0.iter().zip(&y0).map(|(x, y)| [T::from_f64(*x), T::from_f64(*y), T::ZERO]).collect();
-    let mut vel: Vec<[T; 3]> = vx0.iter().zip(&vy0).map(|(x, y)| [T::from_f64(*x), T::from_f64(*y), T::ZERO]).collect();
+    let mut pos: Vec<[T; 3]> = x0
+        .iter()
+        .zip(&y0)
+        .map(|(x, y)| [T::from_f64(*x), T::from_f64(*y), T::ZERO])
+        .collect();
+    let mut vel: Vec<[T; 3]> = vx0
+        .iter()
+        .zip(&vy0)
+        .map(|(x, y)| [T::from_f64(*x), T::from_f64(*y), T::ZERO])
+        .collect();
     let rc = vec![T::from_f64(0.08); n];
     let (mut q, mut v, mut close) = (pos.clone(), pos.clone(), vec![false; n]);
-    let work = HybridWork { q: &mut q, v: &mut v, close: &mut close };
+    let work = HybridWork {
+        q: &mut q,
+        v: &mut v,
+        close: &mut close,
+    };
     let dt = T::from_f64(0.1);
     if c99 {
         hybrid_c99(&mu, &mut pos, &mut vel, &rc, work, dt, 60, 8)
     } else {
-        let shells = Shells { levels: 4, substeps: 3, ratio: T::HALF };
+        let shells = Shells {
+            levels: 4,
+            substeps: 3,
+            ratio: T::HALF,
+        };
         hybrid_dll98(&mu, &mut pos, &mut vel, &rc, work, dt, 60, shells)
     }
     .map_err(|e| format!("hybrid: {e:?}"))?;
@@ -189,9 +220,17 @@ pub(crate) fn hybrid_rows<T: Float>(c99: bool) -> Result<Report, String> {
     let bound = if T::MANTISSA_DIGITS == 53 { 5e-5 } else { 1e-4 };
     let mut worst = 0.0_f64;
     for i in 0..n {
-        let got = [pos.get(i).map(|p| p[0]), pos.get(i).map(|p| p[1]), vel.get(i).map(|p| p[0]), vel.get(i).map(|p| p[1])];
+        let got = [
+            pos.get(i).map(|p| p[0]),
+            pos.get(i).map(|p| p[1]),
+            vel.get(i).map(|p| p[0]),
+            vel.get(i).map(|p| p[1]),
+        ];
         for (g, w) in got.iter().zip(&want) {
-            let (g, w) = (g.ok_or("hybrid: short")?.to_f64(), w.get(i).ok_or("hybrid: short")?);
+            let (g, w) = (
+                g.ok_or("hybrid: short")?.to_f64(),
+                w.get(i).ok_or("hybrid: short")?,
+            );
             worst = worst.max((g - w).abs());
         }
         rep.rows += 1;
@@ -209,13 +248,23 @@ pub(crate) fn units_rows() -> Result<Report, String> {
         .collect::<Result<_, _>>()?;
     let (body, unit) = all.split_at(all.len().saturating_sub(1));
     let part = |a: usize| -> Vec<Vec<f64>> {
-        body.iter().filter_map(|v| v.get(a..a + 7).map(<[f64]>::to_vec)).collect()
+        body.iter()
+            .filter_map(|v| v.get(a..a + 7).map(<[f64]>::to_vec))
+            .collect()
     };
     let (start, want) = (part(0), part(7));
-    let split = |s: &[Vec<f64>], from: usize| -> Vec<f64> { s.iter().filter_map(|v| v.get(from).copied()).collect() };
+    let split = |s: &[Vec<f64>], from: usize| -> Vec<f64> {
+        s.iter().filter_map(|v| v.get(from).copied()).collect()
+    };
     let mut mu = split(&start, 0);
-    let mut pos: Field = start.iter().filter_map(|v| v.get(1..4).and_then(|p| <[f64; 3]>::try_from(p).ok())).collect();
-    let mut vel: Field = start.iter().filter_map(|v| v.get(4..7).and_then(|p| <[f64; 3]>::try_from(p).ok())).collect();
+    let mut pos: Field = start
+        .iter()
+        .filter_map(|v| v.get(1..4).and_then(|p| <[f64; 3]>::try_from(p).ok()))
+        .collect();
+    let mut vel: Field = start
+        .iter()
+        .filter_map(|v| v.get(4..7).and_then(|p| <[f64; 3]>::try_from(p).ok()))
+        .collect();
     let u = to_henon_hm86(&mut mu, &mut pos, &mut vel).map_err(|e| format!("units: {e:?}"))?;
     let mut rep = Report::default();
     let check = |rep: &mut Report, y: f64, o: f64| {
@@ -223,7 +272,12 @@ pub(crate) fn units_rows() -> Result<Report, String> {
     };
     for (i, w) in want.iter().enumerate() {
         let (m, p, v) = (mu.get(i), pos.get(i), vel.get(i));
-        let got: Vec<f64> = [m.copied()].into_iter().flatten().chain(p.into_iter().flatten().copied()).chain(v.into_iter().flatten().copied()).collect();
+        let got: Vec<f64> = [m.copied()]
+            .into_iter()
+            .flatten()
+            .chain(p.into_iter().flatten().copied())
+            .chain(v.into_iter().flatten().copied())
+            .collect();
         for (y, o) in got.iter().zip(w) {
             check(&mut rep, *y, *o)?;
         }

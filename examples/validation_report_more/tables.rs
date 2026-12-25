@@ -3,7 +3,9 @@
 use super::{Check, Got, fields, list, num, one_x, settle, table, triples, typed};
 use crate::common::{self, Report};
 use ricemath_nbody::composition::{suzuki4, suzuki6};
-use ricemath_nbody::encounter::{changeover_weight, changeover_weight_derivative, mutual_hill_radius};
+use ricemath_nbody::encounter::{
+    changeover_weight, changeover_weight_derivative, mutual_hill_radius,
+};
 use ricemath_nbody::invariants::{inertia_tensor, moment_of_inertia, moment_of_inertia_rate};
 use ricemath_nbody::jacobi::{kepler_drift, wisdom_holman};
 use ricemath_nbody::leapfrog::leapfrog_kdk_compensated;
@@ -57,7 +59,14 @@ pub(crate) fn changeover_rows<T: Float>(function: &str) -> Result<Report, String
         };
         let (o, scale) = (num(o)?, num(scale)?);
         let check = Check::new(eps::<T>(), o, scale, num(k)?).with_x(x, (o - num(x)?).abs())?;
-        settle(&mut rep, &format!("{function} {case}"), &got, error, 0, &check)?;
+        settle(
+            &mut rep,
+            &format!("{function} {case}"),
+            &got,
+            error,
+            0,
+            &check,
+        )?;
     }
     Ok(rep)
 }
@@ -87,11 +96,18 @@ pub(crate) fn inertia_rows<T: Float>(function: &str) -> Result<Report, String> {
             "moment_of_inertia" => scalar(moment_of_inertia(&mu, &p)),
             "moment_of_inertia_rate" => scalar(moment_of_inertia_rate(&mu, &p, &v)),
             _ => inertia_tensor(&mu, &p)
-                .map(|t| t.into_iter().flatten().map(|y| y.to_f64()).collect()),
+                .map(|t| t.into_iter().flatten().map(Float::to_f64).collect()),
         };
         let at = format!("{function} {case}");
         if error != "-" {
-            settle(&mut rep, &at, &got, error, 0, &Check::new(1.0, 0.0, 0.0, 0.0))?;
+            settle(
+                &mut rep,
+                &at,
+                &got,
+                error,
+                0,
+                &Check::new(1.0, 0.0, 0.0, 0.0),
+            )?;
             continue;
         }
         let factor = k.parse::<f64>().unwrap_or(16.0);
@@ -131,11 +147,12 @@ pub(crate) fn pair_rows<T: Float>(function: &str) -> Result<Report, String> {
         rep.rows += 1;
         let mu = typed::<T>(&list(mu)?);
         let (p, v) = (vectors::<T>(pos)?, vectors::<T>(vel)?);
-        let one = |f: fn(T, [T; 3], [T; 3]) -> Result<T, Error>| match (mu.first(), p.first(), v.first())
-        {
-            (Some(m), Some(r), Some(w)) => scalar(f(*m, *r, *w)),
-            _ => Ok(Vec::new()),
-        };
+        let one =
+            |f: fn(T, [T; 3], [T; 3]) -> Result<T, Error>| match (mu.first(), p.first(), v.first())
+            {
+                (Some(m), Some(r), Some(w)) => scalar(f(*m, *r, *w)),
+                _ => Ok(Vec::new()),
+            };
         let got = match function {
             "pair_semi_major_axis" => one(pair_semi_major_axis),
             "pair_eccentricity" => one(pair_eccentricity),
@@ -143,7 +160,14 @@ pub(crate) fn pair_rows<T: Float>(function: &str) -> Result<Report, String> {
         };
         let scale = num(scale)?;
         let check = Check::new(eps::<T>(), num(o)?, scale, num(k)?).with_x(x, 0.05 * scale)?;
-        settle(&mut rep, &format!("{function} {case}"), &got, error, 0, &check)?;
+        settle(
+            &mut rep,
+            &format!("{function} {case}"),
+            &got,
+            error,
+            0,
+            &check,
+        )?;
     }
     Ok(rep)
 }
@@ -191,7 +215,10 @@ fn grid(
 /// Splits the numbers of a system into masses, positions and velocities.
 fn split<T: Float>(s: &[f64]) -> (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>) {
     let (mut mu, mut p, mut v) = (Vec::new(), Vec::new(), Vec::new());
-    for b in s.chunks_exact(7).filter_map(|c| <[f64; 7]>::try_from(c).ok()) {
+    for b in s
+        .chunks_exact(7)
+        .filter_map(|c| <[f64; 7]>::try_from(c).ok())
+    {
         let [m, x, y, z, a, b, c] = b.map(T::from_f64);
         mu.push(m);
         p.push([x, y, z]);
@@ -279,7 +306,11 @@ pub(crate) fn compensated_rows<T: Float>() -> Result<Report, String> {
     let run = |row: &[&str], args: &[f64], sys: &[f64]| -> Got {
         let (mu, mut p, mut v) = split::<T>(sys);
         let n = mu.len();
-        let (mut a, mut pc, mut vc) = (vec![[T::NAN; 3]; n], vec![[T::ZERO; 3]; n], vec![[T::ZERO; 3]; n]);
+        let (mut a, mut pc, mut vc) = (
+            vec![[T::NAN; 3]; n],
+            vec![[T::ZERO; 3]; n],
+            vec![[T::ZERO; 3]; n],
+        );
         let case = row.get(1).copied().unwrap_or("");
         corrupt(case, "pos", &mut p);
         corrupt(case, "vel", &mut v);
@@ -288,11 +319,17 @@ pub(crate) fn compensated_rows<T: Float>() -> Result<Report, String> {
         corrupt(case, "vel_c", &mut vc);
         let [soft, dt, steps] = <[f64; 3]>::try_from(args).unwrap_or([f64::NAN; 3]);
         let (soft, dt) = (T::from_f64(soft), T::from_f64(dt));
-        let corr = (&mut pc[..], &mut vc[..]);
+        let corr = (pc.as_mut_slice(), vc.as_mut_slice());
         leapfrog_kdk_compensated(&mu, &mut p, &mut v, &mut a, corr, soft, dt, whole(steps))
             .map(|()| state(&p, &v))
     };
-    grid(text, "leapfrog_kdk_compensated", eps::<T>(), &fixture_system, &run)
+    grid(
+        text,
+        "leapfrog_kdk_compensated",
+        eps::<T>(),
+        &fixture_system,
+        &run,
+    )
 }
 
 /// `kepler_drift` (`tests/kepler_drift.rs`).
@@ -307,9 +344,15 @@ pub(crate) fn drift_rows<T: Float>() -> Result<Report, String> {
         };
         let [gm, px, py, pz, vx, vy, vz, dt] = [gm, px, py, pz, vx, vy, vz, dt].map(T::from_f64);
         kepler_drift(gm, [px, py, pz], [vx, vy, vz], dt)
-            .map(|s| s.into_iter().flatten().map(|y| y.to_f64()).collect())
+            .map(|s| s.into_iter().flatten().map(Float::to_f64).collect())
     };
     grid(text, "kepler_drift", eps::<T>(), &|_| Ok(Vec::new()), &run)
+}
+
+fn set<X>(v: &mut [X], i: usize, x: X) {
+    if let Some(slot) = v.get_mut(i) {
+        *slot = x;
+    }
 }
 
 fn wisdom_error<T: Float>(case: &str) -> Option<Error> {
@@ -320,27 +363,31 @@ fn wisdom_error<T: Float>(case: &str) -> Option<Error> {
     let mut dt = T::from_f64(0.01);
     match case {
         "empty" => mu.clear(),
-        "negative_mu" => mu[1] = -T::ONE,
-        "nan_mu" => mu[1] = T::NAN,
-        "central_zero" => mu[0] = T::ZERO,
+        "negative_mu" => set(&mut mu, 1, -T::ONE),
+        "nan_mu" => set(&mut mu, 1, T::NAN),
+        "central_zero" => set(&mut mu, 0, T::ZERO),
         "short_pos" => p.truncate(1),
-        "nan_pos" => p[0][0] = T::NAN,
+        "nan_pos" => set(&mut p, 0, [T::NAN, T::ZERO, T::ZERO]),
         "short_vel" => v.truncate(1),
-        "nan_vel" => v[0][0] = T::NAN,
+        "nan_vel" => set(&mut v, 0, [T::NAN, T::ZERO, T::ZERO]),
         "short_acc" => a.truncate(1),
         "nan_dt" => dt = T::NAN,
         "short_jpos" => jp.truncate(1),
         "short_jvel" => jv.truncate(1),
-        "collision" => p[1] = p[0],
+        "collision" => set(&mut p, 1, [T::ZERO; 3]),
         "inner_zero" => {
             mu.push(T::ZERO);
             p.push([T::HALF, T::ZERO, T::ZERO]);
-            mu[1] = T::ONE;
+            set(&mut mu, 1, T::ONE);
             for scratch in [&mut v, &mut a, &mut jp, &mut jv] {
                 scratch.push([T::ZERO; 3]);
             }
         }
-        "overflow" => mu.fill(T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e308 } else { 3e38 })),
+        "overflow" => mu.fill(T::from_f64(if T::MANTISSA_DIGITS == 53 {
+            1e308
+        } else {
+            3e38
+        })),
         _ => return None,
     }
     wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, 1).err()
@@ -372,15 +419,32 @@ pub(crate) fn wisdom_rows<T: Float>() -> Result<Report, String> {
         let (mut p, mut v) = (triples::<T>(&list(pos)?), triples::<T>(&list(vel)?));
         let (mut a, mut jp, mut jv) = (p.clone(), p.clone(), p.clone());
         let dt = T::from_f64(num(dt)?);
-        wisdom_holman(&mu, &mut p, &mut v, &mut a, &mut jp, &mut jv, dt, whole(num(steps)?))
-            .map_err(|e| format!("{case}: {e:?}"))?;
+        wisdom_holman(
+            &mu,
+            &mut p,
+            &mut v,
+            &mut a,
+            &mut jp,
+            &mut jv,
+            dt,
+            whole(num(steps)?),
+        )
+        .map_err(|e| format!("{case}: {e:?}"))?;
         let got: Vec<f64> = state(&p, &v);
         let (scale, k) = (num(scale)?, num(k)?);
         let (os, xs) = (list(o)?, list(x)?);
         let before = rep.x_rows;
         for (i, (o, x)) in os.iter().zip(&xs).enumerate() {
-            let check = Check::new(eps::<T>(), *o, scale, k).with_x(&x.to_string(), 0.05 * scale)?;
-            settle(&mut rep, &format!("wisdom_holman {case}"), &Ok(got.clone()), "-", i, &check)?;
+            let check =
+                Check::new(eps::<T>(), *o, scale, k).with_x(&x.to_string(), 0.05 * scale)?;
+            settle(
+                &mut rep,
+                &format!("wisdom_holman {case}"),
+                &Ok(got.clone()),
+                "-",
+                i,
+                &check,
+            )?;
         }
         one_x(&mut rep, before);
     }
