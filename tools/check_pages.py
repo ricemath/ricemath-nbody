@@ -226,12 +226,10 @@ def self_test() -> None:
     assert faults(good.replace("## Release notes", "## Other"), own=True) == ""
     strict = "### a\n\n**In plain words:** One.\n\n### B\n\n**In plain words:** Two.\n"
     spw = plain_words(strict)
-    assert check_strict(strict, ["a", "b"], spw) == []
+    assert not check_strict(strict, ["a", "b"], spw)
     assert check_strict(strict, ["a", "b", "c"], spw)
-    assert (
-        check_strict(strict + "\nNot in this language: `c`.\n", ["a", "b", "c"], spw)
-        == []
-    )
+    not_in = strict + "\nNot in this language: `c`.\n"
+    assert not check_strict(not_in, ["a", "b", "c"], spw)
     assert check_strict(strict.replace("Two", "Other"), ["a", "b"], spw)
     print("check_pages self-test: ok")
 
