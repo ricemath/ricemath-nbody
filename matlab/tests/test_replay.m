@@ -257,8 +257,7 @@ function rows = layout_rows()
     rows.virial_ratio = 'n s:softening m:mu a:pos a:vel|mu pos vel softening';
     rows.leapfrog_kdk = step;
     rows.leapfrog_dkd = step;
-    rows.yoshida4 = step;
-    rows.yoshida6 = step;
+    rows.yoshida4 = step; rows.yoshida6 = step;
     rows.triple_jump6 = step;
     rows.triple_jump8 = step;
     rows.suzuki4 = step;
@@ -350,7 +349,6 @@ function missing = missing_names(seen)
 end
 
 function missing = note_missing(missing, seen, precision, name)
-    % yoshida6 is not in the wasm fixture stream; test_yoshida6 replays its fixtures.
     if ~strcmp(name, 'yoshida6') && ~isfield(seen, [precision '_' name])
         missing{end + 1} = [precision ' ' name];
     end
