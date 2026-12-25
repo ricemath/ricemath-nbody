@@ -12,7 +12,7 @@ BEGIN {
     my $why = Guard::missing(qw(platypus library repo));
     plan skip_all => $why if defined $why;
 }
-use File::Spec ();
+use File::Spec            ();
 use Math::RiceMath::Nbody qw(yoshida6 yoshida6_f32);
 
 # The common reference files are read in place from tests/fixtures/.
@@ -61,7 +61,10 @@ sub replay {
         $rows++;
         if ( $error ne q{-} ) {
             my $want = $error =~ /\AInvalidInput/msx ? 'InvalidInput' : 'NoValue';
-            $bad++ if !( ref $res && ref $res ne 'ARRAY' && $res->isa("Math::RiceMath::Nbody::Error::$want") );
+            $bad++
+                if !( ref $res
+                && ref $res ne 'ARRAY'
+                && $res->isa("Math::RiceMath::Nbody::Error::$want") );
         }
         else {
             $bad++ if ref $res ne 'ARRAY' || abs( $res->[$index] - $o ) > $k * $eps * $scale;
@@ -74,7 +77,15 @@ is( [ replay( \&yoshida6,     'yoshida6.tsv',     2**-52 ) ], [ 186, 0 ], 'f64 r
 is( [ replay( \&yoshida6_f32, 'yoshida6_f32.tsv', 2**-23 ) ], [ 186, 0 ], 'f32 rows replay' );
 
 # Given a negative softening, when yoshida6 runs, then it throws InvalidInput for softening.
-my $err = dies { yoshida6( [ 1, 0.001 ], [ [ 0, 0, 0 ], [ 1, 0, 0 ] ], [ [ 0, 0, 0 ], [ 0, 1, 0 ] ], [ [ 0, 0, 0 ], [ 0, 0, 0 ] ], -1, 0.01, 1 ) };
+my $err = dies {
+    yoshida6(
+        [ 1, 0.001 ],
+        [ [ 0, 0, 0 ], [ 1, 0, 0 ] ],
+        [ [ 0, 0, 0 ], [ 0, 1, 0 ] ],
+        [ [ 0, 0, 0 ], [ 0, 0, 0 ] ],
+        -1, 0.01, 1
+    )
+};
 isa_ok( $err, ['Math::RiceMath::Nbody::Error::InvalidInput'], 'error class' );
 is( $err->field, 'softening', 'the error names softening' );
 
