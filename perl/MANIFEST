@@ -19,6 +19,7 @@ t/04-hybrid.t
 t/05-x13.t
 t/07-uncertain.t
 t/10-replay.t
+t/11-yoshida6.t
 t/lib/Guard.pm
 t/lib/Replay.pm
 examples/example.pl
