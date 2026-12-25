@@ -3,7 +3,7 @@
 A `Measured<T>` holds a value and a standard deviation, both in the unit of the value.
 
 ## Measured::new
-Definition: builds a measured value. Steps: the value must be finite and the standard deviation finite and at least 0 (`UncertainError`); no other check.
+Definition: builds a measured value. Steps: the standard deviation must be finite and at least 0 (else `UncertainError::BadStdDev`); the value is not checked.
 
 ## Measured::exact
 Definition: a value with standard deviation 0. No check, no error.

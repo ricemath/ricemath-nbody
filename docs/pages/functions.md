@@ -106,6 +106,8 @@ A run has four jobs. The drawing shows the usual order.
 
 **How it fits:** Every integrator of this library calls it for you. Call it alone when you only want to look at the forces. Use [energy](#energy) to check the same system.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/gravity.md#accelerations.
+
 ### energy
 
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
@@ -125,6 +127,8 @@ A run has four jobs. The drawing shows the usual order.
 **More detail:** The total energy is the motion energy `sum mu_i |v_i|² / 2` minus the pull energy `sum mu_i mu_j / sqrt(r_ij² + softening²)` over all pairs. Both parts carry the factor `G`. Two bodies with `mu = 1`, at rest and 2 apart, give -1/2. A negative total means that the pull energy is larger than the motion energy. In a closed system the [total energy stays constant](https://en.wikipedia.org/wiki/Conservation_of_energy), so a drift in this number measures the error of your integrator. Use the same `softening` as in the run, and do not compare energies made with different softening.
 
 **How it fits:** Call it before and after a run and compare the two numbers. [virial_ratio](#virial_ratio) is a quick balance check, and [accelerations](#accelerations) gives the forces of the same system.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/gravity.md#energy.
 
 ## Conserved quantities and the centre-of-mass frame
 
@@ -146,6 +150,8 @@ A run has four jobs. The drawing shows the usual order.
 
 **How it fits:** Check it next to [energy](#energy) and [angular_momentum](#angular_momentum). [center_of_mass](#center_of_mass) gives the same sum as a velocity. [to_center_of_mass_frame](#to_center_of_mass_frame) makes it zero.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#momentum.
+
 ### angular_momentum
 
 **In plain words:** Tells you how much the system spins about the origin. You need it to check that a run keeps its spin.
@@ -164,6 +170,8 @@ A run has four jobs. The drawing shows the usual order.
 **More detail:** The [angular momentum](https://en.wikipedia.org/wiki/Angular_momentum) of a body measures how much it turns about the origin. For one body it is the [cross product](https://en.wikipedia.org/wiki/Cross_product) of position and velocity, times the mass. The function adds `mu_i * (r_i × v_i)`, so the result is `G` times the total. The total stays constant in a closed system. It depends on where the origin is, so shift the system first when you want the spin about the balance point.
 
 **How it fits:** Check it next to [momentum](#momentum) and [energy](#energy). Call [to_center_of_mass_frame](#to_center_of_mass_frame) first to measure the spin about the balance point.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#angular_momentum.
 
 ### center_of_mass
 
@@ -184,6 +192,8 @@ A run has four jobs. The drawing shows the usual order.
 
 **How it fits:** [to_center_of_mass_frame](#to_center_of_mass_frame) uses it to shift a system. [momentum](#momentum) is the same sum without the division. [to_jacobi](#to_jacobi) also gives the center of mass, as entry 0.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#center_of_mass.
+
 ### to_center_of_mass_frame
 
 **In plain words:** Moves the system so that its balance point sits at the origin and does not move. You need it before you compare runs.
@@ -203,6 +213,8 @@ A run has four jobs. The drawing shows the usual order.
 
 **How it fits:** Call it once before the first step of a run. It uses [center_of_mass](#center_of_mass) inside. Afterwards [momentum](#momentum) is zero up to rounding.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#to_center_of_mass_frame.
+
 ### moment_of_inertia
 
 **In plain words:** Tells you how spread out the mass is around the balance point. You need it to see if the system grows or shrinks.
@@ -220,6 +232,8 @@ A run has four jobs. The drawing shows the usual order.
 **More detail:** The [moment of inertia](https://en.wikipedia.org/wiki/Moment_of_inertia) here is `sum mu_i |r_i - R|²`, where `R` is the center of mass. A large value means that the bodies sit far from their balance point. The result is one number and has the factor `G`. In the [virial theorem](https://en.wikipedia.org/wiki/Virial_theorem) this number links the size of a system to its energy.
 
 **How it fits:** [moment_of_inertia_rate](#moment_of_inertia_rate) is its rate of change. [inertia_tensor](#inertia_tensor) is the same idea as a 3 by 3 table. Both use [center_of_mass](#center_of_mass) inside.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#moment_of_inertia.
 
 ### moment_of_inertia_rate
 
@@ -240,6 +254,8 @@ A run has four jobs. The drawing shows the usual order.
 
 **How it fits:** Use it with [moment_of_inertia](#moment_of_inertia) and [virial_ratio](#virial_ratio) to see if a system expands or collapses.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#moment_of_inertia_rate.
+
 ### inertia_tensor
 
 **In plain words:** Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the system is stretched.
@@ -257,6 +273,8 @@ A run has four jobs. The drawing shows the usual order.
 **More detail:** The [inertia tensor](https://en.wikipedia.org/wiki/Moment_of_inertia) is a symmetric 3 by 3 table. Entry (a, b) is `sum mu_i (delta_ab |d_i|² - d_a d_b)`, where `d_i` is the offset of body *i* from the center of mass. The sum of its diagonal is twice [moment_of_inertia](#moment_of_inertia). The table shows in which direction the cloud is long and in which it is flat.
 
 **How it fits:** Use it instead of [moment_of_inertia](#moment_of_inertia) when the direction matters. Both use [center_of_mass](#center_of_mass) inside.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/invariants.md#inertia_tensor.
 
 ## Moving bodies forward in time
 
@@ -287,6 +305,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** Use [leapfrog_dkd](#leapfrog_dkd) for the other order of work, [leapfrog_kdk_compensated](#leapfrog_kdk_compensated) for very long runs, or [yoshida4](#yoshida4) for a higher order. Each force calculation is one call of [accelerations](#accelerations).
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/leapfrog.md#leapfrog_kdk.
+
 ### leapfrog_dkd
 
 **In plain words:** Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work.
@@ -309,6 +329,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** One step has these parts: a half drift `x += (dt/2) v`, a force calculation, a full kick `v += dt a`, and a second half drift. This is the other splitting of [leapfrog integration](https://en.wikipedia.org/wiki/Leapfrog_integration). It has second order and is [symplectic](https://en.wikipedia.org/wiki/Symplectic_integrator), like [leapfrog_kdk](#leapfrog_kdk). It makes one force calculation for each step. With `steps = 0` it only checks the inputs. The higher-order methods of this library are built from this step.
 
 **How it fits:** Use [leapfrog_kdk](#leapfrog_kdk) for the other order. [yoshida4](#yoshida4), [triple_jump6](#triple_jump6), [triple_jump8](#triple_jump8), [suzuki4](#suzuki4) and [suzuki6](#suzuki6) all combine steps of this kind.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/leapfrog.md#leapfrog_dkd.
 
 ### leapfrog_kdk_compensated
 
@@ -334,6 +356,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** Use it in place of [leapfrog_kdk](#leapfrog_kdk) when the run is very long. Use [energy](#energy) to see whether the rounding loss mattered.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Open gap: no source was read for the compensated summation. Method notes: docs/methods/leapfrog.md#leapfrog_kdk_compensated.
+
 ### yoshida4
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
@@ -356,6 +380,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** One step is three drift-kick-drift leapfrog sub-steps of sizes `w * dt`, with `w` = 1.3512071919596575, -1.7024143839193153 and 1.3512071919596575. The middle weight is negative, so that sub-step runs back in time. The weights add to 1 and are chosen so that the lower-order error terms cancel, so the method has fourth order. This is the triple jump of Yoshida, a [symplectic integrator](https://en.wikipedia.org/wiki/Symplectic_integrator). It makes 3 force calculations for each step. Sub-steps can leave the interval `dt`, so do not assume that they stay inside it.
 
 **How it fits:** It builds on [leapfrog_dkd](#leapfrog_dkd). [triple_jump6](#triple_jump6) and [triple_jump8](#triple_jump8) apply the same trick again. [suzuki4](#suzuki4) is another method of fourth order.
+
+**Sources:** Yoshida, H. (1990), see-also, not read. Method notes: docs/methods/composition.md#yoshida4.
 
 ### triple_jump6
 
@@ -380,6 +406,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It builds on [yoshida4](#yoshida4). [triple_jump8](#triple_jump8) is the next step up. [suzuki6](#suzuki6) is another method of sixth order.
 
+**Sources:** Yoshida, H. (1990), see-also, not read. Method notes: docs/methods/composition.md#triple_jump6.
+
 ### yoshida6
 
 **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
@@ -402,6 +430,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** One step has seven sub-steps, so it makes 7 force calculations for each step, against 9 for [triple_jump6](#triple_jump6). The weight `w1` is negative, so some sub-steps run backward in time. The sum of the weights is 1. The measured error ratio when the step is halved is about 64 (order six), as the test `tests/yoshida6.rs` checks.
 
 **How it fits:** It is the cheaper sixth-order method next to [triple_jump6](#triple_jump6). [yoshida4](#yoshida4) is the fourth-order method, and [triple_jump8](#triple_jump8) is the next step up.
+
+**Sources:** Yoshida, H. (1990), constants, not read. Open gap: constants of a paper that nobody read; no derivation of the digits. Method notes: docs/methods/composition.md#yoshida6.
 
 ### triple_jump8
 
@@ -426,6 +456,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It builds on [triple_jump6](#triple_jump6), which builds on [yoshida4](#yoshida4). Use a lower order when the accuracy goal is not strict.
 
+**Sources:** Yoshida, H. (1990), see-also, not read. Method notes: docs/methods/composition.md#triple_jump8.
+
 ### suzuki4
 
 **In plain words:** Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step.
@@ -448,6 +480,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** One step is five drift-kick-drift leapfrog sub-steps of sizes `p dt`, `p dt`, `(1 - 4p) dt`, `p dt` and `p dt`, with `p = 1 / (4 - 4^(1/3))`, about 0.4144907717943757. The middle size is negative: 1 - 4p is about -0.657963087177503. This choice cancels the error terms of the leapfrog, so the method has fourth order. This is a [fractal composition](https://en.wikipedia.org/wiki/Symplectic_integrator) of Suzuki. It makes 5 force calculations for each step, against 3 for [yoshida4](#yoshida4).
 
 **How it fits:** Compare it with [yoshida4](#yoshida4), which also has fourth order. [suzuki6](#suzuki6) repeats the idea for sixth order. Both build on [leapfrog_dkd](#leapfrog_dkd).
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/composition.md#suzuki4.
 
 ### suzuki6
 
@@ -472,6 +506,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It builds on [suzuki4](#suzuki4). Compare it with [triple_jump6](#triple_jump6), which also has sixth order, with 9 force calculations for each step.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/composition.md#suzuki6.
+
 ## Jacobi coordinates and orbit steps
 
 ### to_jacobi
@@ -494,6 +530,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** [from_jacobi](#from_jacobi) undoes it. [wisdom_holman](#wisdom_holman) uses these coordinates inside. [center_of_mass](#center_of_mass) gives only entry 0.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/jacobi.md#to_jacobi.
+
 ### from_jacobi
 
 **In plain words:** Turns the Jacobi coordinates back into the position and velocity of each body.
@@ -512,6 +550,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** This is the inverse of [to_jacobi](#to_jacobi). You pass the Jacobi positions and velocities in `pos` and `vel`, and you get the body coordinates in `out_pos` and `out_vel`. The function adds up the center of mass from the first body to the last, so it never divides one large number by another that is almost equal. A round trip with [to_jacobi](#to_jacobi) gives the start values back, up to rounding.
 
 **How it fits:** Use it after [to_jacobi](#to_jacobi) or after your own work in Jacobi coordinates. [wisdom_holman](#wisdom_holman) calls it at the end of a run.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/jacobi.md#from_jacobi.
 
 ### kepler_drift
 
@@ -532,6 +572,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** This function solves the [two-body problem](https://en.wikipedia.org/wiki/Two-body_problem) exactly, for a time step of any size. It uses the [universal variable formulation](https://en.wikipedia.org/wiki/Universal_variable_formulation) of [Kepler's equation](https://en.wikipedia.org/wiki/Kepler%27s_equation), which handles closed and open orbits with one formula. A [Newton iteration](https://en.wikipedia.org/wiki/Newton%27s_method) finds the universal anomaly; the limit is 50 updates. Then the f and g functions give the new position and velocity from the old ones. A zero `dt` returns the input unchanged. For `gm = 1`, `pos = [1, 0, 0]`, `vel = [0, 1, 0]` and `dt = 0.1`, the new position is `[cos 0.1, sin 0.1, 0]`.
 
 **How it fits:** [wisdom_holman](#wisdom_holman) calls it for every body, in Jacobi coordinates from [to_jacobi](#to_jacobi). Use [pair_semi_major_axis](#pair_semi_major_axis) and [pair_eccentricity](#pair_eccentricity) to describe the same orbit.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Open gap: no source was read; no full derivation in the method notes. Method notes: docs/methods/jacobi.md#kepler_drift.
 
 ### wisdom_holman
 
@@ -556,6 +598,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It builds on [to_jacobi](#to_jacobi), [kepler_drift](#kepler_drift) and [from_jacobi](#from_jacobi). Use [leapfrog_kdk](#leapfrog_kdk) when the bodies are not one heavy body with light ones.
 
+**Sources:** Wisdom, J. and Holman, M. (1991), algorithm, not read. Open gap: the paper was not read (read none, locator missing). Method notes: docs/methods/jacobi.md#wisdom_holman.
+
 ## Close encounters
 
 [changeover_weight](#changeover_weight) gives a smooth switch from a close force to a far force.
@@ -579,6 +623,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** Use it before each step to see if a close meeting is near. [linear_closest_approach](#linear_closest_approach) looks ahead in time for a chosen pair. [min_free_fall_time](#min_free_fall_time) turns the distances into a time scale.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#closest_pair.
+
 ### linear_closest_approach
 
 **In plain words:** Tells you when two bodies pass closest, when you let them fly straight. You need it to screen a pair for a close meeting.
@@ -597,6 +643,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** Both bodies fly straight at constant velocity during `dt`. The function finds the time at which the distance between them is smallest, from `t = -(dr · dv) / |dv|²`, and limits `t` to the window 0 to `dt`. It returns that time and the distance at that time. A near miss is measured with a [cross product](https://en.wikipedia.org/wiki/Cross_product), so a small distance keeps its accuracy. If the velocities are equal, the time is 0.
 
 **How it fits:** Use it to screen a pair that [closest_pair](#closest_pair) found. [linear_collision_time](#linear_collision_time) answers the question for bodies with a size. Use [min_crossing_time](#min_crossing_time) to look at all pairs.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#linear_closest_approach.
 
 ### linear_collision_time
 
@@ -618,6 +666,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** Use it after [closest_pair](#closest_pair) has found a close pair. [merge_pair](#merge_pair) joins the two bodies after contact. [linear_closest_approach](#linear_closest_approach) gives the smallest distance when the bodies are points.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#linear_collision_time.
+
 ### merge_pair
 
 **In plain words:** Joins two bodies into one and keeps the total mass and the total push. You need it when two bodies collide.
@@ -637,6 +687,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** Call it when [linear_collision_time](#linear_collision_time) reports a contact. Then remove the two old bodies from your lists and add the new one. [center_of_mass](#center_of_mass) uses the same averages.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#merge_pair.
+
 ### changeover_weight
 
 **In plain words:** Tells you how much of a force to treat as a close force and how much as a far force. It rises smoothly from 0 to 1 as the distance grows.
@@ -654,6 +706,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** Some methods split each pair force into a close part and a far part. This function gives the weight of one part: 0 up to `0.1 * r_crit`, 1 from `r_crit`, and a smooth rise between. With `y = (r - 0.1 r_crit) / (0.9 r_crit)`, the rise is `10y³ - 15y⁴ + 6y⁵`, the [smootherstep](https://en.wikipedia.org/wiki/Smoothstep) polynomial of degree 5. The first and second slopes are 0 at both ends, so the force has no jump or kink. The weight of the other part is 1 minus this value.
 
 **How it fits:** [changeover_weight_derivative](#changeover_weight_derivative) gives its slope. Use it with [mutual_hill_radius](#mutual_hill_radius) or your own choice of `r_crit`. The drawing in this section shows the curve.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#changeover_weight.
 
 ### changeover_weight_derivative
 
@@ -673,6 +727,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It belongs to [changeover_weight](#changeover_weight). Use both when the force and its change with distance must agree.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#changeover_weight_derivative.
+
 ### mutual_hill_radius
 
 **In plain words:** Tells you how close two planets must be before their pull on each other matters more than the star. You need it to judge if two orbits are safe.
@@ -691,6 +747,8 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 **More detail:** The [Hill sphere](https://en.wikipedia.org/wiki/Hill_sphere) is the zone around a body where its pull wins over the pull of the central body. For two bodies the mutual radius is `((a1 + a2) / 2) * cbrt((mu1 + mu2) / (3 mu_central))`. Two orbits that are close to each other in this unit disturb each other strongly. With two test particles (both masses 0) the result is 0.
 
 **How it fits:** Use [hill_radius](#hill_radius) for one body. Use this result to choose `r_crit` for [changeover_weight](#changeover_weight), or to judge an orbit pair before [wisdom_holman](#wisdom_holman).
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/encounter.md#mutual_hill_radius.
 
 ## Time scales and orbit measures
 
@@ -716,6 +774,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 **How it fits:** Choose `dt` as a small fraction of this time. [min_crossing_time](#min_crossing_time) and [min_pair_period](#min_pair_period) give other time scales. Run [closest_pair](#closest_pair) when you also want to know which pair it is.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#min_free_fall_time.
+
 ### min_crossing_time
 
 **In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
@@ -733,6 +793,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **More detail:** For each pair the time scale is the distance divided by the relative speed. The function returns the smallest value. Pairs with the same velocity never come closer, so they do not count. For bodies 2 apart with a relative speed of 1, the result is 2. It does not look at the direction of the motion, so treat it as a time scale and not as a forecast. This function needs no `mu`.
 
 **How it fits:** Use it with [min_free_fall_time](#min_free_fall_time) to choose `dt`. [linear_closest_approach](#linear_closest_approach) gives more detail for one pair.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#min_crossing_time.
 
 ### hill_radius
 
@@ -754,6 +816,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 **How it fits:** [mutual_hill_radius](#mutual_hill_radius) is the version for two bodies. [pair_semi_major_axis](#pair_semi_major_axis) and [pair_eccentricity](#pair_eccentricity) give `a` and `e` from a state.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#hill_radius.
+
 ### virial_ratio
 
 **In plain words:** Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.
@@ -774,6 +838,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 **How it fits:** Use it to check a start state. [energy](#energy) gives the two parts as one sum, and [moment_of_inertia_rate](#moment_of_inertia_rate) shows if the system grows.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#virial_ratio.
+
 ### pair_semi_major_axis
 
 **In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
@@ -793,6 +859,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 **How it fits:** [pair_eccentricity](#pair_eccentricity) gives the shape of the same orbit. [min_pair_period](#min_pair_period) turns `a` into a time. [hill_radius](#hill_radius) takes `a` as input.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#pair_semi_major_axis.
+
 ### pair_eccentricity
 
 **In plain words:** Tells you how stretched the orbit of two bodies is. 0 is a circle.
@@ -811,6 +879,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 **More detail:** The [eccentricity](https://en.wikipedia.org/wiki/Orbital_eccentricity) tells how stretched the orbit is: 0 is a circle, values near 1 are long thin ellipses, and values above 1 are open paths. The function takes the length of the [eccentricity vector](https://en.wikipedia.org/wiki/Eccentricity_vector), `((v² - mu_pair/r) dr - (dr · dv) dv) / mu_pair`. With `mu_pair = 1`, `dr = [1, 0, 0]` and `dv = [0, 1, 0]` it is 0, a circle.
 
 **How it fits:** [pair_semi_major_axis](#pair_semi_major_axis) gives the size of the same orbit. [hill_radius](#hill_radius) takes `e` as input. [kepler_drift](#kepler_drift) moves the pair along the orbit.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#pair_eccentricity.
 
 ### min_pair_period
 
@@ -833,6 +903,8 @@ The orbit functions describe a pair of bodies with the size `a` and the eccentri
 
 Every function takes `f32` or `f64` numbers. A failure returns an `Error`.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/timescales.md#min_pair_period.
+
 ## Vector helpers and single stages
 
 These small functions work on three numbers or on a list of bodies. They check nothing: they are the pieces of a step that you write yourself.
@@ -854,6 +926,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [dot](#dot) and [norm](#norm) read vectors of the same kind. [kick](#kick) and [drift](#drift) apply the same sum to a list of bodies.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/vector.md#add.
+
 ### dot
 
 **In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
@@ -871,6 +945,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [norm](#norm) is the dot product of a vector with itself, as a square root. [add](#add) adds two vectors.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/vector.md#dot.
+
 ### norm
 
 **In plain words:** Gives the length of a vector. You need it for a distance or a speed.
@@ -887,6 +963,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 **More detail:** A part larger than about 1e154 (f64) makes the square overflow, and the result is then infinite.
 
 **How it fits:** [dot](#dot) gives the dot product. [closest_pair](#closest_pair) uses lengths of this kind.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/vector.md#norm.
 
 ### kick
 
@@ -907,6 +985,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** Use [accelerations](#accelerations) to get `acc`. [leapfrog_kdk](#leapfrog_kdk) does the whole step for you.
 
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/stages.md#kick.
+
 ### drift
 
 **In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
@@ -925,6 +1005,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 **More detail:** The bodies move in straight lines, with no pull between them.
 
 **How it fits:** Use it with [kick](#kick). [kepler_drift](#kepler_drift) moves one body on its orbit instead.
+
+**Sources:** no outside source; the method is a definition or is derived in the method notes. Method notes: docs/methods/stages.md#drift.
 
 ## Faster forces, hybrid steps and units
 
@@ -949,6 +1031,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [accelerations_tree_bh86](#accelerations_tree_bh86) trades some accuracy for speed.
 
+**Sources:** Nyland, L. and others (2007), algorithm, not read. Open gap: the paper was not read (read none, locator missing). Method notes: docs/methods/gravity_tiled.md#accelerations_tiled_nhp07.
+
 ### accelerations_tree_bh86
 
 **In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
@@ -969,6 +1053,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 **More detail:** A larger `theta` gives a faster call and a larger error. The error is about 1e-2 of the pull at `theta` 0.3 for a cloud of bodies, and 1e-12 at `theta` 0. The tree is made inside the call.
 
 **How it fits:** [accelerations_tiled_nhp07](#accelerations_tiled_nhp07) is exact for every block size.
+
+**Sources:** Barnes, J. and Hut, P. (1986), algorithm, not read. Open gap: the paper was not read (read none, locator missing). Method notes: docs/methods/tree.md#accelerations_tree_bh86.
 
 ### hybrid_c99
 
@@ -992,6 +1078,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [hybrid_dll98](#hybrid_dll98) uses nested time steps. [wisdom_holman](#wisdom_holman) does no switching. [changeover_weight](#changeover_weight) is the changeover function.
 
+**Sources:** Chambers, J. E. (1999), algorithm, not read. Open gap: the paper was not read (read none, locator missing). Method notes: docs/methods/hybrid.md#hybrid_c99.
+
 ### hybrid_dll98
 
 **In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
@@ -1012,6 +1100,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [hybrid_c99](#hybrid_c99) has one switch only.
 
+**Sources:** Duncan, M. J. and others (1998), algorithm, not read. Open gap: the paper was not read (read none, locator missing). Method notes: docs/methods/hybrid.md#hybrid_dll98.
+
 ### henon_units_hm86
 
 **In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
@@ -1031,6 +1121,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 **How it fits:** [to_henon_hm86](#to_henon_hm86) scales a system. [to_physical](#to_physical) and [from_physical](#from_physical) change the units of a state.
 
+**Sources:** Heggie, D. C. and Mathieu, R. D. (1986), see-also, not read. Method notes: docs/methods/units.md#henon_units_hm86.
+
 ### to_henon_hm86
 
 **In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
@@ -1047,6 +1139,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 **More detail:** After the call the masses sum to 1 and the energy is -1/4. On an error the lists are not scaled; they may be shifted.
 
 **How it fits:** [henon_units_hm86](#henon_units_hm86) works out the unit sizes alone. [to_physical](#to_physical) scales back.
+
+**Sources:** Heggie, D. C. and Mathieu, R. D. (1986), see-also, not read. Method notes: docs/methods/units.md#to_henon_hm86.
 
 ### to_physical
 

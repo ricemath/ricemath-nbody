@@ -99,6 +99,11 @@ use crate::{Error, Float};
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/leapfrog.md#leapfrog_kdk
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn leapfrog_kdk<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -194,6 +199,11 @@ pub fn leapfrog_kdk<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/leapfrog.md#leapfrog_dkd
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn leapfrog_dkd<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -291,6 +301,12 @@ pub fn leapfrog_dkd<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: algorithm. Method: docs/methods/leapfrog.md#leapfrog_kdk_compensated
+/// - No outside source is named; the section of the method file holds the derivation.
+/// - Open gap: no source was read for the compensated summation
 pub fn leapfrog_kdk_compensated<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],

@@ -95,6 +95,11 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/gravity.md#accelerations
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn accelerations<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -195,6 +200,11 @@ pub fn accelerations<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/gravity.md#energy
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn energy<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

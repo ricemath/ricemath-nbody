@@ -44,6 +44,11 @@ use crate::float::Float;
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#add
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -91,6 +96,11 @@ pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#sub
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -138,6 +148,11 @@ pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#scale
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
     let [a0, a1, a2] = a;
@@ -185,6 +200,11 @@ pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#dot
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -234,6 +254,11 @@ pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#cross
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -284,6 +309,11 @@ pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/vector.md#norm
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn norm<T: Float>(a: [T; 3]) -> T {
     dot(a, a).sqrt()

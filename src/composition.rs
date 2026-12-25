@@ -231,6 +231,12 @@ fn compose<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: constants. Method: docs/methods/composition.md#yoshida6
+/// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: constants.
+/// - Open gap: constants of a paper that nobody read; no derivation of the digits
 pub fn yoshida6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -309,6 +315,11 @@ pub fn yoshida6<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/composition.md#yoshida4
+/// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn yoshida4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -386,6 +397,11 @@ pub fn yoshida4<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/composition.md#triple_jump6
+/// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn triple_jump6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -464,6 +480,11 @@ pub fn triple_jump6<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/composition.md#triple_jump8
+/// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn triple_jump8<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -518,6 +539,11 @@ pub fn triple_jump8<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/composition.md#suzuki4
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn suzuki4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -570,6 +596,11 @@ pub fn suzuki4<T: Float>(
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so squares and
 /// products of large inputs reach infinity sooner in `f32`; the `# Errors` section names the
 /// nonfinite results that are reported as `Error::NoValue`.
+///
+/// # References
+///
+/// Kind: derived. Method: docs/methods/composition.md#suzuki6
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn suzuki6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],

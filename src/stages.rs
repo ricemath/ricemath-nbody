@@ -51,6 +51,11 @@ use crate::float::Float;
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/stages.md#kick
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
     for (v, a) in vel.iter_mut().zip(acc) {
         for (vc, &ac) in v.iter_mut().zip(a) {
@@ -103,6 +108,11 @@ pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so large inputs
 /// reach infinity sooner in `f32`; nothing is reported.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/stages.md#drift
+/// - No outside source is named; the section of the method file holds the derivation.
 pub fn drift<T: Float>(pos: &mut [[T; 3]], vel: &[[T; 3]], h: T) {
     for (p, v) in pos.iter_mut().zip(vel) {
         for (pc, &vc) in p.iter_mut().zip(v) {

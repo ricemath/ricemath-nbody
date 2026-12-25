@@ -314,8 +314,8 @@ def build(root: Path) -> dict[str, str]:
     if readme.exists():
         total, done = counts(public, funcs, gaps)
         line = (
-            f"{README_MARK} {done} of {total} functions in the checked part of the library name a source or a full "
-            f"derivation; {len(gaps)} are open. See [Sources and methods](docs/pages/bibliography.md)."
+            f"{README_MARK} {done} of {total} functions in the checked part of the library are complete (a read source, a definition or a full derivation); "
+            f"{len(gaps)} are open. See [Sources and methods](docs/pages/bibliography.md)."
         )
         lines = readme.read_text("utf-8").split("\n")
         for i, old in enumerate(lines):

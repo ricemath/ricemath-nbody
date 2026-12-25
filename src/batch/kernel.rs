@@ -22,6 +22,11 @@ pub(crate) const CHUNK: usize = 64;
 /// # See also
 ///
 /// [`crate::batch::changeover_weight_batch`] is a batch function.
+///
+/// # References
+///
+/// Kind: definition. Method: docs/methods/kernel.md#batch_kernel
+/// - No outside source is named; the section of the method file holds the derivation.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]

@@ -40,6 +40,11 @@ impl<T: Float> Measured<T> {
     /// assert!(Measured::new(1.0_f64, 0.1).is_ok());
     /// assert!(Measured::new(1.0_f64, -0.1).is_err());
     /// ```
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: docs/methods/uncertain.md#measurednew
+    /// - No outside source is named; the section of the method file holds the derivation.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if std_dev.is_finite() && std_dev >= T::ZERO {
             Ok(Self { value, std_dev })
@@ -63,6 +68,11 @@ impl<T: Float> Measured<T> {
     /// use ricemath_nbody::uncertain::Measured;
     /// assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
     /// ```
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: docs/methods/uncertain.md#measuredexact
+    /// - No outside source is named; the section of the method file holds the derivation.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -86,6 +96,11 @@ impl<T: Float> Measured<T> {
     /// use ricemath_nbody::uncertain::Measured;
     /// assert_eq!(Measured::exact(2.0_f64).value(), 2.0);
     /// ```
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: docs/methods/uncertain.md#measuredvalue
+    /// - No outside source is named; the section of the method file holds the derivation.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
@@ -106,6 +121,11 @@ impl<T: Float> Measured<T> {
     /// use ricemath_nbody::uncertain::Measured;
     /// assert_eq!(Measured::new(2.0_f64, 0.5).unwrap().std_dev(), 0.5);
     /// ```
+    ///
+    /// # References
+    ///
+    /// Kind: definition. Method: docs/methods/uncertain.md#measuredstd_dev
+    /// - No outside source is named; the section of the method file holds the derivation.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev
