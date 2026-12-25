@@ -4,7 +4,7 @@ function helpers = test_yoshida6()
     helpers = struct('replay', @replay_yoshida6);
 end
 
-function [rows, bad] = replay_yoshida6(file, eps_val, is_f32)
+function [rows, bad] = replay_yoshida6(file, eps_val, use_single)
     sys = load_systems();
     lines = data_lines(fullfile('tests', 'fixtures', file));
     cache = struct();
@@ -14,7 +14,7 @@ function [rows, bad] = replay_yoshida6(file, eps_val, is_f32)
         f = strsplit(lines{k}, '\t');
         key = ['c_' regexprep(f{2}, '[^A-Za-z0-9_]', '_')];
         if ~isfield(cache, key)
-            cache.(key) = run_case(sys.(f{4}), f{2}, f{3}, is_f32);
+            cache.(key) = run_case(sys.(f{4}), f{2}, f{3}, use_single);
         end
         rows = rows + 1;
         bad = bad + check_row(cache.(key), f, eps_val);
@@ -47,7 +47,7 @@ function out = data_lines(path)
     end
 end
 
-function res = run_case(bodies, label, args_str, is_f32)
+function res = run_case(bodies, label, args_str, use_single)
     parts = str2double(strsplit(args_str, ','));
     n = size(bodies, 1);
     mu = bodies(:, 1);
@@ -57,7 +57,7 @@ function res = run_case(bodies, label, args_str, is_f32)
     soft = parts(1);
     dt = parts(2);
     steps = parts(3);
-    if is_f32
+    if use_single
         mu = single(mu);
         pos = single(pos(:));
         vel = single(vel(:));
