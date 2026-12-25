@@ -22,16 +22,19 @@ def test_four_threads_equal_one_thread() -> None:
 
 def test_import_keeps_gil_state() -> None:
     """When the GIL is off before the import of the package, it is still off after it."""
-    code = (
-        "import sys\n"
-        "check = getattr(sys, '_is_gil_enabled', None)\n"
-        "before = check() if check else None\n"
-        "import pyrmathnbody\n"
-        "after = check() if check else None\n"
-        "assert not (before is False and after is not False), (before, after)\n"
-    )
     result = subprocess.run(
-        [sys.executable, "-c", code],
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys\n"
+                "check = getattr(sys, '_is_gil_enabled', None)\n"
+                "before = check() if check else None\n"
+                "import pyrmathnbody\n"
+                "after = check() if check else None\n"
+                "assert not (before is False and after is not False), (before, after)\n"
+            ),
+        ],
         capture_output=True,
         text=True,
         check=False,
