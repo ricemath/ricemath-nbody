@@ -1,0 +1,1 @@
+- Plan: fix gate failure (spec/composition.yaml yoshida6 has no cases.tsv rows) by moving yoshida6 rows to tests/fixtures/yoshida6.tsv + spec/yoshida6.yaml per owner answer.
