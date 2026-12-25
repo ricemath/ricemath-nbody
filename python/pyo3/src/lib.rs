@@ -12,6 +12,7 @@ use pyo3::types::{PyBytes, PyDict, PyTuple, PyType};
 use ricemath_nbody::Error;
 
 mod functions;
+mod keep;
 
 /// The C status of an unknown failure (`RM_NBODY_UNKNOWN_ERROR`).
 const UNKNOWN: i64 = 5;
@@ -114,7 +115,8 @@ fn make_class<'py>(
 
 /// The module `pyrmathnbody._native_pyo3`.
 /// Fails when a class or a function cannot be added.
-#[pymodule(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let doc = "C failure with the status, argument name, position and per-call detail.";

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python: `wheels.yml` builds a source package that needs no built C library and wheels for free-threaded Python 3.14t; both are artifacts named `extra-*` and are not published.
 - Ada: new child package `Timescales` with `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity` and `Min_Pair_Period`, tested against `tests/fixtures/cases*.tsv` and `tests/data/pair_elements*.tsv`.
 - COBOL: `cobol/tests/replaydata64.cob` replays the reference files of `tests/data/` for 13 more C functions (`suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time`, `merge_pair`, `wisdom_holman`). The gate runs it. No result changes.
 

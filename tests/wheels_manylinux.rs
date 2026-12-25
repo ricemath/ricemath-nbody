@@ -128,16 +128,27 @@ fn wheels_use_template_builds_and_nbody_replay() {
             .to_owned()
     };
     assert_eq!(matrix(&text), matrix(&source));
-    assert_eq!(text.matches("--example fixture_results").count(), 2);
-    assert_eq!(text.matches("python/tests/test_replay.py").count(), 2);
-    assert_eq!(text.matches("python/tests/test_pyo3_wheel.py").count(), 2);
+    // The extra jobs (sdist, freethreaded) follow the build job; the counts are for the build job.
+    let build = text.split_once("\n  sdist:\n").unwrap().0;
+    assert_eq!(build.matches("--example fixture_results").count(), 2);
+    assert_eq!(build.matches("python/tests/test_replay.py").count(), 2);
+    assert_eq!(build.matches("python/tests/test_pyo3_wheel.py").count(), 2);
     assert!(text.contains("export RUSTUP_TOOLCHAIN=stable"));
     assert!(text.contains("RUSTUP_TOOLCHAIN: stable"));
     assert_eq!(
-        text.matches("-m maturin build --release --locked --out ../wheelhouse")
+        build
+            .matches("-m maturin build --release --locked --out ../wheelhouse")
             .count(),
         2
     );
+    // Given the extra jobs, when inspected, then their artifacts start with extra- and no job
+    // other than the build job feeds publish.
+    let extra = text.split_once("\n  sdist:\n").unwrap().1;
+    let extra = extra.split_once("\n  publish:\n").unwrap().0;
+    assert!(extra.contains("name: extra-sdist"));
+    assert!(extra.contains("name: extra-freethreaded-"));
+    assert!(!extra.contains("name: wheels-"));
+    assert!(extra.contains("--no-default-features --features free-threaded"));
     for forbidden in [
         "catalog",
         "pyrmathroots",

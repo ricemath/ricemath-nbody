@@ -686,6 +686,35 @@ mkdir -p target/wheel-run
     --rootdir "$OLDPWD/target/wheel-run" "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
 )
 
+step "Python: source package (contents, install with no built C library, replay) and free-threaded feature"
+python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is out of date (run tools/gen_keep.py)"
+sdist_dir="$PWD/target/sdist"
+mkdir -p "$sdist_dir"
+find "$sdist_dir" -maxdepth 1 -name 'pyrmathnbody-*.tar.gz' -delete
+(cd python && maturin sdist --out "$sdist_dir")
+python3 -I - "$sdist_dir" <<'PY_SDIST'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("pyrmathnbody-*.tar.gz"))
+if len(archives) != 1:
+    sys.exit(f"gate: ERROR: expected one source package, found {len(archives)}")
+with tarfile.open(archives[0]) as archive:
+    names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+for required in ("Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+                 "python/pyo3/Cargo.toml", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
+                 "python/pyo3/Cargo.lock", "LICENSE-APACHE", "LICENSE-MIT"):
+    if required not in names:
+        sys.exit(f"gate: ERROR: source package lacks {required}")
+bad = [name for name in names if name.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if bad:
+    sys.exit(f"gate: ERROR: source package holds built files: {bad}")
+print("source package: Rust sources, lock file and licences present, no built file")
+PY_SDIST
+bash tools/python/sdist_install_check.sh "$sdist_dir" "$PWD/target/python/fixture_results.tsv"
+cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
+
 step "Fortran: fpm build and test (fortran/), replay of the fixture cases"
 cargo build --offline --locked $J --release -p ricemath-nbody-capi
 bash fortran/tools/run_tests.sh
