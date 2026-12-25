@@ -1908,7 +1908,7 @@ The crate works with `no_std` and needs no allocation.
 
 ## Accuracy
 
-- The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) covers the 19 functions of the first release in both types.
+- The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) has an entry for each function that has reference rows, in both types where the reference data has both. The test `tests/validation_report_coverage.rs` lists the functions that have no entry, each with its reason.
   Each type has 1,638 rows, with 161 rows that expect an error and 1,307 rows that check a whole trajectory.
 - Each function was compared with values from a high-precision calculation (mpmath, 60 digits) of the same operations.
 - The mathematics of that reference calculation was checked in a second, independent way.
@@ -1916,7 +1916,7 @@ The crate works with `no_std` and needs no allocation.
 - Property tests check, for example, time reversal and coordinate round trips.
 - The report does not count the property tests or the second check.
 - The report `worst` values give the error in units of `eps * scale`, not the relative error. `eps` is the machine epsilon of the type.
-- The largest `worst` value in the report is 4.607e6, for `triple_jump8` in `f64`.
+- The largest `worst` values in the report are for the integrators (the composition, leapfrog and hybrid steps), which add rounding and method error over many steps.
 - Each reference value accepts `k * eps * scale`, with its own scale and tolerance factor `k`.
 - These checks measure agreement with the specified operations.
 - They do not measure long-run energy conservation or speed.
