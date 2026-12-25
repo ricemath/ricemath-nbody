@@ -21,7 +21,8 @@ my $dir = File::Spec->catdir( $FindBin::Bin, ( File::Spec->updir ) x 2, 'tests',
 sub lines {
     my ($name) = @_;
     open my $fh, '<', File::Spec->catfile( $dir, $name ) or croak "$name: $!";
-    my @rows = grep { !/\A\#/msx && length } map { chomp; $_ } <$fh>;
+    chomp( my @all = <$fh> );
+    my @rows = grep { !/\A\#/msx && length } @all;
     close $fh or croak "$name: $!";
     shift @rows;
     return map { [ split /\t/msx ] } @rows;
@@ -78,3 +79,5 @@ isa_ok( $err, ['Math::RiceMath::Nbody::Error::InvalidInput'], 'error class' );
 is( $err->field, 'softening', 'the error names softening' );
 
 done_testing;
+
+1;
