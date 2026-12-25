@@ -139,14 +139,13 @@ def check_page(text: str, funcs: list, pw: dict, *, own: bool = False) -> list:
 
 
 def check_strict(text: str, funcs: list, pw: dict) -> list:
-    """Each function of functions.md has a ### section with its plain words, or is on the
-    "Not in this language" line."""
+    """Faults of a page where each function has a section or a Not in this language name."""
     faults = []
     skip = not_here(text)
     secs = {}
-    for part in re.split(r"^### ", text.split("\n" + TECH, maxsplit=1)[0], flags=re.M)[
-        1:
-    ]:
+    for part in re.split(
+        r"^### ", text.split("\n" + TECH, maxsplit=1)[0], flags=re.MULTILINE
+    )[1:]:
         m = re.search(r"\*\*In plain words:\*\*[^\n]*", part)
         secs[norm(part.splitlines()[0].strip().strip("`"))] = (
             None,
