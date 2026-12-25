@@ -269,7 +269,7 @@ This program prints these lines:
 C<Math::RiceMath::Nbody> works out how bodies move when they pull on each other with
 gravity. You give it the mass, the position and the speed of each body. It tells you
 where the bodies go next. It can also measure the total energy and the total push of the
-system. The module has 43 functions. Each function has a double precision name and a
+system. The module has 44 functions. Each function has a double precision name and a
 single precision name that ends in C<_f32>.
 
 The module has no formulas of its own. It calls the verified Rust core through the

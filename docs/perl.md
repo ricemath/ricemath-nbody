@@ -4,7 +4,7 @@
 
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
-The Perl module `Math::RiceMath::Nbody` has 43 functions. Each one has a double precision name and a single precision name that ends in `_f32`.
+The Perl module `Math::RiceMath::Nbody` has 44 functions. Each one has a double precision name and a single precision name that ends in `_f32`.
 
 ## Install
 
@@ -1795,7 +1795,7 @@ The tests compare each result with reference values that high-precision tools ma
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Perl module is in this repository. It is not on CPAN. It has all 43 functions, in `f64` and `f32`. New plain-language text for every function.
+- **Unreleased:** The Perl module is in this repository. It is not on CPAN. It has all 44 functions, in `f64` and `f32`. New plain-language text for every function.
 - **0.1.1 (2026-12-08):** The library version is 0.1.1. The Rust crate `ricemath-nbody` has this version on crates.io. Fixes to the package files and to the documentation.
 - **0.1.0 (2026-12-08):** First version of the library, with these functions: `accelerations`, `energy`, `momentum`, `angular_momentum`, `center_of_mass`, `to_center_of_mass_frame`, `leapfrog_kdk`, `leapfrog_dkd`, `yoshida4`, `triple_jump6`, `triple_jump8`, `to_jacobi`, `from_jacobi`, `closest_pair`, `linear_closest_approach`, `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`, in `f32` and `f64`.
 
