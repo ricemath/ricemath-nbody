@@ -11,6 +11,7 @@ large for the record stop the run.
 import struct
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 FUNCS = [
     "suzuki4",
@@ -68,10 +69,24 @@ def systems(path: Path) -> dict[str, tuple[int, list[float]]]:
     return out
 
 
-def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
-           out: tuple[float, float, float], mu: list[float], pos: list[float],
-           vel: list[float], sizes: tuple[int, int, int, int] | None = None) -> bytes:
-    """Pack one record. sizes are the lengths of pos, vel, acc and a short code."""
+class Row(NamedTuple):
+    """The fields of one record. sizes are the lengths of pos, vel, acc and a short code."""
+
+    fn: str
+    n: int
+    idx: int
+    kind: int
+    args: list[float]
+    out: tuple[float, float, float]
+    mu: list[float]
+    pos: list[float]
+    vel: list[float]
+    sizes: tuple[int, int, int, int] | None = None
+
+
+def record(row: Row) -> bytes:
+    """Pack one record."""
+    fn, n, idx, kind, args, out, mu, pos, vel, sizes = row
     if n > MAXN or len(args) > NARGS:
         sys.exit("make_data_replay: row too large: " + fn)
     np_, nv, nw, short = sizes or (n, n, n, 0)
@@ -79,7 +94,6 @@ def record(fn: str, n: int, steps: int, idx: int, kind: int, args: list[float],
     rec += struct.pack(f"<{NUM}d", *[*pad(args, NARGS), *out, *pad(mu, MAXN),
                                       *pad(pos, 3 * MAXN), *pad(vel, 3 * MAXN)])
     assert len(rec) == RECORD
-    del steps
     return rec
 
 
@@ -117,7 +131,7 @@ def per_component(path: Path, syst: dict[str, tuple[int, list[float]]]) -> list[
         pos = [vals[7 * i + 1 + c] for i in range(n) for c in range(3)]
         vel = [vals[7 * i + 4 + c] for i in range(n) for c in range(3)]
         sizes, args = component_sizes(f[1], n, args)
-        recs.append(record(fn, n, 0, idx, kind_of(want), args, out, mu, pos, vel, sizes))
+        recs.append(record(Row(fn, n, idx, kind_of(want), args, out, mu, pos, vel, sizes)))
     return recs
 
 
@@ -150,13 +164,13 @@ def listed(path: Path) -> list[bytes]:
         elif f[1] == "short_vel" and n:
             sizes = (sizes[0], n - 1, n, 0)
         if want != "-":
-            recs.append(record(fn, n, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel,
-                               sizes))
+            recs.append(record(Row(fn, n, 0, kind_of(want), args, (0.0, 0.0, 0.0), mu, pos, vel,
+                                   sizes)))
             continue
         o, scale, k = numbers(rest[1]), numbers(rest[2]), float(rest[3])
         for i, value in enumerate(o):
             s = scale[i] if len(scale) == len(o) else scale[0]
-            recs.append(record(fn, n, 0, i, 0, args, (value, s, k), mu, pos, vel, sizes))
+            recs.append(record(Row(fn, n, i, 0, args, (value, s, k), mu, pos, vel, sizes)))
     return recs
 
 
@@ -170,17 +184,18 @@ def collision(path: Path) -> list[bytes]:
         fn, args_text, want, t = cols[0], cols[2], cols[3], cols[4]
         args = numbers(args_text)
         if want != "-":
-            recs.append(record(fn, 0, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), [], [], []))
+            recs.append(record(Row(fn, 0, 0, kind_of(want), args, (0.0, 0.0, 0.0), [], [], [])))
         elif fn == "merge_pair" or t != "none":
             if fn == "linear_collision_time":
-                recs.append(record(fn, 0, 0, 0, 0, args, (1.0, 0.0, 0.0), [], [], []))
+                recs.append(record(Row(fn, 0, 0, 0, args, (1.0, 0.0, 0.0), [], [], [])))
                 idx = 1
             else:
                 idx = 0
             value = float(t)
-            recs.append(record(fn, 0, 0, idx, 0, args, (value, max(1.0, abs(value)), 4.0), [], [], []))
+            out = (value, max(1.0, abs(value)), 4.0)
+            recs.append(record(Row(fn, 0, idx, 0, args, out, [], [], [])))
         else:
-            recs.append(record(fn, 0, 0, 0, 0, args, (0.0, 0.0, 0.0), [], [], []))
+            recs.append(record(Row(fn, 0, 0, 0, args, (0.0, 0.0, 0.0), [], [], [])))
     return recs
 
 
