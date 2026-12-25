@@ -35,43 +35,56 @@ is
    function Check_Pair
      (Mu_Pair : Real; Dr, Dv : Vector_3; Radius : out Real) return Error
    is
-      E : Error := G.Check_Finite ("mu_pair", Mu_Pair);
+      E0 : constant Error := G.Check_Finite ("mu_pair", Mu_Pair);
    begin
       Radius := 0.0;
-      if E.Kind = Ok and then not (Mu_Pair > 0.0) then
-         E := Invalid ("mu_pair", "must be finite and above 0");
+      if E0.Kind /= Ok then
+         return E0;
       end if;
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("dr", [Dr], 1);
+      if not (Mu_Pair > 0.0) then
+         return Invalid ("mu_pair", "must be finite and above 0");
       end if;
-      if E.Kind = Ok and then Dr = [0.0, 0.0, 0.0] then
-         E := Invalid ("dr", "must be finite and nonzero");
-      end if;
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("dv", [Dv], 1);
-      end if;
-      if E.Kind = Ok then
-         Radius := V.Norm (Dr);
-         if not (Finite (Radius) and then Radius > 0.0) then
-            E := No_Value_Error ("the pair radius is not finite and above 0");
+      declare
+         E1 : constant Error := G.Check_Vectors ("dr", [Dr], 1);
+      begin
+         if E1.Kind /= Ok then
+            return E1;
          end if;
+      end;
+      if Dr = [0.0, 0.0, 0.0] then
+         return Invalid ("dr", "must be finite and nonzero");
       end if;
-      return E;
+      declare
+         E2 : constant Error := G.Check_Vectors ("dv", [Dv], 1);
+      begin
+         if E2.Kind /= Ok then
+            return E2;
+         end if;
+      end;
+      Radius := V.Norm (Dr);
+      if not (Finite (Radius) and then Radius > 0.0) then
+         return No_Value_Error ("the pair radius is not finite and above 0");
+      end if;
+      return Good;
    end Check_Pair;
 
    function Min_Free_Fall_Time
      (Mu : Real_Array; Pos : Vector_Array) return Result
    is
-      E    : Error := G.Check_Mu (Mu);
+      E    : constant Error := G.Check_Mu (Mu);
       Best : Real := 0.0;
       Seen : Boolean := False;
    begin
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, Mu'Length);
-      end if;
       if E.Kind /= Ok then
          return Failure (E);
       end if;
+      declare
+         C : constant Error := G.Check_Vectors ("pos", Pos, Mu'Length);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
       for I in 0 .. Mu'Length - 1 loop
          for J in I + 1 .. Mu'Length - 1 loop
             declare
@@ -105,19 +118,23 @@ is
 
    function Min_Crossing_Time (Pos, Vel : Vector_Array) return Result is
       N    : constant Natural := Pos'Length;
-      E    : Error := G.Check_Vectors ("pos", Pos, N);
+      E    : constant Error := G.Check_Vectors ("pos", Pos, N);
       Best : Real := 0.0;
       Seen : Boolean := False;
    begin
       if N = 0 then
          return Failure (Invalid ("pos", "must hold at least one body"));
       end if;
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
-      end if;
       if E.Kind /= Ok then
          return Failure (E);
       end if;
+      declare
+         C : constant Error := G.Check_Vectors ("vel", Vel, N);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
       for I in 0 .. N - 1 loop
          for J in I + 1 .. N - 1 loop
             declare
@@ -156,22 +173,34 @@ is
      (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result
    is
       N      : constant Natural := Mu'Length;
-      E      : Error := G.Check_Mu (Mu);
+      E      : constant Error := G.Check_Mu (Mu);
       K2, Pt : Real := 0.0;
       E2     : Real;
    begin
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, N);
-      end if;
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
-      end if;
-      if E.Kind = Ok then
-         E := G.Check_Softening (Softening);
-      end if;
       if E.Kind /= Ok then
          return Failure (E);
       end if;
+      declare
+         C : constant Error := G.Check_Vectors ("pos", Pos, N);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
+      declare
+         C : constant Error := G.Check_Vectors ("vel", Vel, N);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
+      declare
+         C : constant Error := G.Check_Softening (Softening);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
       for I in 0 .. N - 1 loop
          K2 :=
            K2
@@ -245,19 +274,27 @@ is
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result
    is
       N    : constant Natural := Mu'Length;
-      E    : Error := G.Check_Mu (Mu);
+      E    : constant Error := G.Check_Mu (Mu);
       Best : Real := 0.0;
       Seen : Boolean := False;
    begin
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("pos", Pos, N);
-      end if;
-      if E.Kind = Ok then
-         E := G.Check_Vectors ("vel", Vel, N);
-      end if;
       if E.Kind /= Ok then
          return Failure (E);
       end if;
+      declare
+         C : constant Error := G.Check_Vectors ("pos", Pos, N);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
+      declare
+         C : constant Error := G.Check_Vectors ("vel", Vel, N);
+      begin
+         if C.Kind /= Ok then
+            return Failure (C);
+         end if;
+      end;
       for I in 0 .. N - 1 loop
          for J in I + 1 .. N - 1 loop
             declare
