@@ -66,6 +66,7 @@ Writable arrays are updated in place and the function returns `None`.
 | `suzuki4` | `rm_nbody_suzuki4` | in place |
 | `suzuki6` | `rm_nbody_suzuki6` | in place |
 | `yoshida4` | `rm_nbody_yoshida4` | in place |
+| `yoshida6` | `rm_nbody_yoshida6` | in place |
 | `triple_jump6` | `rm_nbody_triple_jump6` | in place |
 | `triple_jump8` | `rm_nbody_triple_jump8` | in place |
 | `momentum` | `rm_nbody_momentum` | 3 floats |
