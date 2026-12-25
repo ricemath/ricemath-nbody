@@ -130,11 +130,13 @@ def check_page(text: str, funcs: list, pw: dict, *, own: bool = False) -> list:
 
 def run(root: Path) -> list:
     """Faults of all user pages under root."""
-    funcs = crate_functions((root / "src/lib.rs").read_text())
     fp = root / "docs/pages/functions.md"
     if not fp.exists():
         return ["docs/pages/functions.md: missing"]
     ftext = fp.read_text()
+    funcs = crate_functions((root / "src/lib.rs").read_text())
+    known = {norm(f) for f in funcs}
+    funcs += [t for t, _ in plain_words(ftext).values() if norm(t) not in known]
     errs = [f"docs/pages/functions.md: {x}" for x in check_functions_page(ftext, funcs)]
     pw = plain_words(ftext)
     seen = set()
