@@ -15,6 +15,7 @@ UDF(virial_ratio, VIRIAL_RATIO, SHAPE2, "Virial ratio in consistent L and t unit
 UDF(leapfrog_kdk, LEAPFROG_KDK, SHAPE10, "Leapfrog kdk in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
 UDF(leapfrog_dkd, LEAPFROG_DKD, SHAPE10, "Leapfrog dkd in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
 UDF(yoshida4, YOSHIDA4, SHAPE10, "Yoshida4 in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
+UDF(yoshida6, YOSHIDA6, SHAPE10, "Yoshida6 in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
 UDF(triple_jump6, TRIPLE_JUMP6, SHAPE10, "Triple jump6 in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
 UDF(triple_jump8, TRIPLE_JUMP8, SHAPE10, "Triple jump8 in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),acc (L/t^2),softening (L),dt (t),steps (integer)")
 UDF(to_jacobi, TO_JACOBI, SHAPE11, "To jacobi in consistent L and t units.", "mu (L^3/t^2),pos (L),vel (L/t),out_pos (L),out_vel (L/t)")
