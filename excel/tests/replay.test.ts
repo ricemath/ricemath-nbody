@@ -159,14 +159,7 @@ await test("Given boundary inputs, when dispatched, then shapes, integer checks 
   assert.deepEqual(numbers(bits(-0)).map(bits), [bits(-0)]);
   const before = structuredClone({ mu, pos, vel, acc });
   assert.deepEqual(f.scale(-0, pos).flat().map(bits), engine().f64.scale(-0, pos.flat()).map(bits));
-  for (const fn of [
-    f.yoshida4,
-    f.yoshida6,
-    f.triple_jump6,
-    f.triple_jump8,
-    f.suzuki4,
-    f.suzuki6,
-  ]) {
+  for (const fn of [f.yoshida4, f.yoshida6, f.triple_jump6, f.triple_jump8, f.suzuki4, f.suzuki6]) {
     for (const steps of [-1, 0.5, NaN, Infinity, 4294967296])
       assert.throws(() => fn(mu, pos, vel, acc, 0, 0, steps), { code: ExcelErrorCode.value });
     const actual = fn(mu, pos, vel, acc, 0, -0.25, 0).map((row) => row.map(bits));
