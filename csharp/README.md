@@ -220,6 +220,12 @@ C# method: `NBody.Yoshida4`.
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 
+### yoshida6
+
+C# method: `NBody.Yoshida6`.
+
+**In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `triple_jump6` (9).
+
 ### triple_jump6
 
 C# method: `NBody.TripleJump6`.
