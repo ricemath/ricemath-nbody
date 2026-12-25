@@ -606,6 +606,59 @@
       }
     },
     {
+      "id": "YOSHIDA6",
+      "name": "YOSHIDA6",
+      "description": "Advance a system by fixed symplectic composition steps.",
+      "parameters": [
+        {
+          "name": "mu",
+          "description": "Nonempty finite nonnegative G times masses in L^3/t^2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pos",
+          "description": "Finite positions in L; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "vel",
+          "description": "Finite velocities in L/t; three components per body, matching mu.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "acc",
+          "description": "Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "softening",
+          "description": "Finite Plummer length in L, at least zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Signed finite step size in t; zero allowed.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "steps",
+          "description": "Dimensionless whole count in [0, 4294967295], checked before integration.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "TRIPLE_JUMP8",
       "name": "TRIPLE_JUMP8",
       "description": "Advance a system by fixed symplectic composition steps.",

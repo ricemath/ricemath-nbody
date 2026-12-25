@@ -78,6 +78,7 @@ type Composition = (
 function composition(
   name:
     | "yoshida4"
+    | "yoshida6"
     | "tripleJump6"
     | "tripleJump8"
     | "suzuki4"
@@ -252,6 +253,17 @@ export const yoshida4: Composition = composition("yoshida4");
  * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
  * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. */
 export const triple_jump6: Composition = composition("tripleJump6");
+/** Advance a system by fixed symplectic composition steps.
+ * @customfunction YOSHIDA6
+ * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
+ * @param pos Finite positions in L; three components per body, matching mu.
+ * @param vel Finite velocities in L/t; three components per body, matching mu.
+ * @param acc Work accelerations in L/t^2; three components per body, matching mu; initial values ignored.
+ * @param softening Finite Plummer length in L, at least zero.
+ * @param dt Signed finite step size in t; zero allowed.
+ * @param steps Dimensionless whole count in [0, 4294967295], checked before integration.
+ * @returns One row: pos (L), vel (L/t), acc (L/t^2), each in body/component order. */
+export const yoshida6: Composition = composition("yoshida6");
 /** Advance a system by fixed symplectic composition steps.
  * @customfunction TRIPLE_JUMP8
  * @param mu Nonempty finite nonnegative G times masses in L^3/t^2.
