@@ -333,9 +333,9 @@ def page_text(works: dict, funcs: dict, gaps: dict) -> str:
         out.extend((
             f"Publication data checked: {w.get('checked', 'no')}.",
             f"Read state: {best_read(refs)}.",
+            "Functions that use it: " + (", ".join(f"`{n}`" for n in users) or "none") + ".",
+            "",
         ))
-        out.append("Functions that use it: " + (", ".join(f"`{n}`" for n in users) or "none") + ".")
-        out.append("")
     out += ["## Functions with an open gap", ""]
     out += [f"- `{n}`: {r}" for n, r in sorted(gaps.items())] or ["None."]
     return "\n".join(out) + "\n"
