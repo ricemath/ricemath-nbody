@@ -5,8 +5,11 @@ mod common;
 
 use core::fmt::Write as _;
 
+#[path = "validation_report_more/mod.rs"]
+mod more;
+
 use common::Case;
-use ricemath_nbody::composition::{triple_jump6, triple_jump8, yoshida4};
+use ricemath_nbody::composition::{triple_jump6, triple_jump8, yoshida4, yoshida6};
 use ricemath_nbody::encounter::{closest_pair, linear_closest_approach};
 use ricemath_nbody::gravity::{accelerations, energy};
 use ricemath_nbody::invariants::{
@@ -125,6 +128,45 @@ fn both(out: &mut String, name: &str, c64: Case64, c32: Case32) -> Result<(), St
     line(out, name, "f32", &common::replay::<f32, _>(name, c32)?)
 }
 
+fn pair(
+    out: &mut String,
+    name: &str,
+    r64: Result<common::Report, String>,
+    r32: Option<Result<common::Report, String>>,
+) -> Result<(), String> {
+    line(out, name, "f64", &r64.map_err(|e| format!("{name} f64: {e}"))?)?;
+    match r32 {
+        Some(r) => line(out, name, "f32", &r.map_err(|e| format!("{name} f32: {e}"))?),
+        None => Ok(()),
+    }
+}
+
+/// The functions that have their own reference files (`tests/data/`), in both types.
+fn more_entries(out: &mut String) -> Result<(), String> {
+    for name in ["suzuki4", "suzuki6"] {
+        pair(out, name, more::suzuki_rows::<f64>(name), Some(more::suzuki_rows::<f32>(name)))?;
+    }
+    for name in ["changeover_weight", "changeover_weight_derivative", "mutual_hill_radius"] {
+        pair(out, name, more::changeover_rows::<f64>(name), Some(more::changeover_rows::<f32>(name)))?;
+    }
+    pair(out, "linear_collision_time", more::collision_rows::<f64>(), Some(more::collision_rows::<f32>()))?;
+    pair(out, "merge_pair", more::merge_rows::<f64>(), Some(more::merge_rows::<f32>()))?;
+    for name in ["inertia_tensor", "moment_of_inertia", "moment_of_inertia_rate"] {
+        pair(out, name, more::inertia_rows::<f64>(name), Some(more::inertia_rows::<f32>(name)))?;
+    }
+    for name in ["pair_semi_major_axis", "pair_eccentricity", "min_pair_period"] {
+        pair(out, name, more::pair_rows::<f64>(name), Some(more::pair_rows::<f32>(name)))?;
+    }
+    pair(out, "kepler_drift", more::drift_rows::<f64>(), Some(more::drift_rows::<f32>()))?;
+    pair(out, "wisdom_holman", more::wisdom_rows::<f64>(), Some(more::wisdom_rows::<f32>()))?;
+    pair(out, "leapfrog_kdk_compensated", more::compensated_rows::<f64>(), Some(more::compensated_rows::<f32>()))?;
+    pair(out, "hybrid_c99", more::hybrid_rows::<f64>(true), Some(more::hybrid_rows::<f32>(true)))?;
+    pair(out, "hybrid_dll98", more::hybrid_rows::<f64>(false), Some(more::hybrid_rows::<f32>(false)))?;
+    pair(out, "accelerations_tree_bh86", more::tree_rows(), None)?;
+    pair(out, "accelerations_tiled_nhp07", more::tiled_rows(), None)?;
+    pair(out, "to_henon_hm86", more::units_rows(), None)
+}
+
 fn main() -> Result<(), String> {
     let path = std::env::args()
         .nth(1)
@@ -184,6 +226,13 @@ fn main() -> Result<(), String> {
     both(&mut out, "min_crossing_time", crossing_case, crossing_case)?;
     both(&mut out, "hill_radius", hill_case, hill_case)?;
     both(&mut out, "virial_ratio", virial_case, virial_case)?;
+    both(
+        &mut out,
+        "yoshida6",
+        |c| state(c, yoshida6),
+        |c| state(c, yoshida6),
+    )?;
+    more_entries(&mut out)?;
     out.push_str("\n]\n");
     std::fs::write(&path, out).map_err(|e| format!("{path}: {e}"))
 }
