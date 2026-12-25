@@ -88,8 +88,8 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/encounter.md#closest_pair
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/encounter.md#closest_pair`
+/// - No outside source is named; the method file holds the derivation.
 pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error> {
     check_vectors("pos", pos, pos.len())?;
     if pos.len() < 2 {
@@ -172,8 +172,8 @@ pub fn closest_pair<T: Float>(pos: &[[T; 3]]) -> Result<(usize, usize, T), Error
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/encounter.md#linear_closest_approach
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/encounter.md#linear_closest_approach`
+/// - No outside source is named; the method file holds the derivation.
 pub fn linear_closest_approach<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -276,8 +276,8 @@ pub fn linear_closest_approach<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/encounter.md#linear_collision_time
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/encounter.md#linear_collision_time`
+/// - No outside source is named; the method file holds the derivation.
 pub fn linear_collision_time<T: Float>(
     r1: [T; 3],
     v1: [T; 3],
@@ -381,8 +381,8 @@ pub fn linear_collision_time<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/encounter.md#merge_pair
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/encounter.md#merge_pair`
+/// - No outside source is named; the method file holds the derivation.
 pub fn merge_pair<T: Float>(
     mu1: T,
     r1: [T; 3],
@@ -468,8 +468,8 @@ pub fn merge_pair<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/encounter.md#changeover_weight
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/encounter.md#changeover_weight`
+/// - No outside source is named; the method file holds the derivation.
 pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     check_finite("r", r)?;
     if r < T::ZERO {
@@ -537,8 +537,8 @@ pub fn changeover_weight<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/encounter.md#changeover_weight_derivative
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/encounter.md#changeover_weight_derivative`
+/// - No outside source is named; the method file holds the derivation.
 pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Error> {
     check_finite("r", r)?;
     if r < T::ZERO {
@@ -610,8 +610,8 @@ pub fn changeover_weight_derivative<T: Float>(r: T, r_crit: T) -> Result<T, Erro
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/encounter.md#mutual_hill_radius
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/encounter.md#mutual_hill_radius`
+/// - No outside source is named; the method file holds the derivation.
 pub fn mutual_hill_radius<T: Float>(
     a1: T,
     a2: T,

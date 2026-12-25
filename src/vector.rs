@@ -47,8 +47,8 @@ use crate::float::Float;
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#add
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#add`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -99,8 +99,8 @@ pub fn add<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#sub
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#sub`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -151,8 +151,8 @@ pub fn sub<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#scale
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#scale`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
     let [a0, a1, a2] = a;
@@ -203,8 +203,8 @@ pub fn scale<T: Float>(s: T, a: [T; 3]) -> [T; 3] {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#dot
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#dot`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -257,8 +257,8 @@ pub fn dot<T: Float>(a: [T; 3], b: [T; 3]) -> T {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#cross
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#cross`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
@@ -312,8 +312,8 @@ pub fn cross<T: Float>(a: [T; 3], b: [T; 3]) -> [T; 3] {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/vector.md#norm
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/vector.md#norm`
+/// - No outside source is named; the method file holds the derivation.
 #[must_use]
 pub fn norm<T: Float>(a: [T; 3]) -> T {
     dot(a, a).sqrt()

@@ -102,8 +102,8 @@ use crate::{Error, Float};
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/leapfrog.md#leapfrog_kdk
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/leapfrog.md#leapfrog_kdk`
+/// - No outside source is named; the method file holds the derivation.
 pub fn leapfrog_kdk<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -202,8 +202,8 @@ pub fn leapfrog_kdk<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/leapfrog.md#leapfrog_dkd
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/leapfrog.md#leapfrog_dkd`
+/// - No outside source is named; the method file holds the derivation.
 pub fn leapfrog_dkd<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -304,8 +304,8 @@ pub fn leapfrog_dkd<T: Float>(
 ///
 /// # References
 ///
-/// Kind: algorithm. Method: docs/methods/leapfrog.md#leapfrog_kdk_compensated
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: algorithm. Method: `docs/methods/leapfrog.md#leapfrog_kdk_compensated`
+/// - No outside source is named; the method file holds the derivation.
 /// - Open gap: no source was read for the compensated summation
 pub fn leapfrog_kdk_compensated<T: Float>(
     mu: &[T],

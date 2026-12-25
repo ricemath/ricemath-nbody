@@ -36,7 +36,7 @@ use crate::vector::{dot, sub};
 ///
 /// # References
 ///
-/// Kind: algorithm. Method: docs/methods/gravity_tiled.md#accelerations_tiled_nhp07
+/// Kind: algorithm. Method: `docs/methods/gravity_tiled.md#accelerations_tiled_nhp07`
 /// - Nyland, L. and others (2007), Fast N-Body Simulation with CUDA: locator missing; read: none; role: algorithm.
 /// - Open gap: the paper was not read (read none, locator missing)
 pub fn accelerations_tiled_nhp07<T: Float>(

@@ -231,7 +231,7 @@ def reference_lines(name: str, entry: dict, works: dict, gaps: dict, indent: str
     if entry["kind"] == "same-as":
         out.append(f"{indent}/// Same as `{entry['of']}`; see its sources.")
         return out
-    out.append(f"{indent}/// Kind: {entry['kind']}. Method: {entry['method']}")
+    out.append(f"{indent}/// Kind: {entry['kind']}. Method: `{entry['method']}`")
     for ref in entry.get("refs", []):
         work = works[ref["work"]]
         out.append(

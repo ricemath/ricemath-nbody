@@ -1,8 +1,10 @@
 # Sources and methods
 
-Each work below is named by at least one function. The state tells you whether the project read the work.
+Each work below is named by at least one function.
+The read state tells you whether the project read the work.
 A work that nobody read shows where an idea comes from. It does not prove a number.
-The formula of a work is published in that work; this library does not copy its text, tables or figures.
+The formula of a work is published in that work.
+This library does not copy its text, tables or figures.
 
 ## A hierarchical O(N log N) force-calculation algorithm (Barnes, J. and Hut, P., 1986)
 

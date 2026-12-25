@@ -240,7 +240,7 @@ fn walk<T: Float>(
 ///
 /// # References
 ///
-/// Kind: algorithm. Method: docs/methods/tree.md#accelerations_tree_bh86
+/// Kind: algorithm. Method: `docs/methods/tree.md#accelerations_tree_bh86`
 /// - Barnes, J. and Hut, P. (1986), A hierarchical O(N log N) force-calculation algorithm: locator missing; read: none; role: algorithm.
 /// - Open gap: the paper was not read (read none, locator missing)
 pub fn accelerations_tree_bh86<T: Float>(

@@ -105,8 +105,8 @@ use crate::vector::{dot, norm, scale, sub};
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/timescales.md#min_free_fall_time
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/timescales.md#min_free_fall_time`
+/// - No outside source is named; the method file holds the derivation.
 pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
     check_mu(mu)?;
     check_vectors("pos", pos, mu.len())?;
@@ -189,8 +189,8 @@ pub fn min_free_fall_time<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/timescales.md#min_crossing_time
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/timescales.md#min_crossing_time`
+/// - No outside source is named; the method file holds the derivation.
 pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
     if pos.is_empty() {
         return Err(invalid("pos", "must hold at least one body"));
@@ -274,8 +274,8 @@ pub fn min_crossing_time<T: Float>(pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, 
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/timescales.md#hill_radius
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/timescales.md#hill_radius`
+/// - No outside source is named; the method file holds the derivation.
 pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T, Error> {
     if !(a.is_finite() && a > T::ZERO) {
         return Err(invalid("a", "must be finite and above 0"));
@@ -357,8 +357,8 @@ pub fn hill_radius<T: Float>(a: T, e: T, mu_body: T, mu_central: T) -> Result<T,
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/timescales.md#virial_ratio
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/timescales.md#virial_ratio`
+/// - No outside source is named; the method file holds the derivation.
 pub fn virial_ratio<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -439,8 +439,8 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/timescales.md#pair_semi_major_axis
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/timescales.md#pair_semi_major_axis`
+/// - No outside source is named; the method file holds the derivation.
 pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
     let r = check_pair(mu_pair, dr, dv)?;
     let w = finite_value(T::TWO / r - dot(dv, dv) / mu_pair)?;
@@ -484,8 +484,8 @@ pub fn pair_semi_major_axis<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Res
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/timescales.md#pair_eccentricity
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/timescales.md#pair_eccentricity`
+/// - No outside source is named; the method file holds the derivation.
 pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result<T, Error> {
     let r = check_pair(mu_pair, dr, dv)?;
     let speed2 = finite_value(dot(dv, dv))?;
@@ -536,8 +536,8 @@ pub fn pair_eccentricity<T: Float>(mu_pair: T, dr: [T; 3], dv: [T; 3]) -> Result
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/timescales.md#min_pair_period
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/timescales.md#min_pair_period`
+/// - No outside source is named; the method file holds the derivation.
 pub fn min_pair_period<T: Float>(mu: &[T], pos: &[[T; 3]], vel: &[[T; 3]]) -> Result<T, Error> {
     check_mu(mu)?;
     check_vectors("pos", pos, mu.len())?;

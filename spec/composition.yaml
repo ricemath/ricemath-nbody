@@ -17,6 +17,7 @@ citations:
     locator: "missing"
     read: none
   - source: "Yoshida, H., Construction of higher order symplectic integrators (1990 paper; named here for the triple-jump construction; not on this machine)"
+    work: yoshida1990
     locator: "missing"
     read: none
   - source: "Rein, H. and Spiegel, D. S., IAS15 (2015 paper; not on this machine; its method is not in this release)"

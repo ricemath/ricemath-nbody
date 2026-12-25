@@ -54,8 +54,8 @@ use crate::float::Float;
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/stages.md#kick
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/stages.md#kick`
+/// - No outside source is named; the method file holds the derivation.
 pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
     for (v, a) in vel.iter_mut().zip(acc) {
         for (vc, &ac) in v.iter_mut().zip(a) {
@@ -111,8 +111,8 @@ pub fn kick<T: Float>(vel: &mut [[T; 3]], acc: &[[T; 3]], h: T) {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/stages.md#drift
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/stages.md#drift`
+/// - No outside source is named; the method file holds the derivation.
 pub fn drift<T: Float>(pos: &mut [[T; 3]], vel: &[[T; 3]], h: T) {
     for (p, v) in pos.iter_mut().zip(vel) {
         for (pc, &vc) in p.iter_mut().zip(v) {

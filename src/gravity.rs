@@ -98,8 +98,8 @@ fn softened_d2<T: Float>(d: [T; 3], e2: T) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/gravity.md#accelerations
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/gravity.md#accelerations`
+/// - No outside source is named; the method file holds the derivation.
 pub fn accelerations<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -203,8 +203,8 @@ pub fn accelerations<T: Float>(
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/gravity.md#energy
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/gravity.md#energy`
+/// - No outside source is named; the method file holds the derivation.
 pub fn energy<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],

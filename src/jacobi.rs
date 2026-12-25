@@ -179,8 +179,8 @@ fn inverse<T: Float>(mu: &[T], x: &[[T; 3]], out: &mut [[T; 3]]) -> Result<(), E
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/jacobi.md#to_jacobi
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/jacobi.md#to_jacobi`
+/// - No outside source is named; the method file holds the derivation.
 pub fn to_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -255,8 +255,8 @@ pub fn to_jacobi<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/jacobi.md#from_jacobi
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/jacobi.md#from_jacobi`
+/// - No outside source is named; the method file holds the derivation.
 pub fn from_jacobi<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -381,8 +381,8 @@ fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) ->
 ///
 /// # References
 ///
-/// Kind: algorithm. Method: docs/methods/jacobi.md#kepler_drift
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: algorithm. Method: `docs/methods/jacobi.md#kepler_drift`
+/// - No outside source is named; the method file holds the derivation.
 /// - Open gap: no source was read; no full derivation in the method notes
 pub fn kepler_drift<T: Float>(
     gm: T,
@@ -500,7 +500,7 @@ fn perturbation<T: Float>(
 ///
 /// # References
 ///
-/// Kind: algorithm. Method: docs/methods/jacobi.md#wisdom_holman
+/// Kind: algorithm. Method: `docs/methods/jacobi.md#wisdom_holman`
 /// - Wisdom, J. and Holman, M. (1991), Symplectic maps for the n-body problem: locator missing; read: none; role: algorithm.
 /// - Open gap: the paper was not read (read none, locator missing)
 pub fn wisdom_holman<T: Float>(

@@ -43,8 +43,8 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/uncertain.md#measurednew
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/uncertain.md#measurednew`
+    /// - No outside source is named; the method file holds the derivation.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if std_dev.is_finite() && std_dev >= T::ZERO {
             Ok(Self { value, std_dev })
@@ -71,8 +71,8 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/uncertain.md#measuredexact
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/uncertain.md#measuredexact`
+    /// - No outside source is named; the method file holds the derivation.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -99,8 +99,8 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/uncertain.md#measuredvalue
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/uncertain.md#measuredvalue`
+    /// - No outside source is named; the method file holds the derivation.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
@@ -124,8 +124,8 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/uncertain.md#measuredstd_dev
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/uncertain.md#measuredstd_dev`
+    /// - No outside source is named; the method file holds the derivation.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev

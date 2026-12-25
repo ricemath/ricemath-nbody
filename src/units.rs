@@ -71,7 +71,7 @@ fn positive<T: Float>(name: &'static str, v: T) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/units.md#henon_units_hm86
+/// Kind: definition. Method: `docs/methods/units.md#henon_units_hm86`
 /// - Heggie, D. C. and Mathieu, R. D. (1986), Standardised units and time scales: locator missing; read: none; role: see-also.
 pub fn henon_units_hm86<T: Float>(
     total_mass: T,
@@ -127,7 +127,7 @@ pub fn henon_units_hm86<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/units.md#to_henon_hm86
+/// Kind: derived. Method: `docs/methods/units.md#to_henon_hm86`
 /// - Heggie, D. C. and Mathieu, R. D. (1986), Standardised units and time scales: locator missing; read: none; role: see-also.
 pub fn to_henon_hm86<T: Float>(
     mu: &mut [T],
@@ -192,8 +192,8 @@ impl<T: Float> UnitSystem<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/units.md#unitsystemto_physical
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/units.md#unitsystemto_physical`
+    /// - No outside source is named; the method file holds the derivation.
     pub fn to_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
         Self::apply(pos, vel, self.length, self.length / self.time)
@@ -223,8 +223,8 @@ impl<T: Float> UnitSystem<T> {
     ///
     /// # References
     ///
-    /// Kind: definition. Method: docs/methods/units.md#unitsystemfrom_physical
-    /// - No outside source is named; the section of the method file holds the derivation.
+    /// Kind: definition. Method: `docs/methods/units.md#unitsystemfrom_physical`
+    /// - No outside source is named; the method file holds the derivation.
     pub fn from_physical(&self, pos: &mut [[T; 3]], vel: &mut [[T; 3]]) -> Result<(), Error> {
         self.check(pos, vel)?;
         Self::apply(pos, vel, T::ONE / self.length, self.time / self.length)

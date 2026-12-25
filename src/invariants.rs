@@ -94,8 +94,8 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#momentum
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#momentum`
+/// - No outside source is named; the method file holds the derivation.
 pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
     check_mu(mu)?;
     check_vectors("vel", vel, mu.len())?;
@@ -163,8 +163,8 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#angular_momentum
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#angular_momentum`
+/// - No outside source is named; the method file holds the derivation.
 pub fn angular_momentum<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -239,8 +239,8 @@ pub fn angular_momentum<T: Float>(
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#center_of_mass
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#center_of_mass`
+/// - No outside source is named; the method file holds the derivation.
 pub fn center_of_mass<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -324,8 +324,8 @@ pub fn center_of_mass<T: Float>(
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#to_center_of_mass_frame
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#to_center_of_mass_frame`
+/// - No outside source is named; the method file holds the derivation.
 pub fn to_center_of_mass_frame<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -384,8 +384,8 @@ pub fn to_center_of_mass_frame<T: Float>(
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#moment_of_inertia
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#moment_of_inertia`
+/// - No outside source is named; the method file holds the derivation.
 pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error> {
     let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut result = T::ZERO;
@@ -440,8 +440,8 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#moment_of_inertia_rate
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#moment_of_inertia_rate`
+/// - No outside source is named; the method file holds the derivation.
 pub fn moment_of_inertia_rate<T: Float>(
     mu: &[T],
     pos: &[[T; 3]],
@@ -500,8 +500,8 @@ pub fn moment_of_inertia_rate<T: Float>(
 ///
 /// # References
 ///
-/// Kind: definition. Method: docs/methods/invariants.md#inertia_tensor
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: definition. Method: `docs/methods/invariants.md#inertia_tensor`
+/// - No outside source is named; the method file holds the derivation.
 pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3], Error> {
     let [center, _] = center_of_mass(mu, pos, pos)?;
     let mut tensor = [[T::ZERO; 3]; 3];

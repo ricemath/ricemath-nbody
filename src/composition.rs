@@ -234,7 +234,7 @@ fn compose<T: Float>(
 ///
 /// # References
 ///
-/// Kind: constants. Method: docs/methods/composition.md#yoshida6
+/// Kind: constants. Method: `docs/methods/composition.md#yoshida6`
 /// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: constants.
 /// - Open gap: constants of a paper that nobody read; no derivation of the digits
 pub fn yoshida6<T: Float>(
@@ -318,7 +318,7 @@ pub fn yoshida6<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/composition.md#yoshida4
+/// Kind: derived. Method: `docs/methods/composition.md#yoshida4`
 /// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn yoshida4<T: Float>(
     mu: &[T],
@@ -400,7 +400,7 @@ pub fn yoshida4<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/composition.md#triple_jump6
+/// Kind: derived. Method: `docs/methods/composition.md#triple_jump6`
 /// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn triple_jump6<T: Float>(
     mu: &[T],
@@ -483,7 +483,7 @@ pub fn triple_jump6<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/composition.md#triple_jump8
+/// Kind: derived. Method: `docs/methods/composition.md#triple_jump8`
 /// - Yoshida, H. (1990), Construction of higher order symplectic integrators: locator missing; read: none; role: see-also.
 pub fn triple_jump8<T: Float>(
     mu: &[T],
@@ -542,8 +542,8 @@ pub fn triple_jump8<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/composition.md#suzuki4
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/composition.md#suzuki4`
+/// - No outside source is named; the method file holds the derivation.
 pub fn suzuki4<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
@@ -599,8 +599,8 @@ pub fn suzuki4<T: Float>(
 ///
 /// # References
 ///
-/// Kind: derived. Method: docs/methods/composition.md#suzuki6
-/// - No outside source is named; the section of the method file holds the derivation.
+/// Kind: derived. Method: `docs/methods/composition.md#suzuki6`
+/// - No outside source is named; the method file holds the derivation.
 pub fn suzuki6<T: Float>(
     mu: &[T],
     pos: &mut [[T; 3]],
