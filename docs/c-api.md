@@ -46,6 +46,21 @@ The release workflow builds archives for these targets:
 | `x86_64-apple-darwin` | macOS Intel | `.tar.gz` |
 | `aarch64-apple-darwin` | macOS Apple silicon | `.tar.gz` |
 | `x86_64-pc-windows-msvc` | Windows x86-64 (MSVC) | `.zip` |
+| `aarch64-pc-windows-msvc` | Windows ARM64 (MSVC) | `.zip` |
+
+The normal archive of each target is built for the baseline processor and is the recommended one.
+There are also archives for a fixed processor level on Linux x86-64 and Windows x86-64:
+
+| Archive | Name | Use |
+| --- | --- | --- |
+| Normal (recommended) | `ricemath-nbody-capi-<version>-<target>` | Runs on every processor of the target. |
+| Level v3 | `ricemath-nbody-capi-<version>-<target>-x86-64-v3` | Needs AVX2, BMI2, FMA and the other v3 features. |
+| Level v4 | `ricemath-nbody-capi-<version>-<target>-x86-64-v4` | Needs AVX-512 (F, BW, CD, DQ, VL) and the v3 features. |
+
+The level builds turn off fused multiply-add, so a result has the same bits as in the normal archive.
+To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help` and read the list of supported levels.
+A program stops on a processor below the level of its archive.
+If a release has no test run for a level, its text says `built and not run`.
 
 The name is `ricemath-nbody-capi-<version>-<target>.tar.gz`.
 Windows uses `ricemath-nbody-capi-<version>-<target>.zip`.
@@ -57,7 +72,7 @@ On Windows, it contains the DLL and its `.dll.lib` import library.
 It also contains the static `.lib` library when the build produces it.
 Each archive includes `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
 
-Download `SHA256SUMS.txt` and all five archives into one folder.
+Download `SHA256SUMS.txt` and all the archives into one folder.
 Run this command in that folder before extraction:
 
 ```sh
