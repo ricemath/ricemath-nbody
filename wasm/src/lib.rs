@@ -1121,7 +1121,7 @@ mod tests {
             .filter_map(|l| l.split(',').next())
             .filter(|n| !n.ends_with("_f32"))
             // WebAssembly does not have yoshida6 yet (its page says so).
-            .filter(|n| *n != "rm_nbody_yoshida6")
+            .filter(|n| *n != "yoshida6")
             .collect();
         assert_eq!(names.len(), C_EXPORT_COUNT + 24);
         assert_eq!(FUNCTION_NAMES.len(), C_EXPORT_COUNT + 24);
