@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: `yoshida6`, the seven-stage sixth-order composition of Yoshida (1990), with 7 force calculations per step. Existing functions do not change.
 - C: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 on Linux and Windows. The normal archives stay baseline.
 - R: the package is renamed from `nbody` to `ricemathnbody`, because `nbody` belongs to another author on CRAN. Function names do not change, and no result changes.
 
