@@ -8,3 +8,4 @@
 - 2026-12-25T04:13:54Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md.
 - 2026-12-25T04:14:54Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md.
 - 2026-12-25T04:15:55Z launcher: no commit for 60 s; 455 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md.
+- go/testdata/fixtures: byte copies of 3 fixtures (owner allowed). rerunning gate
