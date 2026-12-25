@@ -222,7 +222,24 @@ pub(crate) fn cases<T: Float>() -> Result<(String, Vec<Case>), String> {
     } else {
         "cases_f32.tsv"
     };
-    let text = fixture_text(name)?;
+    let main_text = fixture_text(name)?;
+    // yoshida6 rows live in their own file (tests/fixtures/yoshida6*.tsv); append its rows.
+    let yname = if T::MANTISSA_DIGITS == 53 {
+        "yoshida6.tsv"
+    } else {
+        "yoshida6_f32.tsv"
+    };
+    let yoshida = fixture_text(yname)?;
+    let mut text = main_text;
+    text.push('\n');
+    text.push_str(
+        &yoshida
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    );
     let systems = systems()?;
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns = lines
