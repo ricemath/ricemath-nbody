@@ -22,6 +22,7 @@
 \alias{nbody_leapfrog_kdk}
 \alias{nbody_leapfrog_dkd}
 \alias{nbody_yoshida4}
+\alias{nbody_yoshida6}
 \alias{nbody_triple_jump6}
 \alias{nbody_triple_jump8}
 \alias{nbody_suzuki4}
@@ -74,6 +75,7 @@ nbody_changeover_weight_derivative(r, r_crit)
 nbody_leapfrog_kdk(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
 nbody_leapfrog_dkd(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
 nbody_yoshida4(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
+nbody_yoshida6(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
 nbody_triple_jump6(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
 nbody_triple_jump8(mu, pos, vel, dt, steps, softening = 0, acc = NULL)
 nbody_suzuki4(mu, pos, vel, dt, steps, softening = 0, acc = NULL)

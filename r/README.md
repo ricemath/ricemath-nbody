@@ -151,6 +151,10 @@ too. Leave them out in the first call, then pass them to the next call.
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 
+### nbody_yoshida6
+
+**In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `nbody_triple_jump6` (9).
+
 ### nbody_triple_jump6
 
 **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
