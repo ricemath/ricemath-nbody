@@ -364,4 +364,3 @@ Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) wit
 
 In R the names are `nbody_<name>`; results with several values are a list (`pos`, `vel`; `units` for `to_henon_hm86`), and an error is an R error. `nbody_henon_units_hm86(total_mass, virial_radius, g = 1)` gives `list(length, mass, time)`.
 
-Not in this language: yoshida6 (not yet in the binding)

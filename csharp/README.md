@@ -463,4 +463,3 @@ Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) wit
 
 In C# the methods are `NBody.AccelerationsTiledNhp07`, `AccelerationsTreeBh86`, `ToHenonHm86`, `ToPhysical`, `FromPhysical`, `HybridC99`, `HybridDll98` (`double` and `float`); the Henon, physical and hybrid methods change the spans in place, and an error throws `NbodyException`. `HenonUnitsHm86` is not added: it has no plain C# method (see the uncertainty section).
 
-Not in this language: yoshida6 (not yet in the binding)
