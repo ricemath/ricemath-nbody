@@ -2,3 +2,4 @@
 - Plan: read gate.sh, check_specs, composition.rs, gen_fixtures; add yoshida6 (compose with 7 weights).
 - check_specs and check_fixtures pass on head; running full gate
 - 2026-12-25T04:09:50Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md.
+- 2026-12-25T04:10:51Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md.
