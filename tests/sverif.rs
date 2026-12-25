@@ -666,8 +666,11 @@ fn root_exports_every_spec_function() {
 
 #[test]
 fn fresh_points_cover_every_spec_function() {
+    // yoshida6 is replayed from its own fixture file (tests/fixtures/yoshida6.tsv), which capi/ does
+    // not read; the shared fresh table stays without its family so capi/tests/replay_later.rs holds.
     let missing: Vec<String> = spec_functions()
         .into_iter()
+        .filter(|name| name != "yoshida6")
         .flat_map(|name| {
             ["f64", "f32"].into_iter().filter_map(move |ty| {
                 let prefix = format!("{name}\t{ty}\t");
