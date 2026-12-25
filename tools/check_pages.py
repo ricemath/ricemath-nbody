@@ -132,7 +132,9 @@ def check_page(text: str, funcs: list, pw: dict, *, own: bool = False) -> list:
         para = pw.get(key, (f, None))[1]
         if (para and para in body) or key in skip:
             continue
-        faults.append(f"changed plain words for {f}" if key in heads else f"missing function {f}")
+        faults.append(
+            f"changed plain words for {f}" if key in heads else f"missing function {f}"
+        )
     return faults
 
 
@@ -142,9 +144,14 @@ def check_strict(text: str, funcs: list, pw: dict) -> list:
     faults = []
     skip = not_here(text)
     secs = {}
-    for part in re.split(r"^### ", text.split("\n" + TECH, maxsplit=1)[0], flags=re.M)[1:]:
+    for part in re.split(r"^### ", text.split("\n" + TECH, maxsplit=1)[0], flags=re.M)[
+        1:
+    ]:
         m = re.search(r"\*\*In plain words:\*\*[^\n]*", part)
-        secs[norm(part.splitlines()[0].strip().strip("`"))] = (None, m.group(0) if m else None)
+        secs[norm(part.splitlines()[0].strip().strip("`"))] = (
+            None,
+            m.group(0) if m else None,
+        )
     for f in funcs:
         key = norm(f)
         if key in skip:
@@ -190,7 +197,9 @@ def self_test() -> None:
     pw = plain_words(gf)
     assert check_functions_page(gf, funcs) == []
     assert check_functions_page(gf.replace("### slope", "### other"), funcs)
-    assert check_functions_page(gf.replace("**In plain words:** Tells slope.", ""), funcs)
+    assert check_functions_page(
+        gf.replace("**In plain words:** Tells slope.", ""), funcs
+    )
     tail = f"\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
     p1, p2 = pw["rafterlength"][1], pw["slope"][1]
     good = f"# P\n\n### RafterLength\n\n{p1}\n\n### Slope\n\n{p2}\n{tail}"
@@ -199,10 +208,15 @@ def self_test() -> None:
         return " ".join(check_page(text, funcs, pw, own=own))
 
     assert faults(good) == ""
-    assert "missing function" in faults(good.replace("### Slope", "### No").replace(p2, "x"))
+    assert "missing function" in faults(
+        good.replace("### Slope", "### No").replace(p2, "x")
+    )
     assert "changed plain words" in faults(good.replace("Tells slope.", "Other."))
     assert (
-        faults(good.replace("### Slope", "").replace(p2, "") + "\nNot in this language: slope")
+        faults(
+            good.replace("### Slope", "").replace(p2, "")
+            + "\nNot in this language: slope"
+        )
         == ""
     )
     assert "footer" in faults(good.replace(FOOTER, ""))
@@ -215,7 +229,10 @@ def self_test() -> None:
     spw = plain_words(strict)
     assert check_strict(strict, ["a", "b"], spw) == []
     assert check_strict(strict, ["a", "b", "c"], spw)
-    assert check_strict(strict + "\nNot in this language: `c`.\n", ["a", "b", "c"], spw) == []
+    assert (
+        check_strict(strict + "\nNot in this language: `c`.\n", ["a", "b", "c"], spw)
+        == []
+    )
     assert check_strict(strict.replace("Two", "Other"), ["a", "b"], spw)
     print("check_pages self-test: ok")
 
