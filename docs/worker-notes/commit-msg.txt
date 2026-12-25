@@ -1,3 +1,0 @@
-NBODY-SOURCE-PACKAGE-AND-FREE-THREADED-WHEELS: drop unused noqa in test_threads_four
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
