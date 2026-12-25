@@ -123,7 +123,7 @@ func functionOutputs(t *testing.T, page, lang string) map[string]string {
 func TestPerlPageExamplesMatchGoReplay(t *testing.T) {
 	goOut := functionOutputs(t, readLocal(t, "README.md"), "go")
 	perlOut := functionOutputs(t, readText(t, "docs/perl.md"), "perl")
-	require(t, len(perlOut) == 44 && len(goOut) == 44, "each page needs 44 function examples")
+	require(t, len(perlOut) == 44 && len(goOut) == 44, strconv.Itoa(len(perlOut))+"/"+strconv.Itoa(len(goOut))+" each page needs 44 function examples")
 	for name, want := range goOut {
 		require(t, perlOut[name] == want, "Perl example of "+name+" differs from the Go replay")
 	}
