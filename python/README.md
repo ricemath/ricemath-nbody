@@ -1739,7 +1739,7 @@ These classes exist:
 
 - The team compared each function with reference values that come from sums at 60 digits, and with a coarse check of whole orbits.
 - The report has an entry for each function that has reference rows, at f64 and at f32 where the reference data has both.
-- The largest errors in the report are for the integrators.
+- The largest error in the report is `1.947e11`, for `hybrid_dll98` at f64.
 - The numbers of the report are in units of `eps * scale`: the smallest relative step of the number type times the size of the values.
 - The checks measure agreement with the specified operations. They do not measure long-run energy conservation or speed.
 - Read the [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) for every number.
