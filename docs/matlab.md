@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
-Not in this language: yoshida6 (not yet in the binding)
-
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
 - **Body**: one object in the system, such as a star or a planet.
@@ -146,6 +144,7 @@ Use real `double` arrays, or `single` arrays for single precision. A single inpu
 | `rm_nbody_virial_ratio` | [`ricemath.nbody.virial_ratio(mu, pos, vel, softening)`](#virial_ratio) | column vector packed in this order: out |
 | `rm_nbody_wisdom_holman` | [`ricemath.nbody.wisdom_holman(mu, pos, vel, acc, jpos, jvel, dt, steps)`](#wisdom_holman) | column vector packed in this order: pos, vel, acc, jpos, jvel |
 | `rm_nbody_yoshida4` | [`ricemath.nbody.yoshida4(mu, pos, vel, acc, softening, dt, steps)`](#yoshida4) | column vector packed in this order: pos, vel, acc |
+| `rm_nbody_yoshida6` | [`ricemath.nbody.yoshida6(mu, pos, vel, acc, softening, dt, steps)`](#yoshida6) | column vector packed in this order: pos, vel, acc |
 
 
 ### accelerations
@@ -1600,6 +1599,41 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
+
+### yoshida6
+
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+
+**Call:** `out = ricemath.nbody.yoshida6(mu, pos, vel, acc, softening, dt, steps)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | real double or single; n values | L³/t² | Mass of each body times G | Nonempty finite nonnegative G times masses in L^3/t^2. |
+| `pos` | real double or single; 3n values | L | Positions, in body order | Finite positions in L; three components per body, matching mu. |
+| `vel` | real double or single; 3n values | L/t | Velocities, in body order | Finite velocities in L/t; three components per body, matching mu. |
+| `acc` | real double or single; 3n values | L/t² | Work accelerations | Work accelerations in L/t^2; three components per body, matching mu; initial values ignored. |
+| `softening` | real double or single scalar | L | Length to soften close forces | Finite Plummer length in L, at least zero. |
+| `dt` | real double or single scalar | t | Time step or search interval | Signed finite step size in t; zero allowed. |
+| `steps` | real double or single scalar | 1 (no unit) | Number of steps | Dimensionless whole count in [0, 4294967295], checked before integration. |
+
+**Result:** A real column vector of class `double`, or `single` when any input is `single`. column vector packed in this order: pos, vel, acc. Groups: positions (L), velocities (L/t), accelerations (L/t²). Each group has 3n entries.
+
+**Errors:** `ricemath:nbody:invalid_input` means an input or size is wrong. Correct it to the limits above. `ricemath:nbody:no_value` means no finite result is available. A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. The binding discards a failed result and leaves your input arrays unchanged. Use two outputs for C status details; see [Errors](#errors).
+
+**Example:** Use one length unit and one time unit.
+
+```matlab
+out = ricemath.nbody.yoshida6([1; 0.001], [0; 0; 0; 1; 0; 0], [0; 0; 0; 0; 1; 0], [0; 0; 0; 0; 0; 0], 0, 0.01, 1);
+fprintf('%.12g ', out); fprintf('\n');
+```
+
+```text
+4.9999584168e-08 1.66665840114e-10 0 0.999950000416 0.00999983333416 0 9.99983366748e-06 4.9999586668e-08 0 -0.00999983366748 0.999950000413 0 0.000999966167872 6.07732137048e-06 0 -0.999966167872 -0.00607732137048 0
+```
+
+**Method:** Sixth-order seven-stage composition of Yoshida (1990, solution A) of the drift-kick-drift leapfrog.
 
 ## Errors
 

@@ -91,6 +91,12 @@ internal static partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_nbody_yoshida4_f32")]
     internal static partial int Yoshida4F32(in float mu, nuint muLen, ref float pos, nuint posLen, ref float vel, nuint velLen, ref float acc, nuint accLen, float softening, float dt, uint steps, ref NativeDetail detail);
 
+    [LibraryImport(Lib, EntryPoint = "rm_nbody_yoshida6")]
+    internal static partial int Yoshida6(in double mu, nuint muLen, ref double pos, nuint posLen, ref double vel, nuint velLen, ref double acc, nuint accLen, double softening, double dt, uint steps, ref NativeDetail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_nbody_yoshida6_f32")]
+    internal static partial int Yoshida6F32(in float mu, nuint muLen, ref float pos, nuint posLen, ref float vel, nuint velLen, ref float acc, nuint accLen, float softening, float dt, uint steps, ref NativeDetail detail);
+
     [LibraryImport(Lib, EntryPoint = "rm_nbody_triple_jump6")]
     internal static partial int TripleJump6(in double mu, nuint muLen, ref double pos, nuint posLen, ref double vel, nuint velLen, ref double acc, nuint accLen, double softening, double dt, uint steps, ref NativeDetail detail);
 

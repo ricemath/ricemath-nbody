@@ -79,6 +79,9 @@ internal static partial class Replay
             case "yoshida4":
                 NBody.Yoshida4(mu, pos, vel, A(0), A(1), (uint)args[2]);
                 return State(Wide(pos), Wide(vel));
+            case "yoshida6":
+                NBody.Yoshida6(mu, pos, vel, A(0), A(1), (uint)args[2]);
+                return State(Wide(pos), Wide(vel));
             case "triple_jump6":
                 NBody.TripleJump6(mu, pos, vel, A(0), A(1), (uint)args[2]);
                 return State(Wide(pos), Wide(vel));
@@ -163,6 +166,9 @@ internal static partial class Replay
                 return State(Wide(pos), Wide(vel));
             case "yoshida4":
                 NBody.Yoshida4(mu, pos, vel, A(0), A(1), (uint)args[2]);
+                return State(Wide(pos), Wide(vel));
+            case "yoshida6":
+                NBody.Yoshida6(mu, pos, vel, A(0), A(1), (uint)args[2]);
                 return State(Wide(pos), Wide(vel));
             case "triple_jump6":
                 NBody.TripleJump6(mu, pos, vel, A(0), A(1), (uint)args[2]);

@@ -2,7 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
-Not in this language: yoshida6 (not yet in the binding)
 
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
@@ -192,6 +191,7 @@ Names are `rm_nbody_<function>` for `double` and `rm_nbody_<function>_f32` for `
 | [`leapfrog_dkd`](#leapfrog_dkd) | Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work. |
 | [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated) | Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps. |
 | [`yoshida4`](#yoshida4) | Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step. |
+| [`yoshida6`](#yoshida6) | Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`. |
 | [`triple_jump6`](#triple_jump6) | Moves the bodies forward with a still more exact method, at more work for each step. |
 | [`triple_jump8`](#triple_jump8) | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step. |
 | [`suzuki4`](#suzuki4) | Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step. |
@@ -1069,6 +1069,70 @@ vel 0.00998665850439793 0.00049991632206371 0 -0.0998665850439793 0.995000836779
 ```
 
 - **Method:** Sixth-order triple-jump composition built on `yoshida4`.
+
+### `yoshida6`
+
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+
+- **Call:** `int32_t rm_nbody_yoshida6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_yoshida6_f32`: the same call with `float` in place of `double`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | `const double *` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time² | Not null. Each value is finite and at least 0. The list holds at least one body. Read-only: it may overlap other read-only arrays. The caller owns the memory. |
+| `mu_len` | `size_t` | bodies | the number of bodies in `mu` | At least 1. Equal to the other body counts of the call. |
+| `pos` | `double *` | length | the position of each body, one `[x, y, z]` triple for each body, in length units | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `pos_len` | `size_t` | bodies | the number of bodies in `pos` | At least 1. Equal to the other body counts of the call. |
+| `vel` | `double *` | length per time | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit | Not null. Each part is finite. The list is as long as `mu`. The function updates it. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `vel_len` | `size_t` | bodies | the number of bodies in `vel` | At least 1. Equal to the other body counts of the call. |
+| `acc` | `double *` | length per time² | a work list of one `[x, y, z]` triple for each body | Not null. The function writes into it. Its start values do not matter. The function changes it in place: it must not overlap another array. The caller owns the memory. |
+| `acc_len` | `size_t` | bodies | the number of bodies in `acc` | At least 1. Equal to the other body counts of the call. |
+| `softening` | `double` | length | a small length that keeps close pairs from giving huge forces | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `double` | time | the length of one time step, in time units | It is finite. It may be 0 or negative. |
+| `steps` | `uint32_t` | none | how many steps to take, a whole number from 0 up | none |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. If not null, it must not overlap another argument. The caller owns it. |
+
+- **Result:** the function returns an `int32_t` status code: `RM_NBODY_OK` (0) on success. Nothing is returned. `pos` and `vel` hold the state after the steps. The function writes scalar and vector outputs only on success.
+
+- **Errors:** kind 1 (`RM_NBODY_INVALID_INPUT`) when this is true: a list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result. Correct the input that the code names. Kind 3 (`RM_NBODY_NULL_POINTER`) when a required pointer is null. Kind 2 (`RM_NBODY_NO_VALUE`) when the inputs are valid but no finite result exists.
+
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_nbody.h"
+
+static void show(const char *name, const double *v, size_t n) {
+    size_t i;
+    printf("%s", name);
+    for (i = 0; i < n; i++) {
+        printf(" %.15g", v[i]);
+    }
+    printf("\n");
+}
+
+int main(void) {
+    const double mu[] = {1, 0.1};
+    double pos[] = {0, 0, 0, 1, 0, 0};
+    double vel[] = {0, 0, 0, 0, 1, 0};
+    double acc[6] = {0};
+    rm_nbody_error_detail detail;
+    int32_t code = rm_nbody_yoshida6(mu, 2, pos, 2, vel, 2, acc, 2, 0.0, 0.01, 10u, &detail);
+    printf("code %d\n", (int)code);
+    show("pos", pos, 6);
+    show("vel", vel, 6);
+    return code == RM_NBODY_OK ? 0 : 1;
+}
+```
+
+```text
+code 0
+pos 0.000499666530610766 1.66649950777709e-05 0 0.995003334693893 0.0998333500492223 0
+vel 0.00998665850442126 0.000499916322065005 0 -0.0998665850442126 0.99500083677935 0
+```
+
+- **Method:** Sixth-order composition of seven sub-steps (solution A of Yoshida, 1990). Some weights are negative.
 
 ### `triple_jump8`
 

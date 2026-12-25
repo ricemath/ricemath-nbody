@@ -207,6 +207,20 @@ public static partial class NBody
         Check(Native.Yoshida4F32(in Ref(mu), (nuint)mu.Length, ref Mut(pos), Bodies(pos.Length, "pos"), ref Mut(vel), Bodies(vel.Length, "vel"), ref Mut(acc), (nuint)mu.Length, softening, dt, steps, ref detail), in detail);
     }
 
+    public static void Yoshida6(ReadOnlySpan<double> mu, Span<double> pos, Span<double> vel, double softening, double dt, uint steps)
+    {
+        NativeDetail detail = default;
+        var acc = new double[3 * mu.Length];
+        Check(Native.Yoshida6(in Ref(mu), (nuint)mu.Length, ref Mut(pos), Bodies(pos.Length, "pos"), ref Mut(vel), Bodies(vel.Length, "vel"), ref Mut(acc), (nuint)mu.Length, softening, dt, steps, ref detail), in detail);
+    }
+
+    public static void Yoshida6(ReadOnlySpan<float> mu, Span<float> pos, Span<float> vel, float softening, float dt, uint steps)
+    {
+        NativeDetail detail = default;
+        var acc = new float[3 * mu.Length];
+        Check(Native.Yoshida6F32(in Ref(mu), (nuint)mu.Length, ref Mut(pos), Bodies(pos.Length, "pos"), ref Mut(vel), Bodies(vel.Length, "vel"), ref Mut(acc), (nuint)mu.Length, softening, dt, steps, ref detail), in detail);
+    }
+
     public static void TripleJump6(ReadOnlySpan<double> mu, Span<double> pos, Span<double> vel, double softening, double dt, uint steps)
     {
         NativeDetail detail = default;

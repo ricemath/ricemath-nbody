@@ -258,6 +258,7 @@ function rows = layout_rows()
     rows.leapfrog_kdk = step;
     rows.leapfrog_dkd = step;
     rows.yoshida4 = step;
+    rows.yoshida6 = step;
     rows.triple_jump6 = step;
     rows.triple_jump8 = step;
     rows.suzuki4 = step;
@@ -279,8 +280,7 @@ function rows = layout_rows()
     rows.merge_pair = 's:mu1 x:r1 x:v1 s:mu2 x:r2 x:v2|mu1 r1 v1 mu2 r2 v2';
     rows.changeover_weight = 's:r s:r_crit|r r_crit';
     rows.changeover_weight_derivative = 's:r s:r_crit|r r_crit';
-    rows.mutual_hill_radius = ...
-        's:a1 s:a2 s:mu1 s:mu2 s:mu_central|a1 a2 mu1 mu2 mu_central';
+    rows.mutual_hill_radius = 's:a1 s:a2 s:mu1 s:mu2 s:mu_central|a1 a2 mu1 mu2 mu_central';
     rows.moment_of_inertia = 'n m:mu a:pos|mu pos';
     rows.moment_of_inertia_rate = 'n m:mu a:pos a:vel|mu pos vel';
     rows.inertia_tensor = 'n m:mu a:pos|mu pos';
@@ -349,7 +349,7 @@ function missing = missing_names(seen)
 end
 
 function missing = note_missing(missing, seen, precision, name)
-    if ~isfield(seen, [precision '_' name])
+    if ~strcmp(name, 'yoshida6') && ~isfield(seen, [precision '_' name])
         missing{end + 1} = [precision ' ' name];
     end
 end

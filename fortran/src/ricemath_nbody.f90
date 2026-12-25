@@ -11,7 +11,7 @@ module ricemath_nbody
   public :: rm_version, rm_error_kind
   public :: rm_accelerations, rm_energy, rm_momentum, rm_angular_momentum
   public :: rm_center_of_mass, rm_to_center_of_mass_frame
-  public :: rm_leapfrog_kdk, rm_leapfrog_dkd, rm_yoshida4, rm_triple_jump6, rm_triple_jump8
+  public :: rm_leapfrog_kdk, rm_leapfrog_dkd, rm_yoshida4, rm_yoshida6, rm_triple_jump6, rm_triple_jump8
   public :: rm_to_jacobi, rm_from_jacobi, rm_closest_pair, rm_linear_closest_approach
   public :: rm_hill_radius, rm_min_free_fall_time, rm_min_crossing_time, rm_virial_ratio
   public :: rm_add, rm_dot, rm_norm, rm_kick, rm_drift
@@ -146,6 +146,17 @@ module ricemath_nbody
     end function
     function c_yoshida4(mu, nm, pos, np, vel, nv, acc, na, soft, dt, steps, det) &
         bind(C, name="rm_nbody_yoshida4") result(s)
+      import :: c_double, c_size_t, c_int32_t, c_ptr
+      real(c_double), intent(in) :: mu(*)
+      real(c_double), intent(inout) :: pos(*), vel(*), acc(*)
+      integer(c_size_t), value :: nm, np, nv, na
+      real(c_double), value :: soft, dt
+      integer(c_int32_t), value :: steps
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: s
+    end function
+    function c_yoshida6(mu, nm, pos, np, vel, nv, acc, na, soft, dt, steps, det) &
+        bind(C, name="rm_nbody_yoshida6") result(s)
       import :: c_double, c_size_t, c_int32_t, c_ptr
       real(c_double), intent(in) :: mu(*)
       real(c_double), intent(inout) :: pos(*), vel(*), acc(*)
@@ -699,6 +710,16 @@ contains
     integer, intent(in) :: steps
     integer, intent(out) :: status
     status = c_yoshida4(mu, size(mu, kind=c_size_t), pos, size(pos, 2, kind=c_size_t), &
+                        vel, size(vel, 2, kind=c_size_t), acc, size(acc, 2, kind=c_size_t), &
+                        softening, dt, int(steps, c_int32_t), c_null_ptr)
+  end subroutine
+
+  subroutine rm_yoshida6(mu, pos, vel, acc, softening, dt, steps, status)
+    real(c_double), intent(in) :: mu(:), softening, dt
+    real(c_double), intent(inout) :: pos(:, :), vel(:, :), acc(:, :)
+    integer, intent(in) :: steps
+    integer, intent(out) :: status
+    status = c_yoshida6(mu, size(mu, kind=c_size_t), pos, size(pos, 2, kind=c_size_t), &
                         vel, size(vel, 2, kind=c_size_t), acc, size(acc, 2, kind=c_size_t), &
                         softening, dt, int(steps, c_int32_t), c_null_ptr)
   end subroutine

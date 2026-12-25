@@ -155,6 +155,13 @@ namespace RiceMath.Nbody.Tests
             return systems;
         }
 
+        // The rows of the common reference files, read in place: the main file, then the yoshida6 file.
+        private static IEnumerable<string> FixtureLines(string root, bool single)
+        {
+            string[] files = single ? ["cases_f32.tsv", "yoshida6_f32.tsv"] : ["cases.tsv", "yoshida6.tsv"];
+            return files.SelectMany(f => File.ReadAllLines(Path.Combine(root, "tests", "fixtures", f)));
+        }
+
         // Given the fixture rows, when the replay runs, then each result is inside the bound of its row.
         internal static void ReplayFixtures(string root)
         {
@@ -162,12 +169,11 @@ namespace RiceMath.Nbody.Tests
             int checkedRows = 0;
             foreach (bool single in new[] { false, true })
             {
-                string file = single ? "cases_f32.tsv" : "cases.tsv";
                 string previous = string.Empty;
                 double[]? result = null;
                 NbodyException? fault = null;
                 bool skip = false;
-                foreach (string line in File.ReadAllLines(Path.Combine(root, "tests", "fixtures", file)))
+                foreach (string line in FixtureLines(root, single))
                 {
                     if (line.StartsWith('#') || line.StartsWith("function", StringComparison.Ordinal) || line.Length == 0)
                     {

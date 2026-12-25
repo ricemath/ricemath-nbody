@@ -582,6 +582,36 @@ public final class NBody {
     }
 
     /**
+     * Calls the C function {@code rm_nbody_yoshida6} (double precision).
+     *
+     * @param mu the input mu; see the README for units
+     * @param pos the input pos; see the README for units
+     * @param vel the input vel; see the README for units
+     * @param softening the input softening; see the README for units
+     * @param dt the input dt; see the README for units
+     * @param steps the input steps; see the README for units
+     * @throws NBodyException when the C library rejects the input
+     */
+    public static void yoshida6(double[] mu, double[] pos, double[] vel, double softening, double dt, long steps) {
+        try (Arena arena = Arena.ofConfined()) {
+            long muN = Native.count("mu", mu.length, 1);
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            MemorySegment accS = Native.out(arena, muN, 3, false);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_yoshida6", muS, Long.valueOf(muN), posS, Long.valueOf(posN), velS, Long.valueOf(velN), accS, Long.valueOf(muN), Double.valueOf(softening), Double.valueOf(dt), Integer.valueOf((int) steps), detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
+
+    /**
      * Calls the C function {@code rm_nbody_triple_jump6} (double precision).
      *
      * @param mu the input mu; see the README for units
@@ -823,6 +853,36 @@ public final class NBody {
             Native.check(code, detail);
         }
     }
+
+    /**
+     * Calls the C function {@code rm_nbody_yoshida6_f32} (single precision).
+     *
+     * @param mu the input mu; see the README for units
+     * @param pos the input pos; see the README for units
+     * @param vel the input vel; see the README for units
+     * @param softening the input softening; see the README for units
+     * @param dt the input dt; see the README for units
+     * @param steps the input steps; see the README for units
+     * @throws NBodyException when the C library rejects the input
+     */
+    public static void yoshida6(float[] mu, float[] pos, float[] vel, float softening, float dt, long steps) {
+        try (Arena arena = Arena.ofConfined()) {
+            long muN = Native.count("mu", mu.length, 1);
+            MemorySegment muS = Native.in(arena, mu);
+            long posN = Native.count("pos", pos.length, 3);
+            MemorySegment posS = Native.in(arena, pos);
+            long velN = Native.count("vel", vel.length, 3);
+            MemorySegment velS = Native.in(arena, vel);
+            Native.steps("steps", steps);
+            MemorySegment accS = Native.out(arena, muN, 3, true);
+            MemorySegment detail = Native.detail(arena);
+            int code = Native.call("rm_nbody_yoshida6_f32", muS, Long.valueOf(muN), posS, Long.valueOf(posN), velS, Long.valueOf(velN), accS, Long.valueOf(muN), Float.valueOf(softening), Float.valueOf(dt), Integer.valueOf((int) steps), detail);
+            Native.copyBack(posS, pos);
+            Native.copyBack(velS, vel);
+            Native.check(code, detail);
+        }
+    }
+
 
     /**
      * Calls the C function {@code rm_nbody_triple_jump6_f32} (single precision).

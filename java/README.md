@@ -152,6 +152,10 @@ for the mathematical definitions and limits.
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 
+### yoshida6
+
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+
 ### triple_jump6
 
 **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.
@@ -289,4 +293,3 @@ levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
 Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
 All formulas and citations remain those of the core specifications and module documentation.
 
-Not in this language: yoshida6 (not yet in the binding)

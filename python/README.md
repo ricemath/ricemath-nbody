@@ -83,7 +83,7 @@ Each function also has an `_f32` form that works at f32. A function that updates
 
 - Forces and energy: [`accelerations`](#accelerations), [`energy`](#energy).
 - Conserved quantities and the centre-of-mass frame: [`momentum`](#momentum), [`angular_momentum`](#angular_momentum), [`center_of_mass`](#center_of_mass), [`to_center_of_mass_frame`](#to_center_of_mass_frame), [`moment_of_inertia`](#moment_of_inertia), [`moment_of_inertia_rate`](#moment_of_inertia_rate), [`inertia_tensor`](#inertia_tensor).
-- Moving bodies forward in time: [`leapfrog_kdk`](#leapfrog_kdk), [`leapfrog_dkd`](#leapfrog_dkd), [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated), [`yoshida4`](#yoshida4), [`triple_jump6`](#triple_jump6), [`triple_jump8`](#triple_jump8), [`suzuki4`](#suzuki4), [`suzuki6`](#suzuki6), [`kick`](#kick), [`drift`](#drift).
+- Moving bodies forward in time: [`leapfrog_kdk`](#leapfrog_kdk), [`leapfrog_dkd`](#leapfrog_dkd), [`leapfrog_kdk_compensated`](#leapfrog_kdk_compensated), [`yoshida4`](#yoshida4), [`yoshida6`](#yoshida6), [`triple_jump6`](#triple_jump6), [`triple_jump8`](#triple_jump8), [`suzuki4`](#suzuki4), [`suzuki6`](#suzuki6), [`kick`](#kick), [`drift`](#drift).
 - Jacobi coordinates and orbit steps: [`to_jacobi`](#to_jacobi), [`from_jacobi`](#from_jacobi), [`kepler_drift`](#kepler_drift), [`wisdom_holman`](#wisdom_holman).
 - Close encounters: [`closest_pair`](#closest_pair), [`linear_closest_approach`](#linear_closest_approach), [`linear_collision_time`](#linear_collision_time), [`merge_pair`](#merge_pair), [`changeover_weight`](#changeover_weight), [`changeover_weight_derivative`](#changeover_weight_derivative), [`mutual_hill_radius`](#mutual_hill_radius).
 - Time scales and orbit measures: [`min_free_fall_time`](#min_free_fall_time), [`min_crossing_time`](#min_crossing_time), [`hill_radius`](#hill_radius), [`virial_ratio`](#virial_ratio), [`pair_semi_major_axis`](#pair_semi_major_axis), [`pair_eccentricity`](#pair_eccentricity), [`min_pair_period`](#min_pair_period).
@@ -584,6 +584,49 @@ The program prints this:
 ```
 
 - **Method:** Fourth-order triple-jump composition of the drift-kick-drift leapfrog.
+
+### `yoshida6`
+
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+- **Call:** `yoshida6(mu: Masses, pos: Work, vel: Work, acc: Work, softening: float, dt: float, steps: int) -> None`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `mu` | `Masses` | length³ per time² | the mass of each body times the gravity constant `G`, in length³ per time². | Each value is finite and at least 0. The list holds at least one body. |
+| `pos` | `Work` | length units | the position of each body, one `[x, y, z]` triple for each body, in length units. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `vel` | `Work` | length units per time unit | the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. | Each part is finite. The list is as long as `mu`. The function updates it. |
+| `acc` | `Work` | - | a work list of one `[x, y, z]` triple for each body. | The function writes into it. Its start values do not matter. |
+| `softening` | `float` | - | a small length that keeps close pairs from giving huge forces. | It is finite and at least 0. Use the same value for the whole run. |
+| `dt` | `float` | time units | the length of one time step, in time units. | It is finite. It may be 0 or negative. |
+| `steps` | `int` | - | how many steps to take, a whole number from 0 up. | - |
+
+- **Result:** `None`. Nothing is returned. `pos` and `vel` hold the state after the steps.
+- **Errors:**
+  - `InvalidInputError` (a `NbodyError`, also a `ValueError`). Cause: A list has the wrong length; A value is not finite; `mu` has a negative value; `softening` is negative. Correct the argument that the `name` attribute of the error gives, then call again.
+  - `NoValueError` (a `NbodyError`). Cause: Two bodies sit at the same place and `softening` is 0; A force is not finite. Correct it with different positions, a `softening` above 0, a smaller `dt` or smaller values.
+  - After an error the lists may hold a part-way result.
+- **Float32 form:** `yoshida6_f32` takes the same arguments and works at f32.
+- **Example:**
+
+```python
+import pyrmathnbody as nb
+
+mu = [0.6, 0.4]
+pos = [[-0.4, 0.0, 0.0], [0.6, 0.0, 0.0]]
+vel = [[0.0, -0.5, 0.0], [0.0, 0.75, 0.0]]
+acc = [[0.0, 0.0, 0.0] for _ in mu]
+nb.yoshida6(mu, pos, vel, acc, 0.01, 0.01, 10)
+print([[round(x, 6) for x in p] for p in pos])
+```
+
+The program prints this:
+
+```text
+[[-0.398005, -0.049917, 0.0], [0.597007, 0.074875, 0.0]]
+```
+
+- **Method:** Sixth-order composition of seven sub-steps (solution A of Yoshida, 1990). Some weights are negative.
 
 ### `triple_jump6`
 
@@ -1780,6 +1823,5 @@ a limit the call gives the result and a `pyrmathnbody.NearLimitWarning` that nam
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
-Not in this language: yoshida6 (not yet in the binding)
 
 <!-- user-page -->

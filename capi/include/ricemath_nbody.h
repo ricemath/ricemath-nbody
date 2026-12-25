@@ -81,6 +81,8 @@ int32_t rm_nbody_leapfrog_kdk(const double *mu, size_t mu_len, double *pos, size
 int32_t rm_nbody_leapfrog_dkd(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 /* Advances the system with `yoshida4`; array lengths count bodies. */
 int32_t rm_nbody_yoshida4(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
+/* Advances the system with `yoshida6`; array lengths count bodies. */
+int32_t rm_nbody_yoshida6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 /* Advances the system with `triple_jump6`; array lengths count bodies. */
 int32_t rm_nbody_triple_jump6(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 /* Advances the system with `triple_jump8`; array lengths count bodies. */
@@ -96,6 +98,7 @@ int32_t rm_nbody_linear_closest_approach(const double *r1, const double *v1, con
 int32_t rm_nbody_leapfrog_kdk_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_leapfrog_dkd_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_yoshida4_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_yoshida6_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_triple_jump6_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_triple_jump8_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_to_jacobi_f32(const float *mu, size_t mu_len, const float *pos, size_t pos_len, const float *vel, size_t vel_len, float *out_pos, size_t out_pos_len, float *out_vel, size_t out_vel_len, rm_nbody_error_detail *detail);
