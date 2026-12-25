@@ -17,6 +17,7 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `composition::triple_jump6` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `composition::triple_jump8` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `composition::yoshida4` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `composition::yoshida6` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `encounter::changeover_weight_derivative` | In scope | finite r >= 0; finite r_crit > 0; finite output |
 | `encounter::changeover_weight` | In scope | finite r >= 0; finite r_crit > 0; output in [0, 1] |
 | `encounter::closest_pair` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
