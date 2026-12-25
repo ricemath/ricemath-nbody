@@ -158,3 +158,9 @@ A Rust `Option` becomes a value or `None`.
 `linear_collision_time` returns a float, or `None` when no collision happens.
 A Rust function that changes a slice changes the Python list in place and returns `None`.
 The package does no unit conversion: use consistent length and time units.
+
+## Source package and free-threaded Python
+
+The source package holds the Rust sources and no built file.
+The C functions are linked into the module file `_native_pyo3`, and the ctypes layer loads that file when no other C library is found.
+The build of Python 3.14t uses `--no-default-features --features free-threaded`, which turns off abi3 and marks the module as safe without the interpreter lock.
