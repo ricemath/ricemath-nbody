@@ -21,7 +21,7 @@ const JS_NAMES: [(&str, &str); 4] = [
 ];
 
 /// C name, reason that no language of this check offers it.
-const EXCEPTIONS: [(&str, &str); 4] = [
+const EXCEPTIONS: [(&str, &str); 5] = [
     (
         "error_kind",
         "a C helper for the status code; Ada has Status_Kind and JavaScript has NbodyError",
@@ -29,6 +29,10 @@ const EXCEPTIONS: [(&str, &str); 4] = [
     (
         "error_kind_name",
         "a C helper for the status text; Ada and JavaScript give the text of the error",
+    ),
+    (
+        "yoshida6",
+        "the task of the C bindings names no Ada and no WebAssembly folder; a later task adds them",
     ),
     (
         "tree_node_align",
