@@ -230,7 +230,7 @@ pub(crate) fn cases<T: Float>() -> Result<(String, Vec<Case>), String> {
         "yoshida6_f32.tsv"
     };
     let yoshida = fixture_text(yname)?;
-    let mut text = main_text;
+    let mut text = main_text.trim_end_matches('\n').to_string();
     text.push('\n');
     text.push_str(
         &yoshida
