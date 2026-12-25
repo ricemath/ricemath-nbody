@@ -187,7 +187,7 @@ The index above is the table. These links go to the sections:
 
 ### `kick`
 
-- **In plain words:** Changes each velocity by the pull on the body over a time `h`. You use it as one half of a leapfrog step.
+- **In plain words:** Changes the velocities of all bodies by their pulls over a short time. It is one half of a step of your own method.
 - **Call:** `Math::RiceMath::Nbody::kick($vel, $acc, $h)` (import it with `use Math::RiceMath::Nbody qw(kick);`). For single precision, call `kick_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
@@ -220,7 +220,7 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$vel};
 
 ### `drift`
 
-- **In plain words:** Moves each body by its velocity over a time `h`. You use it as the other half of a leapfrog step.
+- **In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
 - **Call:** `Math::RiceMath::Nbody::drift($pos, $vel, $h)` (import it with `use Math::RiceMath::Nbody qw(drift);`). For single precision, call `drift_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
@@ -253,7 +253,7 @@ printf "%.6g %.6g %.6g\n", @{$_} for @{$pos};
 
 ### `add`
 
-- **In plain words:** Adds two vectors, part by part.
+- **In plain words:** Adds two vectors of three numbers. You need it for your own step code, when you want the same rounding as the library.
 - **Call:** `Math::RiceMath::Nbody::add($a, $b)` (import it with `use Math::RiceMath::Nbody qw(add);`). For single precision, call `add_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
@@ -343,7 +343,7 @@ printf "%.6g %.6g %.6g\n", @{$r};
 
 ### `dot`
 
-- **In plain words:** Gives the dot product of two vectors. It is large when the vectors point the same way.
+- **In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
 - **Call:** `Math::RiceMath::Nbody::dot($a, $b)` (import it with `use Math::RiceMath::Nbody qw(dot);`). For single precision, call `dot_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
@@ -403,7 +403,7 @@ printf "%.6g %.6g %.6g\n", @{$r};
 
 ### `norm`
 
-- **In plain words:** Gives the length of a vector.
+- **In plain words:** Gives the length of a vector. You need it for a distance or a speed.
 - **Call:** `Math::RiceMath::Nbody::norm($a)` (import it with `use Math::RiceMath::Nbody qw(norm);`). For single precision, call `norm_f32` with the same arguments: it rounds the inputs to `f32`.
 - **Inputs:**
 
@@ -1714,6 +1714,162 @@ printf "%.6g\n", $r;
 ```
 
 - **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
+
+### `accelerations_tiled_nhp07`
+
+- **In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but works through the pairs in small blocks. You need it for many bodies, when the blocks make better use of the memory of the processor.
+
+- **Call:** `accelerations_tiled_nhp07($mu, $pos, $softening, $tile, $acc)`. Import it with `use Math::RiceMath::Nbody::X13 qw(accelerations_tiled_nhp07);`. `$mu` is an array reference of numbers, `$pos` and `$acc` are array references of 3 numbers for each body (flat lists), `$softening` is a number and `$tile` is a count. `$acc` is filled in place. For single precision, call `accelerations_tiled_nhp07_f32` with the same arguments.
+
+- **Inputs:**
+  - `mu`: the mass of each body times `G`. Each is finite and at least 0.
+  - `pos`: the position of each body.
+  - `softening`: a length, finite and at least 0.
+  - `tile`: the number of bodies in one block. It is at least 1.
+  - `acc`: the result, one triple for each body.
+
+- **Result:** The pull on each body, in length per time². It agrees with [accelerations](#accelerations) to the rounding of the sums.
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `tile` is 0. Two bodies sit at the same place and `softening` is 0. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Adds up the pull of every body on every other body, one block of `tile` bodies at a time.
+
+### `accelerations_tree_bh86`
+
+- **In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
+
+- **Call:** `accelerations_tree_bh86($mu, $pos, $softening, $theta, $acc)`. Import it with `use Math::RiceMath::Nbody::X13 qw(accelerations_tree_bh86);`. The types are as for `accelerations_tiled_nhp07`; `$theta` is a number. `$acc` is filled in place. For single precision, call `accelerations_tree_bh86_f32`.
+
+- **Inputs:**
+  - `mu`: the mass of each body times `G`. Each is finite and at least 0.
+  - `pos`: the position of each body.
+  - `softening`: a length, finite and at least 0.
+  - `theta`: the opening angle. It is finite and at least 0. With 0 no lump is used and the result is the exact sum.
+  - `acc`: the result, one triple for each body.
+
+- **Result:** The pull on each body, in length per time².
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `theta` is not finite or is negative. Two bodies sit at the same place and `softening` is 0. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Builds a tree of cubes around the bodies. A cube that is far enough away counts as one body at its centre of mass.
+
+### `hybrid_c99`
+
+- **In plain words:** Moves a star with its planets forward in time, and switches to a fine method when two planets pass close to each other. You need it for planets with close meetings.
+
+- **Call:** `hybrid_c99($mu, $pos, $vel, $r_crit, [$q, $v, $close], $dt, $steps, $substeps)`. Import it with `use Math::RiceMath::Nbody::Hybrid qw(hybrid_c99);`. `$q` and `$v` are work arrays like `$pos`; `$close` is a work array with one flag for each body. `$pos` and `$vel` are changed in place. For single precision, call `hybrid_c99_f32`.
+
+- **Inputs:**
+  - `mu`: the mass of each body times `G`. Body 1 is the central body and is above 0.
+  - `pos`, `vel`: the state of each body, changed in place.
+  - `r_crit`: one radius for each body: a pair that comes closer than this is treated with fine steps. A few Hill radii is usual.
+  - `dt`: the step, in time units. It may be negative.
+  - `steps`: the number of steps, from 0 up.
+  - `substeps`: the number of fine steps for a close pair, from 1 to 65535.
+
+- **Result:** `pos` and `vel` hold the state after `steps` steps.
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or the central mass is not above 0. `r_crit` is not above 0. `substeps` is out of range. A Kepler step does not converge. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Each step is a pair kick, a Kepler step for each body around the centre, and a pair kick. A smooth changeover function shares the close pair force between the two parts.
+
+### `hybrid_dll98`
+
+- **In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
+
+- **Call:** `hybrid_dll98($mu, $pos, $vel, $r_crit, [$q, $v, $close], $dt, $steps, [$levels, $substeps, $ratio])`. Import it with `use Math::RiceMath::Nbody::Hybrid qw(hybrid_dll98);`. The work arrays are as for `hybrid_c99`. For single precision, call `hybrid_dll98_f32`.
+
+- **Inputs:**
+  - `mu`, `pos`, `vel`, `r_crit`, `dt`, `steps`: as for [hybrid_c99](#hybrid_c99).
+  - `levels`: the number of shells, from 0 to 8.
+  - `substeps`: the number of finer steps in each level, at least 1.
+  - `ratio`: the ratio of the radii of two shells, above 0 and below 1.
+
+- **Result:** `pos` and `vel` hold the state after `steps` steps.
+
+- **Errors:** The same as for [hybrid_c99](#hybrid_c99). Also `levels` above 8, `substeps` below 1, or `ratio` outside the range. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** A pair in the shell of level `k` is moved with `substeps` steps of level `k + 1`.
+
+### `henon_units_hm86`
+
+- **In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
+
+- **Call:** `my $units = henon_units_hm86($total_mass, $virial_radius, $g)`. Import it from `Math::RiceMath::Nbody::X13`. It returns a hash reference with the keys `length`, `mass` and `time`. For single precision, call `henon_units_hm86_f32`.
+
+- **Inputs:**
+  - `total_mass`: the total mass. It is finite and above 0.
+  - `virial_radius`: the length of one length unit. It is finite and above 0.
+  - `g`: the gravity constant in your units. It is finite and above 0.
+
+- **Result:** Three numbers: the length unit, the mass unit and the time unit. The time is `sqrt(length³ / (g mass))`.
+
+- **Errors:** A value is not finite or is not above 0, or the time is not finite. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Takes the length and the mass as given and works out the time from them.
+
+### `to_henon_hm86`
+
+- **In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
+
+- **Call:** `my $old = to_henon_hm86($mu, $pos, $vel)`. Import it from `Math::RiceMath::Nbody::X13`. `$mu`, `$pos` and `$vel` are array references and are changed in place. It returns a hash reference with the old `length`, `mass` and `time`. For single precision, call `to_henon_hm86_f32`.
+
+- **Inputs:**
+  - `mu`, `pos`, `vel`: the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0).
+
+- **Result:** The scaled state, and three numbers: the old length unit, the old mass unit and the old time unit.
+
+- **Errors:** A value is not finite, `mu` has a negative value or its total is 0, two bodies sit at the same place, or the energy is not below 0. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Shifts the system to the centre-of-mass frame, then scales mass, length and time.
+
+### `to_physical`
+
+- **In plain words:** Changes a state from system units into your units, with the sizes of the three base units. You need it to read a result in metres and seconds.
+
+- **Call:** `to_physical({ length => $l, mass => $m, time => $t }, $pos, $vel)`. Import it from `Math::RiceMath::Nbody::X13`. `$pos` and `$vel` are array references and are changed in place. For single precision, call `to_physical_f32`.
+
+- **Inputs:**
+  - `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+  - `pos`, `vel`: the state, changed in place.
+
+- **Result:** `pos` times `length`, and `vel` times `length / time`.
+
+- **Errors:** A size is not finite or is not above 0, or a result is not finite. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Multiplies positions by the length unit and velocities by the length unit over the time unit.
+
+### `from_physical`
+
+- **In plain words:** Changes a state from your units into system units, with the sizes of the three base units. You need it before a run, when you start with metres and seconds.
+
+- **Call:** `from_physical({ length => $l, mass => $m, time => $t }, $pos, $vel)`. Import it from `Math::RiceMath::Nbody::X13`. `$pos` and `$vel` are array references and are changed in place. For single precision, call `from_physical_f32`.
+
+- **Inputs:**
+  - `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+  - `pos`, `vel`: the state, changed in place.
+
+- **Result:** `pos` over `length`, and `vel` over `length / time`.
+
+- **Errors:** A size is not finite or is not above 0, or a result is not finite. The call throws an error of the module; see the Errors section.
+
+- **Example:** the call is as in the `Call` line above.
+
+- **Method:** Divides positions by the length unit and velocities by the length unit over the time unit.
 
 ## Errors
 
