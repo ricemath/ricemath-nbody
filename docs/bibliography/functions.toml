@@ -131,14 +131,23 @@ method = "docs/methods/timescales.md#min_pair_period"
 ["yoshida4"]
 kind = "derived"
 method = "docs/methods/composition.md#yoshida4"
+refs = [
+  { work = "yoshida1990", locator = "missing", read = "none", role = "see-also" },
+]
 
 ["triple_jump6"]
 kind = "derived"
 method = "docs/methods/composition.md#triple_jump6"
+refs = [
+  { work = "yoshida1990", locator = "missing", read = "none", role = "see-also" },
+]
 
 ["triple_jump8"]
 kind = "derived"
 method = "docs/methods/composition.md#triple_jump8"
+refs = [
+  { work = "yoshida1990", locator = "missing", read = "none", role = "see-also" },
+]
 
 ["suzuki4"]
 kind = "derived"

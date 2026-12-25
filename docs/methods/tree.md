@@ -1,0 +1,4 @@
+# Method notes: tree accelerations (src/tree.rs)
+
+## accelerations_tree_bh86
+Calculates approximate accelerations with an octree of monopole cells held in caller memory (the `nodes` slice). Steps: check inputs and the sizes of the work slices (`InvalidInput` when `nodes` is too small); build the tree by inserting the bodies, with a depth limit of 64 and no recursion; compute the mass and centre of each cell; for each body walk the tree with an explicit stack and use a cell as one point mass when its size is small enough compared with its distance (the opening angle `theta`), else open it. With `theta = 0` every cell is opened and the result is the direct sum. The paper that names the method was not read, and the stop rule and the error are not derived here; the function is in the gap list. Read `src/tree.rs` for the exact test.
