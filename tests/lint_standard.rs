@@ -85,8 +85,10 @@ fn repository_and_forbidden_mutation_self_test_pass() {
         let output = checker(args);
         assert!(output.status.success(), "{output:?}");
         assert!(output.stderr.is_empty(), "{output:?}");
-        assert!(String::from_utf8(output.stdout)
-            .unwrap()
-            .starts_with("lint standard v1: ok,"));
+        assert!(
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .starts_with("lint standard v1: ok,")
+        );
     }
 }
