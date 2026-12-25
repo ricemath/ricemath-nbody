@@ -209,6 +209,10 @@ fn more_entries(out: &mut String) -> Result<(), String> {
             Some(more::pair_rows::<f32>(name)),
         )?;
     }
+    more_entries_two(out)
+}
+
+fn more_entries_two(out: &mut String) -> Result<(), String> {
     pair(
         out,
         "kepler_drift",
@@ -242,6 +246,26 @@ fn more_entries(out: &mut String) -> Result<(), String> {
     pair(out, "accelerations_tree_bh86", more::tree_rows(), None)?;
     pair(out, "accelerations_tiled_nhp07", more::tiled_rows(), None)?;
     pair(out, "to_henon_hm86", more::units_rows(), None)
+}
+
+fn later_entries(out: &mut String) -> Result<(), String> {
+    both(
+        out,
+        "leapfrog_kdk",
+        |c| state(c, leapfrog_kdk),
+        |c| state(c, leapfrog_kdk),
+    )?;
+    both(
+        out,
+        "leapfrog_dkd",
+        |c| state(c, leapfrog_dkd),
+        |c| state(c, leapfrog_dkd),
+    )?;
+    both(out, "min_free_fall_time", free_fall_case, free_fall_case)?;
+    both(out, "min_crossing_time", crossing_case, crossing_case)?;
+    both(out, "hill_radius", hill_case, hill_case)?;
+    both(out, "virial_ratio", virial_case, virial_case)?;
+    Ok(())
 }
 
 fn main() -> Result<(), String> {
@@ -282,27 +306,7 @@ fn main() -> Result<(), String> {
     both(&mut out, "to_center_of_mass_frame", frame_case, frame_case)?;
     both(&mut out, "to_jacobi", forward_case, forward_case)?;
     both(&mut out, "from_jacobi", inverse_case, inverse_case)?;
-    both(
-        &mut out,
-        "leapfrog_kdk",
-        |c| state(c, leapfrog_kdk),
-        |c| state(c, leapfrog_kdk),
-    )?;
-    both(
-        &mut out,
-        "leapfrog_dkd",
-        |c| state(c, leapfrog_dkd),
-        |c| state(c, leapfrog_dkd),
-    )?;
-    both(
-        &mut out,
-        "min_free_fall_time",
-        free_fall_case,
-        free_fall_case,
-    )?;
-    both(&mut out, "min_crossing_time", crossing_case, crossing_case)?;
-    both(&mut out, "hill_radius", hill_case, hill_case)?;
-    both(&mut out, "virial_ratio", virial_case, virial_case)?;
+    later_entries(&mut out)?;
     both(
         &mut out,
         "yoshida6",
