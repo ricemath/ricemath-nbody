@@ -484,7 +484,8 @@ def s_angular_momentum(mu: Sequence, pos: Sequence, vel: Sequence) -> list:
     for c in range(3):
         a, b = (c + 1) % 3, (c + 2) % 3
         out.append(mpmath.fsum(
-            mu[i] * (pos[i][a] * vel[i][b] - pos[i][b] * vel[i][a])  # 2 x 2 determinant, written out
+            # 2 x 2 determinant, written out
+            mu[i] * (pos[i][a] * vel[i][b] - pos[i][b] * vel[i][a])
             for i in range(len(mu))))
     return out
 

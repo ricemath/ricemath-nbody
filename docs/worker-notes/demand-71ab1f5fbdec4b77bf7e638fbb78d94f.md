@@ -1,0 +1,1 @@
+- run1: CHANGELOG merged (kept both lines); fixed yoshida6 test clippy; gate now fails ruff E501 in tools/oracle/formulas.py, gen_fixtures.py

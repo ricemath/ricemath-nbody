@@ -48,7 +48,14 @@ TYPES = {"f64": (fm.F64, 2.0**-52), "f32": (fm.F32, 2.0**-23)}
 S_LIMIT = mpf(10) ** -30
 X_DROP_CLOSED = 1e-6
 X_DROP_FLOW = 0.05
-INTEGRATORS = ["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8", "yoshida6"]
+INTEGRATORS = [
+    "leapfrog_kdk",
+    "leapfrog_dkd",
+    "yoshida4",
+    "triple_jump6",
+    "triple_jump8",
+    "yoshida6",
+]
 ORDERS = {"yoshida4": 4, "triple_jump6": 6, "triple_jump8": 8, "yoshida6": 6}
 
 NAN = float("nan")

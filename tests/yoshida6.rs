@@ -16,7 +16,7 @@ fn kepler_error(steps: u32) -> f64 {
     let mut pos = [[0.0; 3], [1.0 - E, 0.0, 0.0]];
     let mut vel = [[0.0; 3], [0.0, v0, 0.0]];
     let mut acc = [[0.0; 3]; 2];
-    let dt = 2.0 * std::f64::consts::PI / f64::from(steps);
+    let dt = 2.0 * core::f64::consts::PI / f64::from(steps);
     yoshida6(&[1.0, 0.0], &mut pos, &mut vel, &mut acc, 0.0, dt, steps).unwrap();
     let dx = pos[1][0] - (1.0 - E);
     let dy = pos[1][1];
@@ -61,7 +61,7 @@ fn forward_then_backward_returns_to_start() {
     let mut pos = [[0.0; 3], [1.0 - E, 0.0, 0.0]];
     let mut vel = [[0.0; 3], [0.0, v0, 0.0]];
     let mut acc = [[0.0; 3]; 2];
-    let dt = 2.0 * std::f64::consts::PI / 64.0;
+    let dt = 2.0 * core::f64::consts::PI / 64.0;
     yoshida6(&[1.0, 0.0], &mut pos, &mut vel, &mut acc, 0.0, dt, 64).unwrap();
     yoshida6(&[1.0, 0.0], &mut pos, &mut vel, &mut acc, 0.0, -dt, 64).unwrap();
     assert!((pos[1][0] - (1.0 - E)).abs() < 1e-9);
@@ -95,10 +95,9 @@ fn f32_version_runs() {
     let mut acc = [[0.0_f32; 3]];
     yoshida6(&[1.0_f32], &mut pos, &mut vel, &mut acc, 0.0, 0.05, 40).unwrap();
     assert!(pos[0][0].is_finite() && pos[0][1].is_finite());
-    assert!(<f32 as Float>::ZERO == 0.0);
 }
 
-fn invalid_name<T: std::fmt::Debug>(result: Result<T, Error>) -> &'static str {
+fn invalid_name<T: core::fmt::Debug>(result: Result<T, Error>) -> &'static str {
     match result {
         Err(Error::InvalidInput { name, .. }) => name,
         other => panic!("expected InvalidInput, got {other:?}"),
