@@ -1,6 +1,9 @@
 //! Regression checks for oracle row assembly and lint process capture.
 
 use std::process::Command;
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
 
 fn python(script: &str) {
     let output = Command::new("python3")
@@ -15,6 +18,9 @@ fn python(script: &str) {
 #[test]
 fn ruff_runner_preserves_text_capture_and_nonzero_exit() {
     // Given a failing child, when captured, then both streams retain text-mode semantics.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     python(
         r#"
 import asyncio
@@ -39,6 +45,9 @@ else:
 #[test]
 fn generator_rows_preserve_route_checks_and_tolerance_rounding() {
     // Given isolated row logic, when routes differ, then bounds, drops and errors stay observable.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     python(
         r"
 import ast
