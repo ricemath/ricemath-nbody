@@ -194,6 +194,8 @@ package body Gravity_Checks is
                   Cr := C.Yoshida4 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                elsif Name = "triple_jump6" then
                   Cr := C.Triple_Jump6 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
+               elsif Name = "yoshida6" then
+                  Cr := C.Yoshida6 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                else
                   Cr := C.Triple_Jump8 (Mu, Pos, Vel, Acc, Soft, A (1), Steps);
                end if;
@@ -230,6 +232,7 @@ package body Gravity_Checks is
                 | "yoshida4"
                 | "triple_jump6"
                 | "triple_jump8"
+                | "yoshida6"
             then
                declare
                   O     : Outcome;
@@ -277,7 +280,8 @@ package body Gravity_Checks is
          end loop;
          Assert
            ((Seen = 1051 and then Bad = 79)
-            or else (Seen = 282 and then Bad = 18),
+            or else (Seen = 282 and then Bad = 18)
+            or else (Seen = 186 and then Bad = 12),
             Path & " row counts");
       end Replay;
 
@@ -465,6 +469,8 @@ package body Gravity_Checks is
          Assert (Res.Ok, Text (Res));
          Replay ("tests/fixtures/cases" & Suffix);
          Replay ("tests/data/leapfrog_compensated" & Suffix);
+         --  Given the yoshida6 rows, when replayed, then each row is in bound.
+         Replay ("tests/fixtures/yoshida6" & Suffix);
          Ported_Tests;
          Leapfrog_Properties;
          Workspace_Properties;

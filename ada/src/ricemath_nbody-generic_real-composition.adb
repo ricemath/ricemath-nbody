@@ -54,6 +54,16 @@ is
       -2.232_118_194_704_368,
       1.771_633_385_195_536_1];
 
+   --  Yoshida 1990, solution A: w3, w2, w1, w0, w1, w2, w3, sum 1.
+   Y6 : constant Weights :=
+     [0.784_513_610_477_560,
+      0.235_573_213_359_357,
+      -1.177_679_984_178_87,
+      1.315_186_320_683_906,
+      -1.177_679_984_178_87,
+      0.235_573_213_359_357,
+      0.784_513_610_477_560];
+
    S4_P : constant Long_Float := 0.414_490_771_794_375_7;
    S4   : constant Weights := [S4_P, S4_P, -0.657_963_087_177_503, S4_P, S4_P];
    A    : constant Long_Float := 0.154_632_342_867_271_87;
@@ -178,6 +188,15 @@ is
       Dt        : Real;
       Steps     : Step_Count) return Result
    is (Compose (Mu, Pos, Vel, Acc, Softening, Dt, Steps, W6));
+
+   function Yoshida6
+     (Mu        : Real_Array;
+      Pos, Vel  : in out Vector_Array;
+      Acc       : in out Vector_Array;
+      Softening : Real;
+      Dt        : Real;
+      Steps     : Step_Count) return Result
+   is (Compose (Mu, Pos, Vel, Acc, Softening, Dt, Steps, Y6));
 
    function Triple_Jump8
      (Mu        : Real_Array;

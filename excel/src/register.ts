@@ -33,6 +33,7 @@ export const registrations = {
   HYBRID_DLL98: f.hybrid_dll98,
   ENERGY: f.energy,
   YOSHIDA4: f.yoshida4,
+  YOSHIDA6: f.yoshida6,
   TRIPLE_JUMP6: f.triple_jump6,
   TRIPLE_JUMP8: f.triple_jump8,
   SUZUKI4: f.suzuki4,

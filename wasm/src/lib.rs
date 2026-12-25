@@ -24,7 +24,7 @@ pub const MAX_VALUES: usize = 16_777_216;
 pub const C_EXPORT_COUNT: usize = 19;
 
 /// The function names; the index is the function number.
-pub const FUNCTION_NAMES: [&CStr; 43] = [
+pub const FUNCTION_NAMES: [&CStr; 44] = [
     c"accelerations",
     c"energy",
     c"momentum",
@@ -68,6 +68,7 @@ pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"pair_semi_major_axis",
     c"pair_eccentricity",
     c"min_pair_period",
+    c"yoshida6",
 ];
 
 /// Why a call gave no result.
@@ -523,13 +524,14 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         2..=7 | 9 | 15 | 16 | 34..=36 | 42 => system::<T>(function, &mut c, out),
         8 | 37 | 40 | 41 => orbital::<T>(function, &mut c, out),
         38 | 39 => extended_step::<T>(function, &mut c, out),
-        10..=14 | 32 | 33 => {
+        10..=14 | 32 | 33 | 43 => {
             let f: Integrator<T> = match function {
                 10 => nb::leapfrog_kdk::<T>,
                 11 => nb::leapfrog_dkd::<T>,
                 12 => nb::yoshida4::<T>,
                 13 => nb::triple_jump6::<T>,
                 14 => nb::triple_jump8::<T>,
+                43 => nb::yoshida6::<T>,
                 32 => nb::composition::suzuki4::<T>,
                 _ => nb::composition::suzuki6::<T>,
             };
@@ -792,6 +794,7 @@ mod tests {
             (12, ints.clone(), integ::<T>(nb::yoshida4)),
             (13, ints.clone(), integ::<T>(nb::triple_jump6)),
             (14, ints.clone(), integ::<T>(nb::triple_jump8)),
+            (43, ints.clone(), integ::<T>(nb::yoshida6)),
             (32, ints.clone(), integ::<T>(nb::composition::suzuki4)),
             (33, ints, integ::<T>(nb::composition::suzuki6)),
             (
@@ -1055,7 +1058,7 @@ mod tests {
                 }
             }
         }
-        for f in [43, 99, u32::MAX] {
+        for f in [44, 99, u32::MAX] {
             for rounded in [false, true] {
                 assert_eq!(status(f, &[], rounded), RM_NBODY_WASM_BAD_CALL);
                 assert_eq!(rm_nbody_wasm_result_len(), 0);
@@ -1120,14 +1123,12 @@ mod tests {
             })
             .filter_map(|l| l.split(',').next())
             .filter(|n| !n.ends_with("_f32"))
-            // WebAssembly does not have yoshida6 yet (its page says so).
-            .filter(|n| *n != "yoshida6")
             .collect();
-        assert_eq!(names.len(), C_EXPORT_COUNT + 24);
-        assert_eq!(FUNCTION_NAMES.len(), C_EXPORT_COUNT + 24);
+        assert_eq!(names.len(), C_EXPORT_COUNT + 25);
+        assert_eq!(FUNCTION_NAMES.len(), C_EXPORT_COUNT + 25);
         for n in &names {
             assert!(FUNCTION_NAMES.iter().any(|f| f.to_str() == Ok(*n)));
         }
-        assert_eq!(rm_nbody_wasm_function_count(), 43);
+        assert_eq!(rm_nbody_wasm_function_count(), 44);
     }
 }
