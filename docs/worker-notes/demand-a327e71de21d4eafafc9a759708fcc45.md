@@ -1,0 +1,2 @@
+- Plan: fix gate (yoshida6 spec/fixture split), add yoshida6 to src/composition.rs, oracle rows in tests/fixtures/yoshida6.tsv, tests, docs.
+- Starting: read AGENTS.md, PLAN.md, composition.rs, gate.sh.
