@@ -108,6 +108,9 @@ Keep compensation arrays across calls. A failed integrator can leave a partially
 ### Energy
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
 **Call:** `G.Energy (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** G times energy, L^5/t^4. **Result:** Value. **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses or softening; No_Value for singular pairs or nonfinite force results. **Example:** `G.Energy (Mu, Pos, Vel, 0.0)`.
+### Hill_Radius
+**In plain words:** Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.
+**Call:** `T.Hill_Radius (A, E, Mu_Body, Mu_Central : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** A and radius L, E unitless, masses L^3/t^2. **Result:** Value. **Errors:** Invalid_Input for A (not finite or not above 0), E (not in 0 to below 1), Mu_Body (not finite or below 0), Mu_Central (not finite or not above 0), checked in this order; No_Value for a result that is not finite. **Example:** `T.Hill_Radius (1.0, 0.0, 0.001, 1.0)`.
 ### Min_Free_Fall_Time
 **In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
 **Call:** `T.Min_Free_Fall_Time (Mu : Real_Array; Pos : Vector_Array) return Result`, with `T` an instance of the child `Timescales`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos L, result t. **Result:** Value. **Errors:** Invalid_Input for `mu` (empty, nonfinite or negative) or `pos` (length or nonfinite part); No_Value when no pair has a positive total mass. **Example:** `T.Min_Free_Fall_Time (Mu, Pos)`.
@@ -254,8 +257,8 @@ invalid input softening: must be at least 0
 
 0.1.1: Native Ada 2022 vectors, stages, gravity, invariants, compositions,
 encounters, Jacobi coordinates, Kepler drift, Wisdom-Holman, and leapfrog.
-The Ada time-scale and pair-orbit measures are not included in this checkout.
-Not in this language: yoshida6 (not yet in the binding), min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period
+The Ada time-scale and pair-orbit measures (`Hill_Radius`, `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity`, `Min_Pair_Period`) are in the package `Timescales`.
+Not in this language: yoshida6 (not yet in the binding)
 
 ## Numbers with an uncertainty
 
@@ -263,7 +266,7 @@ Read the [guide page on numbers with an uncertainty](https://github.com/ricemath
 
 This section is optional. Plain calls do not change: same arguments, same result, same errors.
 
-A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).
+A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Hill_Radius` (in `Timescales`), `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).
 
 ```ada
 package R is new Ricemath_Nbody.Generic_Real (Long_Float);

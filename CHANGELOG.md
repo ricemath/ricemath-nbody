@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ada: `Hill_Radius` in `Timescales`, with an uncertain overload; the coverage test `tests/coverage_ada_wasm.rs` checks the C header against `ada/` and `wasm/`. The other listed Ada and JavaScript functions were already there (under other names in JavaScript); the pages now say so.
 - Rust: `yoshida6`, the seven-stage sixth-order composition of Yoshida (1990), with 7 force calculations per step. Existing functions do not change.
 - Python: `wheels.yml` builds a source package that needs no built C library and wheels for free-threaded Python 3.14t; both are artifacts named `extra-*` and are not published.
 - Ada: new child package `Timescales` with `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity` and `Min_Pair_Period`, tested against `tests/fixtures/cases*.tsv` and `tests/data/pair_elements*.tsv`.
