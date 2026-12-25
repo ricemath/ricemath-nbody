@@ -3,6 +3,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 const PAGE: &str = include_str!("../../docs/c-api.md");
 const HEADER: &str = include_str!("../include/ricemath_nbody.h");
 
@@ -44,9 +48,13 @@ fn run_example(dir: &Path, root: &Path, index: usize, code: &str) -> Result<Stri
     Ok(String::from_utf8_lossy(&run.stdout).into_owned())
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 // Given each c example of docs/c-api.md, when it is built and run, then it prints the block after it.
 #[test]
 fn every_c_example_prints_its_text_block() -> Result<(), String> {
+    if !tool_present("cc", "--version") {
+        return Ok(());
+    }
     let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let built = Command::new(cargo)

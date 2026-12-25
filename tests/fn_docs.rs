@@ -1,7 +1,10 @@
 //! Given/When/Then regression checks for the public-function documentation lint.
 
 use std::io::Write;
+#[path = "tool_present/mod.rs"]
+mod tool_present;
 use std::process::{Command, Output, Stdio};
+use tool_present::tool_present;
 
 fn check(source: &str) -> Output {
     let mut child = Command::new("python3")
@@ -32,6 +35,9 @@ const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n
 #[test]
 fn missing_sections_report_file_line_and_each_heading() {
     // Given a public function without docs, when checked, then every section is reported.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = check("pub fn missing() {}\n");
     assert!(!output.status.success());
     let diagnostic = String::from_utf8(output.stdout).unwrap();
@@ -49,6 +55,9 @@ fn missing_sections_report_file_line_and_each_heading() {
 #[test]
 fn result_requires_errors_across_lines_and_attributes() {
     // Given a multiline Result signature, when checked, then Errors is required.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let signature = "#[must_use]\npub\nfn fallible<T>(\n value: T,\n) -> core::result::Result<T, ()> { Ok(value) }";
     let output = check(&format!("{DOCS}{signature}"));
     assert!(!output.status.success());
@@ -64,6 +73,9 @@ fn result_requires_errors_across_lines_and_attributes() {
 #[test]
 fn comments_strings_and_restricted_functions_are_ignored() {
     // Given text resembling declarations, when checked, then only public items count.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = check(
         r####"
 // pub fn comment() -> Result<(), ()> {}
@@ -81,6 +93,9 @@ pub(super) fn parent() {}
 #[test]
 fn example_headings_and_neighbor_docs_do_not_satisfy_sections() {
     // Given headings inside a code fence or on a neighbor, then missing docs still fail.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = check(
         "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn fenced() {}\n",
     );
@@ -94,6 +109,9 @@ fn example_headings_and_neighbor_docs_do_not_satisfy_sections() {
 #[test]
 fn complete_non_result_docs_pass_without_errors_section() {
     // Given complete docs and Result only in the body, when checked, then the item passes.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = check(&format!(
         "{DOCS}#[must_use]\npub const fn valid() {{ let _: Result<(), ()> = Ok(()); }}"
     ));
@@ -103,6 +121,9 @@ fn complete_non_result_docs_pass_without_errors_section() {
 #[test]
 fn crate_passes_documentation_check() {
     // Given the crate sources, when the CLI runs, then all public functions pass.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args([
             "-I",
