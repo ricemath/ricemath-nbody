@@ -275,3 +275,5 @@ Tree node size and alignment are queried from the library before allocating a co
 levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
 Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
 All formulas and citations remain those of the core specifications and module documentation.
+
+Not in this language: yoshida6 (not yet in the binding)

@@ -63,6 +63,13 @@ Scalar results occupy one cell. All other results are a single horizontal row, f
 | `NBODY.KEPLER_DRIFT` | gm (L^3/t^2); pos (L); vel (L/t); dt (t) | `rm_nbody_kepler_drift` |
 | `NBODY.WISDOM_HOLMAN` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); jpos (L); jvel (L/t); dt (t); steps (integer) | `rm_nbody_wisdom_holman` |
 | `NBODY.LEAPFROG_KDK_COMPENSATED` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); pos_c (L); vel_c (L/t); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_kdk_compensated` |
+| `NBODY.ACCELERATIONS_TILED_NHP07` | mu (L^3/t^2); pos (L); softening (L); tile (integer, at least 1) | `rm_nbody_accelerations_tiled_nhp07` |
+| `NBODY.ACCELERATIONS_TREE_BH86` | mu (L^3/t^2); pos (L); softening (L); theta (dimensionless) | `rm_nbody_accelerations_tree_bh86` |
+| `NBODY.TO_HENON_HM86` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_to_henon_hm86` |
+| `NBODY.TO_PHYSICAL` | length (L); mass (M); time (t); pos (system units); vel (system units) | `rm_nbody_to_physical` |
+| `NBODY.FROM_PHYSICAL` | length (L); mass (M); time (t); pos (L); vel (L/t) | `rm_nbody_from_physical` |
+| `NBODY.HYBRID_C99` | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); substeps (integer, at least 1) | `rm_nbody_hybrid_c99` |
+| `NBODY.HYBRID_DLL98` | mu (L^3/t^2); pos (L); vel (L/t); r_crit (L); dt (t); steps (integer); levels (0 to 255); substeps (0 to 255); ratio (dimensionless) | `rm_nbody_hybrid_dll98` |
 
 The output groups are:
 
