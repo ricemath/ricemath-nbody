@@ -3,8 +3,8 @@
 use std::io::Write;
 #[path = "tool_present/mod.rs"]
 mod tool_present;
-use tool_present::tool_present;
 use std::process::{Command, Output, Stdio};
+use tool_present::tool_present;
 
 fn exceptions(attribute: &str) -> (usize, String) {
     let mut child = Command::new("python3")
@@ -85,10 +85,8 @@ fn repository_and_forbidden_mutation_self_test_pass() {
         let output = checker(args);
         assert!(output.status.success(), "{output:?}");
         assert!(output.stderr.is_empty(), "{output:?}");
-        assert!(
-            String::from_utf8(output.stdout)
-                .unwrap()
-                .starts_with("lint standard v1: ok,")
-        );
+        assert!(String::from_utf8(output.stdout)
+            .unwrap()
+            .starts_with("lint standard v1: ok,"));
     }
 }

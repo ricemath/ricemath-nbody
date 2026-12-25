@@ -3,8 +3,8 @@
 use std::io::Write;
 #[path = "tool_present/mod.rs"]
 mod tool_present;
-use tool_present::tool_present;
 use std::process::{Command, Output, Stdio};
+use tool_present::tool_present;
 
 fn check(source: &str) -> Output {
     let mut child = Command::new("python3")
@@ -61,11 +61,9 @@ fn result_requires_errors_across_lines_and_attributes() {
     let signature = "#[must_use]\npub\nfn fallible<T>(\n value: T,\n) -> core::result::Result<T, ()> { Ok(value) }";
     let output = check(&format!("{DOCS}{signature}"));
     assert!(!output.status.success());
-    assert!(
-        String::from_utf8(output.stdout)
-            .unwrap()
-            .contains("# Errors")
-    );
+    assert!(String::from_utf8(output.stdout)
+        .unwrap()
+        .contains("# Errors"));
     let output = check(&format!("{DOCS}/// # Errors\n/// On failure.\n{signature}"));
     assert!(output.status.success(), "{output:?}");
 }
