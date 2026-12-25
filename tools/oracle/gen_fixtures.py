@@ -48,8 +48,8 @@ TYPES = {"f64": (fm.F64, 2.0**-52), "f32": (fm.F32, 2.0**-23)}
 S_LIMIT = mpf(10) ** -30
 X_DROP_CLOSED = 1e-6
 X_DROP_FLOW = 0.05
-INTEGRATORS = ["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8"]
-ORDERS = {"yoshida4": 4, "triple_jump6": 6, "triple_jump8": 8}
+INTEGRATORS = ["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8", "yoshida6"]
+ORDERS = {"yoshida4": 4, "triple_jump6": 6, "triple_jump8": 8, "yoshida6": 6}
 
 NAN = float("nan")
 INF = float("inf")
@@ -636,7 +636,7 @@ def header(g: Gen, date: str, w: dict) -> list[str]:
         out.append(f"# route S: {g.s_count} values, largest |o - s| / scale ="
                    f" {mpmath.nstr(g.s_worst, 3)}")
     out.extend(f"# weights {name}: " + ", ".join(text(x) for x in w[name])
-               for name in ("yoshida4", "triple_jump6", "triple_jump8"))
+               for name in ("yoshida4", "triple_jump6", "triple_jump8", "yoshida6"))
     out.append("# error: InvalidInput:<name> (the first argument that fails its rule) or NoValue")
     return out
 
@@ -646,7 +646,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    wmp = {name: fm.weights(order) for name, order in ORDERS.items()}
+    wmp = {name: fm.weights(order) for name, order in ORDERS.items() if name != "yoshida6"}
+    wmp["yoshida6"] = fm.seven_stage_weights()
     for name, order in ORDERS.items():
         ratio = fm.order_check(wmp[name], order)
         if not 0.5 < ratio < 2.0:

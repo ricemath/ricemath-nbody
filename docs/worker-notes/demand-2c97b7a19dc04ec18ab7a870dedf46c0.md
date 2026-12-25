@@ -1,2 +1,3 @@
 - Plan: fix gate failure (spec yoshida6 has no rows in cases.tsv) by generating fixture rows via tools/oracle, then re-run tools/gate.sh.
 - Scope: only gate-blocking items; no new functions unless needed.
+- Found: gate fails because cases.tsv lacks yoshida6 rows. Fix: add yoshida6 (7-stage weights, printed digits, fallback allowed by task) to formulas.py and gen_fixtures.py, regenerate.

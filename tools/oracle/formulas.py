@@ -682,6 +682,20 @@ def weights(order: int) -> list:
     return w
 
 
+def seven_stage_weights() -> list:
+    """Return the seven weights w3, w2, w1, w0, w1, w2, w3 of the 7-stage sixth-order method.
+
+    Source: H. Yoshida, Physics Letters A 150 (1990) 262, solution A, as printed in the task
+    NBODY-YOSHIDA6-SEVEN-STAGE-RS (the printed digits are used as given; they are exact decimals
+    at 60 digits here, and the order check of the generator measures their order).
+    """
+    w1 = mpf("-1.17767998417887")
+    w2 = mpf("0.235573213359357")
+    w3 = mpf("0.784513610477560")
+    w0 = 1 - 2 * (w1 + w2 + w3)
+    return [w3, w2, w1, w0, w1, w2, w3]
+
+
 def run_integrator(ar: Ar, name: str, w: dict, bodies: Bodies, run: Run) -> None:
     """Dispatch to the stated operations of one integrator."""
     if name == "leapfrog_kdk":
