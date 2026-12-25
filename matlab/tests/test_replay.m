@@ -73,7 +73,6 @@ function [report, seen] = take_row(report, line, seen)
         end
     end
 end
-
 function diff = compare_row(fields, line_no)
     name = fields{3};
     values = decode_bits(fields{5});
@@ -257,7 +256,8 @@ function rows = layout_rows()
     rows.virial_ratio = 'n s:softening m:mu a:pos a:vel|mu pos vel softening';
     rows.leapfrog_kdk = step;
     rows.leapfrog_dkd = step;
-    rows.yoshida4 = step; rows.yoshida6 = step;
+    rows.yoshida4 = step;
+    rows.yoshida6 = step;
     rows.triple_jump6 = step;
     rows.triple_jump8 = step;
     rows.suzuki4 = step;
