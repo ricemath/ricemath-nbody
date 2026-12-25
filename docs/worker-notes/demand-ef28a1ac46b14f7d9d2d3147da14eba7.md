@@ -3,3 +3,4 @@ Plan: write tools/bibliography.py (check/write), register+functions toml for the
 tools/bibliography.py written (check+write). Next: works.toml, functions.toml, gap lists, docs/methods/*.md, rustdoc via --write, gate step, Rust test tests/bibliography.rs.
 data+methods written; --write ran. Next: README line, gate step, AGENTS.md, README docs, Rust test, run focused checks.
 tests/bibliography.rs passes (10). Now ruff cleanup, then run check_pages, check_user_text, fn_docs, clippy on tests, cargo fmt.
+final: committed; focused checks pass
