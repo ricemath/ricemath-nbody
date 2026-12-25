@@ -16,6 +16,7 @@ _SPEC = (
     "|Java=java/README.md|Ada=docs/ada.md|Kotlin~=#kotlin|Fortran=fortran/README.md"
     "|MATLAB and Octave=docs/matlab.md"
     "|C# and .NET=csharp/README.md|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
+    "|COBOL=cobol/README.md"
 ).replace("~", " (under construction)")
 _LANGS = [x.split("=") for x in _SPEC.split(SEP)]
 UC = "docs/pages/under-construction.md"
