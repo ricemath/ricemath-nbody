@@ -1,2 +1,3 @@
 - Plan: fix gate failure (spec/composition.yaml yoshida6 has no cases.tsv rows) by moving yoshida6 rows to tests/fixtures/yoshida6.tsv + spec/yoshida6.yaml per owner answer.
 - 2026-12-25T03:16:27Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-bc789da021bc46de9c3d74afe573ea8d.md.
+- 2026-12-25T03:17:28Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-bc789da021bc46de9c3d74afe573ea8d.md.
