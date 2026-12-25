@@ -422,6 +422,36 @@ static void check_x13(HMODULE library) {
     x13_init(&x);
     check_x13_forces(library, &x); check_x13_units(library, &x); check_x13_hybrid(library, &x);
 }
+static void check_yoshida6(HMODULE library) {
+    FARPROC raw = GetProcAddress(library, "xll_yoshida6");
+    CHECK(raw != NULL);
+    if (raw == NULL) { return; }
+    double mu[2] = {1.0, 0.001};
+    double pos[6] = {0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
+    double vel[6] = {0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    double acc[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    double want[18];
+    CHECK(rm_nbody_yoshida6(mu, 2, pos, 2, vel, 2, acc, 2, 0.0, 0.01, 10, NULL) == 0);
+    memcpy(want, pos, sizeof(pos)); memcpy(want + 6, vel, sizeof(vel)); memcpy(want + 12, acc, sizeof(acc));
+    double in_pos[6] = {0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
+    double in_vel[6] = {0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    double in_acc[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    XLOPER12 ranges[4] = {0}; XLOPER12 cells[20] = {0};
+    replay_range(&ranges[0], cells, 2, mu); replay_range(&ranges[1], cells + 2, 6, in_pos);
+    replay_range(&ranges[2], cells + 8, 6, in_vel); replay_range(&ranges[3], cells + 14, 6, in_acc);
+    double scalars[3] = {0.0, 0.01, 10.0};
+    XLOPER12 *got = invoke_SHAPE10(raw, ranges, scalars);
+    int ok = same_result(got, want, 18, 0);
+    CHECK(ok);
+    scalars[0] = -1.0;
+    XLOPER12 *bad = invoke_SHAPE10(raw, ranges, scalars);
+    CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+    if (ok) {
+        for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) {
+            if (strcmp(replays[i].name, "yoshida6") == 0) { ++replays[i].valid; }
+        }
+    }
+}
 static void check_lifecycle(HMODULE library) {
     union { FARPROC raw; int (WINAPI *lifecycle)(void); } entry;
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL); registrations = 0; reject_registration = 1;
@@ -449,7 +479,7 @@ int main(int argc, char **argv) {
     }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
     if (entry.raw == NULL) { return 1; }
-    CHECK(entry.lifecycle() == 1); CHECK(registrations == 54); CHECK(frees == 1);
+    CHECK(entry.lifecycle() == 1); CHECK(registrations == 55); CHECK(frees == 1);
     for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
     a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
     b = a; b.val.array.lparray = other;
@@ -458,6 +488,7 @@ int main(int argc, char **argv) {
     a.val.array.rows = 1; b.val.array.rows = 1;
 #define VECTOR(name, core) do { entry.raw = GetProcAddress(library, "xll_" #name); CHECK(entry.raw != NULL); if (entry.raw != NULL) { CHECK(core(input, rhs, expected, NULL) == 0); check_result(entry.vector(&a, &b), expected, 3); cells[0].val.num = NAN; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); CHECK(isnan(cells[0].val.num)); cells[0].val.num = input[0]; a.val.array.columns = 2; CHECK(entry.vector(&a, &b)->val.err == xlerrNum); a.val.array.columns = 3; reject_coercion = 1; CHECK(entry.vector(&a, &b)->val.err == xlerrValue); reject_coercion = 0; } } while (0)
     VECTOR(add, rm_nbody_add); VECTOR(sub, rm_nbody_sub);
+    check_yoshida6(library);
     CHECK(replay(library, argv[2]) == 0);
     CHECK(docs_check(library));
     check_uncertain(library, argc > 3 ? argv[3] : "../../tests/fixtures");
@@ -465,6 +496,6 @@ int main(int argc, char **argv) {
     CHECK(coerces > 0); CHECK(frees > coerces);
     check_lifecycle(library);
     CHECK(FreeLibrary(library) != 0);
-    printf("XLL harness: %u failures, 54 UDFs checked\n", failures);
+    printf("XLL harness: %u failures, 55 UDFs checked\n", failures);
     return failures == 0 ? 0 : 1;
 }
