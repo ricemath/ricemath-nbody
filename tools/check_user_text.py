@@ -19,10 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Work notes in docs/ that no page links to. Each entry needs a reason.
-WORK_NOTES = {
-    "docs/sverif/report.md": "verification report for the owner; no page links to it",
-    "docs/sverif/dod.md": "definition-of-done notes for the owner; no page links to it",
-}
+WORK_NOTES = {}  # no docs/*.md work note has an internal word; add entries with a reason
 
 PLAN_ROW = re.compile(r"\bplan rows?\b", re.IGNORECASE)
 TASK_NAME = re.compile(r"NBODY-[A-Z0-9]+(?:-[A-Z0-9]+){2,}")
