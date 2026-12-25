@@ -852,10 +852,10 @@ for _, row := range pos {
 
 ### `Yoshida6`
 
-- **In plain words:** The sixth-order seven-stage Yoshida method. It gives a smaller error than `TripleJump6` for fewer force evaluations (seven, not nine).
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 - **Call:** `func Yoshida6[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint32) error`. Use it as `nbody.Yoshida6(...)`. The arguments and units are those of `Yoshida4`.
 - **Errors:** the same as `Yoshida4`: `InvalidInputError` for bad input, and a `NoValueError` leaves partial state.
-- **Accuracy:** order 6 by the error ratio of a circular orbit when the step is halved; the replay test `TestYoshida6Replay` checks the rows of `testdata/fixtures/yoshida6.tsv`.
+- **Accuracy:** order 6 by the error ratio of a circular orbit when the step is halved; the test `TestYoshida6Replay` checks the rows of the yoshida6 table against the reference values.
 - **Example:**
 
 ```go
