@@ -55,7 +55,7 @@ Keep compensation arrays across calls. A failed integrator can leave a partially
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 **Call:** `C.Yoshida4 (Mu : Real_Array; Pos, Vel : in out Vector_Array; Acc : in out Vector_Array; Softening : Real; Dt : Real; Steps : Step_Count) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, positions L, velocities L/t, Dt t. **Result:** updated Pos and Vel; Acc is work space. **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses or softening; No_Value for singular pairs or nonfinite force results. **Example:** `C.Yoshida4 (Mu, Pos, Vel, Acc, 0.0, 0.01, 1)`.
 ### Yoshida6
-**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes 7 force calculations for each step, against 9 for `Triple_Jump6`.
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 **Call:** `C.Yoshida6 (Mu : Real_Array; Pos, Vel : in out Vector_Array; Acc : in out Vector_Array; Softening : Real; Dt : Real; Steps : Step_Count) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, positions L, velocities L/t, Dt t. **Result:** updated Pos and Vel; Acc is work space. **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses or softening; No_Value for singular pairs or nonfinite force results. **Example:** `C.Yoshida6 (Mu, Pos, Vel, Acc, 0.0, 0.01, 1)`.
 ### Triple_Jump6
 **In plain words:** Moves the bodies forward with a still more exact method, at more work for each step.

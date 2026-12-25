@@ -85,7 +85,7 @@ const m = await load(bytes);
 | [`leapfrogDkd`](#leapfrogdkd) | Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts again. Pick it when you want that order of work. |
 | [`leapfrogKdkCompensated`](#leapfrogkdkcompensated) | Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long runs. You need it for very many steps. |
 | [`yoshida4`](#yoshida4) | Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step. |
-| [`yoshida6`](#yoshida6) | Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `tripleJump6`. |
+| [`yoshida6`](#yoshida6) | Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`. |
 | [`tripleJump6`](#triplejump6) | Moves the bodies forward with a still more exact method, at more work for each step. |
 | [`tripleJump8`](#triplejump8) | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step. |
 | [`suzuki4`](#suzuki4) | Moves the bodies forward with a fourth-order method of another family. It takes five force calculations for each step. |
@@ -631,7 +631,7 @@ console.log(JSON.stringify(result));
 
 ### `yoshida6`
 
-- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `tripleJump6`.
+- **In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 
 - **Call:** `m.f64.yoshida6(n, softening, dt, steps, mu, pos, vel, acc)`. For single precision use `m.f32.yoshida6` with the same arguments. In TypeScript the declaration is `yoshida6(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;`
 
