@@ -9,3 +9,5 @@
 - 2026-12-25T03:52:55Z launcher: no commit for 60 s; 425 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 - 2026-12-25T03:53:56Z launcher: no commit for 60 s; 485 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 - 2026-12-25T03:54:57Z launcher: no commit for 60 s; 546 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+- Gate now passes sverif+capi; blocked at Go step: go/testdata copies stale (base). Needs owner. Docs, README lines, functions.md already on base. Wrote NEEDS_OWNER.json.
+- Last: committing; ~5 min left.
