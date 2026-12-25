@@ -68,6 +68,7 @@ is
       return Good;
    end Check_Pair;
 
+   function Cube_Root (X : Real) return Real;
    --  Scale by powers of eight, then solve u^3=x by Newton iteration.
    function Cube_Root (X : Real) return Real is
       Scaled : Real := X;
