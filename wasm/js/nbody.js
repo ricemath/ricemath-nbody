@@ -84,6 +84,7 @@ const table = [
   ["pairSemiMajorAxis", "pair_semi_major_axis", "mu_pair dr dv", "scalar"],
   ["pairEccentricity", "pair_eccentricity", "mu_pair dr dv", "scalar"],
   ["minPairPeriod", "min_pair_period", "n mu pos vel", "scalar"],
+  ["yoshida6", "yoshida6", "n softening dt steps mu pos vel acc", "pos vel acc"],
 ];
 
 // Members with an uncertain form: kind of rm_nbody_wasm_uncertain, input names, output names.

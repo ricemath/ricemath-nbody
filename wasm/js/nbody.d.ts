@@ -54,6 +54,7 @@ export interface Functions {
   leapfrogDkd(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   yoshida4(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   tripleJump6(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  yoshida6(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   tripleJump8(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
   toJacobi(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
   fromJacobi(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
