@@ -244,6 +244,199 @@ for the mathematical definitions and limits.
 
 **In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
 
+### add
+
+**In plain words:** Adds two vectors of three numbers. You need it for your own step code, when you want the same rounding as the library.
+
+**Call:** `public static double[] add(double[] a, double[] b)`. It returns a new array of 3 numbers.
+
+**Inputs:**
+- `a`, `b`: two vectors of three numbers.
+
+**Result:** One vector of three numbers, `a + b`.
+
+**Errors:** It does not check its input. A value that is not finite gives a result that is not finite. The method throws `NBodyException`.
+
+### dot
+
+**In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
+
+**Call:** `public static double dot(double[] a, double[] b)`.
+
+**Inputs:**
+- `a`, `b`: two vectors of three numbers.
+
+**Result:** One number, `a.x b.x + a.y b.y + a.z b.z`.
+
+**Errors:** It does not check its input. A value that is not finite gives a result that is not finite. The method throws `NBodyException`.
+
+### norm
+
+**In plain words:** Gives the length of a vector. You need it for a distance or a speed.
+
+**Call:** `public static double norm(double[] a)`.
+
+**Inputs:**
+- `a`: a vector of three numbers.
+
+**Result:** One number, the length of `a`, never below 0.
+
+**Errors:** It does not check its input. A value that is not finite gives a result that is not finite. The method throws `NBodyException`.
+
+### kick
+
+**In plain words:** Changes the velocities of all bodies by their pulls over a short time. It is one half of a step of your own method.
+
+**Call:** `public static void kick(double[] vel, double[] acc, double h)`. `vel` is changed in place.
+
+**Inputs:**
+- `vel`: the velocity of each body, changed in place, in length per time.
+- `acc`: the pull on each body, in length per time². The list is as long as `vel`.
+- `h`: the time, in time units. It may be negative.
+
+**Result:** `vel` holds `vel + h acc` for each body.
+
+**Errors:** It does not check its input. A value that is not finite gives a value that is not finite. Only the first bodies of the shorter list are used. The method throws `NBodyException`.
+
+### drift
+
+**In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
+
+**Call:** `public static void drift(double[] pos, double[] vel, double h)`. `pos` is changed in place.
+
+**Inputs:**
+- `pos`: the position of each body, changed in place, in length units.
+- `vel`: the velocity of each body, in length per time. The list is as long as `pos`.
+- `h`: the time, in time units. It may be negative.
+
+**Result:** `pos` holds `pos + h vel` for each body.
+
+**Errors:** It does not check its input. A value that is not finite gives a value that is not finite. Only the first bodies of the shorter list are used. The method throws `NBodyException`.
+
+### accelerations_tiled_nhp07
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but works through the pairs in small blocks. You need it for many bodies, when the blocks make better use of the memory of the processor.
+
+**Call:** `public static double[] accelerationsTiledNhp07(double[] mu, double[] pos, double softening, long tile)`. It returns the pull on each body, 3 values for each body.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `tile`: the number of bodies in one block. It is at least 1.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time². It agrees with [accelerations](#accelerations) to the rounding of the sums.
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `tile` is 0. Two bodies sit at the same place and `softening` is 0. The method throws `NBodyException`.
+
+### accelerations_tree_bh86
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
+
+**Call:** `public static double[] accelerationsTreeBh86(double[] mu, double[] pos, double softening, double theta)`. It returns the pull on each body, 3 values for each body.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `theta`: the opening angle. It is finite and at least 0. With 0 no lump is used and the result is the exact sum.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time².
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `theta` is not finite or is negative. Two bodies sit at the same place and `softening` is 0. The method throws `NBodyException`.
+
+### hybrid_c99
+
+**In plain words:** Moves a star with its planets forward in time, and switches to a fine method when two planets pass close to each other. You need it for planets with close meetings.
+
+**Call:** `public static void hybridC99(double[] mu, double[] pos, double[] vel, double[] rCrit, double dt, long steps, long substeps)`. `pos` and `vel` are changed in place.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Body 1 is the central body and is above 0.
+- `pos`, `vel`: the state of each body, changed in place.
+- `r_crit`: one radius for each body: a pair that comes closer than this is treated with fine steps. A few Hill radii is usual.
+- `dt`: the step, in time units. It may be negative.
+- `steps`: the number of steps, from 0 up.
+- `substeps`: the number of fine steps for a close pair, from 1 to 65535.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or the central mass is not above 0. `r_crit` is not above 0. `substeps` is out of range. A Kepler step does not converge. The method throws `NBodyException`.
+
+### hybrid_dll98
+
+**In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
+
+**Call:** `public static void hybridDll98(double[] mu, double[] pos, double[] vel, double[] rCrit, double dt, long steps, long substeps, int levels, double ratio)`. `pos` and `vel` are changed in place.
+
+**Inputs:**
+- `mu`, `pos`, `vel`, `r_crit`, `dt`, `steps`: as for [hybrid_c99](#hybrid_c99).
+- `levels`: the number of shells, from 0 to 8.
+- `substeps`: the number of finer steps in each level, at least 1.
+- `ratio`: the ratio of the radii of two shells, above 0 and below 1.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**Errors:** The same as for [hybrid_c99](#hybrid_c99). Also `levels` above 8, `substeps` below 1, or `ratio` outside the range. The method throws `NBodyException`.
+
+### henon_units_hm86
+
+**In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
+
+**Call:** `public static double[] henonUnitsHm86(double totalMass, double virialRadius, double g)`. It returns `[length, mass, time]`.
+
+**Inputs:**
+- `total_mass`: the total mass. It is finite and above 0.
+- `virial_radius`: the length of one length unit. It is finite and above 0.
+- `g`: the gravity constant in your units. It is finite and above 0.
+
+**Result:** Three numbers: the length unit, the mass unit and the time unit. The time is `sqrt(length³ / (g mass))`.
+
+**Errors:** A value is not finite or is not above 0, or the time is not finite. The method throws `NBodyException`.
+
+### to_henon_hm86
+
+**In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
+
+**Call:** `public static double[] toHenonHm86(double[] mu, double[] pos, double[] vel)`. The three arrays are changed in place. It returns the old unit sizes `[length, mass, time]`.
+
+**Inputs:**
+- `mu`, `pos`, `vel`: the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0).
+
+**Result:** The scaled state, and three numbers: the old length unit, the old mass unit and the old time unit.
+
+**Errors:** A value is not finite, `mu` has a negative value or its total is 0, two bodies sit at the same place, or the energy is not below 0. The method throws `NBodyException`.
+
+### to_physical
+
+**In plain words:** Changes a state from system units into your units, with the sizes of the three base units. You need it to read a result in metres and seconds.
+
+**Call:** `public static void toPhysical(double length, double mass, double time, double[] pos, double[] vel)`. `pos` and `vel` are changed in place.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` times `length`, and `vel` times `length / time`.
+
+**Errors:** A size is not finite or is not above 0, or a result is not finite. The method throws `NBodyException`.
+
+### from_physical
+
+**In plain words:** Changes a state from your units into system units, with the sizes of the three base units. You need it before a run, when you start with metres and seconds.
+
+**Call:** `public static void fromPhysical(double length, double mass, double time, double[] pos, double[] vel)`. `pos` and `vel` are changed in place.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` over `length`, and `vel` over `length / time`.
+
+**Errors:** A size is not finite or is not above 0, or a result is not finite. The method throws `NBodyException`.
+
 ## Numbers with an uncertainty
 
 Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.

@@ -47,6 +47,14 @@ OWN = (
     "docs/guide/numbers-with-an-uncertainty.md",
 )
 TECH = "## Technical notes"
+STRICT = (
+    "docs/c-api.md",
+    "java/README.md",
+    "cobol/README.md",
+    "docs/ada.md",
+    "docs/perl.md",
+    "docs/matlab.md",
+)
 
 
 def norm(name: str) -> str:
@@ -124,17 +132,44 @@ def check_page(text: str, funcs: list, pw: dict, *, own: bool = False) -> list:
         para = pw.get(key, (f, None))[1]
         if (para and para in body) or key in skip:
             continue
-        faults.append(f"changed plain words for {f}" if key in heads else f"missing function {f}")
+        faults.append(
+            f"changed plain words for {f}" if key in heads else f"missing function {f}"
+        )
+    return faults
+
+
+def check_strict(text: str, funcs: list, pw: dict) -> list:
+    """Faults of a page where each function has a section or a Not in this language name."""
+    faults = []
+    skip = not_here(text)
+    secs = {}
+    for part in re.split(
+        r"^### ", text.split("\n" + TECH, maxsplit=1)[0], flags=re.MULTILINE
+    )[1:]:
+        m = re.search(r"\*\*In plain words:\*\*[^\n]*", part)
+        secs[norm(part.splitlines()[0].strip().strip("`"))] = (
+            None,
+            m.group(0) if m else None,
+        )
+    for f in funcs:
+        key = norm(f)
+        if key in skip:
+            continue
+        if key not in secs:
+            faults.append(f"no section and not on the Not in this language line: {f}")
+        elif secs[key][1] != pw[key][1].split("\n")[0]:
+            faults.append(f"plain words differ from functions.md for {f}")
     return faults
 
 
 def run(root: Path) -> list:
     """Faults of all user pages under root."""
-    funcs = crate_functions((root / "src/lib.rs").read_text())
     fp = root / "docs/pages/functions.md"
     if not fp.exists():
         return ["docs/pages/functions.md: missing"]
     ftext = fp.read_text()
+    funcs = crate_functions((root / "src/lib.rs").read_text())
+    every = [t for t, _ in plain_words(ftext).values()]
     errs = [f"docs/pages/functions.md: {x}" for x in check_functions_page(ftext, funcs)]
     pw = plain_words(ftext)
     seen = set()
@@ -145,6 +180,8 @@ def run(root: Path) -> list:
                 continue
             seen.add(rel)
             text = p.read_text()
+            if rel in STRICT:
+                errs += [f"{rel}: {x}" for x in check_strict(text, every, pw)]
             if MARKER not in text:
                 continue
             errs += [f"{rel}: {x}" for x in check_page(text, funcs, pw, own=rel in OWN)]
@@ -159,7 +196,9 @@ def self_test() -> None:
     pw = plain_words(gf)
     assert check_functions_page(gf, funcs) == []
     assert check_functions_page(gf.replace("### slope", "### other"), funcs)
-    assert check_functions_page(gf.replace("**In plain words:** Tells slope.", ""), funcs)
+    assert check_functions_page(
+        gf.replace("**In plain words:** Tells slope.", ""), funcs
+    )
     tail = f"\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
     p1, p2 = pw["rafterlength"][1], pw["slope"][1]
     good = f"# P\n\n### RafterLength\n\n{p1}\n\n### Slope\n\n{p2}\n{tail}"
@@ -168,10 +207,15 @@ def self_test() -> None:
         return " ".join(check_page(text, funcs, pw, own=own))
 
     assert faults(good) == ""
-    assert "missing function" in faults(good.replace("### Slope", "### No").replace(p2, "x"))
+    assert "missing function" in faults(
+        good.replace("### Slope", "### No").replace(p2, "x")
+    )
     assert "changed plain words" in faults(good.replace("Tells slope.", "Other."))
     assert (
-        faults(good.replace("### Slope", "").replace(p2, "") + "\nNot in this language: slope")
+        faults(
+            good.replace("### Slope", "").replace(p2, "")
+            + "\nNot in this language: slope"
+        )
         == ""
     )
     assert "footer" in faults(good.replace(FOOTER, ""))
@@ -180,6 +224,13 @@ def self_test() -> None:
     assert "banned" in faults(good + "\nSee PLAN.md\n")
     assert faults(good + "\n## Technical notes\n\nSee PLAN.md\n") == ""
     assert faults(good.replace("## Release notes", "## Other"), own=True) == ""
+    strict = "### a\n\n**In plain words:** One.\n\n### B\n\n**In plain words:** Two.\n"
+    spw = plain_words(strict)
+    assert not check_strict(strict, ["a", "b"], spw)
+    assert check_strict(strict, ["a", "b", "c"], spw)
+    not_in = strict + "\nNot in this language: `c`.\n"
+    assert not check_strict(not_in, ["a", "b", "c"], spw)
+    assert check_strict(strict.replace("Two", "Other"), ["a", "b"], spw)
     print("check_pages self-test: ok")
 
 

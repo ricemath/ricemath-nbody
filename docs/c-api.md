@@ -2364,7 +2364,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### `kick`
 
-- **In plain words:** Changes the velocities by the pull times a time step. It is the kick half of a step.
+- **In plain words:** Changes the velocities of all bodies by their pulls over a short time. It is one half of a step of your own method.
 
 - **Call:** `int32_t rm_nbody_kick(double *vel, size_t vel_len, const double *acc, size_t acc_len, double h, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_kick_f32`: the same call with `float` in place of `double`.
 
@@ -2418,7 +2418,7 @@ vel 0 0 0 -0.01 1 0
 
 ### `drift`
 
-- **In plain words:** Moves the positions by the velocity times a time step. It is the drift half of a step.
+- **In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
 
 - **Call:** `int32_t rm_nbody_drift(double *pos, size_t pos_len, const double *vel, size_t vel_len, double h, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_drift_f32`: the same call with `float` in place of `double`.
 
@@ -2472,7 +2472,7 @@ pos 0 0 0 1 0.01 0
 
 ### `add`
 
-- **In plain words:** Adds two 3-part vectors.
+- **In plain words:** Adds two vectors of three numbers. You need it for your own step code, when you want the same rounding as the library.
 
 - **Call:** `int32_t rm_nbody_add(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_add_f32`: the same call with `float` in place of `double`.
 
@@ -2630,7 +2630,7 @@ out 2 4 6
 
 ### `dot`
 
-- **In plain words:** Gives the dot product of two 3-part vectors.
+- **In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
 
 - **Call:** `int32_t rm_nbody_dot(const double *a, const double *b, double *out, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_dot_f32`: the same call with `float` in place of `double`.
 
@@ -2736,7 +2736,7 @@ out -3 6 -3
 
 ### `norm`
 
-- **In plain words:** Gives the length of a 3-part vector.
+- **In plain words:** Gives the length of a vector. You need it for a distance or a speed.
 
 - **Call:** `int32_t rm_nbody_norm(const double *a, double *out, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_norm_f32`: the same call with `float` in place of `double`.
 
@@ -2784,6 +2784,287 @@ out 5
 ```
 
 - **Method:** Takes the square root of the sum of the squared parts.
+
+### `accelerations_tiled_nhp07`
+
+- **In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but works through the pairs in small blocks. You need it for many bodies, when the blocks make better use of the memory of the processor.
+
+- **Call:** `int32_t rm_nbody_accelerations_tiled_nhp07(const double *mu, size_t mu_len, const double *pos, size_t pos_len, double softening, size_t tile, double *acc, size_t acc_len, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_accelerations_tiled_nhp07_f32`. Include `ricemath_nbody_x13.h`.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | see Call | see Meaning | the mass of each body times `G`. Each is finite and at least 0. | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the position of each body. | As in Meaning. The caller owns the memory. |
+| `softening` | see Call | see Meaning | a length, finite and at least 0. | As in Meaning. The caller owns the memory. |
+| `tile` | see Call | see Meaning | the number of bodies in one block. It is at least 1. | As in Meaning. The caller owns the memory. |
+| `acc` | see Call | see Meaning | the result, one triple for each body. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** The pull on each body, in length per time². It agrees with [accelerations](#accelerations) to the rounding of the sums.
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `tile` is 0. Two bodies sit at the same place and `softening` is 0. The function returns a status code; see the Errors section.
+
+- **Example:** 
+
+```c
+#include <stdio.h>
+#include "ricemath_nbody.h"
+#include "ricemath_nbody_x13.h"
+
+int main(void) {
+    const double mu[] = {1, 0.1};
+    const double pos[] = {0, 0, 0, 1, 0, 0};
+    double acc[6] = {0, 0, 0, 0, 0, 0};
+    rm_nbody_error_detail detail;
+    int32_t code = rm_nbody_accelerations_tiled_nhp07(mu, 2, pos, 2, 0.0, 2, acc, 2, &detail);
+    printf("code %d\n", (int)code);
+    printf("acc %.15g %.15g %.15g\n", acc[0], acc[1], acc[2]);
+    printf("acc %.15g %.15g %.15g\n", acc[3], acc[4], acc[5]);
+    return code == RM_NBODY_OK ? 0 : 1;
+}
+```
+
+```text
+code 0
+acc 0.1 0 0
+acc -1 0 0
+```
+
+
+- **Method:** Adds up the pull of every body on every other body, one block of `tile` bodies at a time.
+
+### `accelerations_tree_bh86`
+
+- **In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
+
+- **Call:** `int32_t rm_nbody_accelerations_tree_bh86(const double *mu, size_t mu_len, const double *pos, size_t pos_len, double softening, double theta, void *nodes, size_t nodes_len, size_t *order, size_t order_len, double *acc, size_t acc_len, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_accelerations_tree_bh86_f32`. Include `ricemath_nbody_x13.h`. `nodes` and `order` are work memory: read `rm_nbody_tree_node_size` and `rm_nbody_tree_node_align` in the header for the size of a cell.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | see Call | see Meaning | the mass of each body times `G`. Each is finite and at least 0. | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the position of each body. | As in Meaning. The caller owns the memory. |
+| `softening` | see Call | see Meaning | a length, finite and at least 0. | As in Meaning. The caller owns the memory. |
+| `theta` | see Call | see Meaning | the opening angle. It is finite and at least 0. With 0 no lump is used and the result is the exact sum. | As in Meaning. The caller owns the memory. |
+| `acc` | see Call | see Meaning | the result, one triple for each body. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** The pull on each body, in length per time².
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `theta` is not finite or is negative. Two bodies sit at the same place and `softening` is 0. The function returns a status code; see the Errors section.
+
+- **Example:** the call is as in the example of the first function of its group above.
+
+- **Method:** Builds a tree of cubes around the bodies. A cube that is far enough away counts as one body at its centre of mass.
+
+### `hybrid_c99`
+
+- **In plain words:** Moves a star with its planets forward in time, and switches to a fine method when two planets pass close to each other. You need it for planets with close meetings.
+
+- **Call:** `int32_t rm_nbody_hybrid_c99(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, const double *r_crit, size_t r_crit_len, double *q, size_t q_len, double *v, size_t v_len, uint8_t *close, size_t close_len, double dt, uint32_t steps, uint32_t substeps, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_hybrid_c99_f32`. Include `ricemath_nbody_hybrid.h`. `q`, `v` and `close` are work memory.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | see Call | see Meaning | the mass of each body times `G`. Body 1 is the central body and is above 0. | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the state of each body, changed in place. | As in Meaning. The caller owns the memory. |
+| `vel` | see Call | see Meaning | the state of each body, changed in place. | As in Meaning. The caller owns the memory. |
+| `r_crit` | see Call | see Meaning | one radius for each body: a pair that comes closer than this is treated with fine steps. A few Hill radii is usual. | As in Meaning. The caller owns the memory. |
+| `dt` | see Call | see Meaning | the step, in time units. It may be negative. | As in Meaning. The caller owns the memory. |
+| `steps` | see Call | see Meaning | the number of steps, from 0 up. | As in Meaning. The caller owns the memory. |
+| `substeps` | see Call | see Meaning | the number of fine steps for a close pair, from 1 to 65535. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** `pos` and `vel` hold the state after `steps` steps.
+
+- **Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or the central mass is not above 0. `r_crit` is not above 0. `substeps` is out of range. A Kepler step does not converge. The function returns a status code; see the Errors section.
+
+- **Example:** 
+
+```c
+#include <stdio.h>
+#include "ricemath_nbody.h"
+#include "ricemath_nbody_hybrid.h"
+
+int main(void) {
+    const double mu[] = {1, 1e-3, 1e-3};
+    double pos[] = {0, 0, 0, 1, 0, 0, 2, 0, 0};
+    double vel[] = {0, 0, 0, 0, 1, 0, 0, 0.7, 0};
+    const double r_crit[] = {0.1, 0.1, 0.1};
+    double q[9], v[9];
+    uint8_t close[3];
+    rm_nbody_error_detail detail;
+    int32_t code = rm_nbody_hybrid_c99(mu, 3, pos, 3, vel, 3, r_crit, 3, q, 3, v, 3, close, 3, 0.01, 10, 4, &detail);
+    printf("code %d\n", (int)code);
+    printf("pos1 %.15g %.15g\n", pos[3], pos[4]);
+    return code == RM_NBODY_OK ? 0 : 1;
+}
+```
+
+```text
+code 0
+pos1 0.995009156153472 0.0998333650283301
+```
+
+
+- **Method:** Each step is a pair kick, a Kepler step for each body around the centre, and a pair kick. A smooth changeover function shares the close pair force between the two parts.
+
+### `hybrid_dll98`
+
+- **In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
+
+- **Call:** `int32_t rm_nbody_hybrid_dll98(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, const double *r_crit, size_t r_crit_len, double *q, size_t q_len, double *v, size_t v_len, uint8_t *close, size_t close_len, double dt, uint32_t steps, uint8_t levels, uint8_t substeps, double ratio, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_hybrid_dll98_f32`. Include `ricemath_nbody_hybrid.h`.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `vel` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `r_crit` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `dt` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `steps` | see Call | see Meaning | as for [hybrid_c99](#hybrid_c99). | As in Meaning. The caller owns the memory. |
+| `levels` | see Call | see Meaning | the number of shells, from 0 to 8. | As in Meaning. The caller owns the memory. |
+| `substeps` | see Call | see Meaning | the number of finer steps in each level, at least 1. | As in Meaning. The caller owns the memory. |
+| `ratio` | see Call | see Meaning | the ratio of the radii of two shells, above 0 and below 1. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** `pos` and `vel` hold the state after `steps` steps.
+
+- **Errors:** The same as for [hybrid_c99](#hybrid_c99). Also `levels` above 8, `substeps` below 1, or `ratio` outside the range. The function returns a status code; see the Errors section.
+
+- **Example:** the call is as in the example of the first function of its group above.
+
+- **Method:** A pair in the shell of level `k` is moved with `substeps` steps of level `k + 1`.
+
+### `henon_units_hm86`
+
+- **In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
+
+- **Call:** `int32_t rm_nbody_henon_units_hm86(double total_mass, double virial_radius, double g, double *out, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_henon_units_hm86_f32`. Include `ricemath_nbody_x13.h`. `out` holds 3 values: length, mass, time.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `total_mass` | see Call | see Meaning | the total mass. It is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `virial_radius` | see Call | see Meaning | the length of one length unit. It is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `g` | see Call | see Meaning | the gravity constant in your units. It is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** Three numbers: the length unit, the mass unit and the time unit. The time is `sqrt(length³ / (g mass))`.
+
+- **Errors:** A value is not finite or is not above 0, or the time is not finite. The function returns a status code; see the Errors section.
+
+- **Example:** 
+
+```c
+#include <stdio.h>
+#include "ricemath_nbody.h"
+#include "ricemath_nbody_x13.h"
+
+int main(void) {
+    double pos[] = {1, 0, 0};
+    double vel[] = {1, 0, 0};
+    double out[3] = {0, 0, 0};
+    rm_nbody_error_detail detail;
+    int32_t code = rm_nbody_henon_units_hm86(2.0, 3.0, 1.0, out, &detail);
+    printf("code %d\n", (int)code);
+    printf("units %.15g %.15g %.15g\n", out[0], out[1], out[2]);
+    code = rm_nbody_to_physical(2.0, 1.0, 4.0, pos, 1, vel, 1, &detail);
+    printf("code %d\n", (int)code);
+    printf("pos %.15g vel %.15g\n", pos[0], vel[0]);
+    return code == RM_NBODY_OK ? 0 : 1;
+}
+```
+
+```text
+code 0
+units 3 2 3.67423461417477
+code 0
+pos 2 vel 0.5
+```
+
+
+- **Method:** Takes the length and the mass as given and works out the time from them.
+
+### `to_henon_hm86`
+
+- **In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
+
+- **Call:** `int32_t rm_nbody_to_henon_hm86(double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *out, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_to_henon_hm86_f32`. Include `ricemath_nbody_x13.h`. `out` holds 3 values: the old length, mass and time.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `mu` | see Call | see Meaning | the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0). | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0). | As in Meaning. The caller owns the memory. |
+| `vel` | see Call | see Meaning | the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0). | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** The scaled state, and three numbers: the old length unit, the old mass unit and the old time unit.
+
+- **Errors:** A value is not finite, `mu` has a negative value or its total is 0, two bodies sit at the same place, or the energy is not below 0. The function returns a status code; see the Errors section.
+
+- **Example:** the call is as in the example of the first function of its group above.
+
+- **Method:** Shifts the system to the centre-of-mass frame, then scales mass, length and time.
+
+### `to_physical`
+
+- **In plain words:** Changes a state from system units into your units, with the sizes of the three base units. You need it to read a result in metres and seconds.
+
+- **Call:** `int32_t rm_nbody_to_physical(double length, double mass, double time, double *pos, size_t pos_len, double *vel, size_t vel_len, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_to_physical_f32`. Include `ricemath_nbody_x13.h`.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `mass` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `time` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the state, changed in place. | As in Meaning. The caller owns the memory. |
+| `vel` | see Call | see Meaning | the state, changed in place. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** `pos` times `length`, and `vel` times `length / time`.
+
+- **Errors:** A size is not finite or is not above 0, or a result is not finite. The function returns a status code; see the Errors section.
+
+- **Example:** the call is as in the example of the first function of its group above.
+
+- **Method:** Multiplies positions by the length unit and velocities by the length unit over the time unit.
+
+### `from_physical`
+
+- **In plain words:** Changes a state from your units into system units, with the sizes of the three base units. You need it before a run, when you start with metres and seconds.
+
+- **Call:** `int32_t rm_nbody_from_physical(double length, double mass, double time, double *pos, size_t pos_len, double *vel, size_t vel_len, rm_nbody_error_detail *detail);` For single precision use `rm_nbody_from_physical_f32`. Include `ricemath_nbody_x13.h`.
+
+- **Inputs:** each array has a `_len` argument with its number of items.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `length` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `mass` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `time` | see Call | see Meaning | the sizes of the base units. Each is finite and above 0. | As in Meaning. The caller owns the memory. |
+| `pos` | see Call | see Meaning | the state, changed in place. | As in Meaning. The caller owns the memory. |
+| `vel` | see Call | see Meaning | the state, changed in place. | As in Meaning. The caller owns the memory. |
+| `detail` | `rm_nbody_error_detail *` | none | where the function writes the error detail | May be `NULL`. |
+
+- **Result:** `pos` over `length`, and `vel` over `length / time`.
+
+- **Errors:** A size is not finite or is not above 0, or a result is not finite. The function returns a status code; see the Errors section.
+
+- **Example:** the call is as in the example of the first function of its group above.
+
+- **Method:** Divides positions by the length unit and velocities by the length unit over the time unit.
 
 ## Errors
 

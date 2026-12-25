@@ -42,11 +42,16 @@ end
 %!   assert(got, strtrim(blocks{k}{2}), sprintf('page example %d', k));
 %! end
 %! sections = regexp(text, '(?m)^### ', 'split');
-%! assert(numel(sections), 46);
+%! assert(numel(sections), 54);
 %! for k = 2:numel(sections)
-%!   assert(~isempty(strfind(sections{k}, '| Name | Type and size | Unit | Meaning | Limits |')));
-%!   assert(~isempty(strfind(sections{k}, '```matlab')));
-%!   for label = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'}
+%!   % The 45 first sections have the full pattern. The 8 later sections have the short pattern.
+%!   labels = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors'};
+%!   if k <= 46
+%!     labels = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'};
+%!     assert(~isempty(strfind(sections{k}, '| Name | Type and size | Unit | Meaning | Limits |')));
+%!     assert(~isempty(strfind(sections{k}, '```matlab')));
+%!   end
+%!   for label = labels
 %!     assert(~isempty(strfind(sections{k}, ['**' label{1} ':**'])));
 %!   end
 %! end

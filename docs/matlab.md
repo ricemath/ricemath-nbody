@@ -181,7 +181,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ### add
 
-**In plain words:** Adds two vectors, one component at a time.
+**In plain words:** Adds two vectors of three numbers. You need it for your own step code, when you want the same rounding as the library.
 
 **Call:** `out = ricemath.nbody.add(a, b)`
 
@@ -399,7 +399,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ### dot
 
-**In plain words:** Multiplies matching vector components and adds the three products.
+**In plain words:** Gives the dot product of two vectors. You need it to find the angle between two directions, or the part of one vector along another.
 
 **Call:** `out = ricemath.nbody.dot(a, b)`
 
@@ -430,7 +430,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ### drift
 
-**In plain words:** Changes position with a fixed velocity over a time interval.
+**In plain words:** Moves all bodies along their velocities for a short time. It is the other half of a step of your own method.
 
 **Call:** `out = ricemath.nbody.drift(pos, vel, h)`
 
@@ -624,7 +624,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ### kick
 
-**In plain words:** Changes velocity with a fixed acceleration over a time interval.
+**In plain words:** Changes the velocities of all bodies by their pulls over a short time. It is one half of a step of your own method.
 
 **Call:** `out = ricemath.nbody.kick(vel, acc, h)`
 
@@ -1092,7 +1092,7 @@ fprintf('%.12g ', out); fprintf('\n');
 
 ### norm
 
-**In plain words:** Tells you the length of a vector.
+**In plain words:** Gives the length of a vector. You need it for a distance or a speed.
 
 **Call:** `out = ricemath.nbody.norm(a)`
 
@@ -1634,6 +1634,130 @@ fprintf('%.12g ', out); fprintf('\n');
 ```
 
 **Method:** Sixth-order seven-stage composition of Yoshida (1990, solution A) of the drift-kick-drift leapfrog.
+
+### accelerations_tiled_nhp07
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but works through the pairs in small blocks. You need it for many bodies, when the blocks make better use of the memory of the processor.
+
+**Call:** `result = ricemath.nbody.accelerations_tiled_nhp07(mu, pos, softening, tile)`. `mu` has n values, `pos` is n-by-3, `softening` is a scalar and `tile` is an integer. `result` is n-by-3.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `tile`: the number of bodies in one block. It is at least 1.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time². It agrees with [accelerations](#accelerations) to the rounding of the sums.
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `tile` is 0. Two bodies sit at the same place and `softening` is 0. The error id is `ricemath:nbody:<kind name>`.
+
+### accelerations_tree_bh86
+
+**In plain words:** Tells you how hard gravity pulls on each body, as [accelerations](#accelerations) does, but groups far bodies into one lump. You need it for thousands of bodies, when you accept a small error.
+
+**Call:** `result = ricemath.nbody.accelerations_tree_bh86(mu, pos, softening, theta)`. `mu` has n values, `pos` is n-by-3, `softening` and `theta` are scalars. `result` is n-by-3.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Each is finite and at least 0.
+- `pos`: the position of each body.
+- `softening`: a length, finite and at least 0.
+- `theta`: the opening angle. It is finite and at least 0. With 0 no lump is used and the result is the exact sum.
+- `acc`: the result, one triple for each body.
+
+**Result:** The pull on each body, in length per time².
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` or `softening` is negative. `theta` is not finite or is negative. Two bodies sit at the same place and `softening` is 0. The error id is `ricemath:nbody:<kind name>`.
+
+### hybrid_c99
+
+**In plain words:** Moves a star with its planets forward in time, and switches to a fine method when two planets pass close to each other. You need it for planets with close meetings.
+
+**Call:** `result = ricemath.nbody.hybrid_c99(bodies, dt, steps, substeps)`. `bodies` is a struct with `mu` and `r_crit` (n values each) and `pos` and `vel` (n-by-3; row 1 is the central body). `result` is a struct with `pos`, `vel` and `close`.
+
+**Inputs:**
+- `mu`: the mass of each body times `G`. Body 1 is the central body and is above 0.
+- `pos`, `vel`: the state of each body, changed in place.
+- `r_crit`: one radius for each body: a pair that comes closer than this is treated with fine steps. A few Hill radii is usual.
+- `dt`: the step, in time units. It may be negative.
+- `steps`: the number of steps, from 0 up.
+- `substeps`: the number of fine steps for a close pair, from 1 to 65535.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**Errors:** A list has the wrong length. A value is not finite. `mu` has a negative value, or the central mass is not above 0. `r_crit` is not above 0. `substeps` is out of range. A Kepler step does not converge. The error id is `ricemath:nbody:<kind name>`.
+
+### hybrid_dll98
+
+**In plain words:** Moves a star with its planets forward in time, and uses finer and finer steps for a pair as it comes closer. You need it for planets with close meetings of different depth.
+
+**Call:** `result = ricemath.nbody.hybrid_dll98(bodies, dt, steps, shells)`. `bodies` is as for `hybrid_c99`. `shells` is `[levels substeps ratio]`. `result` is a struct with `pos`, `vel` and `close`.
+
+**Inputs:**
+- `mu`, `pos`, `vel`, `r_crit`, `dt`, `steps`: as for [hybrid_c99](#hybrid_c99).
+- `levels`: the number of shells, from 0 to 8.
+- `substeps`: the number of finer steps in each level, at least 1.
+- `ratio`: the ratio of the radii of two shells, above 0 and below 1.
+
+**Result:** `pos` and `vel` hold the state after `steps` steps.
+
+**Errors:** The same as for [hybrid_c99](#hybrid_c99). Also `levels` above 8, `substeps` below 1, or `ratio` outside the range. The error id is `ricemath:nbody:<kind name>`.
+
+### henon_units_hm86
+
+**In plain words:** Tells you the size of the Henon units of a system: the length, mass and time that make the total mass 1, the constant `G` equal to 1 and the energy -1/4. You need it to read results of a run in physical units.
+
+**Call:** `result = ricemath.nbody.henon_units_hm86(total_mass, virial_radius, g)`. The three inputs are scalars. `result` is a struct with `length`, `mass` and `time`.
+
+**Inputs:**
+- `total_mass`: the total mass. It is finite and above 0.
+- `virial_radius`: the length of one length unit. It is finite and above 0.
+- `g`: the gravity constant in your units. It is finite and above 0.
+
+**Result:** Three numbers: the length unit, the mass unit and the time unit. The time is `sqrt(length³ / (g mass))`.
+
+**Errors:** A value is not finite or is not above 0, or the time is not finite. The error id is `ricemath:nbody:<kind name>`.
+
+### to_henon_hm86
+
+**In plain words:** Moves a system to its centre-of-mass frame and scales it to Henon units. You need it to compare systems of very different size.
+
+**Call:** `result = ricemath.nbody.to_henon_hm86(mu, pos, vel)`. `result` is a struct with `units` (a struct with `length`, `mass` and `time`) and the scaled `mu`, `pos` and `vel`.
+
+**Inputs:**
+- `mu`, `pos`, `vel`: the system, changed in place. The total of `mu` is above 0 and the system is bound (its energy is below 0).
+
+**Result:** The scaled state, and three numbers: the old length unit, the old mass unit and the old time unit.
+
+**Errors:** A value is not finite, `mu` has a negative value or its total is 0, two bodies sit at the same place, or the energy is not below 0. The error id is `ricemath:nbody:<kind name>`.
+
+### to_physical
+
+**In plain words:** Changes a state from system units into your units, with the sizes of the three base units. You need it to read a result in metres and seconds.
+
+**Call:** `result = ricemath.nbody.to_physical(units, pos, vel)`. `units` is a struct with `length`, `mass` and `time`; `pos` and `vel` are n-by-3. `result` is a struct with `pos` and `vel`.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` times `length`, and `vel` times `length / time`.
+
+**Errors:** A size is not finite or is not above 0, or a result is not finite. The error id is `ricemath:nbody:<kind name>`.
+
+### from_physical
+
+**In plain words:** Changes a state from your units into system units, with the sizes of the three base units. You need it before a run, when you start with metres and seconds.
+
+**Call:** `result = ricemath.nbody.from_physical(units, pos, vel)`. The inputs are as for `to_physical`. `result` is a struct with `pos` and `vel`.
+
+**Inputs:**
+- `length`, `mass`, `time`: the sizes of the base units. Each is finite and above 0.
+- `pos`, `vel`: the state, changed in place.
+
+**Result:** `pos` over `length`, and `vel` over `length / time`.
+
+**Errors:** A size is not finite or is not above 0, or a result is not finite. The error id is `ricemath:nbody:<kind name>`.
 
 ## Errors
 
