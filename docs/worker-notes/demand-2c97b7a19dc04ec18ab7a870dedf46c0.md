@@ -3,3 +3,4 @@
 - Found: gate fails because cases.tsv lacks yoshida6 rows. Fix: add yoshida6 (7-stage weights, printed digits, fallback allowed by task) to formulas.py and gen_fixtures.py, regenerate.
 - 2026-12-25T02:02:52Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-2c97b7a19dc04ec18ab7a870dedf46c0.md, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
 - 2026-12-25T02:03:52Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-2c97b7a19dc04ec18ab7a870dedf46c0.md, tools/oracle/formulas.py, tools/oracle/gen_fixtures.py.
+- mpmath 1.3.0 here: det() crashes in s_angular_momentum; replaced by explicit 2x2 determinant (same formula). Yoshida6 weights = printed digits via fm.seven_stage_weights.
