@@ -36,7 +36,8 @@ RECORD = HEAD.size + 8 * NUM
 KIND = {"-": 0, "InvalidInput": 1, "NoValue": 2}
 SHORT_LEN = {"short_pos": (0,), "short_vel": (1,), "short_acc": (2,)}
 SHORT_CODE = {"short_pos_c": 4, "short_vel_c": 5}
-# Files with one row per output component (columns: function case args system index error o scale k).
+# Files with one row per output component
+# (columns: function case args system index error o scale k).
 PER_COMPONENT = ["suzuki.tsv", "kepler_drift.tsv", "leapfrog_compensated.tsv"]
 # Files with a list in o (columns: function case mu pos vel [dt steps] error o scale k).
 LISTED = ["pair_elements.tsv", "inertia.tsv", "wisdom_holman.tsv"]
@@ -99,10 +100,12 @@ def record(row: Row) -> bytes:
 
 def kind_of(want: str) -> int:
     """Error kind of the error column."""
-    return KIND[want.split(":")[0]]
+    return KIND[want.split(":", maxsplit=1)[0]]
 
 
-def component_sizes(label: str, n: int, args: list[float]) -> tuple[tuple[int, int, int, int], list[float]]:
+def component_sizes(
+    label: str, n: int, args: list[float]
+) -> tuple[tuple[int, int, int, int], list[float]]:
     """Return the sizes (pos, vel, acc, short code) and the args that a case label asks for."""
     sizes = [n, n, n, 0]
     if n and label in SHORT_LEN:
