@@ -1,6 +1,9 @@
 //! Given/When/Then regression checks for lint standard v1.
 
 use std::io::Write;
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
 use std::process::{Command, Output, Stdio};
 
 fn exceptions(attribute: &str) -> (usize, String) {
@@ -40,6 +43,9 @@ fn checker(args: &[&str]) -> Output {
 #[test]
 fn each_nested_expect_requires_its_own_reason() {
     // Given two nested expects, when only the second has a reason, then the first fails R3.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let (_, faults) = exceptions(
         "[cfg_attr(test, expect(dead_code), expect(unused_imports, reason = \"explained\"))]",
     );
@@ -49,6 +55,9 @@ fn each_nested_expect_requires_its_own_reason() {
 #[test]
 fn nested_expect_counts_only_lint_names() {
     // Given two justified expects, when counted, then each lint name counts once for R4.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let (count, faults) = exceptions(
         "[cfg_attr(test, expect(dead_code, reason = \"first (reason)\"), expect(unused_imports, unused_variables, reason = \"second\"))]",
     );
@@ -59,6 +68,9 @@ fn nested_expect_counts_only_lint_names() {
 #[test]
 fn nested_allow_is_rejected() {
     // Given an allow in cfg_attr, when checked, then R3 reports the forbidden attribute.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let (_, faults) = exceptions("[cfg_attr(test, allow(dead_code))]");
     assert!(faults.contains("src/sample.rs: an allow( lint attribute"));
 }
@@ -66,6 +78,9 @@ fn nested_allow_is_rejected() {
 #[test]
 fn repository_and_forbidden_mutation_self_test_pass() {
     // Given this repository, when R1-R6 run, then configuration, baseline and mutations pass.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     for args in [&[][..], &["--self-test"][..]] {
         let output = checker(args);
         assert!(output.status.success(), "{output:?}");

@@ -2,12 +2,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 #[test]
 fn c_and_cpp_tests_pass() {
+    if !tool_present("cc", "--version") || !tool_present("c++", "--version") {
+        return;
+    }
     let r = root();
     let lib = r.join("target/release/libricemath_nbody_capi.a");
     if !lib.exists() {
