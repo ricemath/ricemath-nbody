@@ -1,3 +1,4 @@
 - Plan: fix gate (yoshida6 spec/fixture split), add yoshida6 to src/composition.rs, oracle rows in tests/fixtures/yoshida6.tsv, tests, docs.
 - Starting: read AGENTS.md, PLAN.md, composition.rs, gate.sh.
 - 2026-12-25T03:47:21Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-a327e71de21d4eafafc9a759708fcc45.md.
+- Gate fail cause: sverif fresh_points lacks yoshida6 (excluded in fresh_points.py). Removed exclusion, regenerating fresh_points.tsv.
