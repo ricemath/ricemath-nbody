@@ -32,6 +32,7 @@ FUNCS = [
     "min_crossing_time",
     "virial_ratio",
     "split",
+    "yoshida6",
 ]
 MAXN = 64
 NARGS = 16
@@ -65,11 +66,11 @@ def numbers(text: str) -> list[float]:
     return [] if text in ("-", "") else [float(x) for x in text.split(",")]
 
 
-def convert(cases: Path, syst: dict[str, tuple[int, list[float]]], out: Path) -> int:
+def convert(cases_list: list[Path], syst: dict[str, tuple[int, list[float]]], out: Path) -> int:
     """Write one data file; return the row count."""
     count = 0
     with out.open("wb") as fh:
-        for line in cases.read_text().splitlines():
+        for line in [ln for cases in cases_list for ln in cases.read_text().splitlines()]:
             if line.startswith(("#", "function")):
                 continue
             f = line.split("\t")
@@ -108,8 +109,9 @@ def main() -> None:
     fixtures, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     syst = systems(fixtures / "systems.tsv")
-    for cases, name in (("cases.tsv", "replay64.dat"), ("cases_f32.tsv", "replay32.dat")):
-        rows = convert(fixtures / cases, syst, out / name)
+    # yoshida6.tsv has the rows of the seven-stage method in the format of cases.tsv.
+    for cases, name in ((["cases.tsv", "yoshida6.tsv"], "replay64.dat"), (["cases_f32.tsv"], "replay32.dat")):
+        rows = convert([fixtures / c for c in cases], syst, out / name)
         print(name, rows, "rows")
     print("record", RECORD)
 
