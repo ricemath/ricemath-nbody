@@ -1,4 +1,0 @@
-Plan: read AGENTS.md, inspect ada/ and wasm/ for 11 missing functions, add them with tests.
-Found: 6 Ada timescale fns + all 4 wasm fns already exist (tree/units members). Real gap: Ada Hill_Radius (+uncertain). Adding to Timescales, tests, coverage test, docs.
-- 2026-12-25T14:22:41Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: ada/src/ricemath_nbody-generic_real-timescales.adb, ada/src/ricemath_nbody-generic_real-timescales.ads, ada/src/ricemath_nbody-generic_real.adb, ada/src/ricemath_nbody-generic_real.ads, ada/tests/timescale_checks.adb, ada/tests/timescale_checks.ads, ada/tests/uncertain_checks.adb, docs/worker-notes/demand-8753e9b2e27c4a79a3dbed8fc26bb95a.md, tests/coverage_ada_wasm.rs.
-Done: Ada Hill_Radius+uncertain, tests, coverage test tests/coverage_ada_wasm.rs, docs. Ran run_tests, check_pages, coverage test.
