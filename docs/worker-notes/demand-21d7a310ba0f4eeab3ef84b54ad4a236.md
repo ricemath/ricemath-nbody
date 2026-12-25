@@ -1,0 +1,1 @@
+- start: resolve CHANGELOG conflict, fix gate failure (yoshida6 missing cases.tsv rows / fixtures MANIFEST)

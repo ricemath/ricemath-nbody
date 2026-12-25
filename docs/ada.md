@@ -108,6 +108,24 @@ Keep compensation arrays across calls. A failed integrator can leave a partially
 ### Energy
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
 **Call:** `G.Energy (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** G times energy, L^5/t^4. **Result:** Value. **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses or softening; No_Value for singular pairs or nonfinite force results. **Example:** `G.Energy (Mu, Pos, Vel, 0.0)`.
+### Min_Free_Fall_Time
+**In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
+**Call:** `T.Min_Free_Fall_Time (Mu : Real_Array; Pos : Vector_Array) return Result`, with `T` an instance of the child `Timescales`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos L, result t. **Result:** Value. **Errors:** Invalid_Input for `mu` (empty, nonfinite or negative) or `pos` (length or nonfinite part); No_Value when no pair has a positive total mass. **Example:** `T.Min_Free_Fall_Time (Mu, Pos)`.
+### Min_Crossing_Time
+**In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
+**Call:** `T.Min_Crossing_Time (Pos, Vel : Vector_Array) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Pos L, Vel L/t, result t. **Result:** Value. **Errors:** Invalid_Input for empty or nonfinite `pos`, then bad `vel`; No_Value when no pair has a positive relative speed. **Example:** `T.Min_Crossing_Time (Pos, Vel)`. For the two-body `binary` system in the reference data the value is 0.8.
+### Virial_Ratio
+**In plain words:** Tells you if a system is in balance. A value near 1 means balance. You need it to check a start state.
+**Call:** `T.Virial_Ratio (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos and Softening L, Vel L/t, ratio unitless. **Result:** Value, `2 K / |W|`. **Errors:** Invalid_Input for `mu`, `pos`, `vel`, `softening`, in that order; No_Value for two bodies at one place with softening 0, or a potential sum not above 0. **Example:** `T.Virial_Ratio (Mu, Pos, Vel, 0.0)`. For the `binary` system the reference value is 1.5625.
+### Pair_Semi_Major_Axis
+**In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
+**Call:** `T.Pair_Semi_Major_Axis (Mu_Pair : Real; Dr, Dv : Vector_3) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu_Pair L^3/t^2, Dr L, Dv L/t, result L. **Result:** Value. **Errors:** Invalid_Input for `mu_pair` (not above 0), `dr` (nonfinite or zero), `dv`; No_Value for a parabolic orbit. **Example:** `T.Pair_Semi_Major_Axis (1.0, A, B)` gives 1.0 (reference row `circular`).
+### Pair_Eccentricity
+**In plain words:** Tells you the shape of the orbit of two bodies: 0 is a circle.
+**Call:** `T.Pair_Eccentricity (Mu_Pair : Real; Dr, Dv : Vector_3) return Result`. **Types:** those in the call, from `R` or its child. **Units:** as `Pair_Semi_Major_Axis`; result unitless. **Result:** Value. **Errors:** the same as `Pair_Semi_Major_Axis`. **Example:** `T.Pair_Eccentricity (1.0, A, B)` gives 0.0 (reference row `circular`).
+### Min_Pair_Period
+**In plain words:** Tells you the shortest orbit period among the bound pairs. You need it to choose a safe step size.
+**Call:** `T.Min_Pair_Period (Mu : Real_Array; Pos, Vel : Vector_Array) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos L, Vel L/t, result t. **Result:** Value. **Errors:** Invalid_Input for `mu`, `pos`, `vel`; No_Value when no bound pair has a positive total mass. **Example:** `T.Min_Pair_Period ([1.0, 0.0], Pos, Vel)` gives 2 Pi for a unit circular orbit (reference row `circular`).
 ### Momentum
 **In plain words:** Tells you the total push of the system in each direction. You need it to check that a run does not drift.
 **Call:** `I.Momentum (Mu : Real_Array; Vel : Vector_Array) return Result`. **Types:** those in the call, from `R` or its child. **Units:** G times momentum, L^4/t^3. **Result:** Value (1). **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses; zero total mass gives No_Value for centre and inertia; overflow is unchecked. **Example:** `I.Momentum (Mu, Vel)`.
