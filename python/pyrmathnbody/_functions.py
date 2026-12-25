@@ -84,6 +84,7 @@ SHAPES = {
     "suzuki6": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
     "yoshida4": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
     "triple_jump6": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
+    "yoshida6": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
     "triple_jump8": ("mu:m pos:w vel:w acc:w softening:s dt:s steps:i", 0),
     "momentum": ("mu:m vel:v", 3),
     "angular_momentum": ("mu:m pos:v vel:v", 3),
