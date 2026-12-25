@@ -1,0 +1,3 @@
+- Start: fix gate failure (yoshida6 rows in cases.tsv; move to tests/fixtures/yoshida6.tsv + spec/yoshida6.yaml), then run gate.
+- Plan: read gate.sh, check_specs, composition.rs, gen_fixtures; add yoshida6 (compose with 7 weights).
+- check_specs and check_fixtures pass on head; running full gate
