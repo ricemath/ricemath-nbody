@@ -313,7 +313,7 @@ def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str)
 
 
 def gen_integrators(g: Gen, w: dict, names: list[str] | None = None) -> None:
-    """Generate the state of the integrators `names` (all of INTEGRATORS by default) after `steps`."""
+    """Generate the state of the integrators `names` (default: all) after `steps` steps."""
     ar = g.ar
     wt = {k: [rnd(x, g.typ) for x in v] for k, v in w.items()}
     cases = [("kepler", 0.0, 0.01, 100), ("kepler", 0.0, 0.05, 40), ("kepler", 0.0, -0.01, 100),
