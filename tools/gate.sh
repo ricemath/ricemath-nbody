@@ -691,7 +691,7 @@ python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is out of 
 sdist_dir="$PWD/target/sdist"
 mkdir -p "$sdist_dir"
 find "$sdist_dir" -maxdepth 1 -name 'pyrmathnbody-*.tar.gz' -delete
-(cd python && maturin sdist --quiet --out "$sdist_dir")
+(cd python && maturin sdist --out "$sdist_dir")
 python3 -I - "$sdist_dir" <<'PY_SDIST'
 import sys
 import tarfile
