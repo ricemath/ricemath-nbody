@@ -13,3 +13,4 @@
 - 2026-12-25T04:18:57Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md, go/testdata/fixtures/cases.tsv, go/testdata/fixtures/cases_f32.tsv, go/testdata/fixtures/systems.tsv.
 - 2026-12-25T04:19:57Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md, go/testdata/fixtures/cases.tsv, go/testdata/fixtures/cases_f32.tsv, go/testdata/fixtures/systems.tsv.
 - 2026-12-25T04:20:58Z launcher: no commit for 60 s; 757 s elapsed. Files changed so far: docs/worker-notes/demand-75cb067ff8b5497bba5d3dbcd1ce74e5.md, go/testdata/fixtures/cases.tsv, go/testdata/fixtures/cases_f32.tsv, go/testdata/fixtures/systems.tsv.
+- Rust yoshida6 + tests exist. Gate blocked only by Go inventory test (47 names, no yoshida6 port). Wrote NEEDS_OWNER.json; stopping for owner.
