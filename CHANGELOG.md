@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Ada: new child package `Timescales` with `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity` and `Min_Pair_Period`, tested against `tests/fixtures/cases*.tsv` and `tests/data/pair_elements*.tsv`.
+- COBOL: `cobol/tests/replaydata64.cob` replays the reference files of `tests/data/` for 13 more C functions (`suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time`, `merge_pair`, `wisdom_holman`). The gate runs it. No result changes.
 
 - Fortran: the module `ricemath_nbody` has the 29 procedures that it lacked (`rm_add`, `rm_dot`, `rm_norm`, `rm_kick`, `rm_drift`, the integrators `rm_suzuki4`, `rm_suzuki6`, `rm_wisdom_holman`, `rm_kepler_drift`, `rm_hybrid_c99` and the others), each tested against the reference data in `fortran/test/more.f90`.
 - C: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 on Linux and Windows. The normal archives stay baseline.
