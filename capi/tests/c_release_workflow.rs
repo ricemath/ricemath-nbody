@@ -170,3 +170,45 @@ fn prebuilt_archive_documentation() -> Result<(), Box<dyn core::error::Error>> {
     }
     Ok(())
 }
+
+// Given the workflow, when read, then it has 10 matrix entries, the fma-free level flags and the count of 10.
+#[test]
+fn level_archives_in_workflow() -> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read_repo(".github/workflows/c-release.yml")?;
+    let build = job(&workflow, "build").ok_or("missing build")?;
+    assert_eq!(build.matches("            level: ").count(), 10);
+    assert_eq!(build.matches("            level: baseline").count(), 6);
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        assert_eq!(
+            build
+                .matches(&format!("            level: {level}"))
+                .count(),
+            2
+        );
+    }
+    for required in [
+        "target: aarch64-pc-windows-msvc",
+        "os: windows-11-arm",
+        "-C target-cpu=${LEVEL} -C target-feature=-fma",
+        "-arch=$arch -host_arch=$arch",
+        "Microsoft.VisualStudio.Component.VC.Tools.ARM64",
+        "tests/c-archives/cpu.rs",
+        "python/tests/test_replay.py",
+        "RICEMATH_NBODY_LIB=",
+        "built and not run",
+        "name: c-archive-${{ matrix.target }}-${{ matrix.level }}",
+    ] {
+        assert!(build.contains(required), "missing {required}");
+    }
+    assert!(!build.contains("target-cpu=native"));
+    let release = job(&workflow, "release").ok_or("missing release")?;
+    assert!(release.contains("test \"${#archives[@]}\" -eq 10"));
+    assert!(!release.contains("-eq 5"));
+    let docs = read_repo("docs/c-api.md")?;
+    let table = docs.find("| Archive |").ok_or("missing archive table")?;
+    let normal = docs[table..].find("| Normal").ok_or("missing normal row")?;
+    let v3 = docs[table..].find("x86-64-v3").ok_or("missing v3 row")?;
+    assert!(normal < v3);
+    assert!(docs.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+    Ok(())
+}

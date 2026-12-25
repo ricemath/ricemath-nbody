@@ -4,6 +4,7 @@
 
 - Ada: new child package `Timescales` with `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity` and `Min_Pair_Period`, tested against `tests/fixtures/cases*.tsv` and `tests/data/pair_elements*.tsv`.
 
+- C: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 on Linux and Windows. The normal archives stay baseline.
 - R: the package is renamed from `nbody` to `ricemathnbody`, because `nbody` belongs to another author on CRAN. Function names do not change, and no result changes.
 
 - C# binding: `Measured`, `MeasuredResult` and overloads with the same name for `HillRadius`, `ChangeoverWeight`, `ChangeoverWeightDerivative` and `MutualHillRadius`, plus `...Propagate` methods with a correlation matrix. `ErrorKind` has the new kinds `BadStdDev`, `BadCorrelation` and `Unavailable`. Plain calls do not change.
