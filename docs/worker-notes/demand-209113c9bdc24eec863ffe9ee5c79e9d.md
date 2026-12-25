@@ -1,0 +1,1 @@
+- Plan: add tests/tool_present/mod.rs, guard Command::new(python3/cc) tests in fn_docs.rs, lint_standard.rs, capi/tests/pages_examples.rs with tool_present; keep gate RICEMATH_REPO_TESTS=1.
