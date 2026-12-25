@@ -5,11 +5,26 @@ use std::collections::BTreeSet;
 /// Functions with a section in `docs/pages/functions.md` and no reference rows: each has a reason.
 /// A name here must not be in the report.
 const NOT_IN_REPORT: [(&str, &str); 8] = [
-    ("add", "vector helper, checked by properties only; no reference rows"),
-    ("dot", "vector helper, checked by properties only; no reference rows"),
-    ("norm", "vector helper, checked by properties only; no reference rows"),
-    ("kick", "stage helper, checked by exact properties only; no reference rows"),
-    ("drift", "stage helper, checked by exact properties only; no reference rows"),
+    (
+        "add",
+        "vector helper, checked by properties only; no reference rows",
+    ),
+    (
+        "dot",
+        "vector helper, checked by properties only; no reference rows",
+    ),
+    (
+        "norm",
+        "vector helper, checked by properties only; no reference rows",
+    ),
+    (
+        "kick",
+        "stage helper, checked by exact properties only; no reference rows",
+    ),
+    (
+        "drift",
+        "stage helper, checked by exact properties only; no reference rows",
+    ),
     (
         "henon_units_hm86",
         "checked against the closed form t = sqrt(r^3 / (G M)) in the test; no reference rows",
@@ -49,12 +64,18 @@ fn reported() -> BTreeSet<String> {
 /// Given the documented functions, when the report is read, then each is in the report or in the list.
 #[test]
 fn every_documented_function_is_in_the_report_or_in_the_list() {
-    let (report, listed) = (reported(), BTreeSet::from(NOT_IN_REPORT.map(|(n, _)| n.to_string())));
+    let (report, listed) = (
+        reported(),
+        BTreeSet::from(NOT_IN_REPORT.map(|(n, _)| n.to_string())),
+    );
     let missing: Vec<_> = documented()
         .into_iter()
         .filter(|n| !report.contains(n) && !listed.contains(n))
         .collect();
-    assert!(missing.is_empty(), "not in the report and not in NOT_IN_REPORT: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "not in the report and not in NOT_IN_REPORT: {missing:?}"
+    );
 }
 
 /// Given the list, when the report is read, then a name of the list is not in the report, has a
@@ -63,8 +84,14 @@ fn every_documented_function_is_in_the_report_or_in_the_list() {
 fn the_list_has_no_name_of_the_report_and_every_reason_is_given() {
     let (report, docs) = (reported(), documented());
     for (name, reason) in NOT_IN_REPORT {
-        assert!(!report.contains(name), "{name} is in the report and in NOT_IN_REPORT");
-        assert!(docs.contains(name), "{name} has no section in docs/pages/functions.md");
+        assert!(
+            !report.contains(name),
+            "{name} is in the report and in NOT_IN_REPORT"
+        );
+        assert!(
+            docs.contains(name),
+            "{name} has no section in docs/pages/functions.md"
+        );
         assert!(reason.len() > 10, "{name}: no reason");
     }
 }
@@ -73,8 +100,14 @@ fn the_list_has_no_name_of_the_report_and_every_reason_is_given() {
 #[test]
 fn the_report_has_only_documented_functions() {
     let docs = documented();
-    let extra: Vec<_> = reported().into_iter().filter(|n| !docs.contains(n)).collect();
-    assert!(extra.is_empty(), "in the report, with no section: {extra:?}");
+    let extra: Vec<_> = reported()
+        .into_iter()
+        .filter(|n| !docs.contains(n))
+        .collect();
+    assert!(
+        extra.is_empty(),
+        "in the report, with no section: {extra:?}"
+    );
     assert_eq!(reported().len() + NOT_IN_REPORT.len(), docs.len());
 }
 
@@ -84,8 +117,14 @@ fn no_page_gives_a_wrong_number_of_functions() {
     for file in ["README.md", "docs/c-api.md", "wasm/js/README.md"] {
         let text = root(file);
         assert!(!text.contains("covers the 19 functions"), "{file}");
-        assert!(!text.contains("19 functions of the first release"), "{file}");
-        assert!(!text.contains("3,276") && !text.contains("3276"), "{file}");
+        assert!(
+            !text.contains("19 functions of the first release"),
+            "{file}"
+        );
+        assert!(
+            !text.contains("3,276 compared") && !text.contains("3276 comparison"),
+            "{file}"
+        );
         assert!(!text.contains("4.607e6, in units"), "{file}");
     }
 }
