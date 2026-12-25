@@ -30,7 +30,7 @@ def test_import_keeps_gil_state() -> None:
         "after = check() if check else None\n"
         "assert not (before is False and after is not False), (before, after)\n"
     )
-    result = subprocess.run(  # noqa: S603 - fixed interpreter and a constant script
+    result = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
