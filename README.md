@@ -142,6 +142,7 @@ To choose a calculation, use the [guide index and â€œWhich function do I need?â€
 | [`suzuki6`](#suzuki6) | Moves the bodies forward with a sixth-order method of the Suzuki family. |
 | [`triple_jump6`](#triple_jump6) | Moves the bodies forward with a still more exact method, at more work for each step. |
 | [`triple_jump8`](#triple_jump8) | Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step. |
+| [`yoshida6`](#yoshida6) | Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`. |
 | [`yoshida4`](#yoshida4) | Moves the bodies forward with a more exact method. |
 | [`changeover_weight`](#changeover_weight) | Tells you how much of a force to treat as a close force and how much as a far force. |
 | [`changeover_weight_derivative`](#changeover_weight_derivative) | Tells you how fast `changeover_weight` changes with distance. |
@@ -397,6 +398,10 @@ println!("{:?}", vel[1]);
 ```
 
 - **Method:** Eighth-order triple-jump composition built on `triple_jump6`.
+
+### `yoshida6`
+
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
 
 ### `yoshida4`
 
