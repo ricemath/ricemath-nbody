@@ -585,7 +585,8 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
     wt["yoshida6"] = [to_type(float(x), ty) for x in fm.seven_stage_weights()]
     rows: list[tuple[str, ...]] = []
-    names = list(gf.INTEGRATORS)
+    # yoshida6 is replayed from its own fixture file, not from this table (capi/ does not read it).
+    names = [n for n in gf.INTEGRATORS if n != "yoshida6"]
     names += ["leapfrog_kdk_compensated", "suzuki4", "suzuki6"]
     for fn in names:
         for case, (dt0, soft0) in enumerate([(0.05, 0.0), (-0.03, 0.0), (0.04, 0.02)]):
