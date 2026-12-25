@@ -1,0 +1,30 @@
+# Spec of the seven-stage sixth-order composition; checked by tools/check_specs.py.
+name: yoshida6
+module: composition
+status: implemented
+row: NBODY-YOSHIDA6-SEVEN-STAGE-RS
+functions: [yoshida6]
+signatures: |
+  pub fn yoshida6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
+summary: "the seven-stage sixth-order symplectic composition of DKD leapfrog sub-steps (Yoshida 1990, solution A)"
+fixture: yoshida6.tsv yoshida6
+formula: "S_6(h) = S_2(w3 h) S_2(w2 h) S_2(w1 h) S_2(w0 h) S_2(w1 h) S_2(w2 h) S_2(w3 h); w1 = -1.17767998417887, w2 = 0.235573213359357, w3 = 0.784513610477560, w0 = 1 - 2 (w1 + w2 + w3); S_2 = the DKD leapfrog"
+range_note: "inputs as the leapfrog; dt finite (0 and negative allowed)"
+citations:
+  - source: "Yoshida, H., Construction of higher order symplectic integrators, Physics Letters A 150 (1990) 262 (solution A; not on this machine; not read)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.3.0 (BSD-3-Clause)"
+    locator: "route O values at 60 digits; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of the stated operations with the weights rounded to the type; rows in tests/fixtures/yoshida6.tsv (f64) and yoshida6_f32.tsv (f32)"
+    test: tests/yoshida6.rs
+  - route: X
+    what: "numpy float64 vector forms and scipy.integrate.solve_ivp (DOP853) as a coarse check (x column of the fixture)"
+    test: tests/yoshida6.rs
+  - route: P
+    what: "the weights sum to 1; the error of a two-body orbit falls by about 2^6 when dt halves; time reversal; dt = 0 keeps the state"
+    test: tests/yoshida6.rs
+types: [f32, f64]

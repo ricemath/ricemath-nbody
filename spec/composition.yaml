@@ -3,10 +3,9 @@ name: composition
 module: composition
 status: implemented
 row: COMPOSITION-4-6-8
-functions: [yoshida4, yoshida6, triple_jump6, triple_jump8]
+functions: [yoshida4, triple_jump6, triple_jump8]
 signatures: |
   pub fn yoshida4<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
-  pub fn yoshida6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
   pub fn triple_jump6<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
   pub fn triple_jump8<T: Float>(mu: &[T], pos: &mut [[T; 3]], vel: &mut [[T; 3]], acc: &mut [[T; 3]], softening: T, dt: T, steps: u32) -> Result<(), Error>
 summary: "symplectic compositions of DKD leapfrog sub-steps: Yoshida order 4 and the triple jumps of order 6 and 8"

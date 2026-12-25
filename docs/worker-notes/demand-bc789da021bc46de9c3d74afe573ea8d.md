@@ -2,3 +2,4 @@
 - 2026-12-25T03:16:27Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-bc789da021bc46de9c3d74afe573ea8d.md.
 - 2026-12-25T03:17:28Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-bc789da021bc46de9c3d74afe573ea8d.md.
 - 2026-12-25T03:18:59Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-bc789da021bc46de9c3d74afe573ea8d.md, tools/oracle/gen_fixtures.py.
+- Done: gen_fixtures writes yoshida6.tsv/yoshida6_f32.tsv; tests/common loads them; spec/yoshida6.yaml split out. Next: gate.
