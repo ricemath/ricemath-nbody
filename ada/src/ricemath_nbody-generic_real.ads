@@ -52,6 +52,7 @@ is
    type Function_Id is
      (Changeover_Weight_Id,
       Changeover_Weight_Derivative_Id,
+      Hill_Radius_Id,
       Mutual_Hill_Radius_Id,
       Henon_Units_Hm86_Id);
 

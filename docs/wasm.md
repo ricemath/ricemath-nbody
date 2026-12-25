@@ -232,6 +232,14 @@ collision time. Multi-field results are frozen objects with frozen array fields:
 | linearClosestApproach | time, distance |
 | mergePair | mu, pos, vel |
 
+Some C names have another name in JavaScript. `accelerations_tiled_nhp07` is
+`tree.f64.accelerationsTiled`, `accelerations_tree_bh86` is `tree.f64.accelerationsBarnesHut`,
+`henon_units_hm86` is `units.f64.henon` and `to_henon_hm86` is `units.f64.toHenon`
+(each also in `f32`). The C helpers `error_kind`, `error_kind_name`, `tree_node_align`
+and `tree_node_size` are not offered: `NbodyError` carries the status, and the module
+allocates tree nodes inside. The test `tests/coverage_ada_wasm.rs` reads the C header and
+fails when a function is not in `ada/src` or `wasm/js`.
+
 Names describe the corresponding Rust tuples or output arguments; the current
 core has no result structs. Results survive subsequent calls and memory growth.
 The wrapper refreshes views after export calls that can grow memory.

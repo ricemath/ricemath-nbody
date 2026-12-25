@@ -66,6 +66,18 @@ is
      Import,
      Convention    => C,
      External_Name => "rm_nbody_mutual_hill_radius_f32_propagate";
+   function Hr_64
+     (V, S, C, OV, OS, ON, OG, D : System.Address) return Interfaces.C.int
+   with
+     Import,
+     Convention    => C,
+     External_Name => "rm_nbody_hill_radius_propagate";
+   function Hr_32
+     (V, S, C, OV, OS, ON, OG, D : System.Address) return Interfaces.C.int
+   with
+     Import,
+     Convention    => C,
+     External_Name => "rm_nbody_hill_radius_f32_propagate";
    function Hu_64
      (V, S, C, OV, OS, ON, OG, D : System.Address) return Interfaces.C.int
    with
@@ -177,6 +189,8 @@ is
       procedure Cd_Run_32 is new Run (Float, Singles, Cd_32);
       procedure Mh_Run_64 is new Run (Long_Float, Doubles, Mh_64);
       procedure Mh_Run_32 is new Run (Float, Singles, Mh_32);
+      procedure Hr_Run_64 is new Run (Long_Float, Doubles, Hr_64);
+      procedure Hr_Run_32 is new Run (Float, Singles, Hr_32);
       procedure Hu_Run_64 is new Run (Long_Float, Doubles, Hu_64);
       procedure Hu_Run_32 is new Run (Float, Singles, Hu_32);
       Single : constant Boolean := Real'Digits <= Float'Digits;
@@ -194,6 +208,13 @@ is
                Cd_Run_32 (Values, Std_Devs, Corr, Outputs, Status);
             else
                Cd_Run_64 (Values, Std_Devs, Corr, Outputs, Status);
+            end if;
+
+         when Hill_Radius_Id                  =>
+            if Single then
+               Hr_Run_32 (Values, Std_Devs, Corr, Outputs, Status);
+            else
+               Hr_Run_64 (Values, Std_Devs, Corr, Outputs, Status);
             end if;
 
          when Mutual_Hill_Radius_Id           =>

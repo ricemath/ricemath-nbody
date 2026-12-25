@@ -120,7 +120,17 @@ package body Timescale_Checks is
          Read (Path, Tab, Res);
          Assert (Res.Ok, Text (Res));
          for Row of Tab.Rows loop
-            if Field (Row, 1)
+            if Field (Row, 1) = "hill_radius" then
+               declare
+                  P : constant R.Real_Array := Parse (Field (Row, 3));
+               begin
+                  Seen := Seen + 1;
+                  Compare
+                    ("hill_radius:" & Field (Row, 2),
+                     Row,
+                     T.Hill_Radius (P (0), P (1), P (2), P (3)));
+               end;
+            elsif Field (Row, 1)
                in "min_free_fall_time" | "min_crossing_time" | "virial_ratio"
             then
                declare
@@ -226,6 +236,10 @@ package body Timescale_Checks is
          One  : constant R.Vector_3 := [1.0, 0.0, 0.0];
          Nan  : constant Real := Real (Number ("nan"));
       begin
+         Assert
+           (Error_Text (T.Hill_Radius (1.0, 1.0, 0.001, 1.0).State)
+            = "InvalidInput:e",
+            "hill_radius e");
          Assert
            (Error_Text (T.Min_Free_Fall_Time ([1.0, -1.0], [Zero, One]).State)
             = "InvalidInput:mu",
