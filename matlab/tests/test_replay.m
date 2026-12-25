@@ -73,6 +73,7 @@ function [report, seen] = take_row(report, line, seen)
         end
     end
 end
+
 function diff = compare_row(fields, line_no)
     name = fields{3};
     values = decode_bits(fields{5});
@@ -279,8 +280,7 @@ function rows = layout_rows()
     rows.merge_pair = 's:mu1 x:r1 x:v1 s:mu2 x:r2 x:v2|mu1 r1 v1 mu2 r2 v2';
     rows.changeover_weight = 's:r s:r_crit|r r_crit';
     rows.changeover_weight_derivative = 's:r s:r_crit|r r_crit';
-    rows.mutual_hill_radius = ...
-        's:a1 s:a2 s:mu1 s:mu2 s:mu_central|a1 a2 mu1 mu2 mu_central';
+    rows.mutual_hill_radius = 's:a1 s:a2 s:mu1 s:mu2 s:mu_central|a1 a2 mu1 mu2 mu_central';
     rows.moment_of_inertia = 'n m:mu a:pos|mu pos';
     rows.moment_of_inertia_rate = 'n m:mu a:pos a:vel|mu pos vel';
     rows.inertia_tensor = 'n m:mu a:pos|mu pos';

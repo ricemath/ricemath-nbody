@@ -37,6 +37,7 @@ Scalar results occupy one cell. All other results are a single horizontal row, f
 | `NBODY.LEAPFROG_KDK` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_kdk` |
 | `NBODY.LEAPFROG_DKD` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_dkd` |
 | `NBODY.YOSHIDA4` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_yoshida4` |
+| `NBODY.YOSHIDA6` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_yoshida6` |
 | `NBODY.TRIPLE_JUMP6` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_triple_jump6` |
 | `NBODY.TRIPLE_JUMP8` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); softening (L); dt (t); steps (integer) | `rm_nbody_triple_jump8` |
 | `NBODY.TO_JACOBI` | mu (L^3/t^2); pos (L); vel (L/t); out_pos (L); out_vel (L/t) | `rm_nbody_to_jacobi` |
