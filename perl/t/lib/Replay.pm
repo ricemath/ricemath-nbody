@@ -221,6 +221,7 @@ sub run {
         push @{ $report->{differences} }, @diff if @{ $report->{differences} } < 10;
     }
     croak 'missing END line' if !defined $report->{end};
+
     # yoshida6 is not in the wasm fixture stream; perl/t/11-yoshida6.t replays its fixtures.
     for my $name ( grep { $_ ne 'yoshida6' } sort keys %TABLE ) {
         push @{ $report->{missing} }, "$_ $name" for grep { !$seen{"$_ $name"} } qw(f64 f32);
