@@ -1,0 +1,263 @@
+# One table for each public function of the checked modules. See docs/bibliography/README.md.
+
+["add"]
+kind = "definition"
+method = "docs/methods/vector.md#add"
+
+["sub"]
+kind = "definition"
+method = "docs/methods/vector.md#sub"
+
+["scale"]
+kind = "definition"
+method = "docs/methods/vector.md#scale"
+
+["dot"]
+kind = "definition"
+method = "docs/methods/vector.md#dot"
+
+["cross"]
+kind = "definition"
+method = "docs/methods/vector.md#cross"
+
+["norm"]
+kind = "definition"
+method = "docs/methods/vector.md#norm"
+
+["kick"]
+kind = "definition"
+method = "docs/methods/stages.md#kick"
+
+["drift"]
+kind = "definition"
+method = "docs/methods/stages.md#drift"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/kernel.md#batch_kernel"
+
+["accelerations"]
+kind = "definition"
+method = "docs/methods/gravity.md#accelerations"
+
+["energy"]
+kind = "definition"
+method = "docs/methods/gravity.md#energy"
+
+["momentum"]
+kind = "definition"
+method = "docs/methods/invariants.md#momentum"
+
+["angular_momentum"]
+kind = "definition"
+method = "docs/methods/invariants.md#angular_momentum"
+
+["center_of_mass"]
+kind = "definition"
+method = "docs/methods/invariants.md#center_of_mass"
+
+["to_center_of_mass_frame"]
+kind = "definition"
+method = "docs/methods/invariants.md#to_center_of_mass_frame"
+
+["moment_of_inertia"]
+kind = "definition"
+method = "docs/methods/invariants.md#moment_of_inertia"
+
+["moment_of_inertia_rate"]
+kind = "definition"
+method = "docs/methods/invariants.md#moment_of_inertia_rate"
+
+["inertia_tensor"]
+kind = "definition"
+method = "docs/methods/invariants.md#inertia_tensor"
+
+["closest_pair"]
+kind = "definition"
+method = "docs/methods/encounter.md#closest_pair"
+
+["linear_closest_approach"]
+kind = "derived"
+method = "docs/methods/encounter.md#linear_closest_approach"
+
+["linear_collision_time"]
+kind = "derived"
+method = "docs/methods/encounter.md#linear_collision_time"
+
+["merge_pair"]
+kind = "derived"
+method = "docs/methods/encounter.md#merge_pair"
+
+["changeover_weight"]
+kind = "derived"
+method = "docs/methods/encounter.md#changeover_weight"
+
+["changeover_weight_derivative"]
+kind = "derived"
+method = "docs/methods/encounter.md#changeover_weight_derivative"
+
+["mutual_hill_radius"]
+kind = "definition"
+method = "docs/methods/encounter.md#mutual_hill_radius"
+
+["min_free_fall_time"]
+kind = "definition"
+method = "docs/methods/timescales.md#min_free_fall_time"
+
+["min_crossing_time"]
+kind = "definition"
+method = "docs/methods/timescales.md#min_crossing_time"
+
+["hill_radius"]
+kind = "definition"
+method = "docs/methods/timescales.md#hill_radius"
+
+["virial_ratio"]
+kind = "definition"
+method = "docs/methods/timescales.md#virial_ratio"
+
+["pair_semi_major_axis"]
+kind = "derived"
+method = "docs/methods/timescales.md#pair_semi_major_axis"
+
+["pair_eccentricity"]
+kind = "derived"
+method = "docs/methods/timescales.md#pair_eccentricity"
+
+["min_pair_period"]
+kind = "derived"
+method = "docs/methods/timescales.md#min_pair_period"
+
+["yoshida4"]
+kind = "derived"
+method = "docs/methods/composition.md#yoshida4"
+
+["triple_jump6"]
+kind = "derived"
+method = "docs/methods/composition.md#triple_jump6"
+
+["triple_jump8"]
+kind = "derived"
+method = "docs/methods/composition.md#triple_jump8"
+
+["suzuki4"]
+kind = "derived"
+method = "docs/methods/composition.md#suzuki4"
+
+["suzuki6"]
+kind = "derived"
+method = "docs/methods/composition.md#suzuki6"
+
+["yoshida6"]
+kind = "constants"
+method = "docs/methods/composition.md#yoshida6"
+refs = [
+  { work = "yoshida1990", locator = "missing", read = "none", role = "constants" },
+]
+note = "The seven stage weights are the digits of solution A as printed in the paper; nobody on the project read the paper, so the locator is missing."
+
+["leapfrog_kdk"]
+kind = "derived"
+method = "docs/methods/leapfrog.md#leapfrog_kdk"
+
+["leapfrog_dkd"]
+kind = "derived"
+method = "docs/methods/leapfrog.md#leapfrog_dkd"
+
+["leapfrog_kdk_compensated"]
+kind = "algorithm"
+method = "docs/methods/leapfrog.md#leapfrog_kdk_compensated"
+note = "Compensated (Kahan style) summation of the kick and drift updates; no source was read for it."
+
+["to_jacobi"]
+kind = "definition"
+method = "docs/methods/jacobi.md#to_jacobi"
+
+["from_jacobi"]
+kind = "derived"
+method = "docs/methods/jacobi.md#from_jacobi"
+
+["kepler_drift"]
+kind = "algorithm"
+method = "docs/methods/jacobi.md#kepler_drift"
+note = "Universal variable solution with Stumpff functions and a Newton iteration; no source was read, and the derivation is not written out in this row."
+
+["wisdom_holman"]
+kind = "algorithm"
+method = "docs/methods/jacobi.md#wisdom_holman"
+refs = [
+  { work = "wisdom1991", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "The step is the kick-drift-kick splitting of Jacobi coordinates; nobody on the project read the paper, so the locator is missing."
+
+["accelerations_tiled_nhp07"]
+kind = "algorithm"
+method = "docs/methods/gravity_tiled.md#accelerations_tiled_nhp07"
+refs = [
+  { work = "nyland2007", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "Only the tile scheme is used; the result is the plain pair sum in a different order."
+
+["accelerations_tree_bh86"]
+kind = "algorithm"
+method = "docs/methods/tree.md#accelerations_tree_bh86"
+refs = [
+  { work = "barnes1986", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "Octree with monopole cells; the paper was not read."
+
+["hybrid_c99"]
+kind = "algorithm"
+method = "docs/methods/hybrid.md#hybrid_c99"
+refs = [
+  { work = "chambers1999", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "Changeover-function hybrid; the code is written from the splitting of the Hamiltonian, not from the paper."
+
+["hybrid_dll98"]
+kind = "algorithm"
+method = "docs/methods/hybrid.md#hybrid_dll98"
+refs = [
+  { work = "duncan1998", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "Nested shells with their own time steps; the code is written from the splitting, not from the paper."
+
+["henon_units_hm86"]
+kind = "definition"
+method = "docs/methods/units.md#henon_units_hm86"
+refs = [
+  { work = "heggie1986", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The unit definition G = M = 1 with the virial radius as length; the paper was not read."
+
+["to_henon_hm86"]
+kind = "derived"
+method = "docs/methods/units.md#to_henon_hm86"
+refs = [
+  { work = "heggie1986", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The unit of length follows from E = -1/4 in the new units; the paper was not read."
+
+["UnitSystem::to_physical"]
+kind = "definition"
+method = "docs/methods/units.md#unitsystemto_physical"
+
+["UnitSystem::from_physical"]
+kind = "definition"
+method = "docs/methods/units.md#unitsystemfrom_physical"
+
+["Measured::new"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measurednew"
+
+["Measured::exact"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measuredexact"
+
+["Measured::value"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measuredvalue"
+
+["Measured::std_dev"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measuredstd_dev"
