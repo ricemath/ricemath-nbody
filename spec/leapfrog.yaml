@@ -18,7 +18,7 @@ citations:
   - source: "Yoshida, H., Construction of higher order symplectic integrators (1990 paper; named here for the triple-jump construction; not on this machine)"
     locator: "missing"
     read: none
-  - source: "Rein, H. and Spiegel, D. S., IAS15 (2015 paper; named by the plan row ASTRO-4; not on this machine; its method is not in this release)"
+  - source: "Rein, H. and Spiegel, D. S., IAS15 (2015 paper; not on this machine; its method is not in this release)"
     locator: "missing"
     read: none
   - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause)"
