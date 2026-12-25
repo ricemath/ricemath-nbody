@@ -426,25 +426,25 @@ static void check_yoshida6(HMODULE library) {
     FARPROC raw = GetProcAddress(library, "xll_yoshida6");
     CHECK(raw != NULL);
     if (raw == NULL) { return; }
-    double mu[2] = {1.0, 0.001};
+    const double mu[2] = {1.0, 0.001};
     double pos[6] = {0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
     double vel[6] = {0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
     double acc[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double want[18];
     CHECK(rm_nbody_yoshida6(mu, 2, pos, 2, vel, 2, acc, 2, 0.0, 0.01, 10, NULL) == 0);
     memcpy(want, pos, sizeof(pos)); memcpy(want + 6, vel, sizeof(vel)); memcpy(want + 12, acc, sizeof(acc));
-    double in_pos[6] = {0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
-    double in_vel[6] = {0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
-    double in_acc[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    const double in_pos[6] = {0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
+    const double in_vel[6] = {0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    const double in_acc[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     XLOPER12 ranges[4] = {0}; XLOPER12 cells[20] = {0};
     replay_range(&ranges[0], cells, 2, mu); replay_range(&ranges[1], cells + 2, 6, in_pos);
     replay_range(&ranges[2], cells + 8, 6, in_vel); replay_range(&ranges[3], cells + 14, 6, in_acc);
     double scalars[3] = {0.0, 0.01, 10.0};
-    XLOPER12 *got = invoke_SHAPE10(raw, ranges, scalars);
+    const XLOPER12 *got = invoke_SHAPE10(raw, ranges, scalars);
     int ok = same_result(got, want, 18, 0);
     CHECK(ok);
     scalars[0] = -1.0;
-    XLOPER12 *bad = invoke_SHAPE10(raw, ranges, scalars);
+    const XLOPER12 *bad = invoke_SHAPE10(raw, ranges, scalars);
     CHECK(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrNum);
     if (ok) {
         for (size_t i = 0; i < sizeof(replays) / sizeof(*replays); ++i) {
