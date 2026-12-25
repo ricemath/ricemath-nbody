@@ -359,3 +359,5 @@ Errors: invalid input (not finite, wrong length, `tile` below 1, negative `softe
 Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) with velocity (1, 0, 0). `to_physical` gives position x = 2 and velocity x = 0.5; `from_physical` of that gives back 1 and 1 (the doctests of `UnitSystem::to_physical` and `from_physical` in `src/units.rs` show these values).
 
 In R the names are `nbody_<name>`; results with several values are a list (`pos`, `vel`; `units` for `to_henon_hm86`), and an error is an R error. `nbody_henon_units_hm86(total_mass, virial_radius, g = 1)` gives `list(length, mass, time)`.
+
+Not in this language: yoshida6 (not yet in the binding)

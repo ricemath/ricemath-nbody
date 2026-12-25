@@ -37,8 +37,8 @@ Adjustments to the plan row ASTRO-4 (2026-12-01, the seed's recommendation; the 
 
 1. "High-order Yoshida" is the triple-jump construction (orders 4, 6, 8 with 3, 9 and 27 force
    evaluations per step). Its weights follow from one closed form, so the generator computes them at 60
-   digits and checks the order. The 7-stage sixth-order solutions of Yoshida's paper need coefficients
-   from the paper, which was not read: a later row adds them when a session reads the paper.
+   digits and checks the order. The 7-stage sixth-order solution A of Yoshida's paper is added as
+   `yoshida6` (task NBODY-YOSHIDA6-SEVEN-STAGE-RS; see `docs/expansion/yoshida6-seven-stage.md`).
 2. Wisdom-Holman is NOT in 0.1 (the wave-7 sheet: optional later). It needs a Kepler drift by universal
    variables (the crate may not depend on `ricemath-orbit`); 0.1 holds the Jacobi coordinates for it.
 3. No IAS15-like adaptive integrator in 0.1: the Gauss-Radau predictor-corrector with its step control
@@ -47,7 +47,7 @@ Adjustments to the plan row ASTRO-4 (2026-12-01, the seed's recommendation; the 
    Hill radius, time scales). Switching integrators at an encounter (hybrid methods) is later.
 5. No ephemeris data and no catalog: the caller gives every system.
 
-Later, not in 0.1: Wisdom-Holman with the Kepler drift, the 7-stage Yoshida coefficients, IAS15-like
+Later, not in 0.1: Wisdom-Holman with the Kepler drift, IAS15-like
 adaptive steps, hybrid encounter switching, collisions and mergers, compensated summation, tree or
 GPU force methods for large `n`, units, the Python package (its own repository), other
 languages, the platform matrix of the owner decision of 2026-11-28.

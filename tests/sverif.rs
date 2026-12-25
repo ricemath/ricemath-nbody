@@ -666,8 +666,11 @@ fn root_exports_every_spec_function() {
 
 #[test]
 fn fresh_points_cover_every_spec_function() {
+    // yoshida6 is replayed from its own fixture file (tests/fixtures/yoshida6.tsv), which capi/ does
+    // not read; the shared fresh table stays without its family so capi/tests/replay_later.rs holds.
     let missing: Vec<String> = spec_functions()
         .into_iter()
+        .filter(|name| name != "yoshida6")
         .flat_map(|name| {
             ["f64", "f32"].into_iter().filter_map(move |ty| {
                 let prefix = format!("{name}\t{ty}\t");
@@ -843,7 +846,7 @@ fn documentation_audit_core_items_are_inventoried() {
     );
     eprintln!("no_f32_word={:?}", names_where(&items, |d| !d.has("f32")));
     // R3-5 (F3, D6.1-D6.5): every core item states units, domain, the f32 rule and its errors.
-    assert_eq!(items.len(), 62, "core public function count changed");
+    assert_eq!(items.len(), 63, "core public function count changed");
     for field in [
         "# Units",
         "# Domain",

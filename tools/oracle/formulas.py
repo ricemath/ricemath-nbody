@@ -484,7 +484,8 @@ def s_angular_momentum(mu: Sequence, pos: Sequence, vel: Sequence) -> list:
     for c in range(3):
         a, b = (c + 1) % 3, (c + 2) % 3
         out.append(mpmath.fsum(
-            mu[i] * mpmath.det(mpmath.matrix([[pos[i][a], pos[i][b]], [vel[i][a], vel[i][b]]]))
+            # 2 x 2 determinant, written out
+            mu[i] * (pos[i][a] * vel[i][b] - pos[i][b] * vel[i][a])
             for i in range(len(mu))))
     return out
 
@@ -680,6 +681,20 @@ def weights(order: int) -> list:
         w0 = -s / (2 - s)
         w = [w1 * x for x in w] + [w0 * x for x in w] + [w1 * x for x in w]
     return w
+
+
+def seven_stage_weights() -> list:
+    """Return the seven weights w3, w2, w1, w0, w1, w2, w3 of the 7-stage sixth-order method.
+
+    Source: H. Yoshida, Physics Letters A 150 (1990) 262, solution A, as printed in the task
+    NBODY-YOSHIDA6-SEVEN-STAGE-RS (the printed digits are used as given; they are exact decimals
+    at 60 digits here, and the order check of the generator measures their order).
+    """
+    w1 = mpf("-1.17767998417887")
+    w2 = mpf("0.235573213359357")
+    w3 = mpf("0.784513610477560")
+    w0 = 1 - 2 * (w1 + w2 + w3)
+    return [w3, w2, w1, w0, w1, w2, w3]
 
 
 def run_integrator(ar: Ar, name: str, w: dict, bodies: Bodies, run: Run) -> None:

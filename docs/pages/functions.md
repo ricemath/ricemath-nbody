@@ -380,6 +380,29 @@ One leapfrog step has four parts. The other methods in this group repeat such st
 
 **How it fits:** It builds on [yoshida4](#yoshida4). [triple_jump8](#triple_jump8) is the next step up. [suzuki6](#suzuki6) is another method of sixth order.
 
+### yoshida6
+
+**In plain words:** Moves the bodies forward with the seven-stage sixth-order method of Yoshida, which takes fewer force calculations than the nine-stage `triple_jump6`.
+
+**Inputs:**
+- `mu`: the mass of each body times the gravity constant `G`, in length³ per time². Each value is finite and at least 0. The list holds at least one body.
+- `pos`: the position of each body, one `[x, y, z]` triple for each body, in length units. Each part is finite. The list is as long as `mu`. The function updates it.
+- `vel`: the velocity of each body, one `[x, y, z]` triple for each body, in length units per time unit. Each part is finite. The list is as long as `mu`. The function updates it.
+- `acc`: a work list of one `[x, y, z]` triple for each body. The function writes into it. Its start values do not matter.
+- `softening`: a small length that keeps close pairs from giving huge forces. It is finite and at least 0. Use the same value for the whole run.
+- `dt`: the length of one time step, in time units. It is finite. It may be 0 or negative.
+- `steps`: how many steps to take, a whole number from 0 up.
+
+**Result:** Nothing is returned. `pos` and `vel` hold the state after the steps.
+
+**It fails when:** A list has the wrong length. A value is not finite. `mu` has a negative value. `softening` is negative. Two bodies sit at the same place and `softening` is 0. A force is not finite. After an error the lists may hold a part-way result.
+
+**Method:** Seven-stage sixth-order composition of the leapfrog (Yoshida 1990, solution A), with the weights `w3, w2, w1, w0, w1, w2, w3`.
+
+**More detail:** One step has seven sub-steps, so it makes 7 force calculations for each step, against 9 for [triple_jump6](#triple_jump6). The weight `w1` is negative, so some sub-steps run backward in time. The sum of the weights is 1. The measured error ratio when the step is halved is about 64 (order six), as the test `tests/yoshida6.rs` checks.
+
+**How it fits:** It is the cheaper sixth-order method next to [triple_jump6](#triple_jump6). [yoshida4](#yoshida4) is the fourth-order method, and [triple_jump8](#triple_jump8) is the next step up.
+
 ### triple_jump8
 
 **In plain words:** Moves the bodies forward with the most exact method of the triple-jump family, at the most work for each step.

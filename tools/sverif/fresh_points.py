@@ -583,8 +583,11 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     mpf = fm.mpf
     wt = {n: [to_type(float(x), ty) for x in fm.weights(k)] for n, k in gf.ORDERS.items()}
     wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
+    wt["yoshida6"] = [to_type(float(x), ty) for x in fm.seven_stage_weights()]
     rows: list[tuple[str, ...]] = []
-    names = [*gf.INTEGRATORS, "leapfrog_kdk_compensated", "suzuki4", "suzuki6"]
+    # yoshida6 is replayed from its own fixture file, not from this table (capi/ does not read it).
+    names = [n for n in gf.INTEGRATORS if n != "yoshida6"]
+    names += ["leapfrog_kdk_compensated", "suzuki4", "suzuki6"]
     for fn in names:
         for case, (dt0, soft0) in enumerate([(0.05, 0.0), (-0.03, 0.0), (0.04, 0.02)]):
             mu, pos, vel = regular_system(rng, ty)
@@ -1025,6 +1028,7 @@ def _stepped(o: Oracle, fn: str, ty: str, xs: F) -> tuple[list, list]:
         return o.kd.universal(xs, o.mp), o.kd.classical(xs)
     wt = {n: [to_type(float(x), ty) for x in fm.weights(k)] for n, k in gf.ORDERS.items()}
     wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
+    wt["yoshida6"] = [to_type(float(x), ty) for x in fm.seven_stage_weights()]
     n, soft, dt, steps = int(xs[0]), xs[1], xs[2], int(xs[3])
     mu, pos, vel = xs[4 : 4 + n], _grp(xs[4 + n : 4 + 4 * n]), _grp(xs[4 + 4 * n :])
     kind = "leapfrog_kdk" if fn.endswith("compensated") else fn

@@ -83,7 +83,7 @@ pub use error::Error;
 pub use float::Float;
 
 // Root-level re-exports of the functions of every module.
-pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4};
+pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6};
 pub use encounter::{
     changeover_weight, changeover_weight_derivative, closest_pair, linear_closest_approach,
     linear_collision_time, merge_pair, mutual_hill_radius,

@@ -48,8 +48,15 @@ TYPES = {"f64": (fm.F64, 2.0**-52), "f32": (fm.F32, 2.0**-23)}
 S_LIMIT = mpf(10) ** -30
 X_DROP_CLOSED = 1e-6
 X_DROP_FLOW = 0.05
-INTEGRATORS = ["leapfrog_kdk", "leapfrog_dkd", "yoshida4", "triple_jump6", "triple_jump8"]
-ORDERS = {"yoshida4": 4, "triple_jump6": 6, "triple_jump8": 8}
+INTEGRATORS = [
+    "leapfrog_kdk",
+    "leapfrog_dkd",
+    "yoshida4",
+    "triple_jump6",
+    "triple_jump8",
+    "yoshida6",
+]
+ORDERS = {"yoshida4": 4, "triple_jump6": 6, "triple_jump8": 8, "yoshida6": 6}
 
 NAN = float("nan")
 INF = float("inf")
@@ -305,8 +312,8 @@ def common_errors(g: Gen, fn: str, *, with_vel: bool, with_acc: bool, args: str)
         g.error(fn, "short_acc", args, "kepler", "InvalidInput:acc")
 
 
-def gen_integrators(g: Gen, w: dict) -> None:
-    """Generate the state of the five integrators after `steps` steps."""
+def gen_integrators(g: Gen, w: dict, names: list[str] | None = None) -> None:
+    """Generate the state of the integrators `names` (default: all) after `steps` steps."""
     ar = g.ar
     wt = {k: [rnd(x, g.typ) for x in v] for k, v in w.items()}
     cases = [("kepler", 0.0, 0.01, 100), ("kepler", 0.0, 0.05, 40), ("kepler", 0.0, -0.01, 100),
@@ -314,7 +321,7 @@ def gen_integrators(g: Gen, w: dict) -> None:
              ("pythagorean", 0.0, 0.001, 100), ("planets", 0.0, 0.1, 50),
              ("far", 0.0, 0.01, 50), ("close", 0.01, 0.001, 50), ("single", 0.0, 0.5, 3),
              ("chain5", 0.0, 0.01, 20)]
-    for fn in INTEGRATORS:
+    for fn in (INTEGRATORS if names is None else names):
         for sysname, soft, dt, steps0 in cases:
             steps = steps0 // 2 if fn == "triple_jump8" and steps0 > 50 else steps0
             name = ("far6" if g.typ == "f64" else "far3") if sysname == "far" else sysname
@@ -636,7 +643,7 @@ def header(g: Gen, date: str, w: dict) -> list[str]:
         out.append(f"# route S: {g.s_count} values, largest |o - s| / scale ="
                    f" {mpmath.nstr(g.s_worst, 3)}")
     out.extend(f"# weights {name}: " + ", ".join(text(x) for x in w[name])
-               for name in ("yoshida4", "triple_jump6", "triple_jump8"))
+               for name in ("yoshida4", "triple_jump6", "triple_jump8", "yoshida6"))
     out.append("# error: InvalidInput:<name> (the first argument that fails its rule) or NoValue")
     return out
 
@@ -646,7 +653,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    wmp = {name: fm.weights(order) for name, order in ORDERS.items()}
+    wmp = {name: fm.weights(order) for name, order in ORDERS.items() if name != "yoshida6"}
+    wmp["yoshida6"] = fm.seven_stage_weights()
     for name, order in ORDERS.items():
         ratio = fm.order_check(wmp[name], order)
         if not 0.5 < ratio < 2.0:
@@ -662,10 +670,12 @@ def main() -> None:
         vals = [x for b in bodies for x in [b[0], *b[1], *b[2]]]
         sys_lines.append(f"{name}\t{len(bodies)}\t" + (",".join(text(x) for x in vals) or "-"))
     files = {"systems.tsv": ("\n".join(sys_lines) + "\n", len(SYSTEMS))}
-    for typ, fname in (("f64", "cases.tsv"), ("f32", "cases_f32.tsv")):
+    # yoshida6 has its own files (the C binding row replays them; capi/ does not read them)
+    for typ, fname, yname in (("f64", "cases.tsv", "yoshida6.tsv"),
+                              ("f32", "cases_f32.tsv", "yoshida6_f32.tsv")):
         g = Gen(typ)
         gen_gravity(g)
-        gen_integrators(g, w)
+        gen_integrators(g, w, [n for n in INTEGRATORS if n != "yoshida6"])
         gen_invariants(g)
         gen_encounter(g)
         gen_jacobi(g)
@@ -673,6 +683,11 @@ def main() -> None:
         lines = header(g, date, w) + ["\t".join(COLUMNS)] + ["\t".join(r) for r in g.rows]
         files[fname] = ("\n".join(lines) + "\n", len(g.rows))
         print(f"{fname}: {len(g.rows)} rows; float model worst {g.mirror_worst}")
+        gy = Gen(typ)
+        gen_integrators(gy, w, ["yoshida6"])
+        ylines = header(gy, date, w) + ["\t".join(COLUMNS)] + ["\t".join(r) for r in gy.rows]
+        files[yname] = ("\n".join(ylines) + "\n", len(gy.rows))
+        print(f"{yname}: {len(gy.rows)} rows")
     manifest = ["# sha256 rows path (written by tools/oracle/gen_fixtures.py)"]
     for fname, (body, rows) in files.items():
         data = body.encode("utf-8")

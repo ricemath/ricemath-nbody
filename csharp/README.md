@@ -456,3 +456,5 @@ Errors: invalid input (not finite, wrong length, `tile` below 1, negative `softe
 Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) with velocity (1, 0, 0). `to_physical` gives position x = 2 and velocity x = 0.5; `from_physical` of that gives back 1 and 1 (the doctests of `UnitSystem::to_physical` and `from_physical` in `src/units.rs` show these values).
 
 In C# the methods are `NBody.AccelerationsTiledNhp07`, `AccelerationsTreeBh86`, `ToHenonHm86`, `ToPhysical`, `FromPhysical`, `HybridC99`, `HybridDll98` (`double` and `float`); the Henon, physical and hybrid methods change the spans in place, and an error throws `NbodyException`. `HenonUnitsHm86` is not added: it has no plain C# method (see the uncertainty section).
+
+Not in this language: yoshida6 (not yet in the binding)

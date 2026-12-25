@@ -255,7 +255,7 @@ invalid input softening: must be at least 0
 0.1.1: Native Ada 2022 vectors, stages, gravity, invariants, compositions,
 encounters, Jacobi coordinates, Kepler drift, Wisdom-Holman, and leapfrog.
 The Ada time-scale and pair-orbit measures are not included in this checkout.
-Not in this language: min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period
+Not in this language: yoshida6 (not yet in the binding), min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period
 
 ## Numbers with an uncertainty
 
