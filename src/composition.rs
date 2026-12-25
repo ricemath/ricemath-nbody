@@ -82,6 +82,16 @@ const W6: [f64; 9] = [
     -1.999_778_097_355_122_5,
     1.587_224_927_722_243,
 ];
+// Yoshida (1990), solution A of the seven-stage sixth-order composition, in the order
+// w3, w2, w1, w0, w1, w2, w3; w0 = 1 - 2 (w1 + w2 + w3). The digits are kept as printed
+// (the order conditions hold to about 1e-14, see the expansion note).
+const W7_W1: f64 = -1.177_679_984_178_87;
+const W7_W2: f64 = 0.235_573_213_359_357;
+const W7_W3: f64 = 0.784_513_610_477_56;
+const W7_W0: f64 = 1.315_186_320_683_906;
+const W7: [f64; 7] = [
+    W7_W3, W7_W2, W7_W1, W7_W0, W7_W1, W7_W2, W7_W3,
+];
 const W8: [f64; 27] = [
     1.771_633_385_195_536_1,
     -2.232_118_194_704_368,
@@ -162,6 +172,54 @@ fn compose<T: Float>(
         }
     }
     Ok(())
+}
+
+/// Moves the bodies forward with the seven-stage sixth-order composition of Yoshida (1990).
+///
+/// Advances by the seven-stage composition of the DKD leapfrog, solution A of the paper.
+///
+/// # Usage
+///
+/// Use for fixed-step sixth-order integration with 7 force calculations per step; use
+/// [`crate::triple_jump6`] for the nine-stage triple jump of the same order.
+/// All slices have the same nonzero length; `mu = G m` is finite and nonnegative
+/// in `L^3/t^2` (0 for a test particle). Positions and softening use `L`, velocities
+/// use `L/t`, and finite `dt` uses `t`; softening is finite and nonnegative.
+/// `acc` is scratch space in `L/t^2`; its initial contents are ignored.
+/// `steps` is any `u32`; zero `steps` or zero `dt` only validates inputs, and negative
+/// `dt` runs backward. Substeps have both signs (the weight `w1` is negative); do not
+/// assume they stay within `dt`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty, nonfinite or negative `mu`, mismatched slice
+/// lengths, nonfinite positions or velocities, negative or nonfinite softening,
+/// or nonfinite `dt`, checked in argument order (`acc`: length only).
+/// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
+/// squared-distance underflow to zero, or nonfinite accelerations.
+/// State and scratch space may be partially advanced on an integration error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_nbody::yoshida6;
+/// let mut pos = [[1.0_f64, 0.0, 0.0]];
+/// let mut vel = [[0.0, 1.0, 0.0]];
+/// let mut acc = [[0.0; 3]];
+/// yoshida6(
+///     &[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10,
+/// ).unwrap();
+/// ```
+pub fn yoshida6<T: Float>(
+    mu: &[T],
+    pos: &mut [[T; 3]],
+    vel: &mut [[T; 3]],
+    acc: &mut [[T; 3]],
+    softening: T,
+    dt: T,
+    steps: u32,
+) -> Result<(), Error> {
+    compose(mu, pos, vel, acc, softening, dt, steps, &W7)
 }
 
 /// Moves the bodies forward with a more exact method. You need it when the simple method needs
