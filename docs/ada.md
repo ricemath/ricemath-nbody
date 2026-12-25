@@ -6,12 +6,12 @@ It is a native port. It does not call the Rust or C library.
 
 ## Install and run
 
-Use an Ada 2022 compiler and Alire. In your Alire project, run:
+Use an Ada 2022 compiler and Alire. The crate is not in the Alire index yet, so `alr with ricemath_nbody` does not work alone. Make a copy of this repository, then in your Alire project run:
 ```sh
-alr with ricemath_nbody
+alr with ricemath_nbody --use=<path of the copy>/ada
 alr build
 ```
-From a clone, build the library with `gprbuild -P ada/ricemath_nbody.gpr`.
+Without Alire, build the library with `gprbuild -P ada/ricemath_nbody.gpr` in the copy.
 Add `with "ada/ricemath_nbody.gpr";` to your project, with the path relative to it.
 To build and run the checked example from the repository root, install AUnit, then run:
 ```sh
@@ -49,7 +49,7 @@ For examples, `Mu`, `Pos`, `Vel`, and `Acc` are the arrays in the checked progra
 `Out_Pos`, `Out_Vel`, `Jpos`, `Jvel`, `Pos_C`, and `Vel_C` are zeroed arrays of the same length.
 Keep compensation arrays across calls. A failed integrator can leave a partially advanced state.
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
 ### Yoshida4
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
@@ -108,6 +108,9 @@ Keep compensation arrays across calls. A failed integrator can leave a partially
 ### Energy
 **In plain words:** Tells you the total energy of the system: the motion energy plus the pull energy. You need it to check that a run keeps its energy.
 **Call:** `G.Energy (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** G times energy, L^5/t^4. **Result:** Value. **Errors:** Invalid_Input for bad lengths, nonfinite inputs, or negative masses or softening; No_Value for singular pairs or nonfinite force results. **Example:** `G.Energy (Mu, Pos, Vel, 0.0)`.
+### Hill_Radius
+**In plain words:** Tells you the size of the zone in which a body's own pull wins over the central body, at its closest point to the centre.
+**Call:** `T.Hill_Radius (A, E, Mu_Body, Mu_Central : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** A and radius L, E unitless, masses L^3/t^2. **Result:** Value. **Errors:** Invalid_Input for A (not finite or not above 0), E (not in 0 to below 1), Mu_Body (not finite or below 0), Mu_Central (not finite or not above 0), checked in this order; No_Value for a result that is not finite. **Example:** `T.Hill_Radius (1.0, 0.0, 0.001, 1.0)`.
 ### Min_Free_Fall_Time
 **In plain words:** Tells you the shortest time in which two bodies would fall together. You need it to choose a safe step size.
 **Call:** `T.Min_Free_Fall_Time (Mu : Real_Array; Pos : Vector_Array) return Result`, with `T` an instance of the child `Timescales`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos L, result t. **Result:** Value. **Errors:** Invalid_Input for `mu` (empty, nonfinite or negative) or `pos` (length or nonfinite part); No_Value when no pair has a positive total mass. **Example:** `T.Min_Free_Fall_Time (Mu, Pos)`.
@@ -115,16 +118,16 @@ Keep compensation arrays across calls. A failed integrator can leave a partially
 **In plain words:** Tells you the shortest time in which two bodies would reach each other at their present speeds. You need it to choose a safe step size.
 **Call:** `T.Min_Crossing_Time (Pos, Vel : Vector_Array) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Pos L, Vel L/t, result t. **Result:** Value. **Errors:** Invalid_Input for empty or nonfinite `pos`, then bad `vel`; No_Value when no pair has a positive relative speed. **Example:** `T.Min_Crossing_Time (Pos, Vel)`. For the two-body `binary` system in the reference data the value is 0.8.
 ### Virial_Ratio
-**In plain words:** Tells you if a system is in balance. A value near 1 means balance. You need it to check a start state.
+**In plain words:** Tells you whether a system is in balance. A value near 1 means balance. You need it to check a start state.
 **Call:** `T.Virial_Ratio (Mu : Real_Array; Pos, Vel : Vector_Array; Softening : Real) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos and Softening L, Vel L/t, ratio unitless. **Result:** Value, `2 K / |W|`. **Errors:** Invalid_Input for `mu`, `pos`, `vel`, `softening`, in that order; No_Value for two bodies at one place with softening 0, or a potential sum not above 0. **Example:** `T.Virial_Ratio (Mu, Pos, Vel, 0.0)`. For the `binary` system the reference value is 1.5625.
 ### Pair_Semi_Major_Axis
 **In plain words:** Tells you the size of the orbit of two bodies. It is negative when the pair is not bound.
 **Call:** `T.Pair_Semi_Major_Axis (Mu_Pair : Real; Dr, Dv : Vector_3) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu_Pair L^3/t^2, Dr L, Dv L/t, result L. **Result:** Value. **Errors:** Invalid_Input for `mu_pair` (not above 0), `dr` (nonfinite or zero), `dv`; No_Value for a parabolic orbit. **Example:** `T.Pair_Semi_Major_Axis (1.0, A, B)` gives 1.0 (reference row `circular`).
 ### Pair_Eccentricity
-**In plain words:** Tells you the shape of the orbit of two bodies: 0 is a circle.
+**In plain words:** Tells you how stretched the orbit of two bodies is. 0 is a circle.
 **Call:** `T.Pair_Eccentricity (Mu_Pair : Real; Dr, Dv : Vector_3) return Result`. **Types:** those in the call, from `R` or its child. **Units:** as `Pair_Semi_Major_Axis`; result unitless. **Result:** Value. **Errors:** the same as `Pair_Semi_Major_Axis`. **Example:** `T.Pair_Eccentricity (1.0, A, B)` gives 0.0 (reference row `circular`).
 ### Min_Pair_Period
-**In plain words:** Tells you the shortest orbit period among the bound pairs. You need it to choose a safe step size.
+**In plain words:** Tells you the shortest orbit time among the bound pairs. You need it to choose a step size.
 **Call:** `T.Min_Pair_Period (Mu : Real_Array; Pos, Vel : Vector_Array) return Result`. **Types:** those in the call, from `R` or its child. **Units:** Mu L^3/t^2, Pos L, Vel L/t, result t. **Result:** Value. **Errors:** Invalid_Input for `mu`, `pos`, `vel`; No_Value when no bound pair has a positive total mass. **Example:** `T.Min_Pair_Period ([1.0, 0.0], Pos, Vel)` gives 2 Pi for a unit circular orbit (reference row `circular`).
 ### Momentum
 **In plain words:** Tells you the total push of the system in each direction. You need it to check that a run does not drift.
@@ -254,8 +257,8 @@ invalid input softening: must be at least 0
 
 0.1.1: Native Ada 2022 vectors, stages, gravity, invariants, compositions,
 encounters, Jacobi coordinates, Kepler drift, Wisdom-Holman, and leapfrog.
-The Ada time-scale and pair-orbit measures are not included in this checkout.
-Not in this language: yoshida6 (not yet in the binding), min_free_fall_time, min_crossing_time, hill_radius, virial_ratio, pair_semi_major_axis, pair_eccentricity, min_pair_period
+The Ada time-scale and pair-orbit measures (`Hill_Radius`, `Min_Free_Fall_Time`, `Min_Crossing_Time`, `Virial_Ratio`, `Pair_Semi_Major_Axis`, `Pair_Eccentricity`, `Min_Pair_Period`) are in the package `Timescales`.
+Not in this language: yoshida6 (not yet in the binding)
 
 ## Numbers with an uncertainty
 
@@ -263,7 +266,7 @@ Read the [guide page on numbers with an uncertainty](https://github.com/ricemath
 
 This section is optional. Plain calls do not change: same arguments, same result, same errors.
 
-A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).
+A measured number is `(Value, Std_Dev)`. For an uncertain call, give one measured number for each input, in the order of the plain function. The functions `Changeover_Weight`, `Changeover_Weight_Derivative`, `Hill_Radius` (in `Timescales`), `Mutual_Hill_Radius` and `Henon_Units_Hm86` have an overload with the same name. A std_dev of 0 is an exact input. The std_dev has the unit of its input. The uncertain call needs the C library of this project at link time (`-lricemath_nbody_capi`).
 
 ```ada
 package R is new Ricemath_Nbody.Generic_Real (Long_Float);

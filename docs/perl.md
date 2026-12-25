@@ -1,6 +1,6 @@
 # Math::RiceMath::Nbody, for Perl
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
@@ -8,27 +8,29 @@ The Perl module `Math::RiceMath::Nbody` has 43 functions. Each one has a double 
 
 ## Install
 
-The module is on CPAN. Install it with `cpanm`. See [the module on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Nbody).
-
-`cpanm` installs the C library through the runtime dependency `Alien::RiceMath`, along with the Perl module:
-
-```sh
-cpanm Math::RiceMath::Nbody
-```
-
-To use an existing C library, set `RICEMATH_NBODY_LIB` to its absolute path before the first call. Prebuilt libraries are available from [the releases page](https://github.com/ricemath/ricemath-nbody/releases).
-
-To build from source, use a checkout of this repository. The library is built with Cargo.
+Until then, build it from the source. Use a copy of this repository. Build the C library, set `PERL5LIB` to the `perl/lib` folder, and set `RICEMATH_NBODY_LIB` to the C library file:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-nbody.git
 cd ricemath-nbody
 cargo build --release -p ricemath-nbody-capi
-perl -Iperl/lib perl/examples/example.pl
+export PERL5LIB="$PWD/perl/lib"
+export RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so"
+perl perl/examples/example.pl
 ```
 
+On macOS the file is `libricemath_nbody_capi.dylib`. Prebuilt libraries are available from [the releases page](https://github.com/ricemath/ricemath-nbody/releases).
+
+When the package is on CPAN, this command installs it:
+
+```sh
+cpanm Math::RiceMath::Nbody
+```
+
+`cpanm` then installs the C library through the runtime dependency `Alien::RiceMath`, along with the Perl module.
+
 - Perl version: 5.20 or newer.
-- Dependencies: Alien::RiceMath and FFI::Platypus 2.00 or newer. `cpanm` installs them.
+- Dependencies: Alien::RiceMath and FFI::Platypus 2.00 or newer. `cpanm` installs them when the package is on CPAN.
 - Platforms: Linux (`libricemath_nbody_capi.so`) and macOS (`libricemath_nbody_capi.dylib`).
 - The loader checks `RICEMATH_NBODY_LIB`, Alien::RiceMath, the installed share directory, FFI::CheckLib, system directories, then `target/release/` of the checkout. The Alien step accepts only this module's platform library filenames.
 - To install the module itself, run `perl Makefile.PL`, `make` and `make install` in the `perl/` folder. These commands do not install prerequisites; use `cpanm` to install the C library through Alien::RiceMath, or set `RICEMATH_NBODY_LIB` to an existing library.
