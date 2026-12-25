@@ -5,16 +5,18 @@
 program uncertain
   use, intrinsic :: iso_c_binding, only: c_double
   use ricemath_nbody
+  use rm_testkit, only: field, nums
   implicit none
   integer, parameter :: dp = c_double
   integer :: bad = 0, rows = 0
 
   call replay()
+  call replay_more()
   call plain_call()
   call notes_and_errors()
   call correlation()
   print '(a,i0,a,i0,a)', 'uncertain: ', rows, ' reference rows, ', bad, ' failures'
-  if (bad /= 0 .or. rows < 2) error stop 'uncertain: FAILED'
+  if (bad /= 0 .or. rows < 12) error stop 'uncertain: FAILED'
   print '(a)', 'uncertain: ok'
 
 contains
@@ -72,6 +74,59 @@ contains
         call check(near(out%gradient(p), g(p)), 'hill_radius gradient')
       end do
       call check(out%note == 0, 'hill_radius no note')
+      rows = rows + 1
+    end do
+    close (u)
+  end subroutine
+
+  ! The rows of the other functions: changeover_weight, changeover_weight_derivative,
+  ! mutual_hill_radius and the three outputs of henon_units_hm86.
+  subroutine replay_more()
+    character(len=:), allocatable :: line, fn
+    character(len=1024) :: path
+    real(dp), allocatable :: v(:), sd(:), g(:), w(:), z(:)
+    real(dp) :: want, std
+    type(measured_out) :: out, o3(3)
+    integer :: u, ios, n, status, st, i, which
+    allocate (character(len=4096) :: line)
+    call get_environment_variable('RICEMATH_UNCERTAIN_REFERENCE', path, n, st)
+    if (st /= 0 .or. n == 0) path = '../tests/data/uncertain_reference.tsv'
+    open (newunit=u, file=trim(path), status='old', action='read', iostat=ios)
+    if (ios /= 0) error stop 'uncertain: cannot open the reference table'
+    do
+      read (u, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
+      fn = field(line, 1)
+      if (fn == 'hill_radius') cycle
+      v = nums(field(line, 3))
+      sd = nums(field(line, 4))
+      w = nums(field(line, 5))
+      want = w(1)
+      g = nums(field(line, 6))
+      z = nums(field(line, 7))
+      std = z(1)
+      select case (fn)
+      case ('changeover_weight')
+        call rm_changeover_weight(measured(v(1), sd(1)), measured(v(2), sd(2)), out, status)
+      case ('changeover_weight_derivative')
+        call rm_changeover_weight_derivative(measured(v(1), sd(1)), measured(v(2), sd(2)), out, status)
+      case ('mutual_hill_radius')
+        call rm_mutual_hill_radius(measured(v(1), sd(1)), measured(v(2), sd(2)), measured(v(3), sd(3)), &
+                                   measured(v(4), sd(4)), measured(v(5), sd(5)), out, status)
+      case default
+        call rm_henon_units_hm86(measured(v(1), sd(1)), measured(v(2), sd(2)), measured(v(3), sd(3)), o3, status)
+        which = 1
+        if (fn == 'henon_units_hm86_mass') which = 2
+        if (fn == 'henon_units_hm86_time') which = 3
+        out = o3(which)
+      end select
+      call check(status == 0, fn // ' status')
+      call check(near(out%value, want), fn // ' value')
+      call check(near(out%std_dev, std), fn // ' std_dev')
+      do i = 1, size(g)
+        call check(near(out%gradient(i), g(i)), fn // ' gradient')
+      end do
       rows = rows + 1
     end do
     close (u)
