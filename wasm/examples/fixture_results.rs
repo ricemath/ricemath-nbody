@@ -22,7 +22,9 @@ macro_rules! file {
     };
 }
 
-const FILES: [(&str, bool, &str); 18] = [
+const FILES: [(&str, bool, &str); 20] = [
+    file!("tests/fixtures/yoshida6.tsv", false),
+    file!("tests/fixtures/yoshida6_f32.tsv", true),
     file!("tests/fixtures/cases.tsv", false),
     file!("tests/fixtures/cases_f32.tsv", true),
     file!("tests/data/changeover.tsv", false),
@@ -129,8 +131,8 @@ fn layout(f: &str, case: &str, a: &[f64], lists: &Lists) -> Result<Option<Vec<f6
     let mut zero_lists = 0;
     match f {
         "accelerations" | "energy" | "virial_ratio" => v.push(arg(0)),
-        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "triple_jump6" | "triple_jump8"
-        | "suzuki4" | "suzuki6" => {
+        "leapfrog_kdk" | "leapfrog_dkd" | "yoshida4" | "yoshida6" | "triple_jump6"
+        | "triple_jump8" | "suzuki4" | "suzuki6" => {
             v.extend([arg(0), arg(1), arg(2)]);
             zero_lists = 1;
         }
