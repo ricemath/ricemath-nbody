@@ -15,6 +15,13 @@ is
       Value : Real := 0.0;
    end record;
 
+   --  Formula: a (1 - e) cbrt (mu_body / (3 mu_central)). Unit: L.
+   --  Errors: Invalid_Input for a (finite, above 0), e (in [0, 1)), mu_body
+   --  (finite, not below 0), mu_central (finite, above 0), in this order;
+   --  No_Value if the result is not finite.
+   function Hill_Radius
+     (A, E, Mu_Body, Mu_Central : Real) return Result;
+
    --  Formula: min over pairs with m=mu_i+mu_j>0 of r sqrt (r/m). Unit: t.
    --  Errors: Invalid_Input for mu, pos; No_Value for no such pair.
    function Min_Free_Fall_Time
@@ -46,4 +53,20 @@ is
    --  Errors: Invalid_Input for mu, pos, vel; No_Value for no bound pair.
    function Min_Pair_Period
      (Mu : Real_Array; Pos, Vel : Vector_Array) return Result;
+
+   --  Numbers with an uncertainty; see Encounter. The plain function above
+   --  does not change. Each input is one Measured, in the order of the plain
+   --  function. Corr is row-major, or empty for independent inputs.
+   type Result_U
+     (Kind          : Status_Kind := Ok;
+      Name_Length   : Text_Length := 0;
+      Reason_Length : Text_Length := 0)
+   is record
+      State  : Error (Kind, Name_Length, Reason_Length);
+      Output : Measured_Out;
+   end record;
+   No_Corr : constant Real_Array (1 .. 0) := [];
+   function Hill_Radius
+     (A, E, Mu_Body, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U;
 end Ricemath_Nbody.Generic_Real.Timescales;

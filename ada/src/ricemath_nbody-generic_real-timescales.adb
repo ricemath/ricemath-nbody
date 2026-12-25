@@ -68,6 +68,96 @@ is
       return Good;
    end Check_Pair;
 
+   --  Scale by powers of eight, then solve u^3=x by Newton iteration.
+   function Cube_Root (X : Real) return Real is
+      Scaled : Real := X;
+      Factor : Real := 1.0;
+      U      : Real := 2.0;
+   begin
+      if X = 0.0 or else not Finite (X) then
+         return X;
+      end if;
+      while Scaled >= 8.0 loop
+         Scaled := Scaled / 8.0;
+         Factor := Factor * 2.0;
+      end loop;
+      while Scaled < 1.0 loop
+         Scaled := Scaled * 8.0;
+         Factor := Factor / 2.0;
+      end loop;
+      for I in 1 .. 9 loop
+         U := (2.0 * U + Scaled / (U * U)) / 3.0;
+      end loop;
+      return U * Factor;
+   end Cube_Root;
+
+   function Hill_Radius
+     (A, E, Mu_Body, Mu_Central : Real) return Result
+   is
+      Names : constant array (1 .. 4) of String (1 .. 10) :=
+        ["a         ", "e         ", "mu_body   ", "mu_central"];
+      Lengths : constant array (1 .. 4) of Positive := [1, 1, 7, 10];
+      Ok_In : constant array (1 .. 4) of Boolean :=
+        [Finite (A) and then A > 0.0,
+         Finite (E) and then E >= 0.0 and then E < 1.0,
+         Finite (Mu_Body) and then Mu_Body >= 0.0,
+         Finite (Mu_Central) and then Mu_Central > 0.0];
+   begin
+      for I in Ok_In'Range loop
+         if not Ok_In (I) then
+            return
+              Failure
+                (Invalid
+                   (Names (I) (1 .. Lengths (I)),
+                    (case I is
+                       when 1 | 4 => "must be finite and above 0",
+                       when 2 => "must be finite, at least 0 and below 1",
+                       when others => "must be finite and at least 0")));
+         end if;
+      end loop;
+      return
+        Value
+          ((A * (1.0 - E)) * Cube_Root (Mu_Body / (3.0 * Mu_Central)));
+   end Hill_Radius;
+
+   function Hill_Radius
+     (A, E, Mu_Body, Mu_Central : Measured; Corr : Real_Array := No_Corr)
+      return Result_U
+   is
+      Plain   : constant Result :=
+        Hill_Radius (A.Value, E.Value, Mu_Body.Value, Mu_Central.Value);
+      Outputs : Measured_Outs (0 .. 0);
+      Status  : Integer;
+      function Fail (F : Error) return Result_U
+      is ((Kind          => F.Kind,
+           Name_Length   => F.Name_Length,
+           Reason_Length => F.Reason_Length,
+           State         => F,
+           Output        => <>));
+   begin
+      if Plain.Kind /= Ok then
+         return Fail (Plain.State);
+      end if;
+      Propagate
+        (Hill_Radius_Id,
+         [A.Value, E.Value, Mu_Body.Value, Mu_Central.Value],
+         [A.Std_Dev, E.Std_Dev, Mu_Body.Std_Dev, Mu_Central.Std_Dev],
+         Corr,
+         Outputs,
+         Status);
+      if Status /= 0 then
+         return
+           Fail
+             (if Status mod 256 = 6
+              then Invalid ("std_dev", "must be finite and not negative")
+              elsif Status mod 256 = 7
+              then Invalid ("corr", "is not a valid correlation matrix")
+              else No_Value_Error ("the output has no valid std_dev"));
+      end if;
+      Outputs (0).Value := Plain.Value;
+      return (State => Good, Output => Outputs (0), others => <>);
+   end Hill_Radius;
+
    function Min_Free_Fall_Time
      (Mu : Real_Array; Pos : Vector_Array) return Result
    is
