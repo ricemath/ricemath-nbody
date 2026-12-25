@@ -145,6 +145,12 @@ The functions of this group change `pos`, `vel` and `acc` in place. `steps` is a
 
 **In plain words:** Moves the bodies forward with a more exact method. You need it when the simple method needs too small a step.
 
+### yoshida6
+
+`call rm_yoshida6(mu, pos, vel, acc, softening, dt, steps, status)`
+
+**In plain words:** Moves the bodies forward with a sixth-order method that uses 7 force calculations for each step, fewer than `rm_triple_jump6` (9).
+
 ### triple_jump6
 
 `call rm_triple_jump6(mu, pos, vel, acc, softening, dt, steps, status)`
@@ -558,5 +564,3 @@ The value of the uncertain result has the same bits as the plain result. A std_d
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Not in this language: yoshida6 (not yet in the binding)
