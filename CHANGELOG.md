@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gate: when the "Ada: gnatcheck" step fails, it prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before it runs. No rule, limit or exemption changes.
+
 - Ada: `Hill_Radius` in `Timescales`, with an uncertain overload; the coverage test `tests/coverage_ada_wasm.rs` checks the C header against `ada/` and `wasm/`. The other listed Ada and JavaScript functions were already there (under other names in JavaScript); the pages now say so.
 - Rust: `yoshida6`, the seven-stage sixth-order composition of Yoshida (1990), with 7 force calculations per step. Existing functions do not change.
 - `yoshida6` in the C library (`rm_nbody_yoshida6`, `_f32`), C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL (replay) and the Excel XLL, with pages and tests against `tests/fixtures/yoshida6.tsv`.

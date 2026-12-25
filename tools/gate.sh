@@ -585,7 +585,26 @@ else echo "SKIPPED: gnatformat is missing"; fi
 
 step "Ada: gnatcheck"
 if ada_have gnatcheck; then
-  (cd ada && gnatcheck -q -P ricemath_nbody.gpr -rules -from=gnatcheck.rules)
+# gnatcheck -q prints nothing on a finding; its findings go to gnatcheck.out in the object folder.
+# Delete the old file first, so no earlier run can be printed. On failure, print each finding
+# (file:line:column: text), or the whole output and the path searched when there is none.
+GNATCHECK_OUT="target/ada/lib/gnatcheck.out"
+rm -f "$GNATCHECK_OUT"
+  gc_rc=0
+  gc_out=$(cd ada && gnatcheck -q -P ricemath_nbody.gpr -rules -from=gnatcheck.rules 2>&1) || gc_rc=$?
+  if [ "$gc_rc" -ne 0 ]; then
+    gc_findings=$(grep -E '^[^[:space:]]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT" 2>/dev/null || true)
+    if [ -n "$gc_findings" ]; then
+      echo "gnatcheck findings (from $GNATCHECK_OUT):"
+      echo "$gc_findings"
+    else
+      echo "gnatcheck failed with exit $gc_rc and no finding with file, line and column."
+      echo "Looked for: $GNATCHECK_OUT"
+      echo "gnatcheck output:"
+      echo "$gc_out"
+    fi
+    exit "$gc_rc"
+  fi
 else echo "SKIPPED: gnatcheck is missing"; fi
 
 step "Ada: gnatprove level 2 on the SPARK units"
