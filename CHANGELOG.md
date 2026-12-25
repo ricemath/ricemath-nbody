@@ -29,7 +29,17 @@
 - The optional `simd` feature selects AVX2 batch kernels at run time. Results keep scalar bits. ARM64 uses NEON kernels.
 
 - Python package `pyrmathnbody`, JavaScript package `@ricemath/nbody`, a C library, and Go, Perl, MATLAB and Octave, and Excel bindings are in this repository.
-- New plain-language pages in `docs/pages/` that explain every function.
+
+## 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. They are in `docs/pages/` too.
+- Rust crate: new module `batch` with `changeover_weight_batch`, `changeover_weight_derivative_batch` and `pair_semi_major_axis_batch`. Each one computes its function for many inputs in one call. Each result has the same bits as the function for one input, or its error.
+- Rust crate: if a slice has the wrong length, a batch call gives `BatchError` and writes nothing. `batch::batch_kernel` gives the name of the code that the batch functions use.
+- No change to the other functions or their results.
+- Python package `pyrmathnbody` 0.1.2: no change to its functions or their results.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-24
+- Go 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
 
 ## 0.1.1 (2026-12-08)
 
