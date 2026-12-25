@@ -67,22 +67,23 @@ def src_lines(path):
 
 
 def targets():
-    files = []
-    for p in ("README.md", "CHANGELOG.md"):
-        files.append(ROOT / p)
+    files = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
     files += sorted(ROOT.glob("*/README.md"))
     files += sorted((ROOT / "docs").glob("*.md"))
-    for d in ("docs/pages", "docs/guide", "docs/validation"):
-        files += sorted(p for p in (ROOT / d).rglob("*") if p.is_file())
-    keep = []
-    for f in files:
-        rel = f.relative_to(ROOT).as_posix()
-        if rel.startswith("cobol/") or rel.split("/")[0] in ("target", ".git"):
-            continue
-        if rel in WORK_NOTES or not f.exists():
-            continue
-        keep.append(f)
-    return keep
+    files += sorted(
+        p
+        for d in ("docs/pages", "docs/guide", "docs/validation")
+        for p in (ROOT / d).rglob("*")
+        if p.is_file()
+    )
+    return [
+        f
+        for f in files
+        if f.exists()
+        and f.relative_to(ROOT).as_posix() not in WORK_NOTES
+        and not f.relative_to(ROOT).as_posix().startswith("cobol/")
+        and f.relative_to(ROOT).parts[0] not in ("target", ".git")
+    ]
 
 
 def check_repo():
