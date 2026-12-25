@@ -7,16 +7,7 @@ The binding uses FFI::Platypus to call the ricemath C library.
 
 ## Install
 
-Get the prebuilt C archive from <https://github.com/ricemath/ricemath-nbody/releases>.
-Unpack it. Then set `RICEMATH_NBODY_LIB` to the library file.
-
-```sh
-export RICEMATH_NBODY_LIB=/path/to/libricemath_nbody_capi.so
-cpanm Math::RiceMath::Nbody
-```
-
-The file name is `libricemath_nbody_capi.so` on Linux,
-`libricemath_nbody_capi.dylib` on macOS and `ricemath_nbody_capi.dll` on Windows.
+The module is not on CPAN yet, so `cpanm Math::RiceMath::Nbody` does not work today. To use it now, build it from the source. See [the install steps](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md#install).
 
 ## Example
 

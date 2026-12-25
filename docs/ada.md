@@ -6,12 +6,12 @@ It is a native port. It does not call the Rust or C library.
 
 ## Install and run
 
-Use an Ada 2022 compiler and Alire. In your Alire project, run:
+Use an Ada 2022 compiler and Alire. The crate is not in the Alire index yet, so `alr with ricemath_nbody` does not work alone. Make a copy of this repository, then in your Alire project run:
 ```sh
-alr with ricemath_nbody
+alr with ricemath_nbody --use=<path of the copy>/ada
 alr build
 ```
-From a clone, build the library with `gprbuild -P ada/ricemath_nbody.gpr`.
+Without Alire, build the library with `gprbuild -P ada/ricemath_nbody.gpr` in the copy.
 Add `with "ada/ricemath_nbody.gpr";` to your project, with the path relative to it.
 To build and run the checked example from the repository root, install AUnit, then run:
 ```sh
