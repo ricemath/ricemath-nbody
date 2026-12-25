@@ -40,11 +40,6 @@ README_MARK = "**Sources:**"
 HEAD = "# References"
 
 
-def module_of(path: str) -> str:
-    """Return the method file name of a source file such as batch/kernel."""
-    return path.rsplit("/", maxsplit=1)[-1]
-
-
 def public_functions(root: Path) -> dict[str, tuple[str, int]]:
     """Return qualified name -> (source file, line index) of each public function."""
     found: dict[str, tuple[str, int]] = {}
@@ -290,10 +285,12 @@ def bib_text(works: dict) -> str:
     out = []
     for key in sorted(works):
         w = works[key]
-        out.append(f"@{BIB_TYPE.get(w['kind'], 'misc')}{{{key},")
-        out.append(f"  author = {{{' and '.join(w['authors'])}}},")
-        out.append(f"  title = {{{w['title']}}},")
-        out.append(f"  year = {{{w['year']}}},")
+        out.extend((
+            f"@{BIB_TYPE.get(w['kind'], 'misc')}{{{key},",
+            f"  author = {{{' and '.join(w['authors'])}}},",
+            f"  title = {{{w['title']}}},",
+            f"  year = {{{w['year']}}},",
+        ))
         for field, bib in (
             ("container", "journal"),
             ("volume", "volume"),
@@ -333,8 +330,10 @@ def page_text(works: dict, funcs: dict, gaps: dict) -> str:
             out.append(f"Published in {place}.")
         if "doi" in w:
             out.append(f"DOI: {w['doi']}.")
-        out.append(f"Publication data checked: {w.get('checked', 'no')}.")
-        out.append(f"Read state: {best_read(refs)}.")
+        out.extend((
+            f"Publication data checked: {w.get('checked', 'no')}.",
+            f"Read state: {best_read(refs)}.",
+        ))
         out.append("Functions that use it: " + (", ".join(f"`{n}`" for n in users) or "none") + ".")
         out.append("")
     out += ["## Functions with an open gap", ""]
@@ -376,7 +375,8 @@ def build(root: Path) -> dict[str, str]:
     for name, entry in funcs.items():
         if name in public:
             rel, idx = public[name]
-            indent = re.match(r"\s*", (root / rel).read_text("utf-8").splitlines()[idx]).group()
+            line = (root / rel).read_text("utf-8").splitlines()[idx]
+            indent = line[: len(line) - len(line.lstrip())]
             edits.setdefault(rel, {})[idx] = reference_lines(name, entry, works, gaps, indent)
     for rel, found in edits.items():
         out[rel] = rewrite_source((root / rel).read_text("utf-8"), found)
