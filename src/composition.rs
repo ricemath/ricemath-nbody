@@ -61,7 +61,7 @@
 //! ```
 //!
 
-use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors, Error};
+use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
 use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
