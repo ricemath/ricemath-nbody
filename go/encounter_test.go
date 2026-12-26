@@ -159,7 +159,7 @@ func testCollisionMergeProperties[T Float](t *testing.T) {
 	// checked, then the contact is found; a path that stays outside gives no collision.
 	for _, g := range [][2]T{{3, 1}, {2, 1}, {5, 1}, {7, 2}} {
 		when, hit, err := LinearCollisionTime([3]T{}, [3]T{}, [3]T{-g[0], g[1], 0}, [3]T{1, 0, 0}, g[1], 4*g[0])
-		require(t, err == nil && hit && abs(when-g[0]) <= 8*epsilon[T]()*g[0], when)
+		require(t, err == nil && hit && abs(when-g[0]) <= 2*T(math.Sqrt(float64(epsilon[T]())))*g[0], when)
 		_, hit, err = LinearCollisionTime([3]T{}, [3]T{}, [3]T{-g[0], g[1], 0}, [3]T{1, 0, 0}, g[1]*(1-1.0/256), 4*g[0])
 		require(t, err == nil && !hit, hit)
 	}

@@ -2811,9 +2811,22 @@ mod r3 {
     /// an exactly representable 2^-8 of it). The geometry is integer: the offset is the radius.
     fn touch_and_miss<T: Float>() {
         for (a, b) in [(3.0, 1.0), (2.0, 1.0), (5.0, 1.0), (7.0, 2.0), (1.0, 3.0), (6.0, 5.0)] {
-            tangent::<T>([-a, b, 0.0], b, a);
-            tangent::<T>([-a, 0.0, b], b, a);
+            // A double root fixes the time only to about sqrt(eps) of the scale.
             let z = [T::ZERO; 3];
+            let tol = 2.0 * T::EPSILON.to_f64().sqrt() * a;
+            for off in [[-a, b, 0.0], [-a, 0.0, b]] {
+                let hit = linear_collision_time(
+                    z,
+                    z,
+                    v3::<T>(off),
+                    v3::<T>([1.0, 0.0, 0.0]),
+                    T::from_f64(b),
+                    T::from_f64(4.0 * a),
+                )
+                .unwrap()
+                .expect("touching contact");
+                assert!((hit.to_f64() - a).abs() <= tol, "touch time {a} {b}");
+            }
             let miss = T::from_f64(b * (1.0 - 1.0 / 256.0));
             let r2 = v3::<T>([-a, b, 0.0]);
             let u2 = v3::<T>([1.0, 0.0, 0.0]);
