@@ -352,16 +352,31 @@ pub fn leapfrog_kdk_compensated<T: Float>(
 }
 
 /// Copies the state slices, so that an overflow can leave the caller's state unchanged.
+///
+/// Without the feature `std` the crate allocates nothing, so nothing is saved and the state is
+/// not restored after an overflow (the error is still `NoValue`).
+#[cfg(feature = "std")]
 pub(crate) fn save<T: Float>(parts: &[&[[T; 3]]]) -> Vec<Vec<[T; 3]>> {
     parts.iter().map(|p| p.to_vec()).collect()
 }
+
+/// No saved state without `std`.
+#[cfg(not(feature = "std"))]
+pub(crate) fn save<T: Float>(_parts: &[&[[T; 3]]]) -> core::marker::PhantomData<T> {
+    core::marker::PhantomData
+}
+
+#[cfg(feature = "std")]
+type Saved<T> = [Vec<[T; 3]>];
+#[cfg(not(feature = "std"))]
+type Saved<T> = core::marker::PhantomData<T>;
 
 /// Ends an integration. An overflow of a valid input (an error from the checks of the forces after
 /// a step, or a nonfinite position or velocity at the end) is `NoValue`, and every part goes back
 /// to the saved text, so a failed call changes nothing. The first two parts are `pos` and `vel`.
 pub(crate) fn settle<T: Float>(
     run: Result<(), Error>,
-    saved: &[Vec<[T; 3]>],
+    saved: &Saved<T>,
     parts: &mut [&mut [[T; 3]]],
 ) -> Result<(), Error> {
     let run = run.map_err(|e| match e {
@@ -379,11 +394,14 @@ pub(crate) fn settle<T: Float>(
             Err(no_value("a step overflowed the range of the type"))
         }
     });
+    #[cfg(feature = "std")]
     if run.is_err() {
         for (part, old) in parts.iter_mut().zip(saved) {
             part.copy_from_slice(old);
         }
     }
+    #[cfg(not(feature = "std"))]
+    let _ = (&saved, &parts);
     run
 }
 
