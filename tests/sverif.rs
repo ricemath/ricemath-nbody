@@ -2810,7 +2810,14 @@ mod r3 {
     /// smallest distance is a little more than `radius_sum` (the radius is below the offset by
     /// an exactly representable 2^-8 of it). The geometry is integer: the offset is the radius.
     fn touch_and_miss<T: Float>() {
-        for (a, b) in [(3.0, 1.0), (2.0, 1.0), (5.0, 1.0), (7.0, 2.0), (1.0, 3.0), (6.0, 5.0)] {
+        for (a, b) in [
+            (3.0, 1.0),
+            (2.0, 1.0),
+            (5.0, 1.0),
+            (7.0, 2.0),
+            (1.0, 3.0),
+            (6.0, 5.0),
+        ] {
             // A double root fixes the time only to about sqrt(eps) of the scale.
             let z = [T::ZERO; 3];
             let tol = 2.0 * T::EPSILON.to_f64().sqrt() * a;
@@ -2831,8 +2838,16 @@ mod r3 {
             let r2 = v3::<T>([-a, b, 0.0]);
             let u2 = v3::<T>([1.0, 0.0, 0.0]);
             let end = T::from_f64(4.0 * a);
-            assert!(linear_collision_time(z, z, r2, u2, miss, end).unwrap().is_none());
-            assert!(linear_collision_time(r2, u2, z, z, miss, end).unwrap().is_none());
+            assert!(
+                linear_collision_time(z, z, r2, u2, miss, end)
+                    .unwrap()
+                    .is_none()
+            );
+            assert!(
+                linear_collision_time(r2, u2, z, z, miss, end)
+                    .unwrap()
+                    .is_none()
+            );
         }
     }
 
