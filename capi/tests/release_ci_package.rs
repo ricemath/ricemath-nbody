@@ -43,7 +43,8 @@ fn given_release_ci_when_read_then_each_job_tests_the_unpacked_package() -> Chec
         );
     }
     let native = job(&text, "native").ok_or("native job is missing")?;
-    assert!(native.contains("cargo test --release)"));
+    assert!(native.contains("cargo test --release --config"));
+    assert!(native.contains("patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\""));
     let emulated = job(&text, "emulated").ok_or("emulated job is missing")?;
     assert!(emulated.contains("cross test --release --target ${{ matrix.target }})"));
     assert!(emulated.contains("CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\""));
