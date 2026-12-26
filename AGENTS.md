@@ -20,6 +20,7 @@
    sources only: call them, do not read their source.
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
    dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
+   Owner exception 2026-12-25: the library may also depend on the shared number crate (alias `num_core`): the checked copy in `vendor/generated/num-core/`, written only by the factory import step, with `[patch.crates-io]` until version 0.1.3 is published, then its registry version. No other dependency.
 5. Code and comments name no build box, no person other than the copyright holder and the authors of
    cited sources, and no development branch.
 

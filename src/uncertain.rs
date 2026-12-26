@@ -6,6 +6,10 @@
 //! near-limit warning. The standard deviation is the first-order propagation
 //! `sum_ij g_i g_j u_i u_j r_ij` with exact partial derivatives `g`, standard deviations `u`
 //! and correlation matrix `r` (identity when none is given).
+//!
+//! The types [`Measured`], [`Uncertain`], [`Warning`], [`WarningKind`], [`Unavailable`] and
+//! [`Field`] are shared by the ricemath libraries: they come from `ricemath-core`
+//! (`ricemath_core::measured`). [`UncertainError`] stays local.
 
 use crate::Error;
 use crate::float::Float;
