@@ -3193,11 +3193,11 @@ mod r5 {
     }
 
     fn eps_of<T: Float>() -> f64 {
-        if core::mem::size_of::<T>() == 4 { f64::from(f32::EPSILON) } else { f64::EPSILON }
+        if size_of::<T>() == 4 { f64::from(f32::EPSILON) } else { f64::EPSILON }
     }
 
     fn ty_of<T: Float>() -> &'static str {
-        if core::mem::size_of::<T>() == 4 { "f32" } else { "f64" }
+        if size_of::<T>() == 4 { "f32" } else { "f64" }
     }
 
     fn flat<T: Float>(p: &[[T; 3]], v: &[[T; 3]]) -> Vec<f64> {
@@ -3520,7 +3520,7 @@ mod r5 {
     fn uncertain_edges<T: Float>() {
         let nan = T::from_f64(f64::NAN);
         let (a, b) = ([T::ONE, T::from_f64(2.0)], [T::from_f64(0.1); 2]);
-        for sd in [[nan, b[1]], [T::from_f64(-0.1), b[1]], [T::INFINITY, b[1]]] {
+        for sd in [[nan, b[1]], [T::from_f64(-0.1), b[1]], [T::from_f64(f64::INFINITY), b[1]]] {
             assert!(changeover_weight_propagate(a, sd, None).is_err(), "sd {sd:?}");
         }
         let bad_corr = [[T::ONE, T::from_f64(1.5)], [T::from_f64(1.5), T::ONE]];
@@ -3592,8 +3592,8 @@ mod r5 {
 
     #[test]
     fn d3_32_batch_kernel_is_stable_text() {
-        let a = ricemath_nbody::batch::kernel::batch_kernel();
+        let a = ricemath_nbody::batch::batch_kernel();
         assert!(!a.is_empty());
-        assert_eq!(a, ricemath_nbody::batch::kernel::batch_kernel());
+        assert_eq!(a, ricemath_nbody::batch::batch_kernel());
     }
 }
