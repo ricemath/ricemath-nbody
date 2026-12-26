@@ -1,0 +1,5 @@
+NBODY-PACKAGE-IS-TESTED-AS-THE-USER-GETS-IT: read the pyo3 exclude commit by id, not by pickaxe
+
+test_workspace_excludes_pyo3 ran git log -S over the whole history and timed out in the gate.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
