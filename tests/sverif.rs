@@ -2806,6 +2806,29 @@ mod r3 {
         tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
     }
 
+    /// More touching paths with a non-representable start distance, and near misses whose
+    /// smallest distance is a little more than `radius_sum` (the radius is below the offset by
+    /// an exactly representable 2^-8 of it). The geometry is integer: the offset is the radius.
+    fn touch_and_miss<T: Float>() {
+        for (a, b) in [(3.0, 1.0), (2.0, 1.0), (5.0, 1.0), (7.0, 2.0), (1.0, 3.0), (6.0, 5.0)] {
+            tangent::<T>([-a, b, 0.0], b, a);
+            tangent::<T>([-a, 0.0, b], b, a);
+            let z = [T::ZERO; 3];
+            let miss = T::from_f64(b * (1.0 - 1.0 / 256.0));
+            let r2 = v3::<T>([-a, b, 0.0]);
+            let u2 = v3::<T>([1.0, 0.0, 0.0]);
+            let end = T::from_f64(4.0 * a);
+            assert!(linear_collision_time(z, z, r2, u2, miss, end).unwrap().is_none());
+            assert!(linear_collision_time(r2, u2, z, z, miss, end).unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn f3_d4_14_touching_and_near_miss_paths_both_types() {
+        touch_and_miss::<f64>();
+        touch_and_miss::<f32>();
+    }
+
     /// D4.14 gap: tangent contact (distance equals `radius_sum` at one instant) and a
     /// merger with one zero-mass body, in both types.
     fn tangency_zero_mass<T: Float>() {

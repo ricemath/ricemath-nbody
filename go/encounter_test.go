@@ -155,6 +155,14 @@ func testCollisionMergeProperties[T Float](t *testing.T) {
 	t.Helper()
 	when, hit, err := LinearCollisionTime([3]T{}, [3]T{}, [3]T{2, 0, 0}, [3]T{-1, 0, 0}, 1, 3)
 	require(t, err == nil && hit && when == 1, when)
+	// Given a start distance that is not representable and a path that only touches, when
+	// checked, then the contact is found; a path that stays outside gives no collision.
+	for _, g := range [][2]T{{3, 1}, {2, 1}, {5, 1}, {7, 2}} {
+		when, hit, err := LinearCollisionTime([3]T{}, [3]T{}, [3]T{-g[0], g[1], 0}, [3]T{1, 0, 0}, g[1], 4*g[0])
+		require(t, err == nil && hit && abs(when-g[0]) <= 8*epsilon[T]()*g[0], when)
+		_, hit, err = LinearCollisionTime([3]T{}, [3]T{}, [3]T{-g[0], g[1], 0}, [3]T{1, 0, 0}, g[1]*(1-1.0/256), 4*g[0])
+		require(t, err == nil && !hit, hit)
+	}
 	m, r, v, err := MergePair(T(2), [3]T{}, [3]T{1, 0, 0}, T(3), [3]T{5, 0, 0}, [3]T{0, 1, 0})
 	require(t, err == nil, err)
 	ms, rs, vs, err := MergePair(T(3), [3]T{5, 0, 0}, [3]T{0, 1, 0}, T(2), [3]T{}, [3]T{1, 0, 0})
