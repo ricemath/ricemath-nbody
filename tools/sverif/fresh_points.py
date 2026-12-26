@@ -20,7 +20,7 @@ from pathlib import Path
 
 setcontext(Context(prec=60))
 ROOT = Path(__file__).resolve().parents[2]
-DATE = "2026-12-06"
+DATE = "2026-12-26"
 Row = tuple[str, str, str, int, str, str]
 
 
@@ -758,6 +758,142 @@ def wh_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     return rows
 
 
+def _mp_weight(r, rc):  # noqa: ANN001, ANN202
+    """Fifth degree changeover weight with mpmath numbers (independent of the crate)."""
+    y = (r - rc / 10) / (rc * 9 / 10)
+    return 0 * y if y <= 0 else (1 + 0 * y if y >= 1 else y**3 * (10 + y * (6 * y - 15)))
+
+
+def _mp_weight_d(r, rc):  # noqa: ANN001, ANN202
+    """Derivative of the weight with respect to r, by mpmath differentiation."""
+    from mpmath import mp  # noqa: PLC0415
+
+    return mp.diff(lambda t: _mp_weight(t, rc), r)
+
+
+def _uq(fn, xs: list[float], sig: list[float]) -> Out:  # noqa: ANN001
+    """Value, the gradient from mpmath derivatives, and sqrt(sum (g s)^2) (uncorrelated)."""
+    from mpmath import mp, mpf, sqrt  # noqa: PLC0415
+
+    m = [mpf(x) for x in xs]
+    out = [fn(*m)]
+    grads = [
+        mp.diff(lambda t, i=i: fn(*m[:i], t, *m[i + 1 :]), m[i]) for i in range(len(m))
+    ]
+    out += grads
+    out.append(sqrt(sum((g * mpf(s)) ** 2 for g, s in zip(grads, sig, strict=True))))
+    return [(i, Decimal(str(v)), abs(Decimal(str(v)))) for i, v in enumerate(out)]
+
+
+def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, dt: float, steps: int, w: list[float]) -> Out:
+    """Yoshida solution A: seven DKD leapfrog sub-steps with weights w, at 50 digits."""
+    from mpmath import mpf  # noqa: PLC0415
+
+    p = [[mpf(c) for c in b] for b in pos]
+    v = [[mpf(c) for c in b] for b in vel]
+    m = [mpf(c) for c in mu]
+    for _ in range(steps):
+        for wi in w:
+            h = mpf(wi) * mpf(dt)
+            p = [[c + h / 2 * d for c, d in zip(b, u, strict=True)] for b, u in zip(p, v, strict=True)]
+            for i in range(len(p)):
+                a = [mpf(0)] * 3
+                for j in range(len(p)):
+                    if j != i:
+                        d = [p[j][k] - p[i][k] for k in range(3)]
+                        r3 = sum(c * c for c in d) ** mpf(1.5)
+                        a = [a[k] + m[j] * d[k] / r3 for k in range(3)]
+                v[i] = [v[i][k] + h * a[k] for k in range(3)]
+            p = [[c + h / 2 * d for c, d in zip(b, u, strict=True)] for b, u in zip(p, v, strict=True)]
+    flat = [c for b in p for c in b] + [c for b in v for c in b]
+    scale = max(abs(c) for c in flat)
+    return [(i, Decimal(str(c)), Decimal(str(scale))) for i, c in enumerate(flat)]
+
+
+def family_rows(ty: str, rng: Lcg) -> list[Row]:
+    """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
+    from mpmath import cbrt, mp, mpf, sqrt  # noqa: PLC0415
+
+    mp.dps = 50
+    rows: list[Row] = []
+
+    def r(lo: float, hi: float) -> float:
+        return to_type(lo + (hi - lo) * rng.random(), ty)
+
+    def emit(name: str, xs: list[float], outs: Out) -> None:
+        text = " ".join(fmt(x) for x in xs)
+        rows.extend((name, ty, text, i, fmt(o), fmt(s)) for i, o, s in outs)
+
+    # changeover forms: inside the ramp, near each end of the ramp, in both clamped regimes
+    for k, f in enumerate((0.31, 0.6, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
+        rc = r(0.5, 20.0)
+        x = to_type(rc * f * (1 + 1e-3 * rng.random()), ty)
+        sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
+        if k > 3:
+            sg = [to_type(1e-4 * x, ty), 0.0]
+        emit("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg))
+        emit("changeover_weight_derivative_u", [x, rc, *sg], _uq(_mp_weight_d, [x, rc], sg))
+    # hill radius, mutual Hill radius
+    for k in range(5):
+        a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.5, 0.05][k], ty)
+        mb, mc = r(1e-6, 1e-3), r(0.5, 2.0)
+        xs = [a, e, mb, mc]
+        sg = [to_type(0.01 * a, ty), to_type(1e-4, ty), to_type(1e-2 * mb, ty), 0.0]
+        emit(
+            "hill_radius_u",
+            [*xs, *sg],
+            _uq(lambda a, e, b, c: a * (1 - e) * cbrt(b / (3 * c)), xs, sg),
+        )
+    for k in range(3):
+        xs = [r(1.0, 5.0), r(5.0, 30.0), r(1e-6, 1e-3), r(1e-6, 1e-3), r(0.5, 2.0)]
+        sg = [to_type(0.01 * xs[0], ty), 0.0, to_type(1e-2 * xs[2], ty), 0.0, 0.0]
+        emit(
+            "mutual_hill_radius_u",
+            [*xs, *sg],
+            _uq(lambda a1, a2, m1, m2, mc: cbrt((m1 + m2) / (3 * mc)) * (a1 + a2) / 2, xs, sg),
+        )
+    # Henon time unit sqrt(L^3 / (g M)): main range and both extremes of the valid range
+    for k in range(4):
+        xs = [r(0.2, 50.0), r(0.1, 20.0), to_type([1.0, 4.30091e-3, 2.5e-4, 39.47][k], ty)]
+        xs[2] = to_type(xs[2] * (1 + 1e-3 * rng.random()), ty)
+        sg = [to_type(0.01 * xs[0], ty), to_type(0.02 * xs[1], ty), 0.0]
+        emit(
+            "henon_units_hm86_u",
+            [*xs, *sg],
+            _uq(lambda m, rv, g: sqrt(rv**3 / (g * m)), xs, sg),
+        )
+    # yoshida6: two-body and three-body states, a short run; weights rounded to the type
+    w1, w2, w3 = (mpf(s) for s in ("-1.17767998417887", "0.235573213359357", "0.784513610477560"))
+    w = [to_type(float(c), ty) for c in (w3, w2, w1, 1 - 2 * (w1 + w2 + w3), w1, w2, w3)]
+    for k in range(3):
+        n = 2 + k % 2
+        mu = [r(0.5, 1.5)] + [r(1e-3, 0.2) for _ in range(n - 1)]
+        pos = [_vec(r, -1.0, 1.0) for _ in range(n)]
+        pos[0] = [0.0, 0.0, 0.0]
+        pos[1] = [r(0.8, 1.6), r(-0.3, 0.3), r(-0.1, 0.1)]
+        vel = [[0.0, 0.0, 0.0]] + [_vec(r, -0.8, 0.8) for _ in range(n - 1)]
+        vel[1] = [r(-0.1, 0.1), r(0.7, 1.0), r(-0.05, 0.05)]
+        dt, steps = r(0.01, 0.05), 1 + k
+        flat = [x for b in pos for x in b] + [x for b in vel for x in b]
+        emit("yoshida6", [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, dt, steps, w))
+    # tiled and tree accelerations, and the batch semi-major axis, from new draws
+    for k in range(3):
+        n = 3 + k
+        mu = [r(0.1, 3.0) for _ in range(n)]
+        pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
+        soft = r(0.01, 0.2)
+        emit(
+            "accelerations_new",
+            [n, soft, *mu, *[x for b in pos for x in b]],
+            accel(mu, pos, soft),
+        )
+    for _ in range(5):
+        mu = r(0.5, 3.0)
+        dr, dv = _vec(r, -3.0, 3.0), _vec(r, -0.9, 0.9)
+        emit("pair_semi_major_axis_new", [mu, *dr, *dv], pair_elements(mu, dr, dv)[0])
+    return rows
+
+
 def main() -> None:
     """Draw fresh inputs, evaluate the oracle and write the tsv."""
     rng = Lcg(20261206)
@@ -831,6 +967,12 @@ def main() -> None:
         new_rows += integrator_rows(oracle, ty, rng2)
         new_rows += kepler_rows(oracle, ty)
         new_rows += wh_rows(oracle, ty, rng2)
+    rng3 = Lcg(20261226)
+    family: list[Row] = []
+    for ty in ("f64", "f32"):
+        family += family_rows(ty, rng3)
+    if any(all(float(t) in known for t in x[2].split()) for x in family):
+        sys.exit("a new input row equals a fixture row")
     scipy_note = "scipy present" if oracle.have_scipy else "scipy missing: X column is -"
     head = (
         f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream none"
@@ -839,7 +981,8 @@ def main() -> None:
     cols = "function\ttype\tinputs\tindex\toracle\tscale\tupstream\tk\tx\n"
     body = "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in rows)
     body += "".join("\t".join(x) + "\n" for x in new_rows)
-    rows = [*rows, *new_rows]  # type: ignore[list-item]
+    body += "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in family)
+    rows = [*rows, *new_rows, *family]  # type: ignore[list-item]
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(head + cols + body)
     sys.stdout.write(f"wrote {len(rows)} rows\n")
 
