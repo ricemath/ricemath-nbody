@@ -174,7 +174,7 @@ fn compose<T: Float>(
         }
         Ok(())
     })();
-    settle(run, &saved, &mut [pos, vel, acc])
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward with the seven-stage sixth-order composition of Yoshida (1990).

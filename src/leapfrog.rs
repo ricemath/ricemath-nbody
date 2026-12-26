@@ -132,7 +132,7 @@ pub fn leapfrog_kdk<T: Float>(
         }
         Ok(())
     })();
-    settle(run, &saved, &mut [pos, vel, acc])
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts
@@ -235,7 +235,7 @@ pub fn leapfrog_dkd<T: Float>(
         }
         Ok(())
     })();
-    settle(run, &saved, &mut [pos, vel, acc])
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long
@@ -348,7 +348,7 @@ pub fn leapfrog_kdk_compensated<T: Float>(
         }
         Ok(())
     })();
-    settle(run, &saved, &mut [pos, vel, acc, pos_c, vel_c])
+    settle(run, saved, &mut [pos, vel, acc, pos_c, vel_c])
 }
 
 /// Copies the state slices, so that an overflow can leave the caller's state unchanged.
@@ -367,23 +367,16 @@ pub(crate) fn save<T: Float>(_parts: &[&[[T; 3]]]) -> core::marker::PhantomData<
 }
 
 #[cfg(feature = "std")]
-type Saved<T> = [Vec<[T; 3]>];
+type Saved<T> = Vec<Vec<[T; 3]>>;
 #[cfg(not(feature = "std"))]
 type Saved<T> = core::marker::PhantomData<T>;
 
 /// Ends an integration. An overflow of a valid input (an error from the checks of the forces after
 /// a step, or a nonfinite position or velocity at the end) is `NoValue`, and every part goes back
 /// to the saved text, so a failed call changes nothing. The first two parts are `pos` and `vel`.
-#[cfg_attr(
-    not(feature = "std"),
-    expect(
-        clippy::trivially_copy_pass_by_ref,
-        reason = "the saved state is a zero-size marker without std"
-    )
-)]
 pub(crate) fn settle<T: Float>(
     run: Result<(), Error>,
-    saved: &Saved<T>,
+    saved: Saved<T>,
     parts: &mut [&mut [[T; 3]]],
 ) -> Result<(), Error> {
     let run = run.map_err(|e| match e {
@@ -404,11 +397,11 @@ pub(crate) fn settle<T: Float>(
     #[cfg(feature = "std")]
     if run.is_err() {
         for (part, old) in parts.iter_mut().zip(saved) {
-            part.copy_from_slice(old);
+            part.copy_from_slice(&old);
         }
     }
     #[cfg(not(feature = "std"))]
-    let _ = (&saved, &parts);
+    let _ = (saved, &parts);
     run
 }
 
