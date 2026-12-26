@@ -3466,7 +3466,12 @@ mod r5 {
             &format!("{label} std_dev"),
             got.1,
             outs[last].1,
-            outs[last].2,
+            // a saturated weight has an exactly zero deviation: judge rounding noise by the value scale
+            if outs[last].1 == 0.0 {
+                outs[last].2.max(outs[0].2)
+            } else {
+                outs[last].2
+            },
             eps,
         );
     }
