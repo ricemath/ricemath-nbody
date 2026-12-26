@@ -374,7 +374,13 @@ type Saved<T> = core::marker::PhantomData<T>;
 /// Ends an integration. An overflow of a valid input (an error from the checks of the forces after
 /// a step, or a nonfinite position or velocity at the end) is `NoValue`, and every part goes back
 /// to the saved text, so a failed call changes nothing. The first two parts are `pos` and `vel`.
-#[cfg_attr(not(feature = "std"), expect(clippy::trivially_copy_pass_by_ref, reason = "the saved state is a zero-size marker without std"))]
+#[cfg_attr(
+    not(feature = "std"),
+    expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "the saved state is a zero-size marker without std"
+    )
+)]
 pub(crate) fn settle<T: Float>(
     run: Result<(), Error>,
     saved: &Saved<T>,
