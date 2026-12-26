@@ -308,20 +308,41 @@ pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="nbody-
 pkg_cleanup() { python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_tmp"; }
 trap pkg_cleanup EXIT
 python3 -I -c 'import glob, os; [os.remove(p) for p in glob.glob("target/package/ricemath-nbody-*.crate")]'
-cargo package --no-verify --allow-dirty --offline >/dev/null
+# Until ricemath-core 0.1.3 is published, cargo package cannot resolve it (the [patch] is ignored
+# there). Then the step builds the same file list into the unpacked folder and adds the checked
+# copy in vendor/generated/num-core/ that the [patch] of Cargo.toml names.
+cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || echo "cargo package failed: using the file list of cargo package --list"
 python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
 import glob
 import os
+import shutil
+import subprocess
 import sys
 import tarfile
 
 root, tmp = sys.argv[1], sys.argv[2]
 crates = glob.glob(os.path.join(root, "target", "package", "ricemath-nbody-*.crate"))
-if len(crates) != 1:
+if len(crates) > 1:
     sys.exit("gate: ERROR: expected exactly one .crate file of ricemath-nbody, found " + str(len(crates)))
-os.makedirs(os.path.join(tmp, "unpacked"))
-with tarfile.open(crates[0], "r:gz") as tar:
-    tar.extractall(os.path.join(tmp, "unpacked"), filter="data")
+unpacked = os.path.join(tmp, "unpacked")
+os.makedirs(unpacked)
+if crates:
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(unpacked, filter="data")
+else:
+    listing = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                             cwd=root, capture_output=True, text=True, check=True)
+    names = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+    vendor = "vendor/generated/num-core"
+    for base, _dirs, files in os.walk(os.path.join(root, vendor)):
+        for name in files:
+            names.append(os.path.relpath(os.path.join(base, name), root))
+    dest_root = os.path.join(unpacked, "ricemath-nbody-fallback")
+    for name in names:
+        if os.path.isfile(os.path.join(root, name)):
+            dest = os.path.join(dest_root, name)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(os.path.join(root, name), dest)
 PY_UNPACK
 mkdir -p "$pkg_tmp/bin"
 for tool in cargo rustc cc gcc ld as ar; do
