@@ -302,6 +302,59 @@ if size > LIMIT:
 print("crates.io package: " + str(len(paths)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
 
+step "crates.io package: the unpacked package is tested as a user gets it (no python3, node or git)"
+pkg_root="$PWD"
+pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="nbody-pkg-"))')"
+pkg_cleanup() { python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_tmp"; }
+trap pkg_cleanup EXIT
+rm -f target/package/ricemath-nbody-*.crate
+cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || fail "cargo package --no-verify failed"
+python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
+import glob
+import os
+import sys
+import tarfile
+
+root, tmp = sys.argv[1], sys.argv[2]
+crates = glob.glob(os.path.join(root, "target", "package", "ricemath-nbody-*.crate"))
+if len(crates) != 1:
+    sys.exit("gate: ERROR: expected exactly one .crate file of ricemath-nbody, found " + str(len(crates)))
+os.makedirs(os.path.join(tmp, "unpacked"))
+with tarfile.open(crates[0], "r:gz") as tar:
+    tar.extractall(os.path.join(tmp, "unpacked"), filter="data")
+PY_UNPACK
+mkdir -p "$pkg_tmp/bin"
+for tool in cargo rustc cc gcc ld as ar; do
+    tool_path="$(command -v "$tool" || true)"
+    if [ -n "$tool_path" ]; then ln -s "$tool_path" "$pkg_tmp/bin/$tool"; fi
+done
+for tool in python3 node git; do
+    printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$pkg_tmp/bin/$tool"
+    chmod +x "$pkg_tmp/bin/$tool"
+done
+pkg_dir=("$pkg_tmp"/unpacked/ricemath-nbody-*)
+pkg_log="$pkg_tmp/test.log"
+if ! (cd "${pkg_dir[0]}" && PATH="$pkg_tmp/bin" CARGO_TARGET_DIR="$pkg_root/target/package-test" cargo test --offline >"$pkg_log" 2>&1); then
+    cat "$pkg_log"
+    fail "the unpacked package fails its own tests"
+fi
+pkg_total="$(python3 -I - "$pkg_log" <<'PY_SUM'
+import re
+import sys
+
+total = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    found = re.match(r"test result: ok\. (\d+) passed", line)
+    if found:
+        total += int(found.group(1))
+print(total)
+PY_SUM
+)"
+echo "package tests passed: $pkg_total"
+[ "$pkg_total" -gt 0 ] || fail "the unpacked package ran 0 tests"
+pkg_cleanup
+trap - EXIT
+
 step "user pages: plain words, Languages line, footer, banned text (standard-library check)"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
