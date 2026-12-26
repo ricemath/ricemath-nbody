@@ -38,7 +38,7 @@ fn config_words(script: &str) -> Vec<&str> {
     script
         .split("--config ")
         .skip(1)
-        .filter_map(|after| after.split_whitespace().next())
+        .filter_map(|after| after.split(|c: char| c.is_whitespace() || c == ')').next())
         .collect()
 }
 
