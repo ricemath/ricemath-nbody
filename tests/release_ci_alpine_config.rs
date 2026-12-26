@@ -12,10 +12,6 @@ type Check = Result<(), Box<dyn core::error::Error>>;
 const WORKFLOW: &str = ".github/workflows/release-ci.yml";
 const EXPECTED: &str = "patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"";
 
-fn read(rel: &str) -> Result<String, std::io::Error> {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(rel))
-}
-
 /// The text of the Alpine job from its step name up to the next job, as lines.
 fn alpine_job(text: &str) -> Option<&str> {
     let start = text.find("- name: Test in Alpine")?;
