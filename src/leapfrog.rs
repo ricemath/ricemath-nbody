@@ -55,7 +55,7 @@ use crate::{Error, Float};
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 /// ```
@@ -159,7 +159,7 @@ pub fn leapfrog_kdk<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 /// ```
