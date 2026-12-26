@@ -200,7 +200,7 @@ fn compose<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 ///
@@ -276,7 +276,7 @@ pub fn yoshida6<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 ///
@@ -358,7 +358,7 @@ pub fn yoshida4<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 ///
@@ -441,7 +441,7 @@ pub fn triple_jump6<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
+/// An overflow of a valid input is `Error::NoValue`. After `NoValue`, with `std` (the default) `pos`, `vel` and `acc` are unchanged; without `std` they are not restored and hold the values reached before the error.
 ///
 /// # Examples
 ///
@@ -511,7 +511,7 @@ pub fn triple_jump8<T: Float>(
 /// Units, scratch memory, input checks, zero steps and negative `dt` follow [`yoshida4`].
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid arguments, in [`yoshida4`] order.
-/// Returns [`Error::NoValue`] on failed forces; an overflow of a valid input is `NoValue`; on an error the state and scratch are unchanged.
+/// Returns [`Error::NoValue`] on failed forces; an overflow of a valid input is `NoValue`; after `NoValue` the state is unchanged with `std` (the default) and not restored without `std`, where it holds the values reached before the error; the scratch is always overwritten.
 /// # Examples
 /// ```
 /// use ricemath_nbody::composition::suzuki4;
