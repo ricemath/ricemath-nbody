@@ -1,4 +1,0 @@
-- Plan: find the mkdir/cp/cd lines using "$LIB_CRATE"-* in the workflow and template docs, replace with a single-folder variable that is checked (exactly one, has Cargo.toml), add a gate test that runs the script lines with sh.
-- Scope: .github/ workflows, docs/ci-template.md, docs/sources/ci-template/, tools/gate.sh, capi/tests or tests/ new test file.
-- Edited 3 jobs in workflow and docs copy; added tests/release_ci_crate_folder.rs. Next: run focused test, fmt, clippy, changelog.
-- Focused tests pass (2 new, 3 existing contract tests), clippy clean. Committing; whole gate not run (time limit).
