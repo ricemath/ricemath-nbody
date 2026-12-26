@@ -112,6 +112,19 @@ is
       Steps     : Step_Count;
       W         : Weights) return Result;
 
+   function Finite_Rows (X : Vector_Array) return Boolean
+   is (for all Row of X =>
+         (for all C of Row => C <= Real'Last and then C >= -Real'Last));
+
+   function Advance
+     (Mu        : Real_Array;
+      Pos, Vel  : in out Vector_Array;
+      Acc       : in out Vector_Array;
+      Softening : Real;
+      Dt        : Real;
+      Steps     : Step_Count;
+      W         : Weights) return Result;
+
    --  Checks the inputs in the order of the module doc, then runs the steps.
    function Compose
      (Mu        : Real_Array;
@@ -147,6 +160,36 @@ is
       if Dt = 0.0 or else Steps = 0 then
          return Failure ((Ok, 0, 0));
       end if;
+      declare
+         P0     : constant Vector_Array := Pos;
+         V0     : constant Vector_Array := Vel;
+         A0     : constant Vector_Array := Acc;
+         Answer : constant Result :=
+           Advance (Mu, Pos, Vel, Acc, Softening, Dt, Steps, W);
+      begin
+         if Answer.Kind /= Ok then
+            --  An overflow of a valid input is No_Value, and nothing changes.
+            Pos := P0;
+            Vel := V0;
+            Acc := A0;
+            return
+              (if Answer.State.Kind = Invalid_Input
+               then Failure (No_Value_Error ("a step overflowed the range"))
+               else Answer);
+         end if;
+         return Answer;
+      end;
+   end Compose;
+
+   function Advance
+     (Mu        : Real_Array;
+      Pos, Vel  : in out Vector_Array;
+      Acc       : in out Vector_Array;
+      Softening : Real;
+      Dt        : Real;
+      Steps     : Step_Count;
+      W         : Weights) return Result is
+   begin
       for Step in 1 .. Steps loop
          S.Drift (Pos, Vel, (Real (W (W'First)) * 0.5) * Dt);
          for K in W'Range loop
@@ -168,8 +211,11 @@ is
             end;
          end loop;
       end loop;
+      if not Finite_Rows (Pos) or else not Finite_Rows (Vel) then
+         return Failure (No_Value_Error ("a step overflowed the range"));
+      end if;
       return Failure ((Ok, 0, 0));
-   end Compose;
+   end Advance;
 
    function Yoshida4
      (Mu        : Real_Array;
