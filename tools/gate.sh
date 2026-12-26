@@ -308,47 +308,28 @@ pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="nbody-
 pkg_cleanup() { python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_tmp"; }
 trap pkg_cleanup EXIT
 python3 -I -c 'import glob, os; [os.remove(p) for p in glob.glob("target/package/ricemath-nbody-*.crate")]'
-# Until ricemath-core 0.1.3 is published, cargo package cannot resolve it (the [patch] is ignored
-# there). Then the step builds the same file list into the unpacked folder and adds the checked
-# copy in vendor/generated/num-core/ that the [patch] of Cargo.toml names.
-cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || echo "cargo package failed: using the file list of cargo package --list"
+# Until ricemath-core 0.1.3 is published, cargo ignores the [patch] of a package manifest. The
+# --config option gives the patch on the command line. The copy of vendor/generated/num-core in the
+# unpacked folder is only for this test.
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$pkg_root/vendor/generated/num-core\"" >/dev/null 2>&1 || fail "cargo package failed"
 python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
 import glob
 import os
 import shutil
-import subprocess
 import sys
 import tarfile
 
 root, tmp = sys.argv[1], sys.argv[2]
 crates = glob.glob(os.path.join(root, "target", "package", "ricemath-nbody-*.crate"))
-if len(crates) > 1:
+if len(crates) != 1:
     sys.exit("gate: ERROR: expected exactly one .crate file of ricemath-nbody, found " + str(len(crates)))
 unpacked = os.path.join(tmp, "unpacked")
 os.makedirs(unpacked)
-if crates:
-    with tarfile.open(crates[0], "r:gz") as tar:
-        tar.extractall(unpacked, filter="data")
-else:
-    listing = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
-                             cwd=root, capture_output=True, text=True, check=True)
-    names = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
-    vendor = "vendor/generated/num-core"
-    for base, _dirs, files in os.walk(os.path.join(root, vendor)):
-        for name in files:
-            names.append(os.path.relpath(os.path.join(base, name), root))
-    dest_root = os.path.join(unpacked, "ricemath-nbody-fallback")
-    for name in names:
-        if os.path.isfile(os.path.join(root, name)):
-            dest = os.path.join(dest_root, name)
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copyfile(os.path.join(root, name), dest)
-    # The unpacked package is its own workspace: no member folders (cargo package drops them too).
-    manifest = os.path.join(dest_root, "Cargo.toml")
-    with open(manifest, encoding="utf-8") as handle:
-        lines = [line for line in handle if not line.startswith(("members =", "exclude ="))]
-    with open(manifest, "w", encoding="utf-8") as handle:
-        handle.writelines(lines)
+with tarfile.open(crates[0], "r:gz") as tar:
+    tar.extractall(unpacked, filter="data")
+folder = glob.glob(os.path.join(unpacked, "ricemath-nbody-*"))[0]
+shutil.copytree(os.path.join(root, "vendor", "generated", "num-core"),
+                os.path.join(folder, "vendor", "generated", "num-core"))
 PY_UNPACK
 mkdir -p "$pkg_tmp/bin"
 for tool in cargo rustc cc gcc ld as ar; do
@@ -361,7 +342,7 @@ for tool in python3 node git; do
 done
 pkg_dir=("$pkg_tmp"/unpacked/ricemath-nbody-*)
 pkg_log="$pkg_tmp/test.log"
-if ! (cd "${pkg_dir[0]}" && PATH="$pkg_tmp/bin" CARGO_TARGET_DIR="$pkg_root/target/package-test" cargo test --offline >"$pkg_log" 2>&1); then
+if ! (cd "${pkg_dir[0]}" && PATH="$pkg_tmp/bin" CARGO_TARGET_DIR="$pkg_root/target/package-test" cargo test --offline --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"' >"$pkg_log" 2>&1); then
     cat "$pkg_log"
     fail "the unpacked package fails its own tests"
 fi

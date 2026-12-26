@@ -51,14 +51,16 @@ jobs:
       - run: cargo fetch --locked
       - name: Test the unpacked package
         run: |
-          cargo package --no-verify --allow-dirty --locked
+          cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
           crates=(target/package/"$LIB_CRATE"-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           pkg_dir="$RUNNER_TEMP/unpacked"
           if [ "$RUNNER_OS" = Windows ]; then pkg_dir="$(cygpath -u "$pkg_dir")"; fi
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
-          (cd "$pkg_dir"/"$LIB_CRATE"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release)
+          # This copy of the core is only for the package test.
+          mkdir -p "$pkg_dir"/"$LIB_CRATE"-*/vendor/generated && cp -R vendor/generated/num-core "$pkg_dir"/"$LIB_CRATE"-*/vendor/generated/
+          (cd "$pkg_dir"/"$LIB_CRATE"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')
       - name: Test the other crates
         run: |
           cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
@@ -113,12 +115,14 @@ jobs:
               if command -v git >/dev/null 2>&1; then git config --global --add safe.directory /w; fi
               export CARGO_TARGET_DIR=/tmp/target
               cargo fetch --locked
-              cargo package --no-verify --allow-dirty --locked
+              cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
               set -- "${CARGO_TARGET_DIR:-target}"/package/"$LIB_CRATE"-*.crate
               if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
-              (cd /tmp/unpacked/"$LIB_CRATE"-* && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release)
+              # This copy of the core is only for the package test.
+              mkdir -p /tmp/unpacked/"$LIB_CRATE"-*/vendor/generated && cp -R vendor/generated/num-core /tmp/unpacked/"$LIB_CRATE"-*/vendor/generated/
+              (cd /tmp/unpacked/"$LIB_CRATE"-* && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')
               cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
               cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test hybrid --test mutants_1_ov --test mutants_2_ov --test replay --test replay_later --test threads --test yoshida6
               cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
@@ -149,10 +153,12 @@ jobs:
       - run: cargo fetch --locked
       - name: Test the unpacked package
         run: |
-          cargo package --no-verify --allow-dirty --locked
+          cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
           crates=(target/package/"$LIB_CRATE"-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           pkg_dir="$RUNNER_TEMP/unpacked"
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
+          # This copy of the core is only for the package test.
+          mkdir -p "$pkg_dir"/"$LIB_CRATE"-*/vendor/generated && cp -R vendor/generated/num-core "$pkg_dir"/"$LIB_CRATE"-*/vendor/generated/
           (cd "$pkg_dir"/"$LIB_CRATE"-* && CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml" cross test --release --target ${{ matrix.target }})
