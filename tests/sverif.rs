@@ -3183,18 +3183,24 @@ mod r5 {
 
     fn miss(bad: &mut Vec<String>, label: &str, got: f64, want: f64, scale: f64, eps: f64) {
         let tol = K_ADDED * eps * scale;
-        if !((got - want).abs() <= tol) {
+        if (got - want).abs().partial_cmp(&tol) != Some(std::cmp::Ordering::Less)
+            && (got - want).abs().partial_cmp(&tol) != Some(std::cmp::Ordering::Equal)
+        {
             bad.push(format!("{label}: got {got:e} want {want:e} tol {tol:e}"));
         }
     }
 
-    fn done(bad: Vec<String>) {
+    fn done(bad: &[String]) {
         assert!(
             bad.is_empty(),
             "{} misses, first: {:?}",
             bad.len(),
             &bad[..bad.len().min(14)]
         );
+    }
+
+    fn count(x: f64) -> usize {
+        format!("{x}").parse().unwrap()
     }
 
     fn t3<T: Float>(x: &[f64]) -> Vec<[T; 3]> {
@@ -3220,7 +3226,7 @@ mod r5 {
     }
 
     fn y6_run<T: Float>(x: &[f64], dt: f64, steps: u32) -> Result<Vec<f64>, Error> {
-        let n = x[0] as usize;
+        let n = count(x[0]);
         let mu: Vec<T> = x[3..3 + n].iter().map(|&v| T::from_f64(v)).collect();
         let mut p = t3::<T>(&x[3 + n..3 + 4 * n]);
         let mut v = t3::<T>(&x[3 + 4 * n..]);
@@ -3233,12 +3239,12 @@ mod r5 {
         let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
         let mut bad = Vec::new();
         for (x, outs) in groups_added(ty, "yoshida6") {
-            let got = y6_run::<T>(&x, x[1], x[2] as u32).unwrap();
+            let got = y6_run::<T>(&x, x[1], u32::try_from(count(x[2])).unwrap()).unwrap();
             for (i, o, s) in outs {
                 miss(&mut bad, &format!("yoshida6 {ty} {i}"), got[i], o, s, eps);
             }
         }
-        done(bad);
+        done(&bad);
     }
 
     #[test]
@@ -3266,7 +3272,7 @@ mod r5 {
             );
         }
         // reversal: dt then -dt returns the state within a loose multiple of eps
-        let n = x[0] as usize;
+        let n = count(x[0]);
         let mut y = x.clone();
         let fwd = y6_run::<T>(&x, x[1], 2).unwrap();
         y[3 + n..].copy_from_slice(&fwd);
@@ -3312,7 +3318,7 @@ mod r5 {
         let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
         let mut bad = Vec::new();
         for (x, outs) in groups_added(ty, "accelerations_new") {
-            let n = x[0] as usize;
+            let n = count(x[0]);
             let soft = T::from_f64(x[1]);
             let mu: Vec<T> = x[2..2 + n].iter().map(|&v| T::from_f64(v)).collect();
             let pos = t3::<T>(&x[2 + n..]);
@@ -3369,7 +3375,7 @@ mod r5 {
                 bad.push(format!("tree theta 0.5 error {:e}", tree_err[1]));
             }
         }
-        done(bad);
+        done(&bad);
     }
 
     #[test]
@@ -3409,7 +3415,7 @@ mod r5 {
             .flatten()
             .fold(0.0, |m, c| m.max(c.to_f64().abs()));
         for k in 0..3 {
-            let s: f64 = (0..3).map(|i| mu[i].to_f64() * acc[i][k].to_f64()).sum();
+            let s: f64 = mu.iter().zip(&acc).map(|(m, a)| m.to_f64() * a[k].to_f64()).sum();
             assert!(s.abs() <= 64.0 * eps_of::<T>() * scale, "momentum {s:e}");
         }
         // tree: bad theta
@@ -3444,7 +3450,7 @@ mod r5 {
         Measured::new(T::from_f64(v), T::from_f64(s)).unwrap()
     }
 
-    /// Check value, gradient and standard deviation of one `_u` point; `got` is (value, std_dev).
+    /// Check value, gradient and standard deviation of one `_u` point; `got` is `(value, std_dev)`.
     fn check_u(
         bad: &mut Vec<String>,
         label: &str,
@@ -3566,11 +3572,11 @@ mod r5 {
                 eps,
             );
             let plain = henon_units_hm86(v[0], v[1], v[2]).unwrap();
-            if plain.time.to_f64() != u.time.unwrap().value.to_f64() {
+            if plain.time.to_f64().to_bits() != u.time.unwrap().value.to_f64().to_bits() {
                 bad.push("henon plain time differs from _u value".into());
             }
         }
-        done(bad);
+        done(&bad);
     }
 
     #[test]
@@ -3644,11 +3650,11 @@ mod r5 {
                 eps,
             );
             let want = changeover_weight(r[i], rc[i]).unwrap();
-            if want.to_f64() != out[i].unwrap().to_f64() {
+            if want.to_f64().to_bits() != out[i].unwrap().to_f64().to_bits() {
                 bad.push(format!("batch differs from scalar at {i}"));
             }
             let d = changeover_weight_derivative(r[i], rc[i]).unwrap();
-            if d.to_f64() != outd[i].unwrap().to_f64() {
+            if d.to_f64().to_bits() != outd[i].unwrap().to_f64().to_bits() {
                 bad.push(format!("derivative batch differs from scalar at {i}"));
             }
         }
@@ -3668,7 +3674,7 @@ mod r5 {
                 eps,
             );
         }
-        done(bad);
+        done(&bad);
     }
 
     #[test]
@@ -3694,7 +3700,7 @@ mod r5 {
             &mut o,
         )
         .unwrap();
-        assert!(o.iter().all(|e| e.is_err()), "per-entry errors: {o:?}");
+        assert!(o.iter().all(Result::is_err), "per-entry errors: {o:?}");
         // range ends: weight 0 at r <= r_crit / 10, 1 at r >= r_crit; derivative 0 outside
         let rc = T::from_f64(2.0);
         assert_eq!(
@@ -3903,7 +3909,7 @@ mod r5 {
     #[test]
     fn d3_32_batch_kernel_is_stable_text() {
         let a = ricemath_nbody::batch::batch_kernel();
-        assert!(!a.is_empty());
+        assert_ne!(a, "");
         assert_eq!(a, ricemath_nbody::batch::batch_kernel());
     }
 }
