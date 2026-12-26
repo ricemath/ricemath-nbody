@@ -104,7 +104,7 @@ or the lint tables.
 ## 6. Quality rules
 
 1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
-2. The crate is `no_std` without the default feature `std`. It allocates nothing. All transcendental math
+2. The crate is `no_std` without the default feature `std`, and then it allocates nothing. With `std` (the default), each integrator copies the state once for each call; all other functions allocate nothing. All transcendental math
    goes through `libm` (through the `Float` trait), so results are bit-identical on every platform.
 3. Every public function has a spec in `spec/` with the routes O, X and P, all three tested through
    `tests/common/` and the test file of the spec.

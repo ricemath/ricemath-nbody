@@ -5,7 +5,7 @@
 
 `ricemath-nbody` is a library that works out how bodies move when they pull on each other with gravity. You give it the mass, position and speed of each body. It tells you where they go next. Astronomers use it for planets, stars and star clusters. People who write games or teach physics use it too. For example, you can start with a star and two planets, and see their orbits for a thousand years. The library also checks that the answer stays honest: it can measure the total energy and the total push of the system.
 
-This C library has no formula of its own. It calls the Rust core, and each result has the bits of the Rust result for the same inputs and precision. It keeps no state and allocates no memory: the caller supplies all arrays. The header `ricemath_nbody.h` also works in C++: it wraps its declarations in `extern "C"`.
+This C library has no formula of its own. It calls the Rust core, and each result has the bits of the Rust result for the same inputs and precision. It keeps no state. The caller supplies all arrays. Each integrator copies the state once for each call in the default Rust build (feature `std`); all other functions allocate nothing. The header `ricemath_nbody.h` also works in C++: it wraps its declarations in `extern "C"`.
 
 ## Install
 
