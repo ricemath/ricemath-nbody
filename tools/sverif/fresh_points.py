@@ -981,8 +981,12 @@ def main() -> None:
     cols = "function\ttype\tinputs\tindex\toracle\tscale\tupstream\tk\tx\n"
     body = "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in rows)
     body += "".join("\t".join(x) + "\n" for x in new_rows)
-    body += "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in family)
-    rows = [*rows, *new_rows, *family]  # type: ignore[list-item]
+    rows = [*rows, *new_rows]  # type: ignore[list-item]
+    # The families added since 2026-12-08 go in a second file: the binding replays (capi, python,
+    # wasm) require the main table to hold exactly their list of families.
+    added = "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in family)
+    (ROOT / "tests/sverif/generated/fresh_points_added.tsv").write_text(head + cols + added)
+    sys.stdout.write(f"wrote {len(family)} added rows\n")
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(head + cols + body)
     sys.stdout.write(f"wrote {len(rows)} rows\n")
 
