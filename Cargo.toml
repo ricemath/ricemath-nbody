@@ -16,7 +16,7 @@ include = [
     # Files outside the list above that a test under tests/ reads (named in
     # docs/release-checklist-0.1.md, section crates.io package).
     "/PLAN.md", "/spec/**", "/docs/*.md", "/docs/guide/**",
-    "/go/cgo/nbodycgo.go", "/go/vector.go",
+    "/tools/lint/baseline.txt", "/go/cgo/nbodycgo.go", "/go/vector.go",
     "/go/stages.go", "/capi/include/ricemath_nbody.h",
     # Tests of the repository itself (documents, lint, generators, workflows): they read files
     # outside the package or start python3, so tools/gate.sh runs them, not the package.
