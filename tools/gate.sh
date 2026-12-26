@@ -576,6 +576,9 @@ ada_aunit() { gprls -P ada/tests/ricemath_nbody_tests.gpr >/dev/null 2>&1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
 export RICEMATH_CAPI_DIR="$PWD/target/release"
 
+step "Ada: the page names the C library when ada/src imports C"
+python3 -I tools/check_ada_c.py
+
 step "Ada: build with warnings as errors"
 if ada_have gprbuild; then
   gprbuild -q -P ada/ricemath_nbody.gpr
