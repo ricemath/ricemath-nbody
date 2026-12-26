@@ -1,0 +1,3 @@
+NBODY-ALLOCATION-SENTENCE-IS-TRUE: record the worker notes for the format fix
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
