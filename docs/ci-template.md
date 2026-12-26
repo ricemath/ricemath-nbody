@@ -28,6 +28,7 @@ They use the output of the `fixture_results` example. No catalog feature is need
 - No C library: delete `c-release.yml` and the C steps of `release-ci.yml`.
 - No wasm crate: remove `LIB_WASM_PACKAGE` and the replay steps that use it in `wheels.yml`.
 - No Python package: delete `wheels.yml`.
+- `release-ci.yml` tests the core crate from the unpacked `cargo package` file (`LIB_CRATE`) in each job; `.github/cross.toml` holds one table for each emulated target.
 
 ## Fixed rules
 
