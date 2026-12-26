@@ -3167,7 +3167,11 @@ mod r5 {
                 continue;
             }
             let x: Vec<f64> = f[2].split(' ').map(|s| s.parse().unwrap()).collect();
-            let item = (f[3].parse().unwrap(), f[4].parse().unwrap(), f[5].parse().unwrap());
+            let item = (
+                f[3].parse().unwrap(),
+                f[4].parse().unwrap(),
+                f[5].parse().unwrap(),
+            );
             match out.last_mut() {
                 Some(g) if g.0 == x => g.1.push(item),
                 _ => out.push((x, vec![item])),
@@ -3185,15 +3189,26 @@ mod r5 {
     }
 
     fn done(bad: Vec<String>) {
-        assert!(bad.is_empty(), "{} misses, first: {:?}", bad.len(), &bad[..bad.len().min(14)]);
+        assert!(
+            bad.is_empty(),
+            "{} misses, first: {:?}",
+            bad.len(),
+            &bad[..bad.len().min(14)]
+        );
     }
 
     fn t3<T: Float>(x: &[f64]) -> Vec<[T; 3]> {
-        x.chunks(3).map(|c| [T::from_f64(c[0]), T::from_f64(c[1]), T::from_f64(c[2])]).collect()
+        x.chunks(3)
+            .map(|c| [T::from_f64(c[0]), T::from_f64(c[1]), T::from_f64(c[2])])
+            .collect()
     }
 
     fn eps_of<T: Float>() -> f64 {
-        if size_of::<T>() == 4 { f64::from(f32::EPSILON) } else { f64::EPSILON }
+        if size_of::<T>() == 4 {
+            f64::from(f32::EPSILON)
+        } else {
+            f64::EPSILON
+        }
     }
 
     fn ty_of<T: Float>() -> &'static str {
@@ -3245,7 +3260,10 @@ mod r5 {
         assert_eq!(y6_run::<T>(&x, x[1], 0).unwrap(), start);
         // nonfinite dt is InvalidInput
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert!(invalid(&y6_run::<T>(&x, bad, 1).map(|_| ())), "{ty} dt {bad}");
+            assert!(
+                invalid(&y6_run::<T>(&x, bad, 1).map(|_| ())),
+                "{ty} dt {bad}"
+            );
         }
         // reversal: dt then -dt returns the state within a loose multiple of eps
         let n = x[0] as usize;
@@ -3256,7 +3274,10 @@ mod r5 {
         let back = y6_run::<T>(&y, -x[1], 2).unwrap();
         let scale = start.iter().fold(0.0_f64, |m, c| m.max(c.abs()));
         for (b, s) in back.iter().zip(&start) {
-            assert!((b - s).abs() <= 1e3 * eps_of::<T>() * scale, "{ty} reversal {b:e} {s:e}");
+            assert!(
+                (b - s).abs() <= 1e3 * eps_of::<T>() * scale,
+                "{ty} reversal {b:e} {s:e}"
+            );
         }
     }
 
@@ -3303,17 +3324,35 @@ mod r5 {
                 accelerations_tiled_nhp07(&mu, &pos, soft, tile, &mut acc).unwrap();
                 for (i, o, s) in &outs {
                     let g = acc[i / 3][i % 3].to_f64();
-                    miss(&mut bad, &format!("tiled {ty} tile {tile} {i}"), g, *o, *s, eps);
+                    miss(
+                        &mut bad,
+                        &format!("tiled {ty} tile {tile} {i}"),
+                        g,
+                        *o,
+                        *s,
+                        eps,
+                    );
                     let d = direct[i / 3][i % 3].to_f64();
-                    miss(&mut bad, &format!("tiled vs direct {ty} {i}"), g, d, *s, eps);
+                    miss(
+                        &mut bad,
+                        &format!("tiled vs direct {ty} {i}"),
+                        g,
+                        d,
+                        *s,
+                        eps,
+                    );
                 }
             }
             for (k, theta) in [0.0_f64, 0.5].into_iter().enumerate() {
                 let mut nodes = vec![TreeNode::<T>::EMPTY; 8 * n + 64];
                 let mut order = vec![0_usize; n];
-                let work = TreeWork { nodes: &mut nodes, order: &mut order };
+                let work = TreeWork {
+                    nodes: &mut nodes,
+                    order: &mut order,
+                };
                 let mut acc = vec![[T::ZERO; 3]; n];
-                let r = accelerations_tree_bh86(&mu, &pos, soft, T::from_f64(theta), work, &mut acc);
+                let r =
+                    accelerations_tree_bh86(&mu, &pos, soft, T::from_f64(theta), work, &mut acc);
                 if r.is_err() {
                     bad.push(format!("tree {ty} theta {theta}: {r:?}"));
                     continue;
@@ -3344,8 +3383,14 @@ mod r5 {
         let pos = t3::<T>(&[0.0, 0.0, 0.0, 1.0, 0.5, 0.2, -1.5, 0.3, 0.9]);
         let mut acc = vec![[T::ZERO; 3]; 3];
         let nan = T::from_f64(f64::NAN);
-        assert!(accelerations_tiled_nhp07(&mu, &pos, T::ZERO, 0, &mut acc).is_err(), "tile 0");
-        assert!(accelerations_tiled_nhp07(&mu, &pos, nan, 2, &mut acc).is_err(), "NaN softening");
+        assert!(
+            accelerations_tiled_nhp07(&mu, &pos, T::ZERO, 0, &mut acc).is_err(),
+            "tile 0"
+        );
+        assert!(
+            accelerations_tiled_nhp07(&mu, &pos, nan, 2, &mut acc).is_err(),
+            "NaN softening"
+        );
         assert!(
             accelerations_tiled_nhp07(&mu, &pos, T::from_f64(-0.1), 2, &mut acc).is_err(),
             "negative softening"
@@ -3353,10 +3398,16 @@ mod r5 {
         assert!(accelerations_tiled_nhp07(&mu[..2], &pos, T::ZERO, 2, &mut acc).is_err());
         // an empty system is judged as `accelerations` judges it
         let plain_empty = accelerations::<T>(&[], &[], T::ZERO, &mut []);
-        assert_eq!(accelerations_tiled_nhp07::<T>(&[], &[], T::ZERO, 2, &mut []).is_ok(), plain_empty.is_ok());
+        assert_eq!(
+            accelerations_tiled_nhp07::<T>(&[], &[], T::ZERO, 2, &mut []).is_ok(),
+            plain_empty.is_ok()
+        );
         // sum mu_i a_i = 0 (Newton third law)
         accelerations_tiled_nhp07(&mu, &pos, T::from_f64(0.05), 2, &mut acc).unwrap();
-        let scale: f64 = acc.iter().flatten().fold(0.0, |m, c| m.max(c.to_f64().abs()));
+        let scale: f64 = acc
+            .iter()
+            .flatten()
+            .fold(0.0, |m, c| m.max(c.to_f64().abs()));
         for k in 0..3 {
             let s: f64 = (0..3).map(|i| mu[i].to_f64() * acc[i][k].to_f64()).sum();
             assert!(s.abs() <= 64.0 * eps_of::<T>() * scale, "momentum {s:e}");
@@ -3365,14 +3416,20 @@ mod r5 {
         for theta in [f64::NAN, -0.5, f64::INFINITY] {
             let mut nodes = vec![TreeNode::<T>::EMPTY; 100];
             let mut order = vec![0_usize; 3];
-            let work = TreeWork { nodes: &mut nodes, order: &mut order };
+            let work = TreeWork {
+                nodes: &mut nodes,
+                order: &mut order,
+            };
             let r = accelerations_tree_bh86(&mu, &pos, T::ZERO, T::from_f64(theta), work, &mut acc);
             assert!(r.is_err(), "theta {theta}");
         }
         // a work area that is too small
         let mut nodes = vec![TreeNode::<T>::EMPTY; 1];
         let mut order = vec![0_usize; 3];
-        let work = TreeWork { nodes: &mut nodes, order: &mut order };
+        let work = TreeWork {
+            nodes: &mut nodes,
+            order: &mut order,
+        };
         let r = accelerations_tree_bh86(&mu, &pos, T::ZERO, T::from_f64(0.5), work, &mut acc);
         assert!(r.is_err(), "small work");
     }
@@ -3388,16 +3445,37 @@ mod r5 {
     }
 
     /// Check value, gradient and standard deviation of one `_u` point; `got` is (value, std_dev).
-    fn check_u(bad: &mut Vec<String>, label: &str, got: (f64, f64), outs: &[(usize, f64, f64)], eps: f64) {
+    fn check_u(
+        bad: &mut Vec<String>,
+        label: &str,
+        got: (f64, f64),
+        outs: &[(usize, f64, f64)],
+        eps: f64,
+    ) {
         let last = outs.len() - 1;
-        miss(bad, &format!("{label} value"), got.0, outs[0].1, outs[0].2, eps);
-        miss(bad, &format!("{label} std_dev"), got.1, outs[last].1, outs[last].2, eps);
+        miss(
+            bad,
+            &format!("{label} value"),
+            got.0,
+            outs[0].1,
+            outs[0].2,
+            eps,
+        );
+        miss(
+            bad,
+            &format!("{label} std_dev"),
+            got.1,
+            outs[last].1,
+            outs[last].2,
+            eps,
+        );
     }
 
     fn uncertain_points<T: Float>() {
         let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
         let mut bad = Vec::new();
-        let ud = |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
+        let ud =
+            |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
         for (x, outs) in groups_added(ty, "changeover_weight_u") {
             if x[0] < 0.1 * x[1] {
                 continue; // below the ramp start: finding F9, see the ignored test
@@ -3407,21 +3485,44 @@ mod r5 {
             let vals = [T::from_f64(x[0]), T::from_f64(x[1])];
             let sds = [T::from_f64(x[2]), T::from_f64(x[3])];
             let p = changeover_weight_propagate(vals, sds, None).unwrap();
-            check_u(&mut bad, "changeover_weight_propagate", ud(p.output), &outs, eps);
+            check_u(
+                &mut bad,
+                "changeover_weight_propagate",
+                ud(p.output),
+                &outs,
+                eps,
+            );
             for k in 0..2 {
-                miss(&mut bad, "changeover_weight gradient", p.gradient[k].to_f64(), outs[1 + k].1, outs[1 + k].2.max(outs[0].2), eps);
+                miss(
+                    &mut bad,
+                    "changeover_weight gradient",
+                    p.gradient[k].to_f64(),
+                    outs[1 + k].1,
+                    outs[1 + k].2.max(outs[0].2),
+                    eps,
+                );
             }
         }
         for (x, outs) in groups_added(ty, "changeover_weight_derivative_u") {
             if x[0] < 0.1 * x[1] {
                 continue; // below the ramp start: finding F9
             }
-            let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
-            check_u(&mut bad, "changeover_weight_derivative_u", ud(u), &outs, eps);
+            let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3]))
+                .unwrap();
+            check_u(
+                &mut bad,
+                "changeover_weight_derivative_u",
+                ud(u),
+                &outs,
+                eps,
+            );
         }
         for (x, outs) in groups_added(ty, "hill_radius_u") {
             let u = hill_radius_u(
-                meas::<T>(x[0], x[4]), meas::<T>(x[1], x[5]), meas::<T>(x[2], x[6]), meas::<T>(x[3], x[7]),
+                meas::<T>(x[0], x[4]),
+                meas::<T>(x[1], x[5]),
+                meas::<T>(x[2], x[6]),
+                meas::<T>(x[3], x[7]),
             )
             .unwrap();
             check_u(&mut bad, "hill_radius_u", ud(u), &outs, eps);
@@ -3436,12 +3537,29 @@ mod r5 {
             check_u(&mut bad, "mutual_hill_radius_u", ud(u), &outs, eps);
         }
         for (x, outs) in groups_added(ty, "henon_units_hm86_u") {
-            let u = henon_units_hm86_u(meas::<T>(x[0], x[3]), meas::<T>(x[1], x[4]), meas::<T>(x[2], x[5])).unwrap();
-            check_u(&mut bad, "henon_units_hm86_u", ud(u.time.unwrap()), &outs, eps);
+            let u = henon_units_hm86_u(
+                meas::<T>(x[0], x[3]),
+                meas::<T>(x[1], x[4]),
+                meas::<T>(x[2], x[5]),
+            )
+            .unwrap();
+            check_u(
+                &mut bad,
+                "henon_units_hm86_u",
+                ud(u.time.unwrap()),
+                &outs,
+                eps,
+            );
             let v = [x[0], x[1], x[2]].map(T::from_f64);
             let s = [x[3], x[4], x[5]].map(T::from_f64);
             let p = henon_units_hm86_propagate(v, s, None).unwrap();
-            check_u(&mut bad, "henon_units_hm86_propagate", ud(p.time.unwrap()), &outs, eps);
+            check_u(
+                &mut bad,
+                "henon_units_hm86_propagate",
+                ud(p.time.unwrap()),
+                &outs,
+                eps,
+            );
             let plain = henon_units_hm86(v[0], v[1], v[2]).unwrap();
             if plain.time.to_f64() != u.time.unwrap().value.to_f64() {
                 bad.push("henon plain time differs from _u value".into());
@@ -3468,11 +3586,20 @@ mod r5 {
             for lo in [0.9999, 0.99, 0.5] {
                 let rc = ty_rc.0;
                 let r = T::from_f64(rc * 0.1 * lo);
-                let (r_m, rc_m) = (Measured::new(r, T::from_f64(1e-3)).unwrap(), Measured::new(T::from_f64(rc), T::from_f64(1e-3)).unwrap());
+                let (r_m, rc_m) = (
+                    Measured::new(r, T::from_f64(1e-3)).unwrap(),
+                    Measured::new(T::from_f64(rc), T::from_f64(1e-3)).unwrap(),
+                );
                 let w = changeover_weight_u(r_m, rc_m).unwrap();
                 let d = changeover_weight_derivative_u(r_m, rc_m).unwrap();
-                if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0 {
-                    bad.push(format!("rc {rc} lo {lo}: w sd {:e} d {:e} d sd {:e}", w.std_dev.to_f64(), d.value.to_f64(), d.std_dev.to_f64()));
+                if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
+                {
+                    bad.push(format!(
+                        "rc {rc} lo {lo}: w sd {:e} d {:e} d sd {:e}",
+                        w.std_dev.to_f64(),
+                        d.value.to_f64(),
+                        d.std_dev.to_f64()
+                    ));
                 }
             }
         }
@@ -3484,7 +3611,12 @@ mod r5 {
     fn f9_changeover_u_gradient_below_ramp_start() {
         let mut bad = below_ramp_start::<f64>();
         bad.extend(below_ramp_start::<f32>());
-        assert!(bad.is_empty(), "{} cases, first {:?}", bad.len(), &bad[..bad.len().min(3)]);
+        assert!(
+            bad.is_empty(),
+            "{} cases, first {:?}",
+            bad.len(),
+            &bad[..bad.len().min(3)]
+        );
     }
 
     fn batch_points<T: Float>() {
@@ -3498,7 +3630,14 @@ mod r5 {
         let mut outd = vec![Ok(T::ZERO); r.len()];
         changeover_weight_derivative_batch(&r, &rc, &mut outd).unwrap();
         for (i, g) in pts.iter().enumerate() {
-            miss(&mut bad, "weight batch", out[i].unwrap().to_f64(), g.1[0].1, 1.0, eps);
+            miss(
+                &mut bad,
+                "weight batch",
+                out[i].unwrap().to_f64(),
+                g.1[0].1,
+                1.0,
+                eps,
+            );
             let want = changeover_weight(r[i], rc[i]).unwrap();
             if want.to_f64() != out[i].unwrap().to_f64() {
                 bad.push(format!("batch differs from scalar at {i}"));
@@ -3515,7 +3654,14 @@ mod r5 {
         let mut oa = vec![Ok(T::ZERO); a.len()];
         pair_semi_major_axis_batch(&mu, &dr, &dv, &mut oa).unwrap();
         for (i, g) in a.iter().enumerate() {
-            miss(&mut bad, "pair_semi_major_axis_batch", oa[i].unwrap().to_f64(), g.1[0].1, g.1[0].2, eps);
+            miss(
+                &mut bad,
+                "pair_semi_major_axis_batch",
+                oa[i].unwrap().to_f64(),
+                g.1[0].1,
+                g.1[0].2,
+                eps,
+            );
         }
         done(bad);
     }
@@ -3529,16 +3675,27 @@ mod r5 {
     fn batch_edges<T: Float>() {
         let one = [T::ONE];
         let mut out = vec![Ok(T::ZERO); 2];
-        assert!(changeover_weight_batch(&one, &one, &mut out).is_err(), "short or long out");
+        assert!(
+            changeover_weight_batch(&one, &one, &mut out).is_err(),
+            "short or long out"
+        );
         assert!(changeover_weight_batch(&one, &[T::ONE, T::ONE], &mut out[..1]).is_err());
         assert!(changeover_weight_batch::<T>(&[], &[], &mut []).is_ok());
         let nan = T::from_f64(f64::NAN);
         let mut o = vec![Ok(T::ZERO); 3];
-        changeover_weight_batch(&[T::ONE, T::ONE, nan], &[T::ZERO, T::from_f64(-1.0), T::ONE], &mut o).unwrap();
+        changeover_weight_batch(
+            &[T::ONE, T::ONE, nan],
+            &[T::ZERO, T::from_f64(-1.0), T::ONE],
+            &mut o,
+        )
+        .unwrap();
         assert!(o.iter().all(|e| e.is_err()), "per-entry errors: {o:?}");
         // range ends: weight 0 at r <= r_crit / 10, 1 at r >= r_crit; derivative 0 outside
         let rc = T::from_f64(2.0);
-        assert_eq!(changeover_weight(T::from_f64(0.2), rc).unwrap().to_f64(), 0.0);
+        assert_eq!(
+            changeover_weight(T::from_f64(0.2), rc).unwrap().to_f64(),
+            0.0
+        );
         assert_eq!(changeover_weight(rc, rc).unwrap().to_f64(), 1.0);
         assert_eq!(changeover_weight(T::MAX, rc).unwrap().to_f64(), 1.0);
         assert_eq!(changeover_weight_derivative(rc, rc).unwrap().to_f64(), 0.0);
@@ -3555,21 +3712,42 @@ mod r5 {
     fn uncertain_edges<T: Float>() {
         let nan = T::from_f64(f64::NAN);
         let (a, b) = ([T::ONE, T::from_f64(2.0)], [T::from_f64(0.1); 2]);
-        for sd in [[nan, b[1]], [T::from_f64(-0.1), b[1]], [T::from_f64(f64::INFINITY), b[1]]] {
-            assert!(changeover_weight_propagate(a, sd, None).is_err(), "sd {sd:?}");
+        for sd in [
+            [nan, b[1]],
+            [T::from_f64(-0.1), b[1]],
+            [T::from_f64(f64::INFINITY), b[1]],
+        ] {
+            assert!(
+                changeover_weight_propagate(a, sd, None).is_err(),
+                "sd {sd:?}"
+            );
         }
         let bad_corr = [[T::ONE, T::from_f64(1.5)], [T::from_f64(1.5), T::ONE]];
-        assert!(changeover_weight_propagate(a, b, Some(&bad_corr)).is_err(), "|rho| > 1");
+        assert!(
+            changeover_weight_propagate(a, b, Some(&bad_corr)).is_err(),
+            "|rho| > 1"
+        );
         let asym = [[T::ONE, T::from_f64(0.5)], [T::from_f64(0.1), T::ONE]];
-        assert!(changeover_weight_propagate(a, b, Some(&asym)).is_err(), "asymmetric");
+        assert!(
+            changeover_weight_propagate(a, b, Some(&asym)).is_err(),
+            "asymmetric"
+        );
         let nancorr = [[T::ONE, nan], [nan, T::ONE]];
-        assert!(changeover_weight_propagate(a, b, Some(&nancorr)).is_err(), "NaN rho");
+        assert!(
+            changeover_weight_propagate(a, b, Some(&nancorr)).is_err(),
+            "NaN rho"
+        );
         // the std_dev scales with the input std_devs, and the value is exact
         let u1 = changeover_weight_u(meas::<T>(1.0, 0.1), meas::<T>(2.0, 0.1)).unwrap();
         let u2 = changeover_weight_u(meas::<T>(1.0, 0.2), meas::<T>(2.0, 0.2)).unwrap();
         let ratio = u2.std_dev.to_f64() / u1.std_dev.to_f64();
         assert!((ratio - 2.0).abs() <= 1e-3, "ratio {ratio}");
-        assert_eq!(u1.value.to_f64(), changeover_weight(T::ONE, T::from_f64(2.0)).unwrap().to_f64());
+        assert_eq!(
+            u1.value.to_f64(),
+            changeover_weight(T::ONE, T::from_f64(2.0))
+                .unwrap()
+                .to_f64()
+        );
         // Henon: invalid scales
         for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
             for pos in 0..3 {
@@ -3596,21 +3774,42 @@ mod r5 {
         let (mu0, pos0, vel0) = (mu.clone(), pos.clone(), vel.clone());
         let units = to_henon_hm86(&mut mu, &mut pos, &mut vel).unwrap();
         let total: f64 = mu.iter().map(|m| m.to_f64()).sum();
-        assert!((total - 1.0).abs() <= 8.0 * eps_of::<T>(), "total mass {total}");
+        assert!(
+            (total - 1.0).abs() <= 8.0 * eps_of::<T>(),
+            "total mass {total}"
+        );
         units.to_physical(&mut pos, &mut vel).unwrap();
-        let scale = pos0.iter().flatten().fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
+        let scale = pos0
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
         // the Henon form is centred, so compare relative to body 0 (translation does not matter)
         for i in 1..3 {
             for k in 0..3 {
-                let (a, b) = (pos[i][k].to_f64() - pos[0][k].to_f64(), pos0[i][k].to_f64() - pos0[0][k].to_f64());
-                assert!((a - b).abs() <= 64.0 * eps_of::<T>() * scale, "pos {i}{k}: {a} {b}");
+                let (a, b) = (
+                    pos[i][k].to_f64() - pos[0][k].to_f64(),
+                    pos0[i][k].to_f64() - pos0[0][k].to_f64(),
+                );
+                assert!(
+                    (a - b).abs() <= 64.0 * eps_of::<T>() * scale,
+                    "pos {i}{k}: {a} {b}"
+                );
             }
         }
-        let vs = vel0.iter().flatten().fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
+        let vs = vel0
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
         for i in 1..3 {
             for k in 0..3 {
-                let (a, b) = (vel[i][k].to_f64() - vel[0][k].to_f64(), vel0[i][k].to_f64() - vel0[0][k].to_f64());
-                assert!((a - b).abs() <= 64.0 * eps_of::<T>() * vs, "vel {i}{k}: {a} {b}");
+                let (a, b) = (
+                    vel[i][k].to_f64() - vel[0][k].to_f64(),
+                    vel0[i][k].to_f64() - vel0[0][k].to_f64(),
+                );
+                assert!(
+                    (a - b).abs() <= 64.0 * eps_of::<T>() * vs,
+                    "vel {i}{k}: {a} {b}"
+                );
             }
         }
         assert!(mu0.iter().all(|m| m.to_f64() > 0.0));
@@ -3621,7 +3820,10 @@ mod r5 {
         assert!(units.to_physical(&mut p, &mut v).is_err());
         assert_eq!(p, before);
         let (mut e1, mut e2, mut e3): (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>) = (vec![], vec![], vec![]);
-        assert!(to_henon_hm86(&mut e1, &mut e2, &mut e3).is_err(), "empty system");
+        assert!(
+            to_henon_hm86(&mut e1, &mut e2, &mut e3).is_err(),
+            "empty system"
+        );
     }
 
     #[test]
@@ -3633,12 +3835,18 @@ mod r5 {
     /// Recheck 4 of the closed findings F6, F7 and F8: two inputs of the same kind as the repair row.
     fn closed_findings<T: Float>() {
         let sound = |label: &str, r: String| {
-            assert!(!(r.contains("inf") || r.contains("NaN")), "F6 {label}: Ok with {r}");
+            assert!(
+                !(r.contains("inf") || r.contains("NaN")),
+                "F6 {label}: Ok with {r}"
+            );
         };
         let max = T::MAX;
         for (mu, pos) in [
             ([T::ONE, T::ONE], [[max, T::ZERO, T::ZERO], [T::ZERO; 3]]),
-            ([max, max], [[T::ONE, T::ZERO, T::ZERO], [-T::ONE, T::ZERO, T::ZERO]]),
+            (
+                [max, max],
+                [[T::ONE, T::ZERO, T::ZERO], [-T::ONE, T::ZERO, T::ZERO]],
+            ),
         ] {
             let vel = [[max, T::ONE, T::ZERO]; 2];
             if let Ok(v) = moment_of_inertia(&mu, &pos) {
@@ -3652,7 +3860,11 @@ mod r5 {
             }
         }
         for dt in [T::MAX, -T::MAX, T::from_f64(-0.25) * T::MAX] {
-            for run in [ricemath_nbody::yoshida4::<T>, ricemath_nbody::leapfrog_kdk::<T>, yoshida6::<T>] {
+            for run in [
+                ricemath_nbody::yoshida4::<T>,
+                ricemath_nbody::leapfrog_kdk::<T>,
+                yoshida6::<T>,
+            ] {
                 let mut p = [[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
                 let mut v = [[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
                 let mut a = [[T::ZERO; 3]; 2];
@@ -3662,12 +3874,19 @@ mod r5 {
         }
         let c = |d: [f64; 3], w: [f64; 3], rs: f64, lim: f64| {
             let (zero, f) = ([T::ZERO; 3], |x: [f64; 3]| x.map(T::from_f64));
-            linear_collision_time(zero, zero, f(d), f(w), T::from_f64(rs), T::from_f64(lim)).unwrap()
+            linear_collision_time(zero, zero, f(d), f(w), T::from_f64(rs), T::from_f64(lim))
+                .unwrap()
         };
         // tangent contact at t = 2 and at t = 3 (the start distance is not exactly representable)
-        assert_eq!(c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(|t| t.to_f64()), Some(2.0));
+        assert_eq!(
+            c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(|t| t.to_f64()),
+            Some(2.0)
+        );
         let t = c([-0.3, 0.7, 0.0], [0.1, 0.0, 0.0], 0.7, 6.0).map(|t| t.to_f64());
-        assert!(t.is_some_and(|t| (t - 3.0).abs() < 1e-3), "F8 rounded tangent {t:?}");
+        assert!(
+            t.is_some_and(|t| (t - 3.0).abs() < 1e-3),
+            "F8 rounded tangent {t:?}"
+        );
     }
 
     #[test]
