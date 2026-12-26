@@ -787,16 +787,11 @@ def _uq(
     mp, mpf, sqrt = mpm.mp, mpm.mpf, mpm.sqrt
     m = [mpf(x) for x in xs]
     out = [fn(*m)]
-    grads = [
-        mp.diff(lambda t, i=i: fn(*m[:i], t, *m[i + 1 :]), m[i]) for i in range(len(m))
-    ]
+    grads = [mp.diff(lambda t, i=i: fn(*m[:i], t, *m[i + 1 :]), m[i]) for i in range(len(m))]
     out += grads
     out.append(sqrt(sum((g * mpf(s)) ** 2 for g, s in zip(grads, sig, strict=True))))
     nat = nat or [0] * len(out)
-    return [
-        (i, Decimal(str(v)), Decimal(str(max(abs(v), mpf(nat[i])))))
-        for i, v in enumerate(out)
-    ]
+    return [(i, Decimal(str(v)), Decimal(str(max(abs(v), mpf(nat[i]))))) for i, v in enumerate(out)]
 
 
 def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, run: tuple[float, int, list[float]]) -> Out:
@@ -847,6 +842,27 @@ def _yoshida_case(r: Callable[[float, float], float], ty: str, k: int) -> tuple[
     return [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, (dt, steps, w))
 
 
+def _changeover_cases(
+    r: Callable[[float, float], float], rng: Lcg, ty: str
+) -> list[tuple[str, list[float], Out]]:
+    """Draw changeover points in the ramp, near each end and in both clamped regimes."""
+    cases: list[tuple[str, list[float], Out]] = []
+    for k, f in enumerate((0.31, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
+        rc = r(0.5, 20.0)
+        x = to_type(rc * f * (1 + 1e-3 * rng.random()), ty)
+        sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
+        if k > 2:
+            sg = [to_type(1e-4 * x, ty), 0.0]
+        wd = rc * 0.9
+        nat_w = [1, 1 / wd, 1 / rc, sg[0] / wd + sg[1] / rc]
+        nat_d = [1 / wd, 1 / wd**2, 1 / (wd * rc), sg[0] / wd**2 + sg[1] / (wd * rc)]
+        cases.append(("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w)))
+        cases.append(
+            ("changeover_weight_derivative_u", [x, rc, *sg], _uq(_mp_weight_d, [x, rc], sg, nat_d))
+        )
+    return cases
+
+
 def family_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
     mpm = _mpm()
@@ -862,21 +878,8 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
         rows.extend((name, ty, text, i, fmt(o), fmt(s)) for i, o, s in outs)
 
     # changeover forms: inside the ramp, near each end of the ramp, in both clamped regimes
-    for k, f in enumerate((0.31, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
-        rc = r(0.5, 20.0)
-        x = to_type(rc * f * (1 + 1e-3 * rng.random()), ty)
-        sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
-        if k > 2:
-            sg = [to_type(1e-4 * x, ty), 0.0]
-        wd = rc * 0.9
-        nat_w = [1, 1 / wd, 1 / rc, sg[0] / wd + sg[1] / rc]
-        nat_d = [1 / wd, 1 / wd**2, 1 / (wd * rc), sg[0] / wd**2 + sg[1] / (wd * rc)]
-        emit("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w))
-        emit(
-            "changeover_weight_derivative_u",
-            [x, rc, *sg],
-            _uq(_mp_weight_d, [x, rc], sg, nat_d),
-        )
+    for name, xs, outs in _changeover_cases(r, rng, ty):
+        emit(name, xs, outs)
     # hill radius, mutual Hill radius
     for k in range(4):
         a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.05][k], ty)
@@ -933,6 +936,17 @@ def _mpmath_version() -> str:
         return str(_mpm().__version__)
     except ImportError:
         return "SKIPPED(decimal-60 used)"
+
+
+def _family_all(known: set[float]) -> list[Row]:
+    """Rows of every added family for both types; stop when one equals a fixture row."""
+    rng3 = Lcg(20261226)
+    family: list[Row] = []
+    for ty in ("f64", "f32"):
+        family += family_rows(ty, rng3)
+    if any(all(float(t) in known for t in x[2].split()) for x in family):
+        sys.exit("a new input row equals a fixture row")
+    return family
 
 
 def main() -> None:
@@ -1005,12 +1019,7 @@ def main() -> None:
         new_rows += integrator_rows(oracle, ty, rng2)
         new_rows += kepler_rows(oracle, ty)
         new_rows += wh_rows(oracle, ty, rng2)
-    rng3 = Lcg(20261226)
-    family: list[Row] = []
-    for ty in ("f64", "f32"):
-        family += family_rows(ty, rng3)
-    if any(all(float(t) in known for t in x[2].split()) for x in family):
-        sys.exit("a new input row equals a fixture row")
+    family = _family_all(known)
     scipy_note = "scipy present" if oracle.have_scipy else "scipy missing: X column is -"
     head = (
         f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream none"
