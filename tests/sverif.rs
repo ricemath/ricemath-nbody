@@ -2801,10 +2801,60 @@ mod r3 {
     /// (|dr| = sqrt(10), `radius_sum` 1, closest distance exactly 1), the rounded
     /// c = (d - R)(d + R) makes the discriminant negative and the contact is lost.
     #[test]
-    #[ignore = "F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)"]
     fn f3_d4_14_tangent_contact_with_rounded_distance() {
         tangent::<f64>([-3.0, 1.0, 0.0], 1.0, 3.0);
         tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
+    }
+
+    /// More touching paths with a non-representable start distance, and near misses whose
+    /// smallest distance is a little more than `radius_sum` (the radius is below the offset by
+    /// an exactly representable 2^-8 of it). The geometry is integer: the offset is the radius.
+    fn touch_and_miss<T: Float>() {
+        for (a, b) in [
+            (3.0, 1.0),
+            (2.0, 1.0),
+            (5.0, 1.0),
+            (7.0, 2.0),
+            (1.0, 3.0),
+            (6.0, 5.0),
+        ] {
+            // A double root fixes the time only to about sqrt(eps) of the scale.
+            let z = [T::ZERO; 3];
+            let tol = 2.0 * T::EPSILON.to_f64().sqrt() * a;
+            for off in [[-a, b, 0.0], [-a, 0.0, b]] {
+                let hit = linear_collision_time(
+                    z,
+                    z,
+                    v3::<T>(off),
+                    v3::<T>([1.0, 0.0, 0.0]),
+                    T::from_f64(b),
+                    T::from_f64(4.0 * a),
+                )
+                .unwrap()
+                .expect("touching contact");
+                assert!((hit.to_f64() - a).abs() <= tol, "touch time {a} {b}");
+            }
+            let miss = T::from_f64(b * (1.0 - 1.0 / 256.0));
+            let r2 = v3::<T>([-a, b, 0.0]);
+            let u2 = v3::<T>([1.0, 0.0, 0.0]);
+            let end = T::from_f64(4.0 * a);
+            assert!(
+                linear_collision_time(z, z, r2, u2, miss, end)
+                    .unwrap()
+                    .is_none()
+            );
+            assert!(
+                linear_collision_time(r2, u2, z, z, miss, end)
+                    .unwrap()
+                    .is_none()
+            );
+        }
+    }
+
+    #[test]
+    fn f3_d4_14_touching_and_near_miss_paths_both_types() {
+        touch_and_miss::<f64>();
+        touch_and_miss::<f32>();
     }
 
     /// D4.14 gap: tangent contact (distance equals `radius_sum` at one instant) and a
