@@ -1,6 +1,6 @@
 //! Offline contract check: each job of release-ci.yml tests the unpacked crate package.
 
-use std::error::Error;
+use core::error::Error;
 use std::fs;
 use std::path::Path;
 
