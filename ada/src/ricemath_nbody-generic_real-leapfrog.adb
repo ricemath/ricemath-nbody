@@ -37,6 +37,33 @@ is
          end loop;
       end loop;
    end Update;
+   function Finite_Rows (X : Vector_Array) return Boolean
+   is (for all Row of X =>
+         (for all C of Row => C <= Real'Last and then C >= -Real'Last));
+   type Saved_State
+     (N : Natural;
+      K : Natural)
+   is record
+      P, V, A : Vector_Array (1 .. N);
+      Pc, Vc  : Vector_Array (1 .. K);
+   end record;
+   function Advance
+     (Mu                    : Real_Array;
+      Pos, Vel, Acc, Pc, Vc : in out Vector_Array;
+      Softening, Dt         : Real;
+      Steps                 : Step_Count;
+      Method                : Mode) return Result;
+   procedure Restore
+     (S : Saved_State; Pos, Vel, Acc, Pc, Vc : in out Vector_Array);
+   procedure Restore
+     (S : Saved_State; Pos, Vel, Acc, Pc, Vc : in out Vector_Array) is
+   begin
+      Pos := S.P;
+      Vel := S.V;
+      Acc := S.A;
+      Pc := S.Pc;
+      Vc := S.Vc;
+   end Restore;
    function Run
      (Mu                    : Real_Array;
       Pos, Vel, Acc, Pc, Vc : in out Vector_Array;
@@ -50,10 +77,8 @@ is
       Steps                 : Step_Count;
       Method                : Mode) return Result
    is
-      E    : Result := Wrap (G.Check_Mu (Mu));
-      F    : G.Result;
-      Half : Real;
-      N    : constant Natural := Mu'Length;
+      E : Result := Wrap (G.Check_Mu (Mu));
+      N : constant Natural := Mu'Length;
    begin
       if E.Kind = Ok then
          E := Wrap (G.Check_Vectors ("pos", Pos, N));
@@ -79,7 +104,39 @@ is
       if E.Kind /= Ok then
          return E;
       end if;
-      Half := Dt * 0.5;
+      declare
+         Saved  : constant Saved_State :=
+           (N  => Pos'Length,
+            K  => Pc'Length,
+            P  => Pos,
+            V  => Vel,
+            A  => Acc,
+            Pc => Pc,
+            Vc => Vc);
+         Answer : constant Result :=
+           Advance (Mu, Pos, Vel, Acc, Pc, Vc, Softening, Dt, Steps, Method);
+      begin
+         if Answer.Kind /= Ok then
+            --  An overflow of a valid input is No_Value, and nothing changes.
+            Restore (Saved, Pos, Vel, Acc, Pc, Vc);
+            return
+              (if Answer.State.Kind = Invalid_Input
+               then Wrap (No_Value_Error ("a step overflowed the type range"))
+               else Answer);
+         end if;
+         return Answer;
+      end;
+   end Run;
+   function Advance
+     (Mu                    : Real_Array;
+      Pos, Vel, Acc, Pc, Vc : in out Vector_Array;
+      Softening, Dt         : Real;
+      Steps                 : Step_Count;
+      Method                : Mode) return Result
+   is
+      F    : G.Result;
+      Half : constant Real := Dt * 0.5;
+   begin
       if Method /= Dkd then
          F := G.Accelerations (Mu, Pos, Softening, Acc);
          if F.Kind /= Ok then
@@ -104,8 +161,11 @@ is
             Update (Vel, Acc, Vc, Half, Method);
          end if;
       end loop;
+      if not (Finite_Rows (Pos) and then Finite_Rows (Vel)) then
+         return Wrap (No_Value_Error ("a step overflowed the type range"));
+      end if;
       return Wrap ((Ok, 0, 0));
-   end Run;
+   end Advance;
    function Leapfrog_Kdk
      (Mu            : Real_Array;
       Pos, Vel, Acc : in out Vector_Array;

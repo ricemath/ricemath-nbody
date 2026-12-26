@@ -26,7 +26,7 @@
 //! per body `[x, y, z, vx, vy, vz]` (`tests/common/mod.rs`, `flat`). The tolerance factor `k` of
 //! each case comes from a float model of this operation order (the fixture header).
 
-use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors};
+use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors, no_value};
 use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
 use crate::{Error, Float};
@@ -55,7 +55,7 @@ use crate::{Error, Float};
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
 ///
 /// # Examples
 /// ```
@@ -121,14 +121,18 @@ pub fn leapfrog_kdk<T: Float>(
     check_softening(softening)?;
     check_finite("dt", dt)?;
     let half = dt * T::HALF;
-    accelerations(mu, pos, softening, acc)?;
-    for _ in 0..steps {
-        kick(vel, acc, half);
-        drift(pos, vel, dt);
+    let saved = save(&[pos, vel, acc]);
+    let run = (|| {
         accelerations(mu, pos, softening, acc)?;
-        kick(vel, acc, half);
-    }
-    Ok(())
+        for _ in 0..steps {
+            kick(vel, acc, half);
+            drift(pos, vel, dt);
+            accelerations(mu, pos, softening, acc)?;
+            kick(vel, acc, half);
+        }
+        Ok(())
+    })();
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts
@@ -155,7 +159,7 @@ pub fn leapfrog_kdk<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
 ///
 /// # Examples
 /// ```
@@ -221,13 +225,17 @@ pub fn leapfrog_dkd<T: Float>(
     check_softening(softening)?;
     check_finite("dt", dt)?;
     let half = dt * T::HALF;
-    for _ in 0..steps {
-        drift(pos, vel, half);
-        accelerations(mu, pos, softening, acc)?;
-        kick(vel, acc, dt);
-        drift(pos, vel, half);
-    }
-    Ok(())
+    let saved = save(&[pos, vel, acc]);
+    let run = (|| {
+        for _ in 0..steps {
+            drift(pos, vel, half);
+            accelerations(mu, pos, softening, acc)?;
+            kick(vel, acc, dt);
+            drift(pos, vel, half);
+        }
+        Ok(())
+    })();
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long
@@ -250,6 +258,7 @@ pub fn leapfrog_dkd<T: Float>(
 /// in place for the requested number of fixed steps.
 ///
 /// # Errors
+/// An overflow of a valid input is `Error::NoValue`; on any error `pos`, `vel`, `acc` and the corrections are unchanged.
 /// Returns [`Error::InvalidInput`] for invalid inputs, including compensation
 /// arrays with wrong lengths or nonfinite components. Force evaluation errors
 /// propagate as [`Error::NoValue`], as in [`leapfrog_kdk`].
@@ -328,14 +337,72 @@ pub fn leapfrog_kdk_compensated<T: Float>(
     check_vectors("pos_c", pos_c, n)?;
     check_vectors("vel_c", vel_c, n)?;
     let half = dt * T::HALF;
-    accelerations(mu, pos, softening, acc)?;
-    for _ in 0..steps {
-        compensated_update(vel, acc, vel_c, half);
-        compensated_update(pos, vel, pos_c, dt);
+    let saved = save(&[pos, vel, acc, pos_c, vel_c]);
+    let run = (|| {
         accelerations(mu, pos, softening, acc)?;
-        compensated_update(vel, acc, vel_c, half);
+        for _ in 0..steps {
+            compensated_update(vel, acc, vel_c, half);
+            compensated_update(pos, vel, pos_c, dt);
+            accelerations(mu, pos, softening, acc)?;
+            compensated_update(vel, acc, vel_c, half);
+        }
+        Ok(())
+    })();
+    settle(run, saved, &mut [pos, vel, acc, pos_c, vel_c])
+}
+
+/// Copies the state slices, so that an overflow can leave the caller's state unchanged.
+///
+/// Without the feature `std` the crate allocates nothing, so nothing is saved and the state is
+/// not restored after an overflow (the error is still `NoValue`).
+#[cfg(feature = "std")]
+pub(crate) fn save<T: Float>(parts: &[&[[T; 3]]]) -> Vec<Vec<[T; 3]>> {
+    parts.iter().map(|p| p.to_vec()).collect()
+}
+
+/// No saved state without `std`.
+#[cfg(not(feature = "std"))]
+pub(crate) fn save<T: Float>(_parts: &[&[[T; 3]]]) -> core::marker::PhantomData<T> {
+    core::marker::PhantomData
+}
+
+#[cfg(feature = "std")]
+type Saved<T> = Vec<Vec<[T; 3]>>;
+#[cfg(not(feature = "std"))]
+type Saved<T> = core::marker::PhantomData<T>;
+
+/// Ends an integration. An overflow of a valid input (an error from the checks of the forces after
+/// a step, or a nonfinite position or velocity at the end) is `NoValue`, and every part goes back
+/// to the saved text, so a failed call changes nothing. The first two parts are `pos` and `vel`.
+pub(crate) fn settle<T: Float>(
+    run: Result<(), Error>,
+    saved: Saved<T>,
+    parts: &mut [&mut [[T; 3]]],
+) -> Result<(), Error> {
+    let run = run.map_err(|e| match e {
+        Error::InvalidInput { .. } => no_value("a step overflowed the range of the type"),
+        e => e,
+    });
+    let run = run.and_then(|()| {
+        let ok = parts
+            .iter()
+            .take(2)
+            .all(|p| p.iter().flatten().all(|c| c.is_finite()));
+        if ok {
+            Ok(())
+        } else {
+            Err(no_value("a step overflowed the range of the type"))
+        }
+    });
+    #[cfg(feature = "std")]
+    if run.is_err() {
+        for (part, old) in parts.iter_mut().zip(saved) {
+            part.copy_from_slice(&old);
+        }
     }
-    Ok(())
+    #[cfg(not(feature = "std"))]
+    let _ = (saved, &parts);
+    run
 }
 
 fn compensated_update<T: Float>(

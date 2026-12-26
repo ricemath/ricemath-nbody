@@ -307,7 +307,13 @@ package body Encounter_Checks is
              (Z, Z, [2.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 0.0, 2.0);
          Touch   : constant E.Result :=
            E.Linear_Collision_Time (Z, Z, [1.0, 0.0, 0.0], Z, 1.0, 0.0);
+         F8      : constant E.Result :=
+           E.Linear_Collision_Time
+             ([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], Z, Z, 1.0, 4.0);
       begin
+         Assert
+           (F8.Present and then F8.Values (0) = 2.0,
+            "finding F8: bodies that only touch collide");
          Assert (Bad.State.Kind = No_Value, "zero combined mass");
          Assert
            (Tangent.Present and then Tangent.Values (0) = 3.0,

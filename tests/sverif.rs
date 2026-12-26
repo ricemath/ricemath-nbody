@@ -1636,7 +1636,6 @@ mod boundary_matrix {
     }
 
     #[test]
-    #[ignore = "F6 implementation failure: Ok with an infinite value at the largest finite input (not fixed here)"]
     fn f6_invariants_overflow_returns_ok_infinite() {
         let bad: Vec<String> = both_boundary()
             .into_iter()
@@ -1646,7 +1645,6 @@ mod boundary_matrix {
     }
 
     #[test]
-    #[ignore = "F7 implementation failure: integrator overflow at dt = MAX writes state and reports InvalidInput (not fixed here)"]
     fn f7_integrator_overflow_reports_invalid_input_after_write() {
         let bad: Vec<String> = both_boundary()
             .into_iter()
@@ -1836,7 +1834,7 @@ mod boundary_matrix {
         assert_eq!(lct(0.0625, 0.0, 0.0, 0.125, 1.0).unwrap(), Some(0.0));
         assert_eq!(lct(1.125, -1.0, 0.0, 0.125, 1.0).unwrap(), Some(1.0));
         assert_eq!(lct(1.0, -1.0, 0.0, 0.0, 2.0).unwrap(), Some(1.0));
-        // Tangent contact (distance equals radius_sum at t = 2) is F8; see the ignored test.
+        // Tangent contact (distance equals radius_sum at t = 2) is F8; see f8_tangent_contact_is_a_collision.
         assert_eq!(lct(1.0, 0.0, 0.0, 0.125, 4.0).unwrap(), None);
         assert_eq!(lct(1.0, 1.0, 0.0, 0.125, 4.0).unwrap(), None);
         assert_eq!(lct(2.0, -1.0, 0.25, 0.125, 4.0).unwrap(), None);
@@ -1999,7 +1997,6 @@ mod boundary_matrix {
     }
 
     #[test]
-    #[ignore = "F8 implementation failure: tangent contact at |d| = radius_sum gives None (not fixed here)"]
     fn f8_tangent_contact_is_a_collision() {
         assert_eq!((tangent::<f64>(), tangent::<f32>()), (Some(2.0), Some(2.0)));
     }

@@ -51,7 +51,7 @@ use crate::vector::{add, cross, dot, scale, sub};
 /// `mu = G m` is nonempty, finite and nonnegative in `L^3/t^2`; `vel` has one
 /// finite vector per body in `L/t`. Zero-mass test particles contribute zero.
 /// The result is `G` times momentum in `L^4/t^3`; divide by `G` for momentum.
-/// Keep products and sums within the type's range: overflow is not reported.
+/// Keep products and sums within the type's range: an overflow of a valid input is `Error::NoValue`.
 ///
 /// # Errors
 ///
@@ -90,7 +90,7 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -159,7 +159,7 @@ pub fn momentum<T: Float>(mu: &[T], vel: &[[T; 3]]) -> Result<[T; 3], Error> {
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -177,6 +177,7 @@ pub fn angular_momentum<T: Float>(
     for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
         h = add(h, scale(m, cross(r, v)));
     }
+    finite_vec(h, "the angular momentum is not finite")?;
     Ok(h)
 }
 
@@ -193,7 +194,7 @@ pub fn angular_momentum<T: Float>(
 /// be positive. `pos` and `vel` have one finite vector per body in `L` and `L/t`.
 /// Returns `[position, velocity]` in those same units, without a factor of `G`.
 /// An all-test-particle system has no center of mass. Keep weighted sums within
-/// the type's range; arithmetic overflow is not reported.
+/// the type's range; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # Errors
 ///
@@ -235,7 +236,7 @@ pub fn angular_momentum<T: Float>(
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -261,7 +262,10 @@ pub fn center_of_mass<T: Float>(
         s = add(s, scale(m, r));
         p = add(p, scale(m, v));
     }
-    Ok([s.map(|x| x / total), p.map(|x| x / total)])
+    let out = [s.map(|x| x / total), p.map(|x| x / total)];
+    finite_vec(out[0], "the center of mass is not finite")?;
+    finite_vec(out[1], "the center-of-mass velocity is not finite")?;
+    Ok(out)
 }
 
 /// Moves the system so that its balance point sits at the origin and does not move. You need it
@@ -277,7 +281,7 @@ pub fn center_of_mass<T: Float>(
 /// finite vector per body in `L` and `L/t`, and retain those units after the move.
 /// All-test-particle systems have no mass frame. The same offsets are subtracted
 /// from test particles too. Keep weighted sums within the type's range;
-/// arithmetic overflow is not reported.
+/// an overflow of a valid input is `Error::NoValue`.
 ///
 /// # Errors
 ///
@@ -320,7 +324,7 @@ pub fn center_of_mass<T: Float>(
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -332,6 +336,11 @@ pub fn to_center_of_mass_frame<T: Float>(
     vel: &mut [[T; 3]],
 ) -> Result<(), Error> {
     let [r, v] = center_of_mass(mu, pos, vel)?;
+    // Check every shifted value before the first write, so an error leaves the state unchanged.
+    for (pi, vi) in pos.iter().zip(vel.iter()) {
+        finite_vec(sub(*pi, r), "a shifted position is not finite")?;
+        finite_vec(sub(*vi, v), "a shifted velocity is not finite")?;
+    }
     for (pi, vi) in pos.iter_mut().zip(vel) {
         *pi = sub(*pi, r);
         *vi = sub(*vi, v);
@@ -347,7 +356,7 @@ pub fn to_center_of_mass_frame<T: Float>(
 /// # Usage
 /// Returns `sum mu_i |pos_i - R|^2` in `L^5/t^2`. Inputs have the same
 /// requirements as [`center_of_mass`], with positive total mass. Keep weighted
-/// sums and products within the type's range; overflow is not reported.
+/// sums and products within the type's range; an overflow of a valid input is `Error::NoValue`.
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu`, then invalid `pos`.
 /// [`Error::NoValue`] if the total mass is zero.
@@ -380,7 +389,7 @@ pub fn to_center_of_mass_frame<T: Float>(
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -393,6 +402,9 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
         let d = sub(r, center);
         result = result + m * dot(d, d);
     }
+    if !result.is_finite() {
+        return Err(no_value("the moment of inertia is not finite"));
+    }
     Ok(result)
 }
 
@@ -404,7 +416,7 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 /// # Usage
 /// Returns `2 sum mu_i (pos_i - R).(vel_i - V)` in `L^5/t^3`.
 /// Inputs follow [`center_of_mass`]. Keep arithmetic within the type's range;
-/// overflow is not reported. The sign measures expansion or contraction.
+/// an overflow of a valid input is `Error::NoValue`. The sign measures expansion or contraction.
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu`, then `pos`, then `vel`.
 /// [`Error::NoValue`] if the total mass is zero.
@@ -436,7 +448,7 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -452,7 +464,11 @@ pub fn moment_of_inertia_rate<T: Float>(
     for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
         result = result + m * dot(sub(r, center), sub(v, bulk));
     }
-    Ok(T::TWO * result)
+    let rate = T::TWO * result;
+    if !rate.is_finite() {
+        return Err(no_value("the moment of inertia rate is not finite"));
+    }
+    Ok(rate)
 }
 
 /// Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the
@@ -463,7 +479,7 @@ pub fn moment_of_inertia_rate<T: Float>(
 /// # Usage
 /// Returns `sum mu_i (|d_i|^2 delta_ab - d_ia d_ib)`, `d_i = pos_i - R`,
 /// as three rows, in `L^5/t^2`. Inputs follow [`moment_of_inertia`].
-/// Keep products and sums within the type's range; overflow is not reported.
+/// Keep products and sums within the type's range; an overflow of a valid input is `Error::NoValue`.
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `mu`, then invalid `pos`.
 /// [`Error::NoValue`] if the total mass is zero.
@@ -496,7 +512,7 @@ pub fn moment_of_inertia_rate<T: Float>(
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about
 /// 1.2e-7 for `f32`, 2.2e-16 for `f64`), and `f32` overflows above about 3.4e38, so products and
-/// sums of large inputs reach infinity sooner in `f32`; this overflow is not reported.
+/// sums of large inputs reach infinity sooner in `f32`; an overflow of a valid input is `Error::NoValue`.
 ///
 /// # References
 ///
@@ -515,5 +531,17 @@ pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3],
             }
         }
     }
+    for row in tensor {
+        finite_vec(row, "the inertia tensor is not finite")?;
+    }
     Ok(tensor)
+}
+
+/// Gives `NoValue` when a component of `v` is not finite (an overflow of a valid input).
+fn finite_vec<T: Float>(v: [T; 3], why: &'static str) -> Result<(), Error> {
+    if v.iter().all(|c| c.is_finite()) {
+        Ok(())
+    } else {
+        Err(no_value(why))
+    }
 }

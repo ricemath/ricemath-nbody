@@ -64,6 +64,7 @@
 use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
 use crate::gravity::accelerations;
+use crate::leapfrog::{save, settle};
 use crate::stages::{drift, kick};
 
 const W4: [f64; 3] = [
@@ -155,21 +156,25 @@ fn compose<T: Float>(
     let Some((&first, _)) = weights.split_first() else {
         return Ok(());
     };
-    for _ in 0..steps {
-        drift(pos, vel, (T::from_f64(first) * T::HALF) * dt);
-        let mut remaining = weights.iter().copied().map(T::from_f64).peekable();
-        while let Some(w) = remaining.next() {
-            accelerations(mu, pos, softening, acc)?;
-            kick(vel, acc, w * dt);
-            let h = if let Some(&next) = remaining.peek() {
-                ((w + next) * T::HALF) * dt
-            } else {
-                (w * T::HALF) * dt
-            };
-            drift(pos, vel, h);
+    let saved = save(&[pos, vel, acc]);
+    let run = (|| {
+        for _ in 0..steps {
+            drift(pos, vel, (T::from_f64(first) * T::HALF) * dt);
+            let mut remaining = weights.iter().copied().map(T::from_f64).peekable();
+            while let Some(w) = remaining.next() {
+                accelerations(mu, pos, softening, acc)?;
+                kick(vel, acc, w * dt);
+                let h = if let Some(&next) = remaining.peek() {
+                    ((w + next) * T::HALF) * dt
+                } else {
+                    (w * T::HALF) * dt
+                };
+                drift(pos, vel, h);
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })();
+    settle(run, saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward with the seven-stage sixth-order composition of Yoshida (1990).
@@ -195,7 +200,7 @@ fn compose<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
 ///
 /// # Examples
 ///
@@ -271,7 +276,7 @@ pub fn yoshida6<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
 ///
 /// # Examples
 ///
@@ -353,7 +358,7 @@ pub fn yoshida4<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
 ///
 /// # Examples
 ///
@@ -436,7 +441,7 @@ pub fn triple_jump6<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from a force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel`, `acc` (and the corrections) are unchanged.
 ///
 /// # Examples
 ///
@@ -506,7 +511,7 @@ pub fn triple_jump8<T: Float>(
 /// Units, scratch memory, input checks, zero steps and negative `dt` follow [`yoshida4`].
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid arguments, in [`yoshida4`] order.
-/// Returns [`Error::NoValue`] on failed forces; state and scratch may be partially advanced.
+/// Returns [`Error::NoValue`] on failed forces; an overflow of a valid input is `NoValue`; on an error the state and scratch are unchanged.
 /// # Examples
 /// ```
 /// use ricemath_nbody::composition::suzuki4;
@@ -563,7 +568,7 @@ pub fn suzuki4<T: Float>(
 /// # Usage
 /// Uses 25 force evaluations per step. Arguments and units follow [`suzuki4`].
 /// # Errors
-/// The validation order, errors and partial updates follow [`suzuki4`].
+/// The validation order, errors and state restore on error follows [`suzuki4`].
 /// # Examples
 /// ```
 /// use ricemath_nbody::composition::suzuki6;

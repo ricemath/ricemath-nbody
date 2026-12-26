@@ -201,7 +201,22 @@ is
       end if;
       Disc := B * B - A * C;
       if Disc < 0.0 then
-         return Answer;
+         --  Lagrange identity: b^2 - a*c = a*radius_sum^2 - |dr x dv|^2.
+         --  A path that only touches the spheres has a double root; this
+         --  form decides it without the rounding of d.
+         declare
+            Cr : constant Vector_3 := V.Cross (Dr, Dv);
+         begin
+            Disc := A * Radius_Sum * Radius_Sum - V.Dot (Cr, Cr);
+         end;
+         if Disc < 0.0 then
+            return Answer;
+         end if;
+         C := V.Dot (Dr, Dr) - Radius_Sum * Radius_Sum;
+         if C <= 0.0 then
+            Answer.Present := True;
+            return Answer;
+         end if;
       end if;
       T := C / (-B + Sqrt (Disc));
       if not Finite (T) then

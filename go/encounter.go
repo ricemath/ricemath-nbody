@@ -97,7 +97,18 @@ func LinearCollisionTime[T Float](r1, v1, r2, v2 [3]T, radiusSum, dt T) (time T,
 	}
 	disc := T(b*b) - T(a*c)
 	if disc < 0 {
-		return 0, false, nil
+		// Lagrange identity: b^2-a*c = a*radius_sum^2 - |dr x dv|^2. A path that only touches the
+		// spheres has a double root; this form decides it without the rounding of d.
+		cr := Cross(dr, dv)
+		disc = T(a*radiusSum) * radiusSum
+		disc -= Dot(cr, cr)
+		if disc < 0 {
+			return 0, false, nil
+		}
+		c = Dot(dr, dr) - T(radiusSum*radiusSum)
+		if c <= 0 {
+			return 0, true, nil
+		}
 	}
 	t := c / (-b + sqrt(disc))
 	if !isFinite(t) {

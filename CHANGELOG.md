@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed (findings F6, F7, F8 of `docs/sverif/report.md`; Rust, Go and Ada): `linear_collision_time` reports a path that only touches (smallest distance equals `radius_sum`) as a collision; `moment_of_inertia`, `inertia_tensor`, `moment_of_inertia_rate`, `angular_momentum`, `center_of_mass` and `to_center_of_mass_frame` give `NoValue` when the result is not finite; the fixed-step integrators and `leapfrog_kdk_compensated` give `NoValue` (not `InvalidInput`) on an overflow and leave `pos`, `vel` and `acc` unchanged on any error. Results that were correct keep their bits.
+
 - Gate: when the "Ada: gnatcheck" step fails, it prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before it runs. No rule, limit or exemption changes.
 
 - Ada: `Hill_Radius` in `Timescales`, with an uncertain overload; the coverage test `tests/coverage_ada_wasm.rs` checks the C header against `ada/` and `wasm/`. The other listed Ada and JavaScript functions were already there (under other names in JavaScript); the pages now say so.

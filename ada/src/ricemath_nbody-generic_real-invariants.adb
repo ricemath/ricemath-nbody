@@ -12,6 +12,10 @@ is
    is ((E.Kind, E.Name_Length, E.Reason_Length, E, others => <>));
    function Measure
      (Mu : Real_Array; Pos, Vel : Vector_Array; Q : Quantity) return Result;
+   function Finite (X : Real) return Boolean
+   is (X <= Real'Last and then X >= -Real'Last);
+   function Finite_Rows (X : Vector_Array) return Boolean
+   is (for all Row of X => (for all C of Row => Finite (C)));
    procedure Centered
      (M : Real_Array; P, W : Vector_Array; Q : Quantity; R : in out Result);
    procedure Centered
@@ -96,6 +100,20 @@ is
       if Q in Inertia | Rate | Tensor then
          Centered (Mu, Pos, Vel, Q, R);
       end if;
+      if not (if Q in Inertia | Rate
+              then Finite (R.Scalar)
+              else
+                Finite_Rows
+                  (R.Value
+                     (1
+                      .. (if Q = Tensor
+                          then 3
+                          elsif Q = Center
+                          then 2
+                          else 1))))
+      then
+         return Failure (No_Value_Error ("the result is not finite"));
+      end if;
       return R;
    end Measure;
    function Momentum (Mu : Real_Array; Vel : Vector_Array) return Result
@@ -122,6 +140,14 @@ is
       if C.Kind /= Ok then
          return C;
       end if;
+      for I in 0 .. Mu'Length - 1 loop
+         if not Finite_Rows
+                  ([V.Sub (Pos (Pos'First + I), C.Value (1)),
+                    V.Sub (Vel (Vel'First + I), C.Value (2))])
+         then
+            return Failure (No_Value_Error ("a shifted value is not finite"));
+         end if;
+      end loop;
       for I in 0 .. Mu'Length - 1 loop
          Pos (Pos'First + I) := V.Sub (Pos (Pos'First + I), C.Value (1));
          Vel (Vel'First + I) := V.Sub (Vel (Vel'First + I), C.Value (2));

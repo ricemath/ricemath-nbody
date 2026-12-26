@@ -23,22 +23,24 @@ func compose[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T, steps uint3
 	if dt == 0 || steps == 0 {
 		return nil
 	}
-	for range steps {
-		Drift(pos, vel, T(T(weights[0])*0.5)*dt)
-		for k, w64 := range weights {
-			w := T(w64)
-			if err := Accelerations(mu, pos, softening, acc); err != nil {
-				return err
+	return guarded([][][3]T{pos, vel, acc}, func() error {
+		for range steps {
+			Drift(pos, vel, T(T(weights[0])*0.5)*dt)
+			for k, w64 := range weights {
+				w := T(w64)
+				if err := Accelerations(mu, pos, softening, acc); err != nil {
+					return err
+				}
+				Kick(vel, acc, w*dt)
+				h := T(w*0.5) * dt
+				if k+1 < len(weights) {
+					h = T(T(w+T(weights[k+1]))*0.5) * dt
+				}
+				Drift(pos, vel, h)
 			}
-			Kick(vel, acc, w*dt)
-			h := T(w*0.5) * dt
-			if k+1 < len(weights) {
-				h = T(T(w+T(weights[k+1]))*0.5) * dt
-			}
-			Drift(pos, vel, h)
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // Yoshida4 advances steps*dt with the order-4 DKD triple jump,
