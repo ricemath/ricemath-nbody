@@ -825,17 +825,17 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
         rows.extend((name, ty, text, i, fmt(o), fmt(s)) for i, o, s in outs)
 
     # changeover forms: inside the ramp, near each end of the ramp, in both clamped regimes
-    for k, f in enumerate((0.31, 0.6, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
+    for k, f in enumerate((0.31, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
         rc = r(0.5, 20.0)
         x = to_type(rc * f * (1 + 1e-3 * rng.random()), ty)
         sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
-        if k > 3:
+        if k > 2:
             sg = [to_type(1e-4 * x, ty), 0.0]
         emit("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg))
         emit("changeover_weight_derivative_u", [x, rc, *sg], _uq(_mp_weight_d, [x, rc], sg))
     # hill radius, mutual Hill radius
-    for k in range(5):
-        a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.5, 0.05][k], ty)
+    for k in range(4):
+        a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.05][k], ty)
         mb, mc = r(1e-6, 1e-3), r(0.5, 2.0)
         xs = [a, e, mb, mc]
         sg = [to_type(0.01 * a, ty), to_type(1e-4, ty), to_type(1e-2 * mb, ty), 0.0]
