@@ -23,7 +23,7 @@ include = [
     "!/tests/repo_*.rs", "!/tests/bibliography.rs", "!/tests/doc_examples.rs",
     "!/tests/fn_docs.rs", "!/tests/lint_standard.rs", "!/tests/oracle_lint_refactor.rs",
     "!/tests/validation_report_coverage.rs", "!/tests/version_tree.rs",
-    "!/tests/wheels_manylinux.rs", "!/tests/coverage_ada_wasm.rs", "!/tests/tool_present/**",
+    "!/tests/wheels_manylinux.rs", "!/tests/plain_api_unchanged.rs", "!/tests/coverage_ada_wasm.rs", "!/tests/tool_present/**",
 ]
 
 [lib]
