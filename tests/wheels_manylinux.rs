@@ -62,7 +62,16 @@ fn release_matrix_comes_from_pinned_template() {
         .replace("ricemath-roots", "ricemath-nbody")
         .replace("ricemath_roots", "ricemath_nbody")
         .replace("pyrmathroots", "pyrmathnbody")
-        .replace("  LIB_REPLAY_EXAMPLE: catalog_results\n", "");
+        .replace("  LIB_REPLAY_EXAMPLE: catalog_results\n", "")
+        // The Alpine job passes its --config values with double quotes (see release_ci_alpine_config.rs).
+        .replace(
+            r#"              cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'"#,
+            r#"              cargo package --no-verify --allow-dirty --locked --config "patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"""#,
+        )
+        .replace(
+            r#"              (cd "$crate_dir" && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')"#,
+            r#"              (cd "$crate_dir" && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release --config "patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"")"#,
+        );
     assert_eq!(read(".github/workflows/release-ci.yml"), expected);
     let source = read("docs/sources/ci-template/c-release.yml");
     // Given the C template, when adapted, then the uncertain header is staged, compiled and listed.
