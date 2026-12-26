@@ -307,10 +307,20 @@ package body Encounter_Checks is
              (Z, Z, [2.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 0.0, 2.0);
          Touch   : constant E.Result :=
            E.Linear_Collision_Time (Z, Z, [1.0, 0.0, 0.0], Z, 1.0, 0.0);
+         Round   : constant E.Result :=
+           E.Linear_Collision_Time
+             ([-3.0, 1.0, 0.0], [1.0, 0.0, 0.0], Z, Z, 1.0, 12.0);
+         Near    : constant E.Result :=
+           E.Linear_Collision_Time
+             ([-3.0, 1.0, 0.0], [1.0, 0.0, 0.0], Z, Z, 0.99609375, 12.0);
          F8      : constant E.Result :=
            E.Linear_Collision_Time
              ([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], Z, Z, 1.0, 4.0);
       begin
+         Assert
+           (Round.Present and then abs (Round.Values (0) - 3.0) <= 1.0E-6,
+            "finding F3: touch with a rounded start distance");
+         Assert (not Near.Present, "near miss gives no collision");
          Assert
            (F8.Present and then F8.Values (0) = 2.0,
             "finding F8: bodies that only touch collide");
