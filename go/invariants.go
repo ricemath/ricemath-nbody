@@ -155,5 +155,10 @@ func InertiaTensor[T Float](mu []T, pos [][3]T) ([3][3]T, error) {
 			}
 		}
 	}
+	for _, row := range tensor {
+		if !finite3(row) {
+			return [3][3]T{}, &NoValueError{"the inertia tensor is not finite"}
+		}
+	}
 	return tensor, nil
 }
