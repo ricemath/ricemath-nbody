@@ -17,7 +17,7 @@ use core::fmt;
 
 // The shared measured-value types of the number crate (alias `num_core`), at each present path.
 pub use num_core::Fraction;
-pub use num_core::measured::{Field, Measured, Uncertain, Unavailable, Warning, WarningKind};
+pub use num_core::measured::{Field, Measured, Unavailable, Uncertain, Warning, WarningKind};
 
 /// The error of an uncertain call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

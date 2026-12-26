@@ -33,5 +33,5 @@ fn from_fraction_has_no_uncertainty() {
     let m = Measured::<f64>::from_fraction(third).unwrap();
     assert_eq!(m.value().to_bits(), (1.0_f64 / 3.0).to_bits());
     assert_eq!(m.std_dev(), 0.0);
-    let _same: Measured<f64> = m;
+    assert_eq!(m, Measured::<f64>::exact(m.value()));
 }
