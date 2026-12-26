@@ -64,7 +64,8 @@ def self_test() -> int:
     units = ["Ricemath_Nbody.Generic_Real"]
     false_page = "It is a native port. It does not call the Rust or C library.\n"
     true_page = (
-        "The package `Ricemath_Nbody.Generic_Real` imports C functions from libricemath_nbody_capi.\n"
+        "The package `Ricemath_Nbody.Generic_Real` imports C functions "
+        "from libricemath_nbody_capi.\n"
         "gnatmake -o p p.adb -largs -L<copy>/target/release -lricemath_nbody_capi\n"
     )
     if not check_page(false_page, units):
