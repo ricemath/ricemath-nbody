@@ -79,6 +79,12 @@ use crate::vector::{add, cross, dot, scale, sub};
 ///
 /// At least two bodies; every position component is finite.
 ///
+/// # Contact
+///
+/// A path whose smallest distance equals `radius_sum` is a collision at the time of that contact
+/// (a double root of the quadratic); the root is decided with `a*radius_sum^2 - |dr x dv|^2`, so
+/// the rounding of the distance does not lose it.
+///
 /// # Float types
 ///
 /// The contract is the same for `f32` and `f64`. Rounding errors scale with `T::EPSILON` (about

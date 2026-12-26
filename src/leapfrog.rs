@@ -26,7 +26,7 @@
 //! per body `[x, y, z, vx, vy, vz]` (`tests/common/mod.rs`, `flat`). The tolerance factor `k` of
 //! each case comes from a float model of this operation order (the fixture header).
 
-use crate::error::{check_finite, no_value, check_len, check_mu, check_softening, check_vectors};
+use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors, no_value};
 use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
 use crate::{Error, Float};
@@ -55,7 +55,7 @@ use crate::{Error, Float};
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
 ///
 /// # Examples
 /// ```
@@ -159,7 +159,7 @@ pub fn leapfrog_kdk<T: Float>(
 /// or nonfinite `dt`, checked in argument order (`acc`: length only).
 /// [`Error::NoValue`] from force evaluation for coincident unsoftened bodies,
 /// squared-distance underflow to zero, or nonfinite accelerations.
-/// State and scratch space may be partially advanced on an integration error.
+/// An overflow of a valid input is `Error::NoValue`. On any integration error `pos`, `vel` and `acc` are unchanged.
 ///
 /// # Examples
 /// ```
@@ -258,6 +258,7 @@ pub fn leapfrog_dkd<T: Float>(
 /// in place for the requested number of fixed steps.
 ///
 /// # Errors
+/// An overflow of a valid input is `Error::NoValue`; on any error `pos`, `vel`, `acc` and the corrections are unchanged.
 /// Returns [`Error::InvalidInput`] for invalid inputs, including compensation
 /// arrays with wrong lengths or nonfinite components. Force evaluation errors
 /// propagate as [`Error::NoValue`], as in [`leapfrog_kdk`].
