@@ -134,6 +134,7 @@ name = "ricemath-nbody-pyo3"
 version = "0.1.2"
 dependencies = [
  "pyo3",
+ "ricemath-core",
  "ricemath-nbody",
  "ricemath-nbody-capi",
 ]
