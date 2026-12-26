@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust API change (for release 0.2.0; the package version is unchanged): `uncertain::{Measured, Warning, WarningKind, Uncertain, Unavailable, Field}` are now the shared types of `ricemath-core` (`ricemath_core::measured`), so a measured value goes between the ricemath libraries with no conversion. `uncertain::Fraction` is exported, so `Measured::from_fraction` works. `Measured::new` returns the shared error, which turns into `UncertainError` with `?`; texts and results are the same. `WarningKind` has one more variant (`OutsideCalibration`) and stays non-exhaustive. The `Float` trait has `MeasuredFloat` as a supertrait.
 - Tests: touching paths with a non-representable start distance, and near misses, in Rust, Go and Ada (finding F3, D4.14); no reference file or result changed.
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags and pull requests, not on each `task/...` branch push; runs of the same ref cancel each other except for tags and release branches.
 

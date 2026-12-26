@@ -1854,6 +1854,8 @@ println!("{:?}", virial_ratio(&mu, &pos, &vel, 0.0)?);
 
 Plain calls do not change. If an input is a measurement, pass one `Measured` (value, `std_dev`) for each input to the function with the ending `_u`:
 
+The `Measured`, `Uncertain`, `Warning`, `WarningKind`, `Unavailable` and `Field` types are shared by the ricemath libraries: they come from `ricemath-core` (`ricemath_core::measured`), so a measured value goes from one library into another with no conversion. This is a Rust API change for release 0.2.0; `UncertainError` stays in this library.
+
 ```rust,ignore
 let plain = hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;
 let measured = hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?,
@@ -1930,7 +1932,7 @@ The crate works with `no_std` and needs no allocation.
 - The crate does not implement IAS15 (H. Rein and D. S. Spiegel, 2015).
 
 [PROVENANCE.md](https://github.com/ricemath/ricemath-nbody/blob/main/PROVENANCE.md) gives the permitted sources, each citation and its read state.
-**Sources:** 49 of 57 functions in the checked part of the library are complete (a read source, a definition or a full derivation); 8 are open. See [Sources and methods](docs/pages/bibliography.md).
+**Sources:** 45 of 53 functions in the checked part of the library are complete (a read source, a definition or a full derivation); 8 are open. See [Sources and methods](docs/pages/bibliography.md).
 See [NOTICE](https://github.com/ricemath/ricemath-nbody/blob/main/NOTICE) for third-party material.
 Licence: **MIT OR Apache-2.0**, as [Cargo.toml](https://github.com/ricemath/ricemath-nbody/blob/main/Cargo.toml) declares.
 
