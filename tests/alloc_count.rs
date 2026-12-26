@@ -6,10 +6,11 @@
 
 use ricemath_nbody::{
     accelerations, energy, leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated, suzuki4, suzuki6,
-    triple_jump6, triple_jump8, yoshida4, yoshida6, Error, Float,
+    triple_jump6, triple_jump8, yoshida4, yoshida6, Error,
 };
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use core::alloc::{GlobalAlloc, Layout};
+use core::sync::atomic::{AtomicUsize, Ordering};
+use std::alloc::System;
 
 struct Counting;
 
@@ -130,7 +131,4 @@ fn heap_requests_match_the_documented_contract() {
     let (n, out) = requests(|| energy(&MU, &POS, &VEL, SOFTENING));
     assert!(out.is_ok());
     assert_eq!(n, 0, "energy must not allocate");
-
-    // Keep the float trait in use for the generic integrators above.
-    assert_eq!(<f64 as Float>::ZERO, 0.0);
 }
