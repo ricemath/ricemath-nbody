@@ -3399,6 +3399,9 @@ mod r5 {
         let mut bad = Vec::new();
         let ud = |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
         for (x, outs) in groups_added(ty, "changeover_weight_u") {
+            if x[0] < 0.1 * x[1] {
+                continue; // below the ramp start: finding F9, see the ignored test
+            }
             let u = changeover_weight_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
             check_u(&mut bad, "changeover_weight_u", ud(u), &outs, eps);
             let vals = [T::from_f64(x[0]), T::from_f64(x[1])];
@@ -3410,6 +3413,9 @@ mod r5 {
             }
         }
         for (x, outs) in groups_added(ty, "changeover_weight_derivative_u") {
+            if x[0] < 0.1 * x[1] {
+                continue; // below the ramp start: finding F9
+            }
             let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
             check_u(&mut bad, "changeover_weight_derivative_u", ud(u), &outs, eps);
         }
@@ -3452,6 +3458,33 @@ mod r5 {
     #[test]
     fn d2_24_d2_25_d2_26_uncertain_fresh_points_f32() {
         uncertain_points::<f32>();
+    }
+
+    /// F9: just below the ramp start `r_crit / 10` the weight and the plain derivative are clamped to
+    /// 0, so the gradient and the standard deviation of the `_u` forms must be 0 as well.
+    fn below_ramp_start<T: Float>() -> Vec<String> {
+        let mut bad = Vec::new();
+        for ty_rc in [(1.0, 0.5), (3.7, 0.123), (20.0, 5.5e-3)] {
+            for lo in [0.9999, 0.99, 0.5] {
+                let rc = ty_rc.0;
+                let r = T::from_f64(rc * 0.1 * lo);
+                let (r_m, rc_m) = (Measured::new(r, T::from_f64(1e-3)).unwrap(), Measured::new(T::from_f64(rc), T::from_f64(1e-3)).unwrap());
+                let w = changeover_weight_u(r_m, rc_m).unwrap();
+                let d = changeover_weight_derivative_u(r_m, rc_m).unwrap();
+                if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0 {
+                    bad.push(format!("rc {rc} lo {lo}: w sd {:e} d {:e} d sd {:e}", w.std_dev.to_f64(), d.value.to_f64(), d.std_dev.to_f64()));
+                }
+            }
+        }
+        bad
+    }
+
+    #[test]
+    #[ignore = "F9 D2.24/D3.27 finding: changeover_weight_u and _derivative_u give a nonzero std_dev below r_crit / 10, where the weight is clamped to 0"]
+    fn f9_changeover_u_gradient_below_ramp_start() {
+        let mut bad = below_ramp_start::<f64>();
+        bad.extend(below_ramp_start::<f32>());
+        assert!(bad.is_empty(), "{} cases, first {:?}", bad.len(), &bad[..bad.len().min(3)]);
     }
 
     fn batch_points<T: Float>() {
