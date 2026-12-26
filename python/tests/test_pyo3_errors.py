@@ -60,6 +60,9 @@ def test_module_imports() -> None:
     assert all(getattr(module, name).__module__ == NAME for name in NAMES)
 
 
+EXCLUDE_COMMIT = "27108f41859ec2c319b6c0004ac1d0a781829141"
+
+
 def test_workspace_excludes_pyo3() -> None:
     """python/pyo3 is no workspace member; only the exclude entry is new."""
     metadata = json.loads(Path(os.environ["RICEMATH_NBODY_METADATA"]).read_text(encoding="utf-8"))
@@ -69,7 +72,7 @@ def test_workspace_excludes_pyo3() -> None:
     # The commit that added the exclude entry changed no other line of the root Cargo.toml.
     # A fixed commit id: a pickaxe search (git log -S) walks the whole history and timed out.
     log = subprocess.check_output(
-        ["/usr/bin/git", "show", "--format=", "27108f41859ec2c319b6c0004ac1d0a781829141", "--", "Cargo.toml"],
+        ["/usr/bin/git", "show", "--format=", EXCLUDE_COMMIT, "--", "Cargo.toml"],
         cwd=ROOT,
         text=True,
         timeout=120,
