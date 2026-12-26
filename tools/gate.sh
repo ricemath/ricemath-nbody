@@ -311,7 +311,7 @@ python3 -I -c 'import glob, os; [os.remove(p) for p in glob.glob("target/package
 # Until ricemath-core 0.1.3 is published, cargo ignores the [patch] of a package manifest. The
 # --config option gives the patch on the command line. The copy of vendor/generated/num-core in the
 # unpacked folder is only for this test.
-cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$pkg_root/vendor/generated/num-core\"" >/dev/null 2>&1 || fail "cargo package failed"
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$pkg_root/vendor/generated/num-core\"" >/dev/null
 python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
 import glob
 import os
