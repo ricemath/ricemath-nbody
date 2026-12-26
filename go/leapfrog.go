@@ -1,5 +1,7 @@
 package nbody
 
+import "errors"
+
 func checkLeapfrog[T Float](mu []T, pos, vel, acc [][3]T, softening, dt T) error {
 	return firstInputError(checkMu(mu), checkVectors("pos", pos, len(mu)), checkVectors("vel", vel, len(mu)), checkLen("acc", len(acc), len(mu)), checkSoftening(softening), checkFinite("dt", dt))
 }
@@ -43,7 +45,7 @@ func guarded[T Float](parts [][][3]T, run func() error) error {
 		saved[i] = append([][3]T(nil), p...)
 	}
 	err := run()
-	if _, bad := err.(*InvalidInputError); bad {
+	if errors.Is(err, ErrInvalidInput) {
 		err = &NoValueError{"a step overflowed the range of the type"}
 	}
 	if err == nil {

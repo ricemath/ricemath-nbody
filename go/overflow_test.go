@@ -1,6 +1,7 @@
 package nbody
 
 import (
+	"errors"
 	"math"
 	"testing"
 )
@@ -63,6 +64,5 @@ func TestOverflowIsNoValue(t *testing.T) {
 }
 
 func isNoValue(err error) bool {
-	_, ok := err.(*NoValueError)
-	return ok
+	return errors.Is(err, ErrNoValue)
 }
