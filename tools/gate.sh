@@ -575,6 +575,8 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
 rm -rf "$go_tmp"
 
 # The Ada steps. A step prints one SKIPPED line when its tool is missing.
+# The gnatcheck tool lives outside the default PATH; put it first when the folder exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; export PATH; fi
 ada_have() { command -v "$1" >/dev/null 2>&1; }
 ada_aunit() { gprls -P ada/tests/ricemath_nbody_tests.gpr >/dev/null 2>&1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
