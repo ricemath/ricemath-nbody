@@ -177,6 +177,7 @@ pub fn angular_momentum<T: Float>(
     for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
         h = add(h, scale(m, cross(r, v)));
     }
+    finite_vec(h, "the angular momentum is not finite")?;
     Ok(h)
 }
 
@@ -261,7 +262,10 @@ pub fn center_of_mass<T: Float>(
         s = add(s, scale(m, r));
         p = add(p, scale(m, v));
     }
-    Ok([s.map(|x| x / total), p.map(|x| x / total)])
+    let out = [s.map(|x| x / total), p.map(|x| x / total)];
+    finite_vec(out[0], "the center of mass is not finite")?;
+    finite_vec(out[1], "the center-of-mass velocity is not finite")?;
+    Ok(out)
 }
 
 /// Moves the system so that its balance point sits at the origin and does not move. You need it
@@ -332,6 +336,11 @@ pub fn to_center_of_mass_frame<T: Float>(
     vel: &mut [[T; 3]],
 ) -> Result<(), Error> {
     let [r, v] = center_of_mass(mu, pos, vel)?;
+    // Check every shifted value before the first write, so an error leaves the state unchanged.
+    for (pi, vi) in pos.iter().zip(vel.iter()) {
+        finite_vec(sub(*pi, r), "a shifted position is not finite")?;
+        finite_vec(sub(*vi, v), "a shifted velocity is not finite")?;
+    }
     for (pi, vi) in pos.iter_mut().zip(vel) {
         *pi = sub(*pi, r);
         *vi = sub(*vi, v);
@@ -393,6 +402,9 @@ pub fn moment_of_inertia<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<T, Error>
         let d = sub(r, center);
         result = result + m * dot(d, d);
     }
+    if !result.is_finite() {
+        return Err(no_value("the moment of inertia is not finite"));
+    }
     Ok(result)
 }
 
@@ -452,7 +464,11 @@ pub fn moment_of_inertia_rate<T: Float>(
     for ((&m, &r), &v) in mu.iter().zip(pos).zip(vel) {
         result = result + m * dot(sub(r, center), sub(v, bulk));
     }
-    Ok(T::TWO * result)
+    let rate = T::TWO * result;
+    if !rate.is_finite() {
+        return Err(no_value("the moment of inertia rate is not finite"));
+    }
+    Ok(rate)
 }
 
 /// Tells you the shape of the mass cloud as a 3 by 3 table. You need it to see which way the
@@ -515,5 +531,17 @@ pub fn inertia_tensor<T: Float>(mu: &[T], pos: &[[T; 3]]) -> Result<[[T; 3]; 3],
             }
         }
     }
+    for row in tensor {
+        finite_vec(row, "the inertia tensor is not finite")?;
+    }
     Ok(tensor)
+}
+
+/// Gives `NoValue` when a component of `v` is not finite (an overflow of a valid input).
+fn finite_vec<T: Float>(v: [T; 3], why: &'static str) -> Result<(), Error> {
+    if v.iter().all(|c| c.is_finite()) {
+        Ok(())
+    } else {
+        Err(no_value(why))
+    }
 }

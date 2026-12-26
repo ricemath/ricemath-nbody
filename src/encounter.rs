@@ -309,9 +309,15 @@ pub fn linear_collision_time<T: Float>(
     if b >= T::ZERO || a == T::ZERO {
         return Ok(None);
     }
-    let disc = b * b - a * c;
+    let mut disc = b * b - a * c;
     if disc < T::ZERO {
-        return Ok(None);
+        // Lagrange identity: b^2 - a*c = a*radius_sum^2 - |dr x dv|^2. A path that only touches
+        // the spheres has a double root; this form decides it without the loss of `d`'s rounding.
+        let cr = cross(dr, dv);
+        disc = a * radius_sum * radius_sum - dot(cr, cr);
+        if disc < T::ZERO {
+            return Ok(None);
+        }
     }
     let t = c / (-b + disc.sqrt());
     if !t.is_finite() {
