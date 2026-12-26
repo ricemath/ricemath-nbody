@@ -3183,9 +3183,10 @@ mod r5 {
 
     fn miss(bad: &mut Vec<String>, label: &str, got: f64, want: f64, scale: f64, eps: f64) {
         let tol = K_ADDED * eps * scale;
-        if (got - want).abs().partial_cmp(&tol) != Some(std::cmp::Ordering::Less)
-            && (got - want).abs().partial_cmp(&tol) != Some(std::cmp::Ordering::Equal)
-        {
+        if !matches!(
+            (got - want).abs().partial_cmp(&tol),
+            Some(core::cmp::Ordering::Less | core::cmp::Ordering::Equal)
+        ) {
             bad.push(format!("{label}: got {got:e} want {want:e} tol {tol:e}"));
         }
     }
@@ -3415,7 +3416,11 @@ mod r5 {
             .flatten()
             .fold(0.0, |m, c| m.max(c.to_f64().abs()));
         for k in 0..3 {
-            let s: f64 = mu.iter().zip(&acc).map(|(m, a)| m.to_f64() * a[k].to_f64()).sum();
+            let s: f64 = mu
+                .iter()
+                .zip(&acc)
+                .map(|(m, a)| m.to_f64() * a[k].to_f64())
+                .sum();
             assert!(s.abs() <= 64.0 * eps_of::<T>() * scale, "momentum {s:e}");
         }
         // tree: bad theta
@@ -3480,6 +3485,35 @@ mod r5 {
             },
             eps,
         );
+    }
+
+    fn uncertain_henon<T: Float>(bad: &mut Vec<String>) {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let ud =
+            |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
+        for (x, outs) in groups_added(ty, "henon_units_hm86_u") {
+            let u = henon_units_hm86_u(
+                meas::<T>(x[0], x[3]),
+                meas::<T>(x[1], x[4]),
+                meas::<T>(x[2], x[5]),
+            )
+            .unwrap();
+            check_u(bad, "henon_units_hm86_u", ud(u.time.unwrap()), &outs, eps);
+            let v = [x[0], x[1], x[2]].map(T::from_f64);
+            let s = [x[3], x[4], x[5]].map(T::from_f64);
+            let p = henon_units_hm86_propagate(v, s, None).unwrap();
+            check_u(
+                bad,
+                "henon_units_hm86_propagate",
+                ud(p.time.unwrap()),
+                &outs,
+                eps,
+            );
+            let plain = henon_units_hm86(v[0], v[1], v[2]).unwrap();
+            if plain.time.to_f64().to_bits() != u.time.unwrap().value.to_f64().to_bits() {
+                bad.push("henon plain time differs from _u value".into());
+            }
+        }
     }
 
     fn uncertain_points<T: Float>() {
@@ -3547,35 +3581,7 @@ mod r5 {
             let u = mutual_hill_radius_u(m(0), m(1), m(2), m(3), m(4)).unwrap();
             check_u(&mut bad, "mutual_hill_radius_u", ud(u), &outs, eps);
         }
-        for (x, outs) in groups_added(ty, "henon_units_hm86_u") {
-            let u = henon_units_hm86_u(
-                meas::<T>(x[0], x[3]),
-                meas::<T>(x[1], x[4]),
-                meas::<T>(x[2], x[5]),
-            )
-            .unwrap();
-            check_u(
-                &mut bad,
-                "henon_units_hm86_u",
-                ud(u.time.unwrap()),
-                &outs,
-                eps,
-            );
-            let v = [x[0], x[1], x[2]].map(T::from_f64);
-            let s = [x[3], x[4], x[5]].map(T::from_f64);
-            let p = henon_units_hm86_propagate(v, s, None).unwrap();
-            check_u(
-                &mut bad,
-                "henon_units_hm86_propagate",
-                ud(p.time.unwrap()),
-                &outs,
-                eps,
-            );
-            let plain = henon_units_hm86(v[0], v[1], v[2]).unwrap();
-            if plain.time.to_f64().to_bits() != u.time.unwrap().value.to_f64().to_bits() {
-                bad.push("henon plain time differs from _u value".into());
-            }
-        }
+        uncertain_henon::<T>(&mut bad);
         done(&bad);
     }
 
@@ -3597,12 +3603,12 @@ mod r5 {
             for lo in [0.9999, 0.99, 0.5] {
                 let rc = ty_rc.0;
                 let r = T::from_f64(rc * 0.1 * lo);
-                let (r_m, rc_m) = (
+                let (r_meas, crit_meas) = (
                     Measured::new(r, T::from_f64(1e-3)).unwrap(),
                     Measured::new(T::from_f64(rc), T::from_f64(1e-3)).unwrap(),
                 );
-                let w = changeover_weight_u(r_m, rc_m).unwrap();
-                let d = changeover_weight_derivative_u(r_m, rc_m).unwrap();
+                let w = changeover_weight_u(r_meas, crit_meas).unwrap();
+                let d = changeover_weight_derivative_u(r_meas, crit_meas).unwrap();
                 if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
                 {
                     bad.push(format!(
@@ -3890,10 +3896,10 @@ mod r5 {
         };
         // tangent contact at t = 2 and at t = 3 (the start distance is not exactly representable)
         assert_eq!(
-            c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(|t| t.to_f64()),
+            c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(Float::to_f64),
             Some(2.0)
         );
-        let t = c([-0.3, 0.7, 0.0], [0.1, 0.0, 0.0], 0.7, 6.0).map(|t| t.to_f64());
+        let t = c([-0.3, 0.7, 0.0], [0.1, 0.0, 0.0], 0.7, 6.0).map(Float::to_f64);
         assert!(
             t.is_some_and(|t| (t - 3.0).abs() < 1e-3),
             "F8 rounded tangent {t:?}"
