@@ -14,7 +14,8 @@
 //! Output rule: an output is written only when the code is 0. An array changed in place holds
 //! what the core left in it.
 //!
-//! The library is stateless: no error record, no thread-local, no allocation.
+//! The library is stateless: no error record, no thread-local. In the default Rust build (feature
+//! `std`) each integrator copies the state once for each call; all other functions allocate nothing.
 #![cfg_attr(not(feature = "std"), no_std)]
 
 // Hosted static/shared libraries need the platform panic runtime even when core calls use

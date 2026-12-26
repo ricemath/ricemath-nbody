@@ -10,7 +10,7 @@ It uses Newtonian direct pair sums, Plummer softening, and leapfrog and Yoshida 
 You use consistent length and time units.
 
 - `no_std` without the default feature `std`.
-- No allocation: you supply the state, output and work slices.
+- No allocation except in the integrators: you supply the state, output and work slices. In the default build (feature `std`), each integrator copies the state once for each call; all other functions allocate nothing. Without `std` the crate allocates nothing, and the state is not restored after an overflow.
 - No unsafe code with the default features.
 - `f32` and `f64`.
 - The same bits on every platform: transcendental operations use `libm`.
@@ -1906,7 +1906,7 @@ Every function is generic over the sealed root `Float` trait.
 Only `f32` and `f64` implement it.
 Choose the type through inputs such as `1.0_f32` or `1.0_f64`.
 The Rust compiler picks the type from your inputs. All floating-point inputs of one call have the same type.
-The crate works with `no_std` and needs no allocation.
+The crate works with `no_std`. Without the default feature `std` it allocates nothing. With `std` (the default), each integrator copies the state once for each call; all other functions allocate nothing.
 
 ## Accuracy
 
@@ -1960,7 +1960,7 @@ First release of the Rust crate `ricemath-nbody` on crates.io.
 - Jacobi coordinates and their inverse: `to_jacobi`, `from_jacobi`.
 - Close-encounter detection: `closest_pair`, `linear_closest_approach`.
 - Time and length scales: `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`.
-- All functions work with `f32` and `f64`. The library needs no allocation and no unsafe code, works with `no_std`, and its only dependency is `libm`.
+- All functions work with `f32` and `f64`. Without `std` the library allocates nothing; with `std` (the default) each integrator copies the state once for each call and all other functions allocate nothing. It uses no unsafe code, works with `no_std`, and its only dependency is `libm`.
 - The validation report lists the measured errors.
 
 The same library is also in other languages (state on 2026-12-13):

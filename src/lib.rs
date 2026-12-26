@@ -17,7 +17,9 @@
 //! `ricemath_nbody::leapfrog_kdk`; it is also in its module, for example
 //! `ricemath_nbody::leapfrog::leapfrog_kdk`.
 //!
-//! The crate is `no_std` without the default feature `std`. It allocates nothing. All
+//! The crate is `no_std` without the default feature `std`, and then it allocates nothing. With
+//! `std` (the default), each integrator copies the state once for each call; all other functions
+//! allocate nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
 //!
 //! ```

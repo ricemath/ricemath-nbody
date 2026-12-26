@@ -258,7 +258,7 @@ pub fn leapfrog_dkd<T: Float>(
 /// in place for the requested number of fixed steps.
 ///
 /// # Errors
-/// An overflow of a valid input is `Error::NoValue`; on any error `pos`, `vel`, `acc` and the corrections are unchanged.
+/// An overflow of a valid input is `Error::NoValue`; after `NoValue`, with `std` (the default) `pos`, `vel`, `acc` and the corrections are unchanged; without `std` they are not restored and hold the values reached before the error.
 /// Returns [`Error::InvalidInput`] for invalid inputs, including compensation
 /// arrays with wrong lengths or nonfinite components. Force evaluation errors
 /// propagate as [`Error::NoValue`], as in [`leapfrog_kdk`].
