@@ -2,7 +2,10 @@
 
 The Ada 2022 library calculates how point masses move under gravity.
 Use it for small systems of planets, stars, or test particles.
-It is a native port. It does not call the Rust or C library.
+The plain calls are native Ada and need no other library. The package `Ricemath_Nbody.Generic_Real` has a body that imports ten C functions from the C library (`libricemath_nbody_capi`). That body is part of every program that instantiates `Float_Instance` or `Long_Float_Instance`, and the uncertain calls (the overloads for numbers with an uncertainty, in `Encounter`, `Timescales` and `Units`) call those C functions. So every program that uses this crate needs the C library at link time. Build it once, then link with this line (the paths are those of your copy of the repository):
+```sh
+cargo build --release -p ricemath-nbody-capi && gnatmake -aI<copy>/ada/src -o my_prog my_prog.adb -largs -L<copy>/target/release -lricemath_nbody_capi
+```
 
 ## Install and run
 
