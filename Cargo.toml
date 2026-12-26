@@ -18,6 +18,12 @@ include = [
     "/PLAN.md", "/spec/**", "/docs/*.md", "/docs/guide/**", "/docs/validation-report.json",
     "/tools/lint/**", "/tools/oracle/gen_fixtures.py", "/go/cgo/nbodycgo.go", "/go/vector.go",
     "/go/stages.go", "/capi/include/ricemath_nbody.h",
+    # Tests of the repository itself (documents, lint, generators, workflows): they read files
+    # outside the package or start python3, so tools/gate.sh runs them, not the package.
+    "!/tests/repo_*.rs", "!/tests/bibliography.rs", "!/tests/doc_examples.rs",
+    "!/tests/fn_docs.rs", "!/tests/lint_standard.rs", "!/tests/oracle_lint_refactor.rs",
+    "!/tests/validation_report_coverage.rs", "!/tests/version_tree.rs",
+    "!/tests/wheels_manylinux.rs", "!/tests/tool_present/**",
 ]
 
 [lib]
