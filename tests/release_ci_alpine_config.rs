@@ -29,7 +29,9 @@ fn alpine_script(job: &str) -> Option<&str> {
     let open = "sh -eu -c '";
     let start = job.find(open)? + open.len();
     let rest = &job[start..];
-    let end = rest.find("\n            '\n").or_else(|| rest.find("\n'"))?;
+    let end = rest
+        .find("\n            '\n")
+        .or_else(|| rest.find("\n'"))?;
     Some(&rest[..end])
 }
 
