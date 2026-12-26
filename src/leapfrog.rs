@@ -26,7 +26,7 @@
 //! per body `[x, y, z, vx, vy, vz]` (`tests/common/mod.rs`, `flat`). The tolerance factor `k` of
 //! each case comes from a float model of this operation order (the fixture header).
 
-use crate::error::{check_finite, check_len, check_mu, check_softening, check_vectors};
+use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::gravity::accelerations;
 use crate::stages::{drift, kick};
 use crate::{Error, Float};
@@ -121,14 +121,16 @@ pub fn leapfrog_kdk<T: Float>(
     check_softening(softening)?;
     check_finite("dt", dt)?;
     let half = dt * T::HALF;
-    accelerations(mu, pos, softening, acc)?;
-    for _ in 0..steps {
-        kick(vel, acc, half);
-        drift(pos, vel, dt);
-        accelerations(mu, pos, softening, acc)?;
-        kick(vel, acc, half);
-    }
-    Ok(())
+    guarded(&mut [&mut *pos, &mut *vel, &mut *acc], |s| {
+        accelerations(mu, s[0], softening, s[2])?;
+        for _ in 0..steps {
+            kick(s[1], s[2], half);
+            drift(s[0], s[1], dt);
+            accelerations(mu, s[0], softening, s[2])?;
+            kick(s[1], s[2], half);
+        }
+        Ok(())
+    })
 }
 
 /// Moves the bodies forward in time with a simple, steady method. It drifts, kicks, then drifts
@@ -221,13 +223,15 @@ pub fn leapfrog_dkd<T: Float>(
     check_softening(softening)?;
     check_finite("dt", dt)?;
     let half = dt * T::HALF;
-    for _ in 0..steps {
-        drift(pos, vel, half);
-        accelerations(mu, pos, softening, acc)?;
-        kick(vel, acc, dt);
-        drift(pos, vel, half);
-    }
-    Ok(())
+    guarded(&mut [&mut *pos, &mut *vel, &mut *acc], |s| {
+        for _ in 0..steps {
+            drift(s[0], s[1], half);
+            accelerations(mu, s[0], softening, s[2])?;
+            kick(s[1], s[2], dt);
+            drift(s[0], s[1], half);
+        }
+        Ok(())
+    })
 }
 
 /// Moves the bodies forward like `leapfrog_kdk`, and it cuts the small rounding loss in long
