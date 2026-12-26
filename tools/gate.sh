@@ -343,6 +343,12 @@ else:
             dest = os.path.join(dest_root, name)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.copyfile(os.path.join(root, name), dest)
+    # The unpacked package is its own workspace: no member folders (cargo package drops them too).
+    manifest = os.path.join(dest_root, "Cargo.toml")
+    with open(manifest, encoding="utf-8") as handle:
+        lines = [line for line in handle if not line.startswith(("members =", "exclude ="))]
+    with open(manifest, "w", encoding="utf-8") as handle:
+        handle.writelines(lines)
 PY_UNPACK
 mkdir -p "$pkg_tmp/bin"
 for tool in cargo rustc cc gcc ld as ar; do
