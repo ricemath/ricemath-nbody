@@ -3130,3 +3130,792 @@ mod r3 {
         suzuki_energy::<f32>([(r::suzuki4, 2.0, 4, 16.0), (r::suzuki6, 2.0, 1, 64.0)]);
     }
 }
+
+/// SVERIF-4: the functions added since 2026-12-08 (statements D1.17 to D7.12 of docs/sverif/dod.md).
+/// Points: `fresh_points_added.tsv` (mpmath at 50 digits, never the crate). The bound is `k * eps *
+/// scale`; the specs of these functions state no `k`, so `K_ADDED` is the verifier's choice and is
+/// recorded as such in the report.
+mod r5 {
+    use super::*;
+    use num_core::measured::Measured;
+    use ricemath_nbody::batch::{
+        changeover_weight_batch, changeover_weight_derivative_batch, pair_semi_major_axis_batch,
+    };
+    use ricemath_nbody::encounter::{
+        changeover_weight_derivative_u, changeover_weight_propagate, changeover_weight_u,
+        mutual_hill_radius_u,
+    };
+    use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
+    use ricemath_nbody::timescales::{hill_radius_propagate, hill_radius_u};
+    use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
+    use ricemath_nbody::units::{
+        henon_units_hm86, henon_units_hm86_propagate, henon_units_hm86_u, to_henon_hm86,
+    };
+    use ricemath_nbody::yoshida6;
+
+    const ADDED: &str = include_str!("sverif/generated/fresh_points_added.tsv");
+    const K_ADDED: f64 = 64.0;
+
+    type Group = (Vec<f64>, Vec<(usize, f64, f64)>);
+
+    /// Rows of one function and type, grouped by their (equal, consecutive) inputs.
+    fn groups_added(ty: &str, function: &str) -> Vec<Group> {
+        let mut out: Vec<Group> = Vec::new();
+        for line in ADDED.lines().filter(|l| !l.starts_with('#')).skip(1) {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f[0] != function || f[1] != ty {
+                continue;
+            }
+            let x: Vec<f64> = f[2].split(' ').map(|s| s.parse().unwrap()).collect();
+            let item = (
+                f[3].parse().unwrap(),
+                f[4].parse().unwrap(),
+                f[5].parse().unwrap(),
+            );
+            match out.last_mut() {
+                Some(g) if g.0 == x => g.1.push(item),
+                _ => out.push((x, vec![item])),
+            }
+        }
+        assert!(out.len() >= 3, "{function} {ty}: too few points");
+        out
+    }
+
+    fn miss(bad: &mut Vec<String>, label: &str, got: f64, want: f64, scale: f64, eps: f64) {
+        let tol = K_ADDED * eps * scale;
+        if !matches!(
+            (got - want).abs().partial_cmp(&tol),
+            Some(core::cmp::Ordering::Less | core::cmp::Ordering::Equal)
+        ) {
+            bad.push(format!("{label}: got {got:e} want {want:e} tol {tol:e}"));
+        }
+    }
+
+    fn done(bad: &[String]) {
+        assert!(
+            bad.is_empty(),
+            "{} misses, first: {:?}",
+            bad.len(),
+            &bad[..bad.len().min(14)]
+        );
+    }
+
+    fn count(x: f64) -> usize {
+        format!("{x}").parse().unwrap()
+    }
+
+    fn t3<T: Float>(x: &[f64]) -> Vec<[T; 3]> {
+        x.chunks(3)
+            .map(|c| [T::from_f64(c[0]), T::from_f64(c[1]), T::from_f64(c[2])])
+            .collect()
+    }
+
+    fn eps_of<T: Float>() -> f64 {
+        if size_of::<T>() == 4 {
+            f64::from(f32::EPSILON)
+        } else {
+            f64::EPSILON
+        }
+    }
+
+    fn ty_of<T: Float>() -> &'static str {
+        if size_of::<T>() == 4 { "f32" } else { "f64" }
+    }
+
+    fn flat<T: Float>(p: &[[T; 3]], v: &[[T; 3]]) -> Vec<f64> {
+        p.iter().chain(v).flatten().map(|c| c.to_f64()).collect()
+    }
+
+    fn y6_run<T: Float>(x: &[f64], dt: f64, steps: u32) -> Result<Vec<f64>, Error> {
+        let n = count(x[0]);
+        let mu: Vec<T> = x[3..3 + n].iter().map(|&v| T::from_f64(v)).collect();
+        let mut p = t3::<T>(&x[3 + n..3 + 4 * n]);
+        let mut v = t3::<T>(&x[3 + 4 * n..]);
+        let mut a = vec![[T::ZERO; 3]; n];
+        yoshida6(&mu, &mut p, &mut v, &mut a, T::ZERO, T::from_f64(dt), steps)?;
+        Ok(flat(&p, &v))
+    }
+
+    fn yoshida6_points<T: Float>() {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let mut bad = Vec::new();
+        for (x, outs) in groups_added(ty, "yoshida6") {
+            let got = y6_run::<T>(&x, x[1], u32::try_from(count(x[2])).unwrap()).unwrap();
+            for (i, o, s) in outs {
+                miss(&mut bad, &format!("yoshida6 {ty} {i}"), got[i], o, s, eps);
+            }
+        }
+        done(&bad);
+    }
+
+    #[test]
+    fn d2_18_yoshida6_fresh_points_f64() {
+        yoshida6_points::<f64>();
+    }
+
+    #[test]
+    fn d2_18_yoshida6_fresh_points_f32() {
+        yoshida6_points::<f32>();
+    }
+
+    fn y6_edges<T: Float>() {
+        let (ty, _) = (ty_of::<T>(), 0);
+        let (x, _) = groups_added(ty, "yoshida6").remove(0);
+        let start = y6_run::<T>(&x, 0.0, 0).unwrap();
+        // dt = 0 and steps = 0 keep the state
+        assert_eq!(y6_run::<T>(&x, 0.0, 3).unwrap(), start);
+        assert_eq!(y6_run::<T>(&x, x[1], 0).unwrap(), start);
+        // nonfinite dt is InvalidInput
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(
+                invalid(&y6_run::<T>(&x, bad, 1).map(|_| ())),
+                "{ty} dt {bad}"
+            );
+        }
+        // reversal: dt then -dt returns the state within a loose multiple of eps
+        let n = count(x[0]);
+        let mut y = x.clone();
+        let fwd = y6_run::<T>(&x, x[1], 2).unwrap();
+        y[3 + n..].copy_from_slice(&fwd);
+        // the reversed run needs the velocity flipped in sign of dt only: leapfrog is symmetric
+        let back = y6_run::<T>(&y, -x[1], 2).unwrap();
+        let scale = start.iter().fold(0.0_f64, |m, c| m.max(c.abs()));
+        for (b, s) in back.iter().zip(&start) {
+            assert!(
+                (b - s).abs() <= 1e3 * eps_of::<T>() * scale,
+                "{ty} reversal {b:e} {s:e}"
+            );
+        }
+    }
+
+    #[test]
+    fn d3_22_yoshida6_edges_and_reversal_both_types() {
+        y6_edges::<f64>();
+        y6_edges::<f32>();
+    }
+
+    /// Error of a two-body run against the run with a quarter of the step (a self-convergence ratio).
+    fn y6_order<T: Float>() -> f64 {
+        let mu = [T::ONE, T::ZERO];
+        let run = |dt: f64, steps: u32| {
+            let mut p = [[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
+            let mut v = [[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
+            let mut a = [[T::ZERO; 3]; 2];
+            yoshida6(&mu, &mut p, &mut v, &mut a, T::ZERO, T::from_f64(dt), steps).unwrap();
+            p[1][0].to_f64()
+        };
+        let (e1, e2) = (run(0.4, 4), run(0.2, 8));
+        let reference = run(0.05, 32);
+        (e1 - reference).abs() / (e2 - reference).abs()
+    }
+
+    #[test]
+    fn d4_21_yoshida6_order_ratio_f64() {
+        let ratio = y6_order::<f64>();
+        assert!((32.0..=128.0).contains(&ratio), "ratio {ratio}");
+    }
+
+    fn tiled_and_tree<T: Float>() {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let mut bad = Vec::new();
+        for (x, outs) in groups_added(ty, "accelerations_new") {
+            let n = count(x[0]);
+            let soft = T::from_f64(x[1]);
+            let mu: Vec<T> = x[2..2 + n].iter().map(|&v| T::from_f64(v)).collect();
+            let pos = t3::<T>(&x[2 + n..]);
+            let mut direct = vec![[T::ZERO; 3]; n];
+            accelerations(&mu, &pos, soft, &mut direct).unwrap();
+            let mut tree_err = [0.0_f64; 2];
+            for tile in [1, 2, n, n + 3] {
+                let mut acc = vec![[T::ZERO; 3]; n];
+                accelerations_tiled_nhp07(&mu, &pos, soft, tile, &mut acc).unwrap();
+                for (i, o, s) in &outs {
+                    let g = acc[i / 3][i % 3].to_f64();
+                    miss(
+                        &mut bad,
+                        &format!("tiled {ty} tile {tile} {i}"),
+                        g,
+                        *o,
+                        *s,
+                        eps,
+                    );
+                    let d = direct[i / 3][i % 3].to_f64();
+                    miss(
+                        &mut bad,
+                        &format!("tiled vs direct {ty} {i}"),
+                        g,
+                        d,
+                        *s,
+                        eps,
+                    );
+                }
+            }
+            for (k, theta) in [0.0_f64, 0.5].into_iter().enumerate() {
+                let mut nodes = vec![TreeNode::<T>::EMPTY; 8 * n + 64];
+                let mut order = vec![0_usize; n];
+                let work = TreeWork {
+                    nodes: &mut nodes,
+                    order: &mut order,
+                };
+                let mut acc = vec![[T::ZERO; 3]; n];
+                let r =
+                    accelerations_tree_bh86(&mu, &pos, soft, T::from_f64(theta), work, &mut acc);
+                if r.is_err() {
+                    bad.push(format!("tree {ty} theta {theta}: {r:?}"));
+                    continue;
+                }
+                for (i, o, s) in &outs {
+                    let g = acc[i / 3][i % 3].to_f64();
+                    if k == 0 {
+                        miss(&mut bad, &format!("tree theta 0 {ty} {i}"), g, *o, *s, eps);
+                    }
+                    tree_err[k] = tree_err[k].max((g - o).abs() / s);
+                }
+            }
+            if tree_err[1] > 0.2 {
+                bad.push(format!("tree theta 0.5 error {:e}", tree_err[1]));
+            }
+        }
+        done(&bad);
+    }
+
+    #[test]
+    fn d2_19_d2_20_tiled_and_tree_fresh_points_both_types() {
+        tiled_and_tree::<f64>();
+        tiled_and_tree::<f32>();
+    }
+
+    fn tiled_edges<T: Float>() {
+        let mu = [T::ONE, T::from_f64(0.5), T::from_f64(0.25)];
+        let pos = t3::<T>(&[0.0, 0.0, 0.0, 1.0, 0.5, 0.2, -1.5, 0.3, 0.9]);
+        let mut acc = vec![[T::ZERO; 3]; 3];
+        let nan = T::from_f64(f64::NAN);
+        assert!(
+            accelerations_tiled_nhp07(&mu, &pos, T::ZERO, 0, &mut acc).is_err(),
+            "tile 0"
+        );
+        assert!(
+            accelerations_tiled_nhp07(&mu, &pos, nan, 2, &mut acc).is_err(),
+            "NaN softening"
+        );
+        assert!(
+            accelerations_tiled_nhp07(&mu, &pos, T::from_f64(-0.1), 2, &mut acc).is_err(),
+            "negative softening"
+        );
+        assert!(accelerations_tiled_nhp07(&mu[..2], &pos, T::ZERO, 2, &mut acc).is_err());
+        // an empty system is judged as `accelerations` judges it
+        let plain_empty = accelerations::<T>(&[], &[], T::ZERO, &mut []);
+        assert_eq!(
+            accelerations_tiled_nhp07::<T>(&[], &[], T::ZERO, 2, &mut []).is_ok(),
+            plain_empty.is_ok()
+        );
+        // sum mu_i a_i = 0 (Newton third law)
+        accelerations_tiled_nhp07(&mu, &pos, T::from_f64(0.05), 2, &mut acc).unwrap();
+        let scale: f64 = acc
+            .iter()
+            .flatten()
+            .fold(0.0, |m, c| m.max(c.to_f64().abs()));
+        for k in 0..3 {
+            let s: f64 = mu
+                .iter()
+                .zip(&acc)
+                .map(|(m, a)| m.to_f64() * a[k].to_f64())
+                .sum();
+            assert!(s.abs() <= 64.0 * eps_of::<T>() * scale, "momentum {s:e}");
+        }
+        // tree: bad theta
+        for theta in [f64::NAN, -0.5, f64::INFINITY] {
+            let mut nodes = vec![TreeNode::<T>::EMPTY; 100];
+            let mut order = vec![0_usize; 3];
+            let work = TreeWork {
+                nodes: &mut nodes,
+                order: &mut order,
+            };
+            let r = accelerations_tree_bh86(&mu, &pos, T::ZERO, T::from_f64(theta), work, &mut acc);
+            assert!(r.is_err(), "theta {theta}");
+        }
+        // a work area that is too small
+        let mut nodes = vec![TreeNode::<T>::EMPTY; 1];
+        let mut order = vec![0_usize; 3];
+        let work = TreeWork {
+            nodes: &mut nodes,
+            order: &mut order,
+        };
+        let r = accelerations_tree_bh86(&mu, &pos, T::ZERO, T::from_f64(0.5), work, &mut acc);
+        assert!(r.is_err(), "small work");
+    }
+
+    #[test]
+    fn d3_23_d3_24_tiled_and_tree_edges_both_types() {
+        tiled_edges::<f64>();
+        tiled_edges::<f32>();
+    }
+
+    fn meas<T: Float>(v: f64, s: f64) -> Measured<T> {
+        Measured::new(T::from_f64(v), T::from_f64(s)).unwrap()
+    }
+
+    /// Check value, gradient and standard deviation of one `_u` point; `got` is `(value, std_dev)`.
+    fn check_u(
+        bad: &mut Vec<String>,
+        label: &str,
+        got: (f64, f64),
+        outs: &[(usize, f64, f64)],
+        eps: f64,
+    ) {
+        let last = outs.len() - 1;
+        miss(
+            bad,
+            &format!("{label} value"),
+            got.0,
+            outs[0].1,
+            outs[0].2,
+            eps,
+        );
+        miss(
+            bad,
+            &format!("{label} std_dev"),
+            got.1,
+            outs[last].1,
+            // a saturated weight has an exactly zero deviation: judge rounding noise by the value scale
+            if outs[last].1 == 0.0 {
+                outs[last].2.max(outs[0].2)
+            } else {
+                outs[last].2
+            },
+            eps,
+        );
+    }
+
+    fn uncertain_henon<T: Float>(bad: &mut Vec<String>) {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let ud =
+            |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
+        for (x, outs) in groups_added(ty, "henon_units_hm86_u") {
+            let u = henon_units_hm86_u(
+                meas::<T>(x[0], x[3]),
+                meas::<T>(x[1], x[4]),
+                meas::<T>(x[2], x[5]),
+            )
+            .unwrap();
+            check_u(bad, "henon_units_hm86_u", ud(u.time.unwrap()), &outs, eps);
+            let v = [x[0], x[1], x[2]].map(T::from_f64);
+            let s = [x[3], x[4], x[5]].map(T::from_f64);
+            let p = henon_units_hm86_propagate(v, s, None).unwrap();
+            check_u(
+                bad,
+                "henon_units_hm86_propagate",
+                ud(p.time.unwrap()),
+                &outs,
+                eps,
+            );
+            let plain = henon_units_hm86(v[0], v[1], v[2]).unwrap();
+            if plain.time.to_f64().to_bits() != u.time.unwrap().value.to_f64().to_bits() {
+                bad.push("henon plain time differs from _u value".into());
+            }
+        }
+    }
+
+    fn uncertain_points<T: Float>() {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let mut bad = Vec::new();
+        let ud =
+            |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
+        for (x, outs) in groups_added(ty, "changeover_weight_u") {
+            if x[0] < 0.1 * x[1] {
+                continue; // below the ramp start: finding F9, see the ignored test
+            }
+            let u = changeover_weight_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
+            check_u(&mut bad, "changeover_weight_u", ud(u), &outs, eps);
+            let vals = [T::from_f64(x[0]), T::from_f64(x[1])];
+            let sds = [T::from_f64(x[2]), T::from_f64(x[3])];
+            let p = changeover_weight_propagate(vals, sds, None).unwrap();
+            check_u(
+                &mut bad,
+                "changeover_weight_propagate",
+                ud(p.output),
+                &outs,
+                eps,
+            );
+            for k in 0..2 {
+                miss(
+                    &mut bad,
+                    "changeover_weight gradient",
+                    p.gradient[k].to_f64(),
+                    outs[1 + k].1,
+                    outs[1 + k].2.max(outs[0].2),
+                    eps,
+                );
+            }
+        }
+        for (x, outs) in groups_added(ty, "changeover_weight_derivative_u") {
+            if x[0] < 0.1 * x[1] {
+                continue; // below the ramp start: finding F9
+            }
+            let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3]))
+                .unwrap();
+            check_u(
+                &mut bad,
+                "changeover_weight_derivative_u",
+                ud(u),
+                &outs,
+                eps,
+            );
+        }
+        for (x, outs) in groups_added(ty, "hill_radius_u") {
+            let u = hill_radius_u(
+                meas::<T>(x[0], x[4]),
+                meas::<T>(x[1], x[5]),
+                meas::<T>(x[2], x[6]),
+                meas::<T>(x[3], x[7]),
+            )
+            .unwrap();
+            check_u(&mut bad, "hill_radius_u", ud(u), &outs, eps);
+            let v = [x[0], x[1], x[2], x[3]].map(T::from_f64);
+            let s = [x[4], x[5], x[6], x[7]].map(T::from_f64);
+            let p = hill_radius_propagate(v, s, None).unwrap();
+            check_u(&mut bad, "hill_radius_propagate", ud(p.output), &outs, eps);
+        }
+        for (x, outs) in groups_added(ty, "mutual_hill_radius_u") {
+            let m = |i: usize| meas::<T>(x[i], x[5 + i]);
+            let u = mutual_hill_radius_u(m(0), m(1), m(2), m(3), m(4)).unwrap();
+            check_u(&mut bad, "mutual_hill_radius_u", ud(u), &outs, eps);
+        }
+        uncertain_henon::<T>(&mut bad);
+        done(&bad);
+    }
+
+    #[test]
+    fn d2_24_d2_25_d2_26_uncertain_fresh_points_f64() {
+        uncertain_points::<f64>();
+    }
+
+    #[test]
+    fn d2_24_d2_25_d2_26_uncertain_fresh_points_f32() {
+        uncertain_points::<f32>();
+    }
+
+    /// F9: just below the ramp start `r_crit / 10` the weight and the plain derivative are clamped to
+    /// 0, so the gradient and the standard deviation of the `_u` forms must be 0 as well.
+    fn below_ramp_start<T: Float>() -> Vec<String> {
+        let mut bad = Vec::new();
+        for ty_rc in [(1.0, 0.5), (3.7, 0.123), (20.0, 5.5e-3)] {
+            for lo in [0.9999, 0.99, 0.5] {
+                let rc = ty_rc.0;
+                let r = T::from_f64(rc * 0.1 * lo);
+                let (r_meas, crit_meas) = (
+                    Measured::new(r, T::from_f64(1e-3)).unwrap(),
+                    Measured::new(T::from_f64(rc), T::from_f64(1e-3)).unwrap(),
+                );
+                let w = changeover_weight_u(r_meas, crit_meas).unwrap();
+                let d = changeover_weight_derivative_u(r_meas, crit_meas).unwrap();
+                if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
+                {
+                    bad.push(format!(
+                        "rc {rc} lo {lo}: w sd {:e} d {:e} d sd {:e}",
+                        w.std_dev.to_f64(),
+                        d.value.to_f64(),
+                        d.std_dev.to_f64()
+                    ));
+                }
+            }
+        }
+        bad
+    }
+
+    #[test]
+    #[ignore = "F9 D2.24/D3.27 finding: changeover_weight_u and _derivative_u give a nonzero std_dev below r_crit / 10, where the weight is clamped to 0"]
+    fn f9_changeover_u_gradient_below_ramp_start() {
+        let mut bad = below_ramp_start::<f64>();
+        bad.extend(below_ramp_start::<f32>());
+        assert!(
+            bad.is_empty(),
+            "{} cases, first {:?}",
+            bad.len(),
+            &bad[..bad.len().min(3)]
+        );
+    }
+
+    fn batch_points<T: Float>() {
+        let (ty, eps) = (ty_of::<T>(), eps_of::<T>());
+        let mut bad = Vec::new();
+        let pts = groups_added(ty, "changeover_weight_u");
+        let r: Vec<T> = pts.iter().map(|g| T::from_f64(g.0[0])).collect();
+        let rc: Vec<T> = pts.iter().map(|g| T::from_f64(g.0[1])).collect();
+        let mut out = vec![Ok(T::ZERO); r.len()];
+        changeover_weight_batch(&r, &rc, &mut out).unwrap();
+        let mut outd = vec![Ok(T::ZERO); r.len()];
+        changeover_weight_derivative_batch(&r, &rc, &mut outd).unwrap();
+        for (i, g) in pts.iter().enumerate() {
+            miss(
+                &mut bad,
+                "weight batch",
+                out[i].unwrap().to_f64(),
+                g.1[0].1,
+                1.0,
+                eps,
+            );
+            let want = changeover_weight(r[i], rc[i]).unwrap();
+            if want.to_f64().to_bits() != out[i].unwrap().to_f64().to_bits() {
+                bad.push(format!("batch differs from scalar at {i}"));
+            }
+            let d = changeover_weight_derivative(r[i], rc[i]).unwrap();
+            if d.to_f64().to_bits() != outd[i].unwrap().to_f64().to_bits() {
+                bad.push(format!("derivative batch differs from scalar at {i}"));
+            }
+        }
+        let a = groups_added(ty, "pair_semi_major_axis_new");
+        let mu: Vec<T> = a.iter().map(|g| T::from_f64(g.0[0])).collect();
+        let dr: Vec<[T; 3]> = a.iter().map(|g| t3::<T>(&g.0[1..4])[0]).collect();
+        let dv: Vec<[T; 3]> = a.iter().map(|g| t3::<T>(&g.0[4..7])[0]).collect();
+        let mut oa = vec![Ok(T::ZERO); a.len()];
+        pair_semi_major_axis_batch(&mu, &dr, &dv, &mut oa).unwrap();
+        for (i, g) in a.iter().enumerate() {
+            miss(
+                &mut bad,
+                "pair_semi_major_axis_batch",
+                oa[i].unwrap().to_f64(),
+                g.1[0].1,
+                g.1[0].2,
+                eps,
+            );
+        }
+        done(&bad);
+    }
+
+    #[test]
+    fn d2_22_d2_23_batch_fresh_points_both_types() {
+        batch_points::<f64>();
+        batch_points::<f32>();
+    }
+
+    fn batch_edges<T: Float>() {
+        let one = [T::ONE];
+        let mut out = vec![Ok(T::ZERO); 2];
+        assert!(
+            changeover_weight_batch(&one, &one, &mut out).is_err(),
+            "short or long out"
+        );
+        assert!(changeover_weight_batch(&one, &[T::ONE, T::ONE], &mut out[..1]).is_err());
+        assert!(changeover_weight_batch::<T>(&[], &[], &mut []).is_ok());
+        let nan = T::from_f64(f64::NAN);
+        let mut o = vec![Ok(T::ZERO); 3];
+        changeover_weight_batch(
+            &[T::ONE, T::ONE, nan],
+            &[T::ZERO, T::from_f64(-1.0), T::ONE],
+            &mut o,
+        )
+        .unwrap();
+        assert!(o.iter().all(Result::is_err), "per-entry errors: {o:?}");
+        // range ends: weight 0 at r <= r_crit / 10, 1 at r >= r_crit; derivative 0 outside
+        let rc = T::from_f64(2.0);
+        assert_eq!(
+            changeover_weight(T::from_f64(0.2), rc).unwrap().to_f64(),
+            0.0
+        );
+        assert_eq!(changeover_weight(rc, rc).unwrap().to_f64(), 1.0);
+        assert_eq!(changeover_weight(T::MAX, rc).unwrap().to_f64(), 1.0);
+        assert_eq!(changeover_weight_derivative(rc, rc).unwrap().to_f64(), 0.0);
+        let mut oa = vec![Ok(T::ZERO); 1];
+        pair_semi_major_axis_batch(&one, &[[T::ONE; 3]; 2], &[[T::ONE; 3]], &mut oa).unwrap_err();
+    }
+
+    #[test]
+    fn d3_26_d3_27_batch_and_changeover_edges_both_types() {
+        batch_edges::<f64>();
+        batch_edges::<f32>();
+    }
+
+    fn uncertain_edges<T: Float>() {
+        let nan = T::from_f64(f64::NAN);
+        let (a, b) = ([T::ONE, T::from_f64(2.0)], [T::from_f64(0.1); 2]);
+        for sd in [
+            [nan, b[1]],
+            [T::from_f64(-0.1), b[1]],
+            [T::from_f64(f64::INFINITY), b[1]],
+        ] {
+            assert!(
+                changeover_weight_propagate(a, sd, None).is_err(),
+                "sd {sd:?}"
+            );
+        }
+        let bad_corr = [[T::ONE, T::from_f64(1.5)], [T::from_f64(1.5), T::ONE]];
+        assert!(
+            changeover_weight_propagate(a, b, Some(&bad_corr)).is_err(),
+            "|rho| > 1"
+        );
+        let asym = [[T::ONE, T::from_f64(0.5)], [T::from_f64(0.1), T::ONE]];
+        assert!(
+            changeover_weight_propagate(a, b, Some(&asym)).is_err(),
+            "asymmetric"
+        );
+        let nancorr = [[T::ONE, nan], [nan, T::ONE]];
+        assert!(
+            changeover_weight_propagate(a, b, Some(&nancorr)).is_err(),
+            "NaN rho"
+        );
+        // the std_dev scales with the input std_devs, and the value is exact
+        let u1 = changeover_weight_u(meas::<T>(1.0, 0.1), meas::<T>(2.0, 0.1)).unwrap();
+        let u2 = changeover_weight_u(meas::<T>(1.0, 0.2), meas::<T>(2.0, 0.2)).unwrap();
+        let ratio = u2.std_dev.to_f64() / u1.std_dev.to_f64();
+        assert!((ratio - 2.0).abs() <= 1e-3, "ratio {ratio}");
+        assert_eq!(
+            u1.value.to_f64(),
+            changeover_weight(T::ONE, T::from_f64(2.0))
+                .unwrap()
+                .to_f64()
+        );
+        // Henon: invalid scales
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            for pos in 0..3 {
+                let mut v = [1.0, 1.0, 1.0];
+                v[pos] = bad;
+                let r = henon_units_hm86(T::from_f64(v[0]), T::from_f64(v[1]), T::from_f64(v[2]));
+                assert!(invalid(&r.map(|_| ())), "henon {v:?}");
+            }
+        }
+        let big = henon_units_hm86(T::MAX, T::MAX, T::from_f64(1e-30));
+        assert!(big.is_err() || big.unwrap().time.to_f64().is_finite());
+    }
+
+    #[test]
+    fn d3_28_d3_29_d3_30_uncertain_and_henon_edges_both_types() {
+        uncertain_edges::<f64>();
+        uncertain_edges::<f32>();
+    }
+
+    fn henon_round_trip<T: Float>() {
+        let mut mu = vec![T::from_f64(3.0), T::from_f64(1.0), T::from_f64(0.5)];
+        let mut pos = t3::<T>(&[1.0, 0.2, -0.3, -2.0, 0.5, 0.1, 0.7, 0.9, 1.4]);
+        let mut vel = t3::<T>(&[0.1, 0.4, 0.0, -0.3, 0.2, 0.1, 0.0, -0.6, 0.2]);
+        let (mu0, pos0, vel0) = (mu.clone(), pos.clone(), vel.clone());
+        let units = to_henon_hm86(&mut mu, &mut pos, &mut vel).unwrap();
+        let total: f64 = mu.iter().map(|m| m.to_f64()).sum();
+        assert!(
+            (total - 1.0).abs() <= 8.0 * eps_of::<T>(),
+            "total mass {total}"
+        );
+        units.to_physical(&mut pos, &mut vel).unwrap();
+        let scale = pos0
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
+        // the Henon form is centred, so compare relative to body 0 (translation does not matter)
+        for i in 1..3 {
+            for k in 0..3 {
+                let (a, b) = (
+                    pos[i][k].to_f64() - pos[0][k].to_f64(),
+                    pos0[i][k].to_f64() - pos0[0][k].to_f64(),
+                );
+                assert!(
+                    (a - b).abs() <= 64.0 * eps_of::<T>() * scale,
+                    "pos {i}{k}: {a} {b}"
+                );
+            }
+        }
+        let vs = vel0
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, c| m.max(c.to_f64().abs()));
+        for i in 1..3 {
+            for k in 0..3 {
+                let (a, b) = (
+                    vel[i][k].to_f64() - vel[0][k].to_f64(),
+                    vel0[i][k].to_f64() - vel0[0][k].to_f64(),
+                );
+                assert!(
+                    (a - b).abs() <= 64.0 * eps_of::<T>() * vs,
+                    "vel {i}{k}: {a} {b}"
+                );
+            }
+        }
+        assert!(mu0.iter().all(|m| m.to_f64() > 0.0));
+        // errors write nothing
+        let mut p = t3::<T>(&[1.0, 2.0, 3.0]);
+        let mut v = t3::<T>(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        let before = p.clone();
+        assert!(units.to_physical(&mut p, &mut v).is_err());
+        assert_eq!(p, before);
+        let (mut e1, mut e2, mut e3): (Vec<T>, Vec<[T; 3]>, Vec<[T; 3]>) = (vec![], vec![], vec![]);
+        assert!(
+            to_henon_hm86(&mut e1, &mut e2, &mut e3).is_err(),
+            "empty system"
+        );
+    }
+
+    #[test]
+    fn d2_27_d3_31_d4_26_henon_round_trip_and_errors_both_types() {
+        henon_round_trip::<f64>();
+        henon_round_trip::<f32>();
+    }
+
+    /// Recheck 4 of the closed findings F6, F7 and F8: two inputs of the same kind as the repair row.
+    fn closed_findings<T: Float>() {
+        let sound = |label: &str, r: String| {
+            assert!(
+                !(r.contains("inf") || r.contains("NaN")),
+                "F6 {label}: Ok with {r}"
+            );
+        };
+        let max = T::MAX;
+        for (mu, pos) in [
+            ([T::ONE, T::ONE], [[max, T::ZERO, T::ZERO], [T::ZERO; 3]]),
+            (
+                [max, max],
+                [[T::ONE, T::ZERO, T::ZERO], [-T::ONE, T::ZERO, T::ZERO]],
+            ),
+        ] {
+            let vel = [[max, T::ONE, T::ZERO]; 2];
+            if let Ok(v) = moment_of_inertia(&mu, &pos) {
+                sound("moment_of_inertia", format!("{v:?}"));
+            }
+            if let Ok(v) = center_of_mass(&mu, &pos, &vel) {
+                sound("center_of_mass", format!("{v:?}"));
+            }
+            if let Ok(v) = angular_momentum(&mu, &pos, &vel) {
+                sound("angular_momentum", format!("{v:?}"));
+            }
+        }
+        for dt in [T::MAX, -T::MAX, T::from_f64(-0.25) * T::MAX] {
+            for run in [
+                ricemath_nbody::yoshida4::<T>,
+                ricemath_nbody::leapfrog_kdk::<T>,
+                yoshida6::<T>,
+            ] {
+                let mut p = [[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
+                let mut v = [[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
+                let mut a = [[T::ZERO; 3]; 2];
+                let r = run(&[T::ONE, T::ZERO], &mut p, &mut v, &mut a, T::ZERO, dt, 1);
+                assert!(!invalid(&r), "F7 dt {:e}: {r:?}", dt.to_f64());
+            }
+        }
+        let c = |d: [f64; 3], w: [f64; 3], rs: f64, lim: f64| {
+            let (zero, f) = ([T::ZERO; 3], |x: [f64; 3]| x.map(T::from_f64));
+            linear_collision_time(zero, zero, f(d), f(w), T::from_f64(rs), T::from_f64(lim))
+                .unwrap()
+        };
+        // tangent contact at t = 2 and at t = 3 (the start distance is not exactly representable)
+        assert_eq!(
+            c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(Float::to_f64),
+            Some(2.0)
+        );
+        let t = c([-0.3, 0.7, 0.0], [0.1, 0.0, 0.0], 0.7, 6.0).map(Float::to_f64);
+        assert!(
+            t.is_some_and(|t| (t - 3.0).abs() < 1e-3),
+            "F8 rounded tangent {t:?}"
+        );
+    }
+
+    #[test]
+    fn r4_closed_findings_hold_on_other_inputs_both_types() {
+        closed_findings::<f64>();
+        closed_findings::<f32>();
+    }
+
+    #[test]
+    fn d3_32_batch_kernel_is_stable_text() {
+        let a = ricemath_nbody::batch::batch_kernel();
+        assert_ne!(a, "");
+        assert_eq!(a, ricemath_nbody::batch::batch_kernel());
+    }
+}

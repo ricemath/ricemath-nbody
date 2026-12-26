@@ -1,35 +1,27 @@
-KEY_TAIL: SVERIF-FIX-R4-1-INVARIANT-OVERFLOW
-TITLE: Nbody SVERIF R4: report NoValue when an invariant overflows
+KEY_TAIL: SVERIF-FIX-R5-1-CHANGEOVER-U-CLAMPED-GRAD
+TITLE: Nbody SVERIF R5: zero std_dev of changeover _u forms below the ramp
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F6, D3.2 and D3.6. moment_of_inertia, inertia_tensor, moment_of_inertia_rate, angular_momentum, center_of_mass and to_center_of_mass_frame return Ok with an infinite value at the largest finite input; return NoValue and write nothing. Turn on boundary_matrix::f6_invariants_overflow_returns_ok_infinite. If a binding or fixture generator applies the same rule, report it.
-Files it may change: src/invariants.rs, tests/sverif.rs, docs/sverif/report.md.
+TEXT: Finding F9 (grade C), D2.24 and D3.27. changeover_weight_u, changeover_weight_derivative_u and the two _propagate forms use the polynomial gradient (30 y^2 / width) for r just below r_crit / 10, where the weight and the plain derivative are clamped to 0; the std_dev is not 0 (for example 5e-13 in f64 at r = 0.09999 r_crit with std_dev 3e-4 of r). Clamp the gradient and the second derivative at both ends of the ramp as the plain functions do. Turn on r5::f9_changeover_u_gradient_below_ramp_start and remove the skip of the below-ramp points in r5::uncertain_points.
+Files it may change: src/encounter_u.rs, tests/sverif.rs, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given one input at the largest finite value in f32 and f64, when tests/sverif.rs::boundary_matrix::f6_invariants_overflow_returns_ok_infinite runs without ignore, then each listed function gives NoValue or a finite value.
-2. Given the unchanged fixtures, when the gate runs, then every replay passes with unchanged tolerances.
+1. Given r = 0.9999, 0.99 and 0.5 times r_crit / 10 in f32 and f64 and nonzero std_devs, when tests/sverif.rs::r5::f9_changeover_u_gradient_below_ramp_start runs without ignore, then the std_dev of changeover_weight_u and changeover_weight_derivative_u is 0 and the derivative value is 0.
+2. Given the fresh points of tests/sverif/generated/fresh_points_added.tsv for changeover_weight_u and changeover_weight_derivative_u, when r5::d2_24_d2_25_d2_26_uncertain_fresh_points_f64 and _f32 run without the skip, then they pass.
+3. Given the unchanged fixtures, when the gate runs, then every replay passes with unchanged tolerances.
 
-KEY_TAIL: SVERIF-FIX-R4-2-INTEGRATOR-OVERFLOW
-TITLE: Nbody SVERIF R4: report integrator arithmetic overflow as NoValue
+KEY_TAIL: SVERIF-FIX-R5-2-ADDED-SCOPE-COVERAGE
+TITLE: Nbody SVERIF R5: check the added functions that recheck 4 left SKIPPED
 SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F7, D3.6, D3.8 and D3.21. The seven fixed-step integrators and leapfrog_kdk_compensated with dt = +-MAX report InvalidInput for pos after they wrote the state; an arithmetic overflow of valid input is NoValue. A partial write on an integration error is documented and may stay. Turn on boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write.
-Files it may change: src/leapfrog.rs, src/composition.rs, tests/sverif.rs, docs/sverif/report.md.
+TEXT: Finding F3 (grade B), the statements D1.20, D2.21, D3.23-D3.25, D3.28, D3.30, D3.31, D4.23-D4.26, D5.15, D6.8, D6.9 and D7.10 of the section "Scope added since 2026-12-08". Add the hybrid_c99 and hybrid_dll98 oracle trajectories and edge tests, the coincident-body, n = 0 and n = 1 cases of the tiled and tree forces, the _u and _propagate edge cases of the Henon and changeover forms, the theta ordering of the tree error, and the binding and documentation inventory of the 23 functions. Report a defect as a test with an ignore that names its finding; change no library code.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points_added.tsv, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given dt = +-MAX in f32 and f64, when tests/sverif.rs::boundary_matrix::f7_integrator_overflow_reports_invalid_input_after_write runs without ignore, then each integrator gives NoValue.
-2. Given nonfinite or wrong-length input, when tests/sverif.rs::boundary_matrix runs, then InvalidInput and the checked order are unchanged.
-
-KEY_TAIL: SVERIF-FIX-R4-3-TANGENT-CONTACT
-TITLE: Nbody SVERIF R4: find tangent contact in linear_collision_time
-SIZE: m
-DEPENDS_ON: none
-TEXT: Findings F8 (D3.15) and F3 (D4.14). linear_collision_time gives None for a tangent path whose minimum distance equals radius_sum, also when the start distance is not representable. Fix the discriminant without a fixture or tolerance change. Turn on boundary_matrix::f8_tangent_contact_is_a_collision and r3::f3_d4_14_tangent_contact_with_rounded_distance.
-Files it may change: src/encounter.rs, tests/sverif.rs, docs/sverif/report.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the two tangent paths, when the two tests of tests/sverif.rs run without ignore, then each returns the contact time.
-2. Given a just-missing path and the collision fixtures, when the gate runs, then the miss stays None and every replay passes with unchanged tolerances.
+1. Given hybrid_c99 and hybrid_dll98 with bodies farther apart than every r_crit, when the new tests in tests/sverif.rs run, then the state equals the mpmath trajectory of the named base integrator within the stated bound, in f32 and f64.
+2. Given coincident bodies, n = 0 and n = 1, when the tiled and tree tests run, then each case gives the Result that docs/sverif/dod.md D3.23 and D3.24 state.
+3. Given the _u and _propagate forms at subnormal and largest finite inputs, when the new edge tests run, then each gives an UncertainError or a finite value, never Ok with NaN.
+4. Given docs/sverif/report.md, when it is read, then D1.20, D2.21, D3.23-D3.25, D3.28, D3.30, D3.31, D4.23-D4.26, D5.15, D6.8, D6.9 and D7.10 each have yes or no with evidence, or SKIPPED with a reason.
 
 KEY_TAIL: SVERIF-FIX-R4-4-CORE-COVERAGE
 TITLE: Nbody SVERIF R4: close the core, order and tolerance coverage gaps

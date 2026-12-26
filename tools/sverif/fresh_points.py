@@ -20,7 +20,7 @@ from pathlib import Path
 
 setcontext(Context(prec=60))
 ROOT = Path(__file__).resolve().parents[2]
-DATE = "2026-12-06"
+DATE = "2026-12-26"
 Row = tuple[str, str, str, int, str, str]
 
 
@@ -758,6 +758,203 @@ def wh_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     return rows
 
 
+def _mpm() -> types.ModuleType:
+    """Return the mpmath module, imported when first needed."""
+    return importlib.import_module("mpmath")
+
+
+def _mp_weight(r: float, rc: float) -> float:
+    """Fifth degree changeover weight with mpmath numbers (independent of the crate)."""
+    y = (r - rc / 10) / (rc * 9 / 10)
+    return 0 * y if y <= 0 else (1 + 0 * y if y >= 1 else y**3 * (10 + y * (6 * y - 15)))
+
+
+def _mp_weight_d(r: float, rc: float) -> float:
+    """Differentiate the weight with respect to r, by mpmath differentiation."""
+    mp = _mpm().mp
+    return mp.diff(lambda t: _mp_weight(t, rc), r)
+
+
+def _uq(
+    fn: Callable[..., float], xs: list[float], sig: list[float], nat: list | None = None
+) -> Out:
+    """Value, the gradient from mpmath derivatives, and sqrt(sum (g s)^2) (uncorrelated).
+
+    nat: optional natural scale of each output (value, gradient, std_dev); the scale of an output
+    is then max(|output|, natural scale), so a clamped or near-zero output has a fair bound.
+    """
+    mpm = _mpm()
+    mp, mpf, sqrt = mpm.mp, mpm.mpf, mpm.sqrt
+    m = [mpf(x) for x in xs]
+    out = [fn(*m)]
+    grads = [mp.diff(lambda t, i=i: fn(*m[:i], t, *m[i + 1 :]), m[i]) for i in range(len(m))]
+    out += grads
+    out.append(sqrt(sum((g * mpf(s)) ** 2 for g, s in zip(grads, sig, strict=True))))
+    nat = nat or [0] * len(out)
+    return [(i, Decimal(str(v)), Decimal(str(max(abs(v), mpf(nat[i]))))) for i, v in enumerate(out)]
+
+
+def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, run: tuple[float, int, list[float]]) -> Out:
+    """Yoshida solution A: seven DKD leapfrog sub-steps with weights w, at 50 digits."""
+    mpf = _mpm().mpf
+    dt, steps, w = run
+    p = [[mpf(c) for c in b] for b in pos]
+    v = [[mpf(c) for c in b] for b in vel]
+    m = [mpf(c) for c in mu]
+    for _ in range(steps):
+        for wi in w:
+            h = mpf(wi) * mpf(dt)
+            p = [
+                [c + h / 2 * d for c, d in zip(b, u, strict=True)]
+                for b, u in zip(p, v, strict=True)
+            ]
+            for i in range(len(p)):
+                a = [mpf(0)] * 3
+                for j in range(len(p)):
+                    if j != i:
+                        d = [p[j][k] - p[i][k] for k in range(3)]
+                        r3 = sum(c * c for c in d) ** mpf(1.5)
+                        a = [a[k] + m[j] * d[k] / r3 for k in range(3)]
+                v[i] = [v[i][k] + h * a[k] for k in range(3)]
+            p = [
+                [c + h / 2 * d for c, d in zip(b, u, strict=True)]
+                for b, u in zip(p, v, strict=True)
+            ]
+    flat = [*chain.from_iterable(p), *chain.from_iterable(v)]
+    scale = max(abs(c) for c in flat)
+    return [(i, Decimal(str(c)), Decimal(str(scale))) for i, c in enumerate(flat)]
+
+
+def _yoshida_case(r: Callable[[float, float], float], ty: str, k: int) -> tuple[list[float], Out]:
+    """Draw one yoshida6 state and evaluate its mpmath solution."""
+    mpf = _mpm().mpf
+    w1, w2, w3 = (mpf(s) for s in ("-1.17767998417887", "0.235573213359357", "0.784513610477560"))
+    w = [to_type(float(c), ty) for c in (w3, w2, w1, 1 - 2 * (w1 + w2 + w3), w1, w2, w3)]
+    n = 2 + k % 2
+    mu = [r(0.5, 1.5)] + [r(1e-3, 0.2) for _ in range(n - 1)]
+    pos = [_vec(r, -1.0, 1.0) for _ in range(n)]
+    pos[0] = [0.0, 0.0, 0.0]
+    pos[1] = [r(0.8, 1.6), r(-0.3, 0.3), r(-0.1, 0.1)]
+    vel = [[0.0, 0.0, 0.0]] + [_vec(r, -0.8, 0.8) for _ in range(n - 1)]
+    vel[1] = [r(-0.1, 0.1), r(0.7, 1.0), r(-0.05, 0.05)]
+    dt, steps = r(0.01, 0.05), 1 + k
+    flat = [*chain.from_iterable(pos), *chain.from_iterable(vel)]
+    return [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, (dt, steps, w))
+
+
+def _changeover_cases(
+    r: Callable[[float, float], float], rng: Lcg, ty: str
+) -> list[tuple[str, list[float], Out]]:
+    """Draw changeover points in the ramp, near each end and in both clamped regimes."""
+    cases: list[tuple[str, list[float], Out]] = []
+    for k, f in enumerate((0.31, 0.0999, 0.1001, 0.9999, 1.0001, 0.05)):
+        rc = r(0.5, 20.0)
+        x = to_type(rc * f * (1 + 1e-3 * rng.random()), ty)
+        sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
+        if k > 2:
+            sg = [to_type(1e-4 * x, ty), 0.0]
+        wd = rc * 0.9
+        nat_w = [1, 1 / wd, 1 / rc, sg[0] / wd + sg[1] / rc]
+        nat_d = [1 / wd, 1 / wd**2, 1 / (wd * rc), sg[0] / wd**2 + sg[1] / (wd * rc)]
+        cases.extend(
+            (
+                ("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w)),
+                (
+                    "changeover_weight_derivative_u",
+                    [x, rc, *sg],
+                    _uq(_mp_weight_d, [x, rc], sg, nat_d),
+                ),
+            )
+        )
+    return cases
+
+
+def family_rows(ty: str, rng: Lcg) -> list[Row]:
+    """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
+    mpm = _mpm()
+    mp, cbrt, sqrt = mpm.mp, mpm.cbrt, mpm.sqrt
+    mp.dps = 50
+    rows: list[Row] = []
+
+    def r(lo: float, hi: float) -> float:
+        return to_type(lo + (hi - lo) * rng.random(), ty)
+
+    def emit(name: str, xs: list[float], outs: Out) -> None:
+        text = " ".join(fmt(x) for x in xs)
+        rows.extend((name, ty, text, i, fmt(o), fmt(s)) for i, o, s in outs)
+
+    # changeover forms: inside the ramp, near each end of the ramp, in both clamped regimes
+    for name, xs, outs in _changeover_cases(r, rng, ty):
+        emit(name, xs, outs)
+    # hill radius, mutual Hill radius
+    for k in range(4):
+        a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.05][k], ty)
+        mb, mc = r(1e-6, 1e-3), r(0.5, 2.0)
+        xs = [a, e, mb, mc]
+        sg = [to_type(0.01 * a, ty), to_type(1e-4, ty), to_type(1e-2 * mb, ty), 0.0]
+        emit(
+            "hill_radius_u",
+            [*xs, *sg],
+            _uq(lambda a, e, b, c: a * (1 - e) * cbrt(b / (3 * c)), xs, sg),
+        )
+    for _ in range(3):
+        xs = [r(1.0, 5.0), r(5.0, 30.0), r(1e-6, 1e-3), r(1e-6, 1e-3), r(0.5, 2.0)]
+        sg = [to_type(0.01 * xs[0], ty), 0.0, to_type(1e-2 * xs[2], ty), 0.0, 0.0]
+        emit(
+            "mutual_hill_radius_u",
+            [*xs, *sg],
+            _uq(lambda a1, a2, m1, m2, mc: cbrt((m1 + m2) / (3 * mc)) * (a1 + a2) / 2, xs, sg),
+        )
+    # Henon time unit sqrt(L^3 / (g M)): main range and both extremes of the valid range
+    for k in range(4):
+        xs = [r(0.2, 50.0), r(0.1, 20.0), to_type([1.0, 4.30091e-3, 2.5e-4, 39.47][k], ty)]
+        xs[2] = to_type(xs[2] * (1 + 1e-3 * rng.random()), ty)
+        sg = [to_type(0.01 * xs[0], ty), to_type(0.02 * xs[1], ty), 0.0]
+        emit(
+            "henon_units_hm86_u",
+            [*xs, *sg],
+            _uq(lambda m, rv, g: sqrt(rv**3 / (g * m)), xs, sg),
+        )
+    # yoshida6: two-body and three-body states, a short run; weights rounded to the type
+    for k in range(3):
+        emit("yoshida6", *_yoshida_case(r, ty, k))
+    # tiled and tree accelerations, and the batch semi-major axis, from new draws
+    for k in range(3):
+        n = 3 + k
+        mu = [r(0.1, 3.0) for _ in range(n)]
+        pos = [_vec(r, -7.3, 7.3) for _ in range(n)]
+        soft = r(0.01, 0.2)
+        emit(
+            "accelerations_new",
+            [n, soft, *mu, *chain.from_iterable(pos)],
+            accel(mu, pos, soft),
+        )
+    for _ in range(5):
+        mu = r(0.5, 3.0)
+        dr, dv = _vec(r, -3.0, 3.0), _vec(r, -0.9, 0.9)
+        emit("pair_semi_major_axis_new", [mu, *dr, *dv], pair_elements(mu, dr, dv)[0])
+    return rows
+
+
+def _mpmath_version() -> str:
+    """Return the mpmath version, or a note when mpmath is not installed."""
+    try:
+        return str(_mpm().__version__)
+    except ImportError:
+        return "SKIPPED(decimal-60 used)"
+
+
+def _family_all(known: set[float]) -> list[Row]:
+    """Rows of every added family for both types; stop when one equals a fixture row."""
+    rng3 = Lcg(20261226)
+    family: list[Row] = []
+    for ty in ("f64", "f32"):
+        family += family_rows(ty, rng3)
+    if any(all(float(t) in known for t in x[2].split()) for x in family):
+        sys.exit("a new input row equals a fixture row")
+    return family
+
+
 def main() -> None:
     """Draw fresh inputs, evaluate the oracle and write the tsv."""
     rng = Lcg(20261206)
@@ -766,10 +963,7 @@ def main() -> None:
     def flat_(xs: list[list[float]]) -> list[float]:
         return list(chain.from_iterable(xs))
 
-    try:
-        mp_version = str(importlib.import_module("mpmath").__version__)
-    except ImportError:
-        mp_version = "SKIPPED(decimal-60 used)"
+    mp_version = _mpmath_version()
     rows: list[Row] = []
     for ty in ("f64", "f32"):
 
@@ -831,6 +1025,7 @@ def main() -> None:
         new_rows += integrator_rows(oracle, ty, rng2)
         new_rows += kepler_rows(oracle, ty)
         new_rows += wh_rows(oracle, ty, rng2)
+    family = _family_all(known)
     scipy_note = "scipy present" if oracle.have_scipy else "scipy missing: X column is -"
     head = (
         f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream none"
@@ -840,6 +1035,11 @@ def main() -> None:
     body = "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in rows)
     body += "".join("\t".join(x) + "\n" for x in new_rows)
     rows = [*rows, *new_rows]  # type: ignore[list-item]
+    # The families added since 2026-12-08 go in a second file: the binding replays (capi, python,
+    # wasm) require the main table to hold exactly their list of families.
+    added = "".join("\t".join(map(str, x)) + "\t-\t-\t-\n" for x in family)
+    (ROOT / "tests/sverif/generated/fresh_points_added.tsv").write_text(head + cols + added)
+    sys.stdout.write(f"wrote {len(family)} added rows\n")
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(head + cols + body)
     sys.stdout.write(f"wrote {len(rows)} rows\n")
 
