@@ -873,7 +873,7 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
     mpm = _mpm()
     mp, cbrt, sqrt = mpm.mp, mpm.cbrt, mpm.sqrt
-    mp.prec = 169  # 50 decimal digits
+    mp.dps = 50
     rows: list[Row] = []
 
     def r(lo: float, hi: float) -> float:
