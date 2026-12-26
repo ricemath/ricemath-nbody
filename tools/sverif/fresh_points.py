@@ -758,27 +758,33 @@ def wh_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     return rows
 
 
-def _mp_weight(r, rc):  # noqa: ANN001, ANN202
+def _mpm() -> types.ModuleType:
+    """Return the mpmath module, imported when first needed."""
+    return importlib.import_module("mpmath")
+
+
+def _mp_weight(r: float, rc: float) -> float:
     """Fifth degree changeover weight with mpmath numbers (independent of the crate)."""
     y = (r - rc / 10) / (rc * 9 / 10)
     return 0 * y if y <= 0 else (1 + 0 * y if y >= 1 else y**3 * (10 + y * (6 * y - 15)))
 
 
-def _mp_weight_d(r, rc):  # noqa: ANN001, ANN202
-    """Derivative of the weight with respect to r, by mpmath differentiation."""
-    from mpmath import mp  # noqa: PLC0415
-
+def _mp_weight_d(r: float, rc: float) -> float:
+    """Differentiate the weight with respect to r, by mpmath differentiation."""
+    mp = _mpm().mp
     return mp.diff(lambda t: _mp_weight(t, rc), r)
 
 
-def _uq(fn, xs: list[float], sig: list[float], nat: list | None = None) -> Out:  # noqa: ANN001
+def _uq(
+    fn: Callable[..., float], xs: list[float], sig: list[float], nat: list | None = None
+) -> Out:
     """Value, the gradient from mpmath derivatives, and sqrt(sum (g s)^2) (uncorrelated).
 
     nat: optional natural scale of each output (value, gradient, std_dev); the scale of an output
     is then max(|output|, natural scale), so a clamped or near-zero output has a fair bound.
     """
-    from mpmath import mp, mpf, sqrt  # noqa: PLC0415
-
+    mpm = _mpm()
+    mp, mpf, sqrt = mpm.mp, mpm.mpf, mpm.sqrt
     m = [mpf(x) for x in xs]
     out = [fn(*m)]
     grads = [
@@ -793,17 +799,20 @@ def _uq(fn, xs: list[float], sig: list[float], nat: list | None = None) -> Out: 
     ]
 
 
-def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, dt: float, steps: int, w: list[float]) -> Out:
+def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, run: tuple[float, int, list[float]]) -> Out:
     """Yoshida solution A: seven DKD leapfrog sub-steps with weights w, at 50 digits."""
-    from mpmath import mpf  # noqa: PLC0415
-
+    mpf = _mpm().mpf
+    dt, steps, w = run
     p = [[mpf(c) for c in b] for b in pos]
     v = [[mpf(c) for c in b] for b in vel]
     m = [mpf(c) for c in mu]
     for _ in range(steps):
         for wi in w:
             h = mpf(wi) * mpf(dt)
-            p = [[c + h / 2 * d for c, d in zip(b, u, strict=True)] for b, u in zip(p, v, strict=True)]
+            p = [
+                [c + h / 2 * d for c, d in zip(b, u, strict=True)]
+                for b, u in zip(p, v, strict=True)
+            ]
             for i in range(len(p)):
                 a = [mpf(0)] * 3
                 for j in range(len(p)):
@@ -812,16 +821,36 @@ def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, dt: float, steps: int, w: list[fl
                         r3 = sum(c * c for c in d) ** mpf(1.5)
                         a = [a[k] + m[j] * d[k] / r3 for k in range(3)]
                 v[i] = [v[i][k] + h * a[k] for k in range(3)]
-            p = [[c + h / 2 * d for c, d in zip(b, u, strict=True)] for b, u in zip(p, v, strict=True)]
+            p = [
+                [c + h / 2 * d for c, d in zip(b, u, strict=True)]
+                for b, u in zip(p, v, strict=True)
+            ]
     flat = [c for b in p for c in b] + [c for b in v for c in b]
     scale = max(abs(c) for c in flat)
     return [(i, Decimal(str(c)), Decimal(str(scale))) for i, c in enumerate(flat)]
 
 
+def _yoshida_case(r: Callable[[float, float], float], ty: str, k: int) -> tuple[list[float], Out]:
+    """Draw one yoshida6 state and evaluate its mpmath solution."""
+    mpf = _mpm().mpf
+    w1, w2, w3 = (mpf(s) for s in ("-1.17767998417887", "0.235573213359357", "0.784513610477560"))
+    w = [to_type(float(c), ty) for c in (w3, w2, w1, 1 - 2 * (w1 + w2 + w3), w1, w2, w3)]
+    n = 2 + k % 2
+    mu = [r(0.5, 1.5)] + [r(1e-3, 0.2) for _ in range(n - 1)]
+    pos = [_vec(r, -1.0, 1.0) for _ in range(n)]
+    pos[0] = [0.0, 0.0, 0.0]
+    pos[1] = [r(0.8, 1.6), r(-0.3, 0.3), r(-0.1, 0.1)]
+    vel = [[0.0, 0.0, 0.0]] + [_vec(r, -0.8, 0.8) for _ in range(n - 1)]
+    vel[1] = [r(-0.1, 0.1), r(0.7, 1.0), r(-0.05, 0.05)]
+    dt, steps = r(0.01, 0.05), 1 + k
+    flat = [x for b in pos for x in b] + [x for b in vel for x in b]
+    return [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, (dt, steps, w))
+
+
 def family_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
-    from mpmath import cbrt, mp, mpf, sqrt  # noqa: PLC0415
-
+    mpm = _mpm()
+    mp, cbrt, sqrt = mpm.mp, mpm.cbrt, mpm.sqrt
     mp.dps = 50
     rows: list[Row] = []
 
@@ -859,7 +888,7 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
             [*xs, *sg],
             _uq(lambda a, e, b, c: a * (1 - e) * cbrt(b / (3 * c)), xs, sg),
         )
-    for k in range(3):
+    for _ in range(3):
         xs = [r(1.0, 5.0), r(5.0, 30.0), r(1e-6, 1e-3), r(1e-6, 1e-3), r(0.5, 2.0)]
         sg = [to_type(0.01 * xs[0], ty), 0.0, to_type(1e-2 * xs[2], ty), 0.0, 0.0]
         emit(
@@ -878,19 +907,8 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
             _uq(lambda m, rv, g: sqrt(rv**3 / (g * m)), xs, sg),
         )
     # yoshida6: two-body and three-body states, a short run; weights rounded to the type
-    w1, w2, w3 = (mpf(s) for s in ("-1.17767998417887", "0.235573213359357", "0.784513610477560"))
-    w = [to_type(float(c), ty) for c in (w3, w2, w1, 1 - 2 * (w1 + w2 + w3), w1, w2, w3)]
     for k in range(3):
-        n = 2 + k % 2
-        mu = [r(0.5, 1.5)] + [r(1e-3, 0.2) for _ in range(n - 1)]
-        pos = [_vec(r, -1.0, 1.0) for _ in range(n)]
-        pos[0] = [0.0, 0.0, 0.0]
-        pos[1] = [r(0.8, 1.6), r(-0.3, 0.3), r(-0.1, 0.1)]
-        vel = [[0.0, 0.0, 0.0]] + [_vec(r, -0.8, 0.8) for _ in range(n - 1)]
-        vel[1] = [r(-0.1, 0.1), r(0.7, 1.0), r(-0.05, 0.05)]
-        dt, steps = r(0.01, 0.05), 1 + k
-        flat = [x for b in pos for x in b] + [x for b in vel for x in b]
-        emit("yoshida6", [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, dt, steps, w))
+        emit("yoshida6", *_yoshida_case(r, ty, k))
     # tiled and tree accelerations, and the batch semi-major axis, from new draws
     for k in range(3):
         n = 3 + k
@@ -909,6 +927,14 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
     return rows
 
 
+def _mpmath_version() -> str:
+    """Return the mpmath version, or a note when mpmath is not installed."""
+    try:
+        return str(_mpm().__version__)
+    except ImportError:
+        return "SKIPPED(decimal-60 used)"
+
+
 def main() -> None:
     """Draw fresh inputs, evaluate the oracle and write the tsv."""
     rng = Lcg(20261206)
@@ -917,10 +943,7 @@ def main() -> None:
     def flat_(xs: list[list[float]]) -> list[float]:
         return list(chain.from_iterable(xs))
 
-    try:
-        mp_version = str(importlib.import_module("mpmath").__version__)
-    except ImportError:
-        mp_version = "SKIPPED(decimal-60 used)"
+    mp_version = _mpmath_version()
     rows: list[Row] = []
     for ty in ("f64", "f32"):
 
