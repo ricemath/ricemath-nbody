@@ -19,8 +19,8 @@
 //!
 //! The crate is `no_std` without the default feature `std`, and then it allocates nothing. With
 //! `std` (the default), each integrator copies the state once for each call; all other functions
-//! allocate nothing. All
-//! transcendental math goes through `libm`, so results are the same bits on every platform.
+//! allocate nothing. All transcendental math goes through `libm`, so results are the same bits on
+//! every platform.
 //!
 //! ```
 //! use ricemath_nbody::{accelerations, energy};
