@@ -4,12 +4,12 @@
 //! that does not grow with `steps`; without `std` it makes none. Every other function tested
 //! here makes none in either build.
 
-use ricemath_nbody::{
-    accelerations, energy, leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated, suzuki4, suzuki6,
-    triple_jump6, triple_jump8, yoshida4, yoshida6, Error,
-};
 use core::alloc::{GlobalAlloc, Layout};
 use core::sync::atomic::{AtomicUsize, Ordering};
+use ricemath_nbody::{
+    Error, accelerations, energy, leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated, suzuki4,
+    suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6,
+};
 use std::alloc::System;
 
 struct Counting;
@@ -99,9 +99,15 @@ fn check_integrator(name: &str, count: impl Fn(u32) -> usize) {
     let many = count(1000);
     assert_eq!(few, many, "{name}: heap requests grow with steps");
     if cfg!(feature = "std") {
-        assert!(few > 0, "{name}: the default build copies the state, so it must request memory");
+        assert!(
+            few > 0,
+            "{name}: the default build copies the state, so it must request memory"
+        );
     } else {
-        assert_eq!(few, 0, "{name}: without std the integrator must make no heap request");
+        assert_eq!(
+            few, 0,
+            "{name}: without std the integrator must make no heap request"
+        );
     }
 }
 
