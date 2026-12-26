@@ -331,6 +331,8 @@ folder = glob.glob(os.path.join(unpacked, "ricemath-nbody-*"))[0]
 shutil.copytree(os.path.join(root, "vendor", "generated", "num-core"),
                 os.path.join(folder, "vendor", "generated", "num-core"))
 PY_UNPACK
+# The test binaries keep the folder of the unpacked package (CARGO_MANIFEST_DIR), and this folder is new on each run: start from an empty target folder.
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_root/target/package-test"
 mkdir -p "$pkg_tmp/bin"
 for tool in cargo rustc cc gcc ld as ar; do
     tool_path="$(command -v "$tool" || true)"
