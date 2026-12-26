@@ -56,9 +56,21 @@ fn shell_value(word: &str) -> Result<String, Box<dyn core::error::Error>> {
     Ok(String::from_utf8(out.stdout)?)
 }
 
+/// The workflow is a repository file: the unpacked package has no `.github/`, so the test
+/// returns early there. The gate runs it on the repository, where the workflow exists.
+fn workflow_text() -> Result<Option<String>, std::io::Error> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKFLOW);
+    if !path.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(path).map(Some)
+}
+
 #[test]
 fn alpine_script_has_no_single_quote() -> Check {
-    let text = read(WORKFLOW)?;
+    let Some(text) = workflow_text()? else {
+        return Ok(());
+    };
     let job = alpine_job(&text).ok_or("no Test in Alpine job")?;
     let script = alpine_script(job).ok_or("no sh -eu -c script in the Alpine job")?;
     if script.contains('\'') {
@@ -69,7 +81,9 @@ fn alpine_script_has_no_single_quote() -> Check {
 
 #[test]
 fn alpine_config_values_reach_cargo_quoted() -> Check {
-    let text = read(WORKFLOW)?;
+    let Some(text) = workflow_text()? else {
+        return Ok(());
+    };
     let job = alpine_job(&text).ok_or("no Test in Alpine job")?;
     let script = alpine_script(job).ok_or("no sh -eu -c script in the Alpine job")?;
     let words = config_words(script);
