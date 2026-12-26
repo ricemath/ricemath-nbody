@@ -265,6 +265,23 @@ package body Expansion_Checks is
          Q     : Un.Result;
          Bads  : constant R.Real_Array := [0.0, -1.0, Nan];
       begin
+         --  Finding F6: an overflow of a valid input is No_Value, not Ok.
+         declare
+            Wide : R.Vector_Array := [[Real'Last, 0.0, 0.0],
+                                      [-Real'Last, 0.0, 0.0]];
+            Fast : R.Vector_Array := [[-Real'Last, 0.0, 0.0],
+                                      [Real'Last, 0.0, 0.0]];
+            Keep : constant R.Vector_Array := Wide;
+            Mu13 : constant R.Real_Array := [1.0, 3.0];
+         begin
+            Assert (Inv.Moment_Of_Inertia (Mu2, Wide).Kind = No_Value,
+                    "F6 moment of inertia overflow");
+            Assert (Inv.Inertia_Tensor (Mu2, Wide).Kind = No_Value,
+                    "F6 inertia tensor overflow");
+            Assert (Inv.To_Center_Of_Mass_Frame (Mu13, Wide, Fast).Kind
+                      = No_Value and then Wide = Keep,
+                    "F6 frame overflow leaves the state");
+         end;
          --  Tree.
          T := Tr.Accelerations_Tree_Bh86 (No_M, No_P, 0.1, 0.5, Nodes, No_O,
                                           No_A);
