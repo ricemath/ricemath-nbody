@@ -302,6 +302,69 @@ if size > LIMIT:
 print("crates.io package: " + str(len(paths)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
 
+step "crates.io package: the unpacked package is tested as a user gets it (no python3, node or git)"
+pkg_root="$PWD"
+pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="nbody-pkg-"))')"
+pkg_cleanup() { python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_tmp"; }
+trap pkg_cleanup EXIT
+python3 -I -c 'import glob, os; [os.remove(p) for p in glob.glob("target/package/ricemath-nbody-*.crate")]'
+# Until ricemath-core 0.1.3 is published, cargo ignores the [patch] of a package manifest. The
+# --config option gives the patch on the command line. The copy of vendor/generated/num-core in the
+# unpacked folder is only for this test.
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$pkg_root/vendor/generated/num-core\"" >/dev/null
+python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
+import glob
+import os
+import shutil
+import sys
+import tarfile
+
+root, tmp = sys.argv[1], sys.argv[2]
+crates = glob.glob(os.path.join(root, "target", "package", "ricemath-nbody-*.crate"))
+if len(crates) != 1:
+    sys.exit("gate: ERROR: expected exactly one .crate file of ricemath-nbody, found " + str(len(crates)))
+unpacked = os.path.join(tmp, "unpacked")
+os.makedirs(unpacked)
+with tarfile.open(crates[0], "r:gz") as tar:
+    tar.extractall(unpacked, filter="data")
+folder = glob.glob(os.path.join(unpacked, "ricemath-nbody-*"))[0]
+shutil.copytree(os.path.join(root, "vendor", "generated", "num-core"),
+                os.path.join(folder, "vendor", "generated", "num-core"))
+PY_UNPACK
+# The test binaries keep the folder of the unpacked package (CARGO_MANIFEST_DIR), and this folder is new on each run: start from an empty target folder.
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_root/target/package-test"
+mkdir -p "$pkg_tmp/bin"
+for tool in cargo rustc cc gcc ld as ar; do
+    tool_path="$(command -v "$tool" || true)"
+    if [ -n "$tool_path" ]; then ln -s "$tool_path" "$pkg_tmp/bin/$tool"; fi
+done
+for tool in python3 node git; do
+    printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$pkg_tmp/bin/$tool"
+    chmod +x "$pkg_tmp/bin/$tool"
+done
+pkg_dir=("$pkg_tmp"/unpacked/ricemath-nbody-*)
+pkg_log="$pkg_tmp/test.log"
+if ! (cd "${pkg_dir[0]}" && PATH="$pkg_tmp/bin" CARGO_TARGET_DIR="$pkg_root/target/package-test" cargo test --offline --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"' >"$pkg_log" 2>&1); then
+    cat "$pkg_log"
+    fail "the unpacked package fails its own tests"
+fi
+pkg_total="$(python3 -I - "$pkg_log" <<'PY_SUM'
+import re
+import sys
+
+total = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    found = re.match(r"test result: ok\. (\d+) passed", line)
+    if found:
+        total += int(found.group(1))
+print(total)
+PY_SUM
+)"
+echo "package tests passed: $pkg_total"
+[ "$pkg_total" -gt 0 ] || fail "the unpacked package ran 0 tests"
+pkg_cleanup
+trap - EXIT
+
 step "user pages: plain words, Languages line, footer, banned text (standard-library check)"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
