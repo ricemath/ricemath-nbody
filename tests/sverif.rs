@@ -3630,6 +3630,52 @@ mod r5 {
         henon_round_trip::<f32>();
     }
 
+    /// Recheck 4 of the closed findings F6, F7 and F8: two inputs of the same kind as the repair row.
+    fn closed_findings<T: Float>() {
+        let sound = |label: &str, r: String| {
+            assert!(!(r.contains("inf") || r.contains("NaN")), "F6 {label}: Ok with {r}");
+        };
+        let max = T::MAX;
+        for (mu, pos) in [
+            ([T::ONE, T::ONE], [[max, T::ZERO, T::ZERO], [T::ZERO; 3]]),
+            ([max, max], [[T::ONE, T::ZERO, T::ZERO], [-T::ONE, T::ZERO, T::ZERO]]),
+        ] {
+            let vel = [[max, T::ONE, T::ZERO]; 2];
+            if let Ok(v) = moment_of_inertia(&mu, &pos) {
+                sound("moment_of_inertia", format!("{v:?}"));
+            }
+            if let Ok(v) = center_of_mass(&mu, &pos, &vel) {
+                sound("center_of_mass", format!("{v:?}"));
+            }
+            if let Ok(v) = angular_momentum(&mu, &pos, &vel) {
+                sound("angular_momentum", format!("{v:?}"));
+            }
+        }
+        for dt in [T::MAX, -T::MAX, T::from_f64(-0.25) * T::MAX] {
+            for run in [ricemath_nbody::yoshida4::<T>, ricemath_nbody::leapfrog_kdk::<T>, yoshida6::<T>] {
+                let mut p = [[T::ZERO; 3], [T::ONE, T::ZERO, T::ZERO]];
+                let mut v = [[T::ZERO; 3], [T::ZERO, T::ONE, T::ZERO]];
+                let mut a = [[T::ZERO; 3]; 2];
+                let r = run(&[T::ONE, T::ZERO], &mut p, &mut v, &mut a, T::ZERO, dt, 1);
+                assert!(!invalid(&r), "F7 dt {:e}: {r:?}", dt.to_f64());
+            }
+        }
+        let c = |d: [f64; 3], w: [f64; 3], rs: f64, lim: f64| {
+            let (zero, f) = ([T::ZERO; 3], |x: [f64; 3]| x.map(T::from_f64));
+            linear_collision_time(zero, zero, f(d), f(w), T::from_f64(rs), T::from_f64(lim)).unwrap()
+        };
+        // tangent contact at t = 2 and at t = 3 (the start distance is not exactly representable)
+        assert_eq!(c([-2.0, 1.0, 0.0], [1.0, 0.0, 0.0], 1.0, 4.0).map(|t| t.to_f64()), Some(2.0));
+        let t = c([-0.3, 0.7, 0.0], [0.1, 0.0, 0.0], 0.7, 6.0).map(|t| t.to_f64());
+        assert!(t.is_some_and(|t| (t - 3.0).abs() < 1e-3), "F8 rounded tangent {t:?}");
+    }
+
+    #[test]
+    fn r4_closed_findings_hold_on_other_inputs_both_types() {
+        closed_findings::<f64>();
+        closed_findings::<f32>();
+    }
+
     #[test]
     fn d3_32_batch_kernel_is_stable_text() {
         let a = ricemath_nbody::batch::batch_kernel();
