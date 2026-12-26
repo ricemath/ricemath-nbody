@@ -2801,7 +2801,6 @@ mod r3 {
     /// (|dr| = sqrt(10), `radius_sum` 1, closest distance exactly 1), the rounded
     /// c = (d - R)(d + R) makes the discriminant negative and the contact is lost.
     #[test]
-    #[ignore = "F3 D4.14 finding: tangent contact lost when |dr| is not representable (not fixed here)"]
     fn f3_d4_14_tangent_contact_with_rounded_distance() {
         tangent::<f64>([-3.0, 1.0, 0.0], 1.0, 3.0);
         tangent::<f32>([-3.0, 1.0, 0.0], 1.0, 3.0);
