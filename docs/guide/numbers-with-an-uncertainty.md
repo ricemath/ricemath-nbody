@@ -26,6 +26,8 @@ Without a correlation matrix, `r` is the identity: the inputs are independent. T
 
 The examples below use `hill_radius` with `a = 1.0 +/- 0.01`, `e = 0.1 +/- 0.01`, `mu_body = 0.001` and `mu_central = 1.0` (the last two exact). In each language the plain call comes first.
 
+The `Measured`, `Uncertain`, `Warning`, `WarningKind`, `Unavailable` and `Field` types are shared by the ricemath libraries: they come from `ricemath-core` (`ricemath_core::measured`), so a measured value goes from one library into another with no conversion. This is a Rust API change for release 0.2.0; `UncertainError` stays in this library.
+
 ### Rust
 
 ```rust

@@ -1182,6 +1182,8 @@ These small functions work on three numbers or on a list of bodies. They check n
 
 The calls above stay as they are. If you measured an input, you can give it with its standard deviation: pass one `Measured` (value, `std_dev`) for each input, in the same order, to the function with the suffix `_u`. The result holds the same value as the plain call, its `std_dev`, and a `warning` when the nominal value is within 2 standard deviations of the edge of an input range or of a corner. Use `exact(value)` for an input with no uncertainty. The `_propagate` form takes arrays and an optional correlation matrix, and also gives the full gradient.
 
+The `Measured`, `Uncertain`, `Warning`, `WarningKind`, `Unavailable` and `Field` types are shared by the ricemath libraries: they come from `ricemath-core` (`ricemath_core::measured`), so a measured value goes from one library into another with no conversion. This is a Rust API change for release 0.2.0; `UncertainError` stays in this library.
+
 | Plain call | Uncertain call | Limits and corners that give a `near_limit` warning | Where an output is unavailable or an error |
 |---|---|---|---|
 | [changeover_weight](#changeover_weight) | `changeover_weight_u(r, r_crit)` | `r` near 0, `r_crit` near 0; the seams at `0.1 r_crit` and `r_crit` are corners | a step across a seam that is larger than 1% of the `std_dev` gives an error |

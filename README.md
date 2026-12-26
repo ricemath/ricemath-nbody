@@ -1854,6 +1854,8 @@ println!("{:?}", virial_ratio(&mu, &pos, &vel, 0.0)?);
 
 Plain calls do not change. If an input is a measurement, pass one `Measured` (value, `std_dev`) for each input to the function with the ending `_u`:
 
+The `Measured`, `Uncertain`, `Warning`, `WarningKind`, `Unavailable` and `Field` types are shared by the ricemath libraries: they come from `ricemath-core` (`ricemath_core::measured`), so a measured value goes from one library into another with no conversion. This is a Rust API change for release 0.2.0; `UncertainError` stays in this library.
+
 ```rust,ignore
 let plain = hill_radius(1.0_f64, 0.1, 1e-3, 1.0)?;
 let measured = hill_radius_u(Measured::new(1.0, 0.01)?, Measured::new(0.1, 0.01)?,
