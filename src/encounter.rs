@@ -309,6 +309,7 @@ pub fn linear_collision_time<T: Float>(
     if b >= T::ZERO || a == T::ZERO {
         return Ok(None);
     }
+    let mut c = c;
     let mut disc = b * b - a * c;
     if disc < T::ZERO {
         // Lagrange identity: b^2 - a*c = a*radius_sum^2 - |dr x dv|^2. A path that only touches
@@ -317,6 +318,11 @@ pub fn linear_collision_time<T: Float>(
         disc = a * radius_sum * radius_sum - dot(cr, cr);
         if disc < T::ZERO {
             return Ok(None);
+        }
+        // The root is double or near double here: use `c` without the rounding of `d`.
+        c = dot(dr, dr) - radius_sum * radius_sum;
+        if c <= T::ZERO {
+            return Ok(Some(T::ZERO));
         }
     }
     let t = c / (-b + disc.sqrt());

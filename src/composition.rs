@@ -64,6 +64,7 @@
 use crate::error::{Error, check_finite, check_len, check_mu, check_softening, check_vectors};
 use crate::float::Float;
 use crate::gravity::accelerations;
+use crate::leapfrog::{save, settle};
 use crate::stages::{drift, kick};
 
 const W4: [f64; 3] = [
@@ -155,21 +156,25 @@ fn compose<T: Float>(
     let Some((&first, _)) = weights.split_first() else {
         return Ok(());
     };
-    for _ in 0..steps {
-        drift(pos, vel, (T::from_f64(first) * T::HALF) * dt);
-        let mut remaining = weights.iter().copied().map(T::from_f64).peekable();
-        while let Some(w) = remaining.next() {
-            accelerations(mu, pos, softening, acc)?;
-            kick(vel, acc, w * dt);
-            let h = if let Some(&next) = remaining.peek() {
-                ((w + next) * T::HALF) * dt
-            } else {
-                (w * T::HALF) * dt
-            };
-            drift(pos, vel, h);
+    let saved = save(&[pos, vel, acc]);
+    let run = (|| {
+        for _ in 0..steps {
+            drift(pos, vel, (T::from_f64(first) * T::HALF) * dt);
+            let mut remaining = weights.iter().copied().map(T::from_f64).peekable();
+            while let Some(w) = remaining.next() {
+                accelerations(mu, pos, softening, acc)?;
+                kick(vel, acc, w * dt);
+                let h = if let Some(&next) = remaining.peek() {
+                    ((w + next) * T::HALF) * dt
+                } else {
+                    (w * T::HALF) * dt
+                };
+                drift(pos, vel, h);
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })();
+    settle(run, &saved, &mut [pos, vel, acc])
 }
 
 /// Moves the bodies forward with the seven-stage sixth-order composition of Yoshida (1990).
