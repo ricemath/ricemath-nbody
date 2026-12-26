@@ -771,8 +771,12 @@ def _mp_weight_d(r, rc):  # noqa: ANN001, ANN202
     return mp.diff(lambda t: _mp_weight(t, rc), r)
 
 
-def _uq(fn, xs: list[float], sig: list[float]) -> Out:  # noqa: ANN001
-    """Value, the gradient from mpmath derivatives, and sqrt(sum (g s)^2) (uncorrelated)."""
+def _uq(fn, xs: list[float], sig: list[float], nat: list | None = None) -> Out:  # noqa: ANN001
+    """Value, the gradient from mpmath derivatives, and sqrt(sum (g s)^2) (uncorrelated).
+
+    nat: optional natural scale of each output (value, gradient, std_dev); the scale of an output
+    is then max(|output|, natural scale), so a clamped or near-zero output has a fair bound.
+    """
     from mpmath import mp, mpf, sqrt  # noqa: PLC0415
 
     m = [mpf(x) for x in xs]
@@ -782,7 +786,11 @@ def _uq(fn, xs: list[float], sig: list[float]) -> Out:  # noqa: ANN001
     ]
     out += grads
     out.append(sqrt(sum((g * mpf(s)) ** 2 for g, s in zip(grads, sig, strict=True))))
-    return [(i, Decimal(str(v)), abs(Decimal(str(v)))) for i, v in enumerate(out)]
+    nat = nat or [0] * len(out)
+    return [
+        (i, Decimal(str(v)), Decimal(str(max(abs(v), mpf(nat[i])))))
+        for i, v in enumerate(out)
+    ]
 
 
 def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, dt: float, steps: int, w: list[float]) -> Out:
@@ -831,8 +839,15 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
         sg = [to_type(1e-3 * x, ty), to_type(1e-3 * rc, ty)]
         if k > 2:
             sg = [to_type(1e-4 * x, ty), 0.0]
-        emit("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg))
-        emit("changeover_weight_derivative_u", [x, rc, *sg], _uq(_mp_weight_d, [x, rc], sg))
+        wd = rc * 0.9
+        nat_w = [1, 1 / wd, 1 / rc, sg[0] / wd + sg[1] / rc]
+        nat_d = [1 / wd, 1 / wd**2, 1 / (wd * rc), sg[0] / wd**2 + sg[1] / (wd * rc)]
+        emit("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w))
+        emit(
+            "changeover_weight_derivative_u",
+            [x, rc, *sg],
+            _uq(_mp_weight_d, [x, rc], sg, nat_d),
+        )
     # hill radius, mutual Hill radius
     for k in range(4):
         a, e = r(0.5, 30.0), to_type([0.37, 1e-6, 0.999, 0.05][k], ty)
