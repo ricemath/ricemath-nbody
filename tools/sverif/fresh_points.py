@@ -820,7 +820,7 @@ def _mp_dkd(mu: list[float], pos: Vs, vel: Vs, run: tuple[float, int, list[float
                 [c + h / 2 * d for c, d in zip(b, u, strict=True)]
                 for b, u in zip(p, v, strict=True)
             ]
-    flat = [c for b in p for c in b] + [c for b in v for c in b]
+    flat = [*chain.from_iterable(p), *chain.from_iterable(v)]
     scale = max(abs(c) for c in flat)
     return [(i, Decimal(str(c)), Decimal(str(scale))) for i, c in enumerate(flat)]
 
@@ -838,7 +838,7 @@ def _yoshida_case(r: Callable[[float, float], float], ty: str, k: int) -> tuple[
     vel = [[0.0, 0.0, 0.0]] + [_vec(r, -0.8, 0.8) for _ in range(n - 1)]
     vel[1] = [r(-0.1, 0.1), r(0.7, 1.0), r(-0.05, 0.05)]
     dt, steps = r(0.01, 0.05), 1 + k
-    flat = [x for b in pos for x in b] + [x for b in vel for x in b]
+    flat = [*chain.from_iterable(pos), *chain.from_iterable(vel)]
     return [n, dt, steps, *mu, *flat], _mp_dkd(mu, pos, vel, (dt, steps, w))
 
 
@@ -856,9 +856,15 @@ def _changeover_cases(
         wd = rc * 0.9
         nat_w = [1, 1 / wd, 1 / rc, sg[0] / wd + sg[1] / rc]
         nat_d = [1 / wd, 1 / wd**2, 1 / (wd * rc), sg[0] / wd**2 + sg[1] / (wd * rc)]
-        cases.append(("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w)))
-        cases.append(
-            ("changeover_weight_derivative_u", [x, rc, *sg], _uq(_mp_weight_d, [x, rc], sg, nat_d))
+        cases.extend(
+            (
+                ("changeover_weight_u", [x, rc, *sg], _uq(_mp_weight, [x, rc], sg, nat_w)),
+                (
+                    "changeover_weight_derivative_u",
+                    [x, rc, *sg],
+                    _uq(_mp_weight_d, [x, rc], sg, nat_d),
+                ),
+            )
         )
     return cases
 
@@ -867,7 +873,7 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
     """Fresh rows for the functions added since 2026-12-08, evaluated with mpmath at 50 digits."""
     mpm = _mpm()
     mp, cbrt, sqrt = mpm.mp, mpm.cbrt, mpm.sqrt
-    mp.dps = 50
+    mp.prec = 169  # 50 decimal digits
     rows: list[Row] = []
 
     def r(lo: float, hi: float) -> float:
@@ -920,7 +926,7 @@ def family_rows(ty: str, rng: Lcg) -> list[Row]:
         soft = r(0.01, 0.2)
         emit(
             "accelerations_new",
-            [n, soft, *mu, *[x for b in pos for x in b]],
+            [n, soft, *mu, *chain.from_iterable(pos)],
             accel(mu, pos, soft),
         )
     for _ in range(5):
