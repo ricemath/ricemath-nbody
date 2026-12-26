@@ -26,6 +26,8 @@ include = [
     "!/tests/wheels_manylinux.rs", "!/tests/plain_api_unchanged.rs", "!/tests/coverage_ada_wasm.rs", "!/tests/tool_present/**",
     # Reads .github/workflows/release-ci.yml and docs/sources/ci-template/: repository files, so tools/gate.sh runs it.
     "!/tests/release_ci_crate_folder.rs",
+    # Reads .github/workflows/release-ci.yml: a repository file, so tools/gate.sh runs it.
+    "!/tests/release_ci_alpine_config.rs",
 ]
 
 [lib]
