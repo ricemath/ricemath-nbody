@@ -307,8 +307,8 @@ pkg_root="$PWD"
 pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="nbody-pkg-"))')"
 pkg_cleanup() { python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$pkg_tmp"; }
 trap pkg_cleanup EXIT
-rm -f target/package/ricemath-nbody-*.crate
-cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || fail "cargo package --no-verify failed"
+python3 -I -c 'import glob, os; [os.remove(p) for p in glob.glob("target/package/ricemath-nbody-*.crate")]'
+cargo package --no-verify --allow-dirty --offline >/dev/null
 python3 -I - "$pkg_root" "$pkg_tmp" <<'PY_UNPACK'
 import glob
 import os
