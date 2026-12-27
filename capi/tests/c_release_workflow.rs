@@ -51,6 +51,25 @@ fn pinned_actions(workflow: &str) -> bool {
     count > 0
 }
 
+fn public_headers() -> Result<Vec<String>, Box<dyn core::error::Error>> {
+    let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
+    Ok(fs::read_dir(include)?
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("h"))
+        })
+        .collect())
+}
+
+fn has_all_public_headers(workflow: &str) -> bool {
+    workflow.contains("cp capi/include/*.h \"$package/include/\"")
+        && workflow.contains("public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'")
+        && workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]")
+}
+
 fn guarded_release(workflow: &str) -> bool {
     let Some(release) = job(workflow, "release") else {
         return false;
@@ -93,9 +112,6 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
         "${LIB_CAPI_FILE}.dll.lib",
-        "cp capi/include/*.h \"$package/include/\"",
-        "public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'",
-        "[ \"$archive_headers\" = \"$public_headers\" ]",
         "-std=c99 -Wall -Wextra -Werror -pedantic",
         "-std=c++11 -Wall -Wextra -Werror -pedantic",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
@@ -104,6 +120,7 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     ] {
         assert!(build.contains(required), "missing {required}");
     }
+    assert!(has_all_public_headers(&workflow));
     let unix = build
         .split_once("- name: Compile and link the staged Unix libraries")
         .ok_or("missing Unix compile step")?
@@ -142,19 +159,9 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
 fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Error>> {
     let workflow = read_repo(".github/workflows/c-release.yml")?;
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
-    let headers = fs::read_dir(&include)?
-        .filter_map(Result::ok)
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| {
-            Path::new(name)
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("h"))
-        })
-        .collect::<Vec<_>>();
-    assert!(!headers.is_empty());
-    assert!(workflow.contains("cp capi/include/*.h \"$package/include/\""));
-    assert!(workflow.contains("public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'"));
-    assert!(workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]"));
+    let headers = public_headers()?;
+    assert_ne!(headers.len(), 0);
+    assert!(has_all_public_headers(&workflow));
     for header in headers {
         assert!(
             include.join(&header).is_file(),
