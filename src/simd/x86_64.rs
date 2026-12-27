@@ -8,11 +8,11 @@ use crate::encounter::{changeover_weight, changeover_weight_derivative};
 use crate::timescales::pair_semi_major_axis;
 use crate::{Error, Float};
 use core::arch::x86_64::{
-    _CMP_EQ_OQ, _CMP_GE_OQ, _CMP_GT_OQ, _mm256_add_pd, _mm256_add_ps, _mm256_and_pd,
-    _mm256_and_ps, _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd,
-    _mm256_loadu_ps, _mm256_movemask_pd, _mm256_movemask_ps, _mm256_mul_pd, _mm256_mul_ps,
-    _mm256_set1_pd, _mm256_set1_ps, _mm256_sqrt_pd, _mm256_sqrt_ps, _mm256_storeu_pd,
-    _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
+    _CMP_EQ_OQ, _CMP_GE_OQ, _CMP_GT_OQ, _mm256_add_pd, _mm256_add_ps, _mm256_and_pd, _mm256_and_ps,
+    _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
+    _mm256_movemask_pd, _mm256_movemask_ps, _mm256_mul_pd, _mm256_mul_ps, _mm256_set1_pd,
+    _mm256_set1_ps, _mm256_sqrt_pd, _mm256_sqrt_ps, _mm256_storeu_pd, _mm256_storeu_ps,
+    _mm256_sub_pd, _mm256_sub_ps,
 };
 
 macro_rules! kernels {
@@ -21,23 +21,22 @@ macro_rules! kernels {
      $mask:ident) => {
         /// Weight or derivative of the changeover; all slices have the length of `out`.
         #[target_feature(enable = "avx2")]
-        unsafe fn $weights(
-            r: &[$t],
-            c: &[$t],
-            out: &mut [Result<$t, Error>],
-            derivative: bool,
-        ) {
+        unsafe fn $weights(r: &[$t], c: &[$t], out: &mut [Result<$t, Error>], derivative: bool) {
             let scalar = if derivative {
                 changeover_weight_derivative::<$t>
             } else {
                 changeover_weight::<$t>
             };
-            let n = out.len();
             let zero = $set(0.0);
-            let mut i = 0;
-            while i + $lanes <= n {
-                // SAFETY: i + lanes <= n and r, c have n elements; the loads are unaligned.
-                let (a, b) = unsafe { ($load(r.as_ptr().add(i)), $load(c.as_ptr().add(i))) };
+            let groups = r
+                .chunks_exact($lanes)
+                .zip(c.chunks_exact($lanes))
+                .zip(out.chunks_exact_mut($lanes));
+            for ((r, c), out) in groups {
+                // SAFETY: the chunk r holds exactly one vector; the load is unaligned.
+                let a = unsafe { $load(r.as_ptr()) };
+                // SAFETY: the chunk c holds exactly one vector; the load is unaligned.
+                let b = unsafe { $load(c.as_ptr()) };
                 let ok_r = $and(
                     $cmp::<{ _CMP_GE_OQ }>(a, zero),
                     $cmp::<{ _CMP_EQ_OQ }>($sub(a, a), zero),
@@ -46,7 +45,7 @@ macro_rules! kernels {
                     $cmp::<{ _CMP_GT_OQ }>(b, zero),
                     $cmp::<{ _CMP_EQ_OQ }>($sub(b, b), zero),
                 );
-                let valid = $mask($and(ok_r, ok_c)) as u32;
+                let valid = u32::from_ne_bytes($mask($and(ok_r, ok_c)).to_ne_bytes());
                 let width = $div($mul(b, $set(9.0)), $set(10.0));
                 let y = $div($sub(a, $div(b, $set(10.0))), width);
                 let value = if derivative {
@@ -62,15 +61,14 @@ macro_rules! kernels {
                 };
                 let mut ys = [0.0; $lanes];
                 let mut values = [0.0; $lanes];
-                // SAFETY: each array holds one full vector; the stores are unaligned.
-                unsafe {
-                    $store(ys.as_mut_ptr(), y);
-                    $store(values.as_mut_ptr(), value);
-                }
-                for k in 0..$lanes {
-                    let (y, value) = (ys[k], values[k]);
-                    out[i + k] = if valid >> k & 1 == 0 {
-                        scalar(r[i + k], c[i + k])
+                // SAFETY: ys holds one full vector; the store is unaligned.
+                unsafe { $store(ys.as_mut_ptr(), y) };
+                // SAFETY: values holds one full vector; the store is unaligned.
+                unsafe { $store(values.as_mut_ptr(), value) };
+                let lanes = out.iter_mut().zip(r).zip(c).zip(ys).zip(values);
+                for (k, ((((slot, &r), &c), y), value)) in lanes.enumerate() {
+                    *slot = if valid >> k & 1 == 0 {
+                        scalar(r, c)
                     } else if y <= 0.0 {
                         Ok(0.0)
                     } else if y >= 1.0 {
@@ -78,51 +76,44 @@ macro_rules! kernels {
                     } else if value.is_finite() {
                         Ok(value)
                     } else {
-                        scalar(r[i + k], c[i + k])
+                        scalar(r, c)
                     };
                 }
-                i += $lanes;
             }
-            for k in i..n {
-                out[k] = scalar(r[k], c[k]);
+            let done = out.len() - out.len() % $lanes;
+            for ((slot, &r), &c) in out.iter_mut().zip(r).zip(c).skip(done) {
+                *slot = scalar(r, c);
             }
         }
 
         /// Semi-major axis of pairs; all slices have the length of `out`.
         #[target_feature(enable = "avx2")]
-        unsafe fn $pair(
-            mu: &[$t],
-            dr: &[[$t; 3]],
-            dv: &[[$t; 3]],
-            out: &mut [Result<$t, Error>],
-        ) {
-            let n = out.len();
+        unsafe fn $pair(mu: &[$t], dr: &[[$t; 3]], dv: &[[$t; 3]], out: &mut [Result<$t, Error>]) {
             let zero = $set(0.0);
-            let mut i = 0;
-            while i + $lanes <= n {
-                let mut v = [[0.0; $lanes]; 6];
-                for k in 0..$lanes {
-                    let [x, y, z] = dr[i + k];
-                    let [p, q, s] = dv[i + k];
-                    v[0][k] = x;
-                    v[1][k] = y;
-                    v[2][k] = z;
-                    v[3][k] = p;
-                    v[4][k] = q;
-                    v[5][k] = s;
+            // Column j of a group of rows.
+            let column = |rows: &[[$t; 3]], j: usize| {
+                let mut col = [0.0; $lanes];
+                for (slot, row) in col.iter_mut().zip(rows) {
+                    *slot = row.get(j).copied().unwrap_or(0.0);
                 }
-                // SAFETY: mu has n >= i + lanes elements; each v row holds one full vector.
-                let (m, x, y, z, p, q, s) = unsafe {
-                    (
-                        $load(mu.as_ptr().add(i)),
-                        $load(v[0].as_ptr()),
-                        $load(v[1].as_ptr()),
-                        $load(v[2].as_ptr()),
-                        $load(v[3].as_ptr()),
-                        $load(v[4].as_ptr()),
-                        $load(v[5].as_ptr()),
-                    )
-                };
+                col
+            };
+            let groups = mu
+                .chunks_exact($lanes)
+                .zip(dr.chunks_exact($lanes))
+                .zip(dv.chunks_exact($lanes))
+                .zip(out.chunks_exact_mut($lanes));
+            for (((mu, dr), dv), out) in groups {
+                let [cx, cy, cz] = [0, 1, 2].map(|j| column(dr, j));
+                let [cp, cq, cs] = [0, 1, 2].map(|j| column(dv, j));
+                // SAFETY: the chunk mu holds exactly one vector; the load is unaligned.
+                let m = unsafe { $load(mu.as_ptr()) };
+                // SAFETY: each column array holds one full vector; the load is unaligned.
+                let (x, y, z) =
+                    unsafe { ($load(cx.as_ptr()), $load(cy.as_ptr()), $load(cz.as_ptr())) };
+                // SAFETY: each column array holds one full vector; the load is unaligned.
+                let (p, q, s) =
+                    unsafe { ($load(cp.as_ptr()), $load(cq.as_ptr()), $load(cs.as_ptr())) };
                 // x - x is zero for a finite x and NaN for an infinite or NaN x.
                 let finite_dr = $add($add($sub(x, x), $sub(y, y)), $sub(z, z));
                 let finite_dv = $add($add($sub(p, p), $sub(q, q)), $sub(s, s));
@@ -154,21 +145,23 @@ macro_rules! kernels {
                         ),
                     ),
                 );
-                let valid = $mask(ok) as u32;
+                let valid = u32::from_ne_bytes($mask(ok).to_ne_bytes());
                 let mut values = [0.0; $lanes];
                 // SAFETY: values holds one full vector; the store is unaligned.
                 unsafe { $store(values.as_mut_ptr(), value) };
-                for k in 0..$lanes {
-                    out[i + k] = if valid >> k & 1 == 1 {
-                        Ok(values[k])
+                let lanes = out.iter_mut().zip(mu).zip(dr).zip(dv).zip(values);
+                for (k, ((((slot, &mu), &dr), &dv), value)) in lanes.enumerate() {
+                    *slot = if valid >> k & 1 == 1 {
+                        Ok(value)
                     } else {
-                        pair_semi_major_axis(mu[i + k], dr[i + k], dv[i + k])
+                        pair_semi_major_axis(mu, dr, dv)
                     };
                 }
-                i += $lanes;
             }
-            for k in i..n {
-                out[k] = pair_semi_major_axis(mu[k], dr[k], dv[k]);
+            let done = out.len() - out.len() % $lanes;
+            let rest = out.iter_mut().zip(mu).zip(dr).zip(dv).skip(done);
+            for (((slot, &mu), &dr), &dv) in rest {
+                *slot = pair_semi_major_axis(mu, dr, dv);
             }
         }
     };
@@ -204,22 +197,52 @@ unsafe fn same_mut<T, U>(s: &mut [T]) -> &mut [U] {
 
 /// Weights for all elements. Call only after `available()` is true; slice lengths are equal.
 pub(crate) fn weights<T: Float>(r: &[T], c: &[T], out: &mut [Result<T, Error>], derivative: bool) {
-    // SAFETY (all blocks): AVX2 was checked by the caller. Float is sealed to f32 and f64, so the
-    // type is f32 when it has 24 mantissa digits and f64 otherwise; the casts keep the type.
+    // Float is sealed to f32 and f64: T is f32 with 24 mantissa digits and f64 otherwise.
     if T::MANTISSA_DIGITS == 24 {
-        unsafe { weights32(same(r), same(c), same_mut(out), derivative) };
+        // SAFETY: T is f32 here.
+        let r = unsafe { same(r) };
+        // SAFETY: T is f32 here.
+        let c = unsafe { same(c) };
+        // SAFETY: T is f32 here.
+        let out = unsafe { same_mut(out) };
+        // SAFETY: the caller checked AVX2.
+        unsafe { weights32(r, c, out, derivative) };
     } else {
-        unsafe { weights64(same(r), same(c), same_mut(out), derivative) };
+        // SAFETY: T is f64 here.
+        let r = unsafe { same(r) };
+        // SAFETY: T is f64 here.
+        let c = unsafe { same(c) };
+        // SAFETY: T is f64 here.
+        let out = unsafe { same_mut(out) };
+        // SAFETY: the caller checked AVX2.
+        unsafe { weights64(r, c, out, derivative) };
     }
 }
 
 /// Semi-major axes for all pairs. Call only after `available()` is true; lengths are equal.
 pub(crate) fn pair<T: Float>(mu: &[T], dr: &[[T; 3]], dv: &[[T; 3]], out: &mut [Result<T, Error>]) {
-    // SAFETY (all blocks): AVX2 was checked by the caller. Float is sealed to f32 and f64, so the
-    // type is f32 when it has 24 mantissa digits and f64 otherwise; the casts keep the type.
+    // Float is sealed to f32 and f64: T is f32 with 24 mantissa digits and f64 otherwise.
     if T::MANTISSA_DIGITS == 24 {
-        unsafe { pair32(same(mu), same(dr), same(dv), same_mut(out)) };
+        // SAFETY: T is f32 here.
+        let mu = unsafe { same(mu) };
+        // SAFETY: T is f32 here.
+        let dr = unsafe { same(dr) };
+        // SAFETY: T is f32 here.
+        let dv = unsafe { same(dv) };
+        // SAFETY: T is f32 here.
+        let out = unsafe { same_mut(out) };
+        // SAFETY: the caller checked AVX2.
+        unsafe { pair32(mu, dr, dv, out) };
     } else {
-        unsafe { pair64(same(mu), same(dr), same(dv), same_mut(out)) };
+        // SAFETY: T is f64 here.
+        let mu = unsafe { same(mu) };
+        // SAFETY: T is f64 here.
+        let dr = unsafe { same(dr) };
+        // SAFETY: T is f64 here.
+        let dv = unsafe { same(dv) };
+        // SAFETY: T is f64 here.
+        let out = unsafe { same_mut(out) };
+        // SAFETY: the caller checked AVX2.
+        unsafe { pair64(mu, dr, dv, out) };
     }
 }
