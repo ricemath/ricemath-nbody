@@ -770,6 +770,7 @@ cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_HYBRID="$PWD/target/wasm/hybrid_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE equal to the root files"
+python3 -I tools/python/check_wheel_licences.py "$wheel_dir" || fail "wheel licence files differ from the root files"
 python3 -I - "$wheel_file" <<'PY' || fail "wheel licence files differ from the root files"
 import sys, zipfile
 from pathlib import Path
