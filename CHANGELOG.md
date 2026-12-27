@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pages: Kotlin, PHP, Swift and Visual Basic have a page that says the package is in preparation; the Languages line links to them.
 - C library: the shared library names itself (SONAME on Linux, install name `@rpath/` on macOS), so a program linked with it finds the library where it is installed, not in the build folder. Test: `capi/tests/soname_linux.rs`. No change in `src/`.
 - Perl: `perl/LICENSE` has the full text of the Apache License 2.0 (LICENSE-APACHE, unchanged) beside the MIT text, in place of the pointer to the web address; `perl/t/21-dist.t` checks both texts in the distribution LICENSE. No change in `src/`.
 

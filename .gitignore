@@ -14,3 +14,9 @@ __pycache__/
 /wasm/js/NOTICE
 # Copies of the licence files for the Python wheel and sdist; staged by tools/gate.sh and wheels.yml.
 /python/licenses/
+
+# Build output of the language packages that are in preparation.
+/swift/.build/
+/kotlin/build/
+/vb/**/bin/
+/vb/**/obj/
