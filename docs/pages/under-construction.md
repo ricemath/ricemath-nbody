@@ -1,6 +1,6 @@
 # ricemath-nbody: languages under construction
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-nbody/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-nbody/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-nbody/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-nbody/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
 These languages have no package in this repository yet. Each section tells you what the package will do and which page to use now.
 
@@ -9,30 +9,6 @@ These languages have no package in this repository yet. Each section tells you w
 ## Ada
 
 Under construction. The Ada package will let you call the functions of `ricemath-nbody` from Ada code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
-
-<a id="kotlin"></a>
-
-## Kotlin
-
-Under construction. The Kotlin package will let you call the functions of `ricemath-nbody` from Kotlin code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
-
-<a id="php"></a>
-
-## PHP
-
-Under construction. The PHP package will let you call the functions of `ricemath-nbody` from PHP code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
-
-<a id="swift"></a>
-
-## Swift
-
-Under construction. The Swift package will let you call the functions of `ricemath-nbody` from Swift code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
-
-<a id="vb"></a>
-
-## Visual Basic
-
-Under construction. The Visual Basic package will let you call the functions of `ricemath-nbody` from Visual Basic code, with the same results as the Rust library. Until then, use the [C page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
