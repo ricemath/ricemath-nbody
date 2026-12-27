@@ -186,6 +186,4 @@ jobs:
           mkdir -p "$crate_dir"/vendor/generated && cp -R vendor/generated/num-core "$crate_dir"/vendor/generated/
           # crate-folder:end
           (cd "$crate_dir" && CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml" cross test --release --target ${{ matrix.target }})
-          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
-          cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
-          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" -- --skip every_c_example_prints_its_text_block --skip c_and_cpp_tests
+          cross test --release --locked -p "$LIB_CAPI_PACKAGE" --target ${{ matrix.target }} -- --skip every_c_example_prints_its_text_block --skip c_and_cpp_tests
