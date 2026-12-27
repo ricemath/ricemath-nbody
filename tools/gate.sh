@@ -805,12 +805,15 @@ mkdir -p target/wheel-run
 )
 
 step "Python: source package (contents, install with no built C library, replay) and free-threaded feature"
-mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
 python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is out of date (run tools/gen_keep.py)"
 sdist_dir="$PWD/target/sdist"
 mkdir -p "$sdist_dir"
 find "$sdist_dir" -maxdepth 1 -name 'pyrmathnbody-*.tar.gz' -delete
+# The source package takes LICENSE-MIT, LICENSE-APACHE and NOTICE from the root crate: python/ must hold no copy
+# while maturin sdist runs (a second copy stops it with "was already added"). The copies go back after it.
+rm -rf python/licenses
 (cd python && maturin sdist --out "$sdist_dir")
+mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
 python3 -I - "$sdist_dir" <<'PY_SDIST'
 import sys
 import tarfile
