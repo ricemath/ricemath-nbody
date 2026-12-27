@@ -57,7 +57,9 @@ class _Tree(Protocol):
 class _HenonUnits(Protocol):
     """Signature of `henon_units_hm86` (and `_f32`): returns `(length, mass, time)`."""
 
-    def __call__(self, total_mass: float, virial_radius: float, g: float, /) -> tuple[float, float, float]:
+    def __call__(
+        self, total_mass: float, virial_radius: float, g: float, /
+    ) -> tuple[float, float, float]:
         """Return the Henon units of a system."""
 
 
@@ -71,7 +73,7 @@ class _ToHenon(Protocol):
 
 
 class _Convert(Protocol):
-    """Signature of `to_physical` and `from_physical` (and `_f32`): `pos` and `vel` update in place."""
+    """Signature of `to_physical` and `from_physical` (`_f32` too): `pos` and `vel` update in place."""
 
     def __call__(self, units: Sequence[float], pos: Rows, vel: Rows, /) -> None:
         """Convert `pos` and `vel` in place with `units = (length, mass, time)`."""
