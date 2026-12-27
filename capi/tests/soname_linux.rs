@@ -8,20 +8,21 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_nbody_capi.so";
 
-/// Finds the built shared library next to the test binary (target/<profile>/).
+/// Finds the shared library that the gate builds (target/release, or target/debug).
 fn built_library() -> PathBuf {
-    let exe = std::env::current_exe().expect("test binary path");
-    let profile_dir = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target profile folder");
-    let lib = profile_dir.join(SHORT_NAME);
-    assert!(
-        lib.is_file(),
-        "{} is missing; build the crate with cargo build -p ricemath-nbody-capi",
-        lib.display()
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
+    for profile in ["release", "debug"] {
+        let lib = target.join(profile).join(SHORT_NAME);
+        if lib.is_file() {
+            return lib;
+        }
+    }
+    panic!(
+        "{SHORT_NAME} is missing under {}; build it with cargo build -p ricemath-nbody-capi",
+        target.display()
     );
-    lib
 }
 
 fn run(cmd: &mut Command) -> String {
