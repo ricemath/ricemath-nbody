@@ -39,13 +39,17 @@ fn archive_entries(archive: &Path) -> Result<Vec<String>, Box<dyn core::error::E
     if !out.status.success() {
         return Err("tar could not list the source package".into());
     }
-    Ok(String::from_utf8(out.stdout)?.lines().map(str::to_string).collect())
+    Ok(String::from_utf8(out.stdout)?
+        .lines()
+        .map(str::to_string)
+        .collect())
 }
 
 /// Given the three copies in python/, when the script builds the source package, then the script exits 0,
 /// the archive has each licence file once at its root, and the copies are back in python/ afterwards.
 #[test]
-fn given_copies_in_python_when_script_runs_then_archive_has_each_licence_once_and_copies_return() -> Check {
+fn given_copies_in_python_when_script_runs_then_archive_has_each_licence_once_and_copies_return()
+-> Check {
     let python = root().join("python");
     for name in LICENCES {
         if python.join(name).exists() {
@@ -73,7 +77,9 @@ fn given_copies_in_python_when_script_runs_then_archive_has_each_licence_once_an
             return Err(format!("python/{name} is not back after the script").into());
         }
         if fs::read(python.join(name))? != fs::read(root().join(name))? {
-            return Err(format!("python/{name} differs from the root file after the script").into());
+            return Err(
+                format!("python/{name} differs from the root file after the script").into(),
+            );
         }
     }
 
@@ -99,7 +105,9 @@ fn given_copies_in_python_when_script_runs_then_archive_has_each_licence_once_an
             })
             .count();
         if count != 1 {
-            return Err(format!("source package holds {name} {count} times at its root, not once").into());
+            return Err(
+                format!("source package holds {name} {count} times at its root, not once").into(),
+            );
         }
     }
 
@@ -128,7 +136,12 @@ fn given_workflow_files_when_read_then_no_job_runs_maturin_sdist_directly() -> C
                 continue;
             }
             if trimmed.contains("maturin sdist") {
-                return Err(format!("{}:{} runs maturin sdist directly", path.display(), number + 1).into());
+                return Err(format!(
+                    "{}:{} runs maturin sdist directly",
+                    path.display(),
+                    number + 1
+                )
+                .into());
             }
             if trimmed.contains("tools/python/build_sdist.sh") {
                 calls_script = true;
