@@ -97,14 +97,14 @@ fn given_wheels_workflow_when_building_then_each_step_stages_and_checks_licences
 #[test]
 fn given_copy_without_stage_call_when_checked_then_refused() {
     let text = read(WORKFLOW).replace(&format!("bash {STAGE}"), "true");
-    assert!(!refusals(&text).is_empty());
+    assert_ne!(refusals(&text), Vec::<String>::new());
 }
 
 /// Given a copy of the workflow whose wheel jobs never call the check, when it is checked, then it is refused.
 #[test]
 fn given_copy_without_check_call_when_checked_then_refused() {
     let text = read(WORKFLOW).replace(CHECK, "true");
-    assert!(!refusals(&text).is_empty());
+    assert_ne!(refusals(&text), Vec::<String>::new());
 }
 
 /// Given a copy where only the free-threaded check is changed, when it is checked, then it is refused.
@@ -119,5 +119,5 @@ fn given_copy_with_changed_freethreaded_check_when_checked_then_refused() {
     let last = text.rfind(CHECK).unwrap();
     let mut changed = text.clone();
     changed.replace_range(last..last + CHECK.len(), "tools/python/none.py");
-    assert!(!refusals(&changed).is_empty());
+    assert_ne!(refusals(&changed), Vec::<String>::new());
 }
