@@ -111,7 +111,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     assert!(unix.contains("-x c - \"$PACKAGE/lib/$STATIC\""));
     assert!(unix.contains("-x c++ - \"$PACKAGE/lib/$STATIC\""));
     assert!(unix.contains("for header in \"$PACKAGE\"/include/*.h; do"));
-    assert!(unix.contains("printf '#include \"%s\"\\n' \"${header##*/}\""));
+    assert!(unix.contains("target/capi-headers.c"));
+    assert!(unix.contains("target/capi-headers.cpp"));
     let release = job(&workflow, "release").ok_or("missing release")?;
     for required in [
         "contents: write",
