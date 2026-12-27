@@ -26,10 +26,9 @@ Work = tuple[Rows, Rows, MutableSequence[bool]]
 Scalar = type[ct.c_double] | type[ct.c_float]
 
 
-# Signatures of the C wrappers: the substep count or the shells `(levels, substeps, ratio)` come last.
-_Substeps = Callable[
-    [Sequence[float], Rows, Rows, Sequence[float], Work, float, int, int], None
-]
+# Signatures of the C wrappers: the substep count, or the shells
+# `(levels, substeps, ratio)`, comes last.
+_Substeps = Callable[[Sequence[float], Rows, Rows, Sequence[float], Work, float, int, int], None]
 _Shells = Callable[
     [Sequence[float], Rows, Rows, Sequence[float], Work, float, int, tuple[int, int, float]],
     None,
@@ -123,7 +122,7 @@ def _form(name: str, scalar: Scalar) -> Callable[..., None]:
     return call
 
 
-c99: _Substeps = cast(_Substeps, _form("hybrid_c99", ct.c_double))
-c99_f32: _Substeps = cast(_Substeps, _form("hybrid_c99_f32", ct.c_float))
-dll98: _Shells = cast(_Shells, _form("hybrid_dll98", ct.c_double))
-dll98_f32: _Shells = cast(_Shells, _form("hybrid_dll98_f32", ct.c_float))
+c99: _Substeps = cast("_Substeps", _form("hybrid_c99", ct.c_double))
+c99_f32: _Substeps = cast("_Substeps", _form("hybrid_c99_f32", ct.c_float))
+dll98: _Shells = cast("_Shells", _form("hybrid_dll98", ct.c_double))
+dll98_f32: _Shells = cast("_Shells", _form("hybrid_dll98_f32", ct.c_float))
