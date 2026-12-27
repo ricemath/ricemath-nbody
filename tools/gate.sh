@@ -29,7 +29,7 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports \
   golangci-lint mh_style mh_lint mh_metric mkoctfile node octave perl perlcritic \
-  perltidy podchecker prove python3 R Rscript ruff \
+  perltidy podchecker prove pyright python3 R Rscript ruff \
   gfortran fpm javac java dotnet \
   qemu-aarch64 aarch64-linux-gnu-gcc rustup staticcheck tsc; do
   require_tool "$tool"
@@ -417,6 +417,8 @@ if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs
 fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
+step "Python public types: pyright --verifytypes reports 100 percent (docstrings are not checked)"
+PYTHONPATH=python pyright --verifytypes pyrmathnbody --ignoreexternal
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 

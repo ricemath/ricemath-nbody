@@ -8,6 +8,7 @@ place: `q` and `v` hold one three-value row per body, `close` one flag per body.
 import ctypes as ct
 import inspect
 from collections.abc import Callable, MutableSequence, Sequence
+from typing import cast
 
 from ._functions import (
     ErrorDetail,
@@ -23,6 +24,15 @@ from ._native import LIB, declare
 Rows = MutableSequence[Sequence[float]]
 Work = tuple[Rows, Rows, MutableSequence[bool]]
 Scalar = type[ct.c_double] | type[ct.c_float]
+
+
+# Signatures of the C wrappers: the substep count, or the shells
+# `(levels, substeps, ratio)`, comes last.
+_Substeps = Callable[[Sequence[float], Rows, Rows, Sequence[float], Work, float, int, int], None]
+_Shells = Callable[
+    [Sequence[float], Rows, Rows, Sequence[float], Work, float, int, tuple[int, int, float]],
+    None,
+]
 _ERRORS = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
 _NAMES = "mu mu_len pos pos_len vel vel_len r_crit r_crit_len q q_len v v_len close close_len"
 
@@ -112,7 +122,7 @@ def _form(name: str, scalar: Scalar) -> Callable[..., None]:
     return call
 
 
-c99 = _form("hybrid_c99", ct.c_double)
-c99_f32 = _form("hybrid_c99_f32", ct.c_float)
-dll98 = _form("hybrid_dll98", ct.c_double)
-dll98_f32 = _form("hybrid_dll98_f32", ct.c_float)
+c99: _Substeps = cast("_Substeps", _form("hybrid_c99", ct.c_double))
+c99_f32: _Substeps = cast("_Substeps", _form("hybrid_c99_f32", ct.c_float))
+dll98: _Shells = cast("_Shells", _form("hybrid_dll98", ct.c_double))
+dll98_f32: _Shells = cast("_Shells", _form("hybrid_dll98_f32", ct.c_float))
