@@ -74,6 +74,24 @@ fn has_build_targets(build: &str) -> bool {
     TARGETS.iter().all(|target| build.contains(target))
 }
 
+fn has_build_contract(build: &str) -> bool {
+    [
+        "fail-fast: false",
+        "cargo build --offline --locked --release",
+        "-p \"$LIB_CAPI_PACKAGE\"",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
+        "${LIB_CAPI_FILE}.dll.lib",
+        "-std=c99 -Wall -Wextra -Werror -pedantic",
+        "-std=c++11 -Wall -Wextra -Werror -pedantic",
+        "LICENSE-MIT LICENSE-APACHE NOTICE",
+        "actions/upload-artifact@",
+        "if-no-files-found: error",
+    ]
+    .iter()
+    .all(|required| build.contains(required))
+}
+
 fn guarded_release(workflow: &str) -> bool {
     let Some(release) = job(workflow, "release") else {
         return false;
@@ -107,21 +125,7 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     }
     let build = job(&workflow, "build").ok_or("missing build")?;
     assert!(has_build_targets(build), "missing release target");
-    for required in [
-        "fail-fast: false",
-        "cargo build --offline --locked --release",
-        "-p \"$LIB_CAPI_PACKAGE\"",
-        "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
-        "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
-        "${LIB_CAPI_FILE}.dll.lib",
-        "-std=c99 -Wall -Wextra -Werror -pedantic",
-        "-std=c++11 -Wall -Wextra -Werror -pedantic",
-        "LICENSE-MIT LICENSE-APACHE NOTICE",
-        "actions/upload-artifact@",
-        "if-no-files-found: error",
-    ] {
-        assert!(build.contains(required), "missing {required}");
-    }
+    assert!(has_build_contract(build));
     assert!(has_all_public_headers(&workflow));
     let unix = build
         .split_once("- name: Compile and link the staged Unix libraries")
