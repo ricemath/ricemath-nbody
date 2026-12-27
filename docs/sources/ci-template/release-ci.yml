@@ -146,8 +146,8 @@ jobs:
   emulated:
     name: emulated ${{ matrix.target }}
     # CAPI_TEST_EXCEPTIONS (emulated):
-    # - pages_examples.rs: its C example executable must match the emulated runner architecture.
-    # - uncertain_c.rs: its C and C++ example executables must match the emulated runner architecture.
+    # - pages_examples.rs: it needs target/release and directly runs native C executables.
+    # - uncertain_c.rs: it needs target/release and directly runs native C and C++ executables.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
