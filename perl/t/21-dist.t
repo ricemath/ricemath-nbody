@@ -76,12 +76,10 @@ my $licence_path = File::Spec->catfile( $FindBin::Bin, File::Spec->updir, 'LICEN
 open my $licence_fh, '<', $licence_path or croak "open $licence_path: $!";
 my $licence = do { local $/ = undef; <$licence_fh> };
 close $licence_fh or croak "close $licence_path: $!";
-my $apache_line = qr{
-    ^ TERMS \s AND \s CONDITIONS \s FOR \s USE, \s REPRODUCTION, \s AND \s DISTRIBUTION $
-}xm;
-my $mit_line = qr{
-    ^ Permission \s is \s hereby \s granted, \s free \s of \s charge
-}xm;
+my $apache_text = 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION';
+my $mit_text    = 'Permission is hereby granted, free of charge';
+my $apache_line = qr{^\Q$apache_text\E$}m;
+my $mit_line    = qr{^\Q$mit_text\E}m;
 like( $licence, $apache_line, 'LICENSE has the full Apache 2.0 terms' );
 like( $licence, $mit_line,    'LICENSE has the full MIT text' );
 
