@@ -60,6 +60,7 @@ jobs:
           export RUSTUP_TOOLCHAIN=stable
           export RUSTFLAGS="$IMAGE_RUSTFLAGS"
           "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
@@ -98,6 +99,7 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
       - name: Test the wheel with the fixture replay
@@ -143,7 +145,10 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          # No copy of the licence files in python/ while maturin sdist runs: the root crate supplies them.
+          rm -rf python/licenses
           (cd python && python -m maturin sdist --out ../sdist-out)
+          mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
           mkdir -p target/python
           cargo run --locked --release -p "$LIB_WASM_PACKAGE" --example fixture_results > target/python/fixture_results.tsv
           CARGO_NET_OFFLINE=false bash tools/python/sdist_install_check.sh sdist-out target/python/fixture_results.tsv

@@ -12,3 +12,5 @@ __pycache__/
 /wasm/js/LICENSE-MIT
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
+# Copies of the licence files for the Python wheel and sdist; staged by tools/gate.sh and wheels.yml.
+/python/licenses/
