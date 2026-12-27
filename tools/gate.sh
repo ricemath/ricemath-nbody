@@ -809,11 +809,8 @@ python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is out of 
 sdist_dir="$PWD/target/sdist"
 mkdir -p "$sdist_dir"
 find "$sdist_dir" -maxdepth 1 -name 'pyrmathnbody-*.tar.gz' -delete
-# The source package takes LICENSE-MIT, LICENSE-APACHE and NOTICE from the root crate: python/ must hold no copy
-# while maturin sdist runs (a second copy stops it with "was already added"). The copies go back after it.
-rm -rf python/licenses
-(cd python && maturin sdist --out "$sdist_dir")
-mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
+# The script moves the licence copies out of python/ while maturin sdist runs and puts them back on exit.
+bash tools/python/build_sdist.sh "$sdist_dir"
 python3 -I - "$sdist_dir" <<'PY_SDIST'
 import sys
 import tarfile
