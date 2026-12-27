@@ -74,7 +74,8 @@ jobs:
           cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
       - name: Build the C library
         if: hashFiles('capi/tests/smoke.c') != ''
-        run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
+        run: |
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
       - name: C smoke test on Linux and macOS
         if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
         run: |
@@ -89,6 +90,7 @@ jobs:
         if: hashFiles('capi/tests/smoke.c') != '' && runner.os == 'Windows'
         shell: pwsh
         run: |
+          $env:CARGO_TARGET_DIR = "$env:GITHUB_WORKSPACE/target"
           New-Item -ItemType Directory -Force target | Out-Null
           $output = & cargo rustc --release --locked -p $env:LIB_CAPI_PACKAGE --lib --crate-type staticlib -- --print native-static-libs 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Could not obtain Rust native libraries' }
