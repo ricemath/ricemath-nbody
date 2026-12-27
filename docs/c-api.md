@@ -11,6 +11,7 @@ This C library has no formula of its own. It calls the Rust core, and each resul
 
 Use a prebuilt archive from the releases page below.
 The C library is in no package registry.
+The shared library has the name `lib<name>.so` (Linux) or `@rpath/lib<name>.dylib` (macOS), so a program finds it through the rpath or a standard folder, not through the build folder.
 To build from source, run this command from the repository root:
 
 ```sh
