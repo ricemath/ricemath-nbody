@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Licence: NOTICE ends with the licence texts of the crates that compiled packages contain (`tools/third_party_notices.py`, checked by a gate step); libm is listed as MIT only. The wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE (`license-files`), and the npm package and the C archive carry NOTICE. Test: `tests/third_party_notices.rs`. No change in `src/`.
 - CI: the "Test in Alpine" job passes `--config patch.crates-io.ricemath-core.path="vendor/generated/num-core"` with double quotes inside its single-quoted `sh -c` script, because the outer shell removed the single quotes and cargo failed with a TOML parse error. The gate test `tests/release_ci_alpine_config.rs` finds no single quote in that script and runs each `--config` word through `sh`. No change in `src/`; the other jobs are unchanged.
 - CI: the platform jobs (native, Alpine and emulated) find the one unpacked crate folder first, check that there is exactly one, and copy `vendor/generated/num-core` into it. Before, `mkdir -p "$LIB_CRATE"-*` created a folder whose name held a star. The gate test `tests/release_ci_crate_folder.rs` runs these lines with `sh`. No change in `src/`.
 - CI and gate: the core crate is tested from the unpacked crate package (no python3, node or git); tests of the repository itself (documents, lint, generators, workflows, C header) stay out of the package and run in `tools/gate.sh`. No change in `src/`.
