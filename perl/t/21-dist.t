@@ -71,6 +71,15 @@ alarm 0;
 chdir $cwd or croak "restore working directory: $!";
 croak $error if !$success;
 
+# Given the LICENSE file of the distribution, when read, then it has the full Apache 2.0 text and the MIT text.
+my $licence_path = File::Spec->catfile( $FindBin::Bin, File::Spec->updir, 'LICENSE' );
+open my $licence_fh, '<', $licence_path or croak "open $licence_path: $!";
+my $licence = do { local $/; <$licence_fh> };
+close $licence_fh or croak "close $licence_path: $!";
+like( $licence, qr/^TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION$/m,
+    'LICENSE has the full Apache 2.0 terms' );
+like( $licence, qr/^Permission is hereby granted, free of charge/m, 'LICENSE has the full MIT text' );
+
 done_testing;
 
 1;
