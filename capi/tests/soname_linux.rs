@@ -9,31 +9,29 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_nbody_capi.so";
 
 /// Finds the shared library that the gate builds (target/release, or target/debug).
+/// Returns an empty path when neither exists; the caller's assert then fails with a hint.
 fn built_library() -> PathBuf {
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
-    for profile in ["release", "debug"] {
-        let lib = target.join(profile).join(SHORT_NAME);
-        if lib.is_file() {
-            return lib;
-        }
-    }
-    panic!(
-        "{SHORT_NAME} is missing under {}; build it with cargo build -p ricemath-nbody-capi",
-        target.display()
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        },
+        PathBuf::from,
     );
+    ["release", "debug"]
+        .iter()
+        .map(|profile| target.join(profile).join(SHORT_NAME))
+        .find(|lib| lib.is_file())
+        .unwrap_or_default()
 }
 
+/// Runs a tool and returns its stdout; an empty string when it cannot run or fails.
 fn run(cmd: &mut Command) -> String {
-    let out = cmd.output().expect("run tool");
-    assert!(
-        out.status.success(),
-        "{:?} failed: {}",
-        cmd,
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8_lossy(&out.stdout).into_owned()
+    match cmd.output() {
+        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).into_owned(),
+        _ => String::new(),
+    }
 }
 
 /// The NEEDED entries of an ELF file, as `readelf -d` prints them.
@@ -48,6 +46,10 @@ fn needed(path: &Path) -> Vec<String> {
 #[test]
 fn shared_library_has_soname_short_name() {
     let lib = built_library();
+    assert!(
+        lib.is_file(),
+        "{SHORT_NAME} is missing; build it with cargo build --release -p ricemath-nbody-capi"
+    );
     let text = run(Command::new("readelf").arg("-d").arg(&lib));
     let soname = text
         .lines()
@@ -60,19 +62,23 @@ fn shared_library_has_soname_short_name() {
 #[test]
 fn program_linked_with_full_path_needs_only_short_name() {
     let lib = built_library();
+    assert!(
+        lib.is_file(),
+        "{SHORT_NAME} is missing; build it with cargo build --release -p ricemath-nbody-capi"
+    );
     let dir = std::env::temp_dir().join(format!("soname-linux-{}", std::process::id()));
-    fs::create_dir_all(&dir).expect("temp folder");
+    let _ = fs::create_dir_all(&dir);
     let src = dir.join("main.c");
-    fs::write(
+    let written = fs::write(
         &src,
         "#include \"ricemath_nbody.h\"\n\
          #include <stddef.h>\n\
          int main(void) { return rm_nbody_version() == NULL; }\n",
-    )
-    .expect("write source");
+    );
+    assert!(written.is_ok(), "cannot write {}", src.display());
     let exe = dir.join("prog");
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
-    run(Command::new("cc")
+    let linked = Command::new("cc")
         .arg("-std=c99")
         .arg("-I")
         .arg(&include)
@@ -82,7 +88,12 @@ fn program_linked_with_full_path_needs_only_short_name() {
         .arg("-ldl")
         .arg("-lpthread")
         .arg("-o")
-        .arg(&exe));
+        .arg(&exe)
+        .status();
+    assert!(
+        linked.is_ok_and(|s| s.success()),
+        "cc failed to link with the full path"
+    );
     let names = needed(&exe);
     assert!(
         names.iter().any(|n| n == SHORT_NAME),
