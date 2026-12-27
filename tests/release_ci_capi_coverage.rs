@@ -37,9 +37,11 @@ fn has_full_test_command(body: &str, runner: &str) -> bool {
 
 fn capi_test_files() -> std::io::Result<Vec<String>> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/tests");
-    let mut names = fs::read_dir(dir)?
-        .filter_map(Result::ok)
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+    let entries = fs::read_dir(dir)?
+        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    let mut names = entries
+        .into_iter()
         .filter(|name| {
             Path::new(name)
                 .extension()
