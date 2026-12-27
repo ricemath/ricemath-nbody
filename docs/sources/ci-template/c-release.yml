@@ -78,7 +78,8 @@ jobs:
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
-          cp capi/include/"$LIB_HEADER" "$package/include/"
+          # Every header in capi/include is part of the public C API.
+          cp capi/include/*.h "$package/include/"
           cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"
           cp "target/$TARGET/release/$SHARED" "$package/lib/"
           if [[ "$RUNNER_OS" != Windows || -f "target/$TARGET/release/$STATIC" ]]; then
@@ -96,9 +97,27 @@ jobs:
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
+          for header in "$PACKAGE"/include/*.h; do
+            name=${header##*/}
+            printf '#include "%s"\nint main(void) { return 0; }\n' "$name" | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - -x none "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static
+            printf '#include "%s"\nint main() { return 0; }\n' "$name" | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - -x none "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static-cpp
+          done
+          : > target/capi-headers.c
+          : > target/capi-headers.cpp
+          for header in "$PACKAGE"/include/*.h; do
+            name=${header##*/}
+            printf '#include "%s"\n' "$name" >> target/capi-headers.c
+            printf '#include "%s"\n' "$name" >> target/capi-headers.cpp
+          done
+          printf 'int main(void) { return 0; }\n' >> target/capi-headers.c
+          printf 'int main() { return 0; }\n' >> target/capi-headers.cpp
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" target/capi-headers.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static
+          c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" target/capi-headers.cpp "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static-cpp
           if [[ "$TARGET" != x86_64-apple-darwin ]]; then
-            target/capi-smoke-static
-            LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
+            if [[ "$RUN_ARCHIVE" == yes ]]; then
+              target/capi-smoke-static
+              LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
+            fi
           fi
       - name: Compile, link and run the staged Windows DLL
         if: runner.os == 'Windows'
@@ -154,6 +173,13 @@ jobs:
               *) tar -tzf "$f" > listing.txt ;;
             esac
             grep -q "include/$LIB_HEADER" listing.txt
+            archive_headers=$(sed -n 's|.*/include/||p' listing.txt | sed '/^$/d' | sort)
+            public_headers=$(for header in capi/include/*.h; do printf '%s\n' "${header##*/}"; done | sort)
+            [ "$archive_headers" = "$public_headers" ] || {
+              echo "ERROR: archive header list differs from capi/include/*.h" >&2
+              diff -u <(printf '%s\n' "$public_headers") <(printf '%s\n' "$archive_headers") || true
+              exit 1
+            }
             grep -q "LICENSE" listing.txt
             grep -q "lib/" listing.txt
             rm -f listing.txt

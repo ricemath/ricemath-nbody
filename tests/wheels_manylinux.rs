@@ -74,23 +74,28 @@ fn release_matrix_comes_from_pinned_template() {
         );
     assert_eq!(read(".github/workflows/release-ci.yml"), expected);
     let source = read("docs/sources/ci-template/c-release.yml");
-    // Given the C template, when adapted, then the uncertain header is staged, compiled and listed.
-    // The template is a shared copy and stays unchanged, so these exact lines are added here.
+    // Given the C template, when adapted, then archive checks cover every public header.
     let expected = source
         .replace("ricemath-roots", "ricemath-nbody")
-        .replace("ricemath_roots", "ricemath_nbody")
-        .replace(
-            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n",
-            "          cp capi/include/\"$LIB_HEADER\" \"$package/include/\"\n          cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"\n",
+        .replace("ricemath_roots", "ricemath_nbody");
+    let headers = fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/include"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("h"))
+        })
+        .collect::<Vec<_>>();
+    assert!(!headers.is_empty(), "the C API must have public headers");
+    assert!(expected.contains("cp capi/include/*.h \"$package/include/\""));
+    assert!(expected.contains("for header in capi/include/*.h"));
+    assert!(
+        expected.contains(
+            "archive_headers=$(sed -n 's|.*/include/||p' listing.txt | sed '/^$/d' | sort)"
         )
-        .replace(
-            "            grep -q \"include/$LIB_HEADER\" listing.txt\n",
-            "            grep -q \"include/$LIB_HEADER\" listing.txt\n            grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt\n",
-        )
-        .replace(
-            "          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
-            "          echo '#include \"ricemath_nbody_uncertain.h\"' | cc -std=c99 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c -fsyntax-only -\n          echo '#include \"ricemath_nbody_uncertain.h\"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic \"${flags[@]}\" -I \"$PACKAGE/include\" -x c++ -fsyntax-only -\n          if [[ \"$TARGET\" != x86_64-apple-darwin ]]; then\n",
-        );
+    );
+    assert!(expected.contains("[ \"$archive_headers\" = \"$public_headers\" ]"));
     // Given the level and ARM64 additions, when compared, then every other template line stays, in order.
     // These template lines are changed on purpose: the architecture choice, the archive count and
     // list, the release text and the artifact name.

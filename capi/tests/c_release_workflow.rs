@@ -51,6 +51,48 @@ fn pinned_actions(workflow: &str) -> bool {
     count > 0
 }
 
+fn public_headers() -> Result<Vec<String>, Box<dyn core::error::Error>> {
+    let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
+    Ok(fs::read_dir(include)?
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("h"))
+        })
+        .collect())
+}
+
+fn has_all_public_headers(workflow: &str) -> bool {
+    workflow.contains("cp capi/include/*.h \"$package/include/\"")
+        && workflow.contains("public_headers=$(for header in capi/include/*.h; do printf '%s\\n'")
+        && workflow.contains("sed -n 's|.*/include/||p' listing.txt | sed '/^$/d' | sort")
+        && workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]")
+}
+
+fn has_build_targets(build: &str) -> bool {
+    TARGETS.iter().all(|target| build.contains(target))
+}
+
+fn has_build_contract(build: &str) -> bool {
+    [
+        "fail-fast: false",
+        "cargo build --offline --locked --release",
+        "-p \"$LIB_CAPI_PACKAGE\"",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
+        "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
+        "${LIB_CAPI_FILE}.dll.lib",
+        "-std=c99 -Wall -Wextra -Werror -pedantic",
+        "-std=c++11 -Wall -Wextra -Werror -pedantic",
+        "LICENSE-MIT LICENSE-APACHE NOTICE",
+        "actions/upload-artifact@",
+        "if-no-files-found: error",
+    ]
+    .iter()
+    .all(|required| build.contains(required))
+}
+
 fn guarded_release(workflow: &str) -> bool {
     let Some(release) = job(workflow, "release") else {
         return false;
@@ -83,25 +125,20 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         assert!(workflow.contains(required), "missing {required}");
     }
     let build = job(&workflow, "build").ok_or("missing build")?;
-    for target in TARGETS {
-        assert!(build.contains(target), "missing {target}");
-    }
-    for required in [
-        "fail-fast: false",
-        "cargo build --offline --locked --release",
-        "-p \"$LIB_CAPI_PACKAGE\"",
-        "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
-        "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
-        "${LIB_CAPI_FILE}.dll.lib",
-        "capi/include/\"$LIB_HEADER\"",
-        "cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"",
-        "grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt",
-        "LICENSE-MIT LICENSE-APACHE NOTICE",
-        "actions/upload-artifact@",
-        "if-no-files-found: error",
-    ] {
-        assert!(build.contains(required), "missing {required}");
-    }
+    assert!(has_build_targets(build), "missing release target");
+    assert!(has_build_contract(build));
+    assert!(has_all_public_headers(&workflow));
+    let unix = build
+        .split_once("- name: Compile and link the staged Unix libraries")
+        .ok_or("missing Unix compile step")?
+        .1;
+    assert!(unix.contains("-x c - -x none \"$PACKAGE/lib/$STATIC\""));
+    assert!(unix.contains("-x c++ - -x none \"$PACKAGE/lib/$STATIC\""));
+    assert!(unix.contains("for header in \"$PACKAGE\"/include/*.h; do"));
+    assert!(unix.contains("-std=c99 -Wall -Wextra -Werror -pedantic"));
+    assert!(unix.contains("-std=c++11 -Wall -Wextra -Werror -pedantic"));
+    assert!(unix.contains("target/capi-headers.c"));
+    assert!(unix.contains("target/capi-headers.cpp"));
     let release = job(&workflow, "release").ok_or("missing release")?;
     for required in [
         "contents: write",
@@ -120,6 +157,35 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
     ] {
         assert!(release.contains(required), "missing {required}");
+    }
+    Ok(())
+}
+
+// Given public headers, when the workflow contract runs, then every header is staged and checked.
+#[test]
+fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read_repo(".github/workflows/c-release.yml")?;
+    let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
+    let headers = public_headers()?;
+    assert_ne!(headers.len(), 0);
+    assert!(has_all_public_headers(&workflow));
+    for header in headers {
+        assert!(
+            include.join(&header).is_file(),
+            "public header does not exist: {header}"
+        );
+        assert!(workflow.contains("${header##*/}"));
+    }
+    for header in [
+        "ricemath_nbody.h",
+        "ricemath_nbody_hybrid.h",
+        "ricemath_nbody_uncertain.h",
+        "ricemath_nbody_x13.h",
+    ] {
+        assert!(
+            include.join(header).is_file(),
+            "missing expected header: {header}"
+        );
     }
     Ok(())
 }
