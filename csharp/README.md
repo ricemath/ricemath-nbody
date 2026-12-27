@@ -407,43 +407,6 @@ C# method: `NBody.Sub`.
 
 **In plain words:** Subtracts the second 3-vector from the first and gives the difference.
 
-## Release notes
-
-The C# binding covers every function of the C header `ricemath_nbody.h`, in double and single precision.
-
-## Technical notes
-
-The test program in `csharp/tests/` lists the functions of the header and fails when one has no method and no reason on this page. It replays the reference data of the repository and runs 4 threads. Run it with `RICEMATH_NBODY_LIB` set to the C library.
-
-More: <https://github.com/ricemath/ricemath-nbody/tree/main/csharp>
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
-## Technical notes
-
-The Java gate compiles every source with `--release 22 -Xlint:all -Werror`, builds a jar with the
-local native library, and runs `NBodyTest` from that jar with no library override. It also checks
-missing-platform errors, extraction cleanup, Maven metadata and the Cargo version.
-The tests compare every exported function in the C headers with reflected Java signatures, replay
-independent O/X fixtures without changing their bounds, and check tree, unit and hybrid reference data.
-A negative compilation test executes the exact Java gate block with an invalid source file.
-
-Binding specification: the native C functions define the mathematical operations and validation order.
-Every numeric overload calls its corresponding C symbol, with `float` selecting `_f32`.
-Tree node size and alignment are queried from the library before allocating a confined workspace;
-65 cells per body bound the tree depth. Henon methods return `[length, mass, time]`.
-`hybridC99` uses uint32 steps and substeps. `hybridDll98` uses uint32 steps, uint8 substeps,
-levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
-Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
-All formulas and citations remain those of the core specifications and module documentation.
-
-<!-- user-page -->
-
 ## Added functions: tiled and tree forces, Henon and physical units, hybrid steps
 
 New in this release. Each calls the C library function of the same name (`rm_nbody_<name>`).
@@ -464,3 +427,35 @@ Example: unit sizes length 2, mass 1, time 4; one body at position (1, 0, 0) wit
 
 In C# the methods are `NBody.AccelerationsTiledNhp07`, `AccelerationsTreeBh86`, `ToHenonHm86`, `ToPhysical`, `FromPhysical`, `HybridC99`, `HybridDll98` (`double` and `float`); the Henon, physical and hybrid methods change the spans in place, and an error throws `NbodyException`. `HenonUnitsHm86` is not added: it has no plain C# method (see the uncertainty section).
 
+## Release notes
+
+The C# binding covers every function of the C header `ricemath_nbody.h`, in double and single precision.
+
+## Technical notes
+
+The test program in `csharp/tests/` lists the functions of the header and fails when one has no method and no reason on this page. It replays the reference data of the repository and runs 4 threads. Run it with `RICEMATH_NBODY_LIB` set to the C library.
+
+More: <https://github.com/ricemath/ricemath-nbody/tree/main/csharp>
+
+The Java gate compiles every source with `--release 22 -Xlint:all -Werror`, builds a jar with the
+local native library, and runs `NBodyTest` from that jar with no library override. It also checks
+missing-platform errors, extraction cleanup, Maven metadata and the Cargo version.
+The tests compare every exported function in the C headers with reflected Java signatures, replay
+independent O/X fixtures without changing their bounds, and check tree, unit and hybrid reference data.
+A negative compilation test executes the exact Java gate block with an invalid source file.
+
+Binding specification: the native C functions define the mathematical operations and validation order.
+Every numeric overload calls its corresponding C symbol, with `float` selecting `_f32`.
+Tree node size and alignment are queried from the library before allocating a confined workspace;
+65 cells per body bound the tree depth. Henon methods return `[length, mass, time]`.
+`hybridC99` uses uint32 steps and substeps. `hybridDll98` uses uint32 steps, uint8 substeps,
+levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
+Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
+All formulas and citations remain those of the core specifications and module documentation.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

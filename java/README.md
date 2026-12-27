@@ -461,13 +461,6 @@ reading it throws `NBodyException` with the reason. A bad `stdDev` throws an exc
 
 The Java binding covers all C functions, including tiled and tree forces, hybrid integrators and Henon units.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 The Java gate compiles every source with `--release 22 -Xlint:all -Werror`, builds a jar with the
@@ -486,3 +479,9 @@ levels from 0 to 8, and ratio in (0, 1). Unit sizes must be finite and positive.
 Tiled forces require positive tile size. Tree opening angle must be finite and nonnegative.
 All formulas and citations remain those of the core specifications and module documentation.
 
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

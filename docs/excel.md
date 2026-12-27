@@ -1495,217 +1495,6 @@ FALSE
 
 **Method:** Computes the Kepler period of each bound pair and keeps the smallest.
 
-## Uncertainty
-
-Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
-
-This section is for a sheet that has a measured number and its standard deviation for each input. Existing formulas do not change: every function above keeps its name, arguments and result.
-
-A cell holds one number, so the same name cannot give a value and a standard deviation. A function with `_U` at the end is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0, which is an exact input. The standard deviation has the unit of its input. The result is one row of three cells: value, std_dev, note. The value has the same bits as the plain result. When every standard deviation is 0, std_dev is 0.
-
-The note cell is empty, or it has the text `near_limit: <input>`. That text means that the nominal value plus or minus 2 standard deviations of that input leaves the range of the input. The result is complete; the note is not a failure. A nominal value outside the range, or a standard deviation that is negative, infinite or not a number, gives `#NUM!`; the Office.js error text names the input (`std_dev` for a bad standard deviation). An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell.
-
-| Plain function | Function with standard deviations |
-|---|---|
-| `NBODY.CHANGEOVER_WEIGHT(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_U(r, r_crit, u_r, u_r_crit)` |
-| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U(r, r_crit, u_r, u_r_crit)` |
-| `NBODY.MUTUAL_HILL_RADIUS(a1, a2, mu1, mu2, mu_central)` | `NBODY.MUTUAL_HILL_RADIUS_U(a1, a2, mu1, mu2, mu_central, u_a1, u_a2, u_mu1, u_mu2, u_mu_central)` |
-| `NBODY.HILL_RADIUS(a, e, mu_body, mu_central)` | `NBODY.HILL_RADIUS_U(a, e, mu_body, mu_central, u_a, u_e, u_mu_body, u_mu_central)` |
-
-The four names are `NBODY.CHANGEOVER_WEIGHT_U`, `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U`, `NBODY.MUTUAL_HILL_RADIUS_U` and `NBODY.HILL_RADIUS_U`.
-
-The plain call, then the call with standard deviations:
-
-```excel
-=NBODY.HILL_RADIUS(1,0.2,0.0003,1.3)
-```
-
-```text
-0.0340232296226
-```
-
-```excel
-=NBODY.HILL_RADIUS_U(1,0.2,0.0003,1.3,0.01,0.02,0.00001,0.03)
-```
-
-```text
-0.0340232296226 0.00102501346763 ""
-```
-
-Here `e` is within 2 standard deviations of its lower limit 0, so the note names it:
-
-```excel
-=NBODY.HILL_RADIUS_U(1,0.01,0.0003,1.3,0,0.01,0,0)
-```
-
-```text
-0.042103746658 0.000425290370283 "near_limit: e"
-```
-
-A function that Excel does not have today has no `_U` function. `henon_units_hm86` is in the uncertainty scope but has no Excel function, so it is listed here and not added. The [Excel XLL page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#uncertainty) has the same functions for the XLL.
-
-## Errors
-
-The Rust status of a failed call maps to an Excel error cell:
-
-| Rust status | Excel error |
-|---|---|
-| invalid input, no value | `#NUM!` |
-| any other status | `#VALUE!` |
-
-The hover message of the cell is the text of the wrapper error: the name of the input, a colon and
-the reason, for example `a must be finite and above 0`.
-
-Office.js returns `FALSE` when straight paths do not collide within the interval. The XLL returns `#NUM!` for that case. The XLL also gives `#NUM!` for malformed vectors and nonnumeric or nonfinite range cells. A range conversion or allocation failure gives `#VALUE!`. The XLL does not show C error details in a hover message. Correct the named input, the range size or the units.
-
-## Number types
-
-Both add-ins calculate with 64-bit floating point numbers (double precision). There is no single precision function. Excel displays fewer digits when a cell is narrow. Example results below use 12 significant digits and list spill cells in their order. Use the same length and time units for a whole call. `mu` is G times mass, in L³/t²; a zero mass is a test particle. Energy and momentum outputs include a factor of G. Divide by your G for physical mass units.
-
-## Accuracy
-
-The binding preserves the bits of the core calculation. Tests compare the results with calculations at 60 decimal digits and with NumPy and SciPy results. The report covers 19 functions. Its largest scaled error is 4.607 million for double precision (single precision is not exposed in Excel). These are multiples of machine precision times the case scale, not relative errors. Machine precision is about 2.22 × 10⁻¹⁶ for double and 1.19 × 10⁻⁷ for single. Difficult close pairs and large absolute coordinates can lose more digits.
-
-The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) gives the measured values. These checks do not measure long-run energy conservation or speed.
-
-## Release notes
-
-- Unreleased: MATLAB, Octave and Excel bindings are available in this repository. No package archive or store listing is released for these bindings.
-- 0.1.1: package and documentation fixes. The bindings use library version 0.1.1.
-- 0.1.0: gravity, energy, conserved quantities, fixed time steps, Jacobi coordinates, close-pair checks and time scales.
-
-Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
-
-## Help
-
-Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
-
-
-## Technical notes
-
-**Status**
-
-The add-ins are built and sideloaded locally. There is no AppSource listing. The XLL is available in this repository.
-
-**How it works**
-
-- One shared runtime page (`excel/src/functions.html`) loads the WebAssembly module once and
-  associates every function name with its handler.
-- `excel/generated/functions.json` is generated from the JSDoc of `excel/src/functions.ts`
-  (`@customfunction`, `@param`, `@returns`). The gate checks that the file is current.
-- The handlers flatten the ranges and call the wrapper `wasm/js/nbody.js`. The wasm module wraps the
-  Rust functions named in the table above.
-
-**Build and sideload**
-
-These are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel: Insert > Add-ins > Upload My Add-in, and select the built manifest.
-
-The online `office-addin-manifest validate` is an owner check; the gate does not run it.
-
-**Lint and tests**
-
-The gate runs these steps on the Excel files:
-
-- `node excel/tools/addin.mjs functions-json --check` and `check-manifest`.
-- `tsc` with strict options, `eslint --max-warnings 0` and `prettier --check`.
-- `node --experimental-strip-types --test excel/tests/*.test.ts`; no Excel is needed.
-
-The host tool prefix is installed with:
-
-```sh
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-An exception to a lint rule needs a reason on the same line:
-`// eslint-disable-next-line <rule> -- <reason>`. Other forms fail the gate.
-
-**Example**
-
-Source: [excel/examples/example.ts](https://github.com/ricemath/ricemath-nbody/blob/main/excel/examples/example.ts). It prints the cells that an Excel
-user sees. Run from the repository root after building the wasm module:
-
-```sh
-node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_nbody_wasm.wasm
-```
-
-`docs.test.ts` runs the example and compares its output with the following block.
-
-<!-- expected output of excel/examples/example.ts -->
-```text
-=NBODY.NORM(A1:C1) -> 13
-=NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0) -> -0.05
-=NBODY.HILL_RADIUS(1, 0.1, 0.001, 1) -> 0.0624025146916
-=NBODY.CLOSEST_PAIR(A2:I2) -> 0 1 1
-=NBODY.CHANGEOVER_WEIGHT(0.5, 1) -> 0.396687496825
-=NBODY.HILL_RADIUS(-1, 0.1, 0.001, 1) -> #NUM! (a: must be finite and above 0)
-=NBODY.ADD(A1:B1, A1:C1) -> #VALUE! (too few values)
-```
-
-The source:
-
-```ts
-import { readFile } from "node:fs/promises";
-import { load } from "../../wasm/js/nbody.js";
-import { setEngine } from "../src/engine.ts";
-import {
-  add,
-  changeover_weight,
-  closest_pair,
-  energy,
-  hill_radius,
-  norm,
-} from "../src/functions.ts";
-
-const path = process.argv[2];
-if (!path) throw new Error("usage: node example.ts <module.wasm>");
-setEngine(await load(await readFile(path)));
-
-/** Show a number with 12 significant digits, as a wide Excel cell does. */
-function show(value: number): string {
-  return String(Number(value.toPrecision(12)));
-}
-
-/** Show a result or the error cell with its hover message. */
-function cell(formula: string, run: () => number | number[][]): string {
-  try {
-    const value = run();
-    const cells = typeof value === "number" ? [value] : value.flat();
-    return `${formula} -> ${cells.map(show).join(" ")}`;
-  } catch (error: unknown) {
-    const code = (error as { code?: unknown }).code;
-    const message = error instanceof Error ? error.message : String(error);
-    return `${formula} -> ${String(code)} (${message})`;
-  }
-}
-
-const mu = [[1], [0.1]];
-const pos = [[0, 0, 0, 1, 0, 0]];
-const vel = [[0, 0, 0, 0, 1, 0]];
-
-const lines = [
-  cell("=NBODY.NORM(A1:C1)", () => norm([[3, 4, 12]])),
-  cell("=NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0)", () => energy(mu, pos, vel, 0)),
-  cell("=NBODY.HILL_RADIUS(1, 0.1, 0.001, 1)", () => hill_radius(1, 0.1, 0.001, 1)),
-  cell("=NBODY.CLOSEST_PAIR(A2:I2)", () => closest_pair([[0, 0, 0, 1, 0, 0, 0, 3, 0]])),
-  cell("=NBODY.CHANGEOVER_WEIGHT(0.5, 1)", () => changeover_weight(0.5, 1)),
-  cell("=NBODY.HILL_RADIUS(-1, 0.1, 0.001, 1)", () => hill_radius(-1, 0.1, 0.001, 1)),
-  cell("=NBODY.ADD(A1:B1, A1:C1)", () => add([[1, 2]], [[1, 2, 3]])),
-];
-
-console.log(lines.join("\n"));
-```
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ### NBODY.ACCELERATIONS_TILED_NHP07
 
 **Name:** `NBODY.ACCELERATIONS_TILED_NHP07`
@@ -1945,3 +1734,214 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 ```
 
 **Method:** Blends steps over nested radius levels, each level with a smaller substep.
+
+## Uncertainty
+
+Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
+
+This section is for a sheet that has a measured number and its standard deviation for each input. Existing formulas do not change: every function above keeps its name, arguments and result.
+
+A cell holds one number, so the same name cannot give a value and a standard deviation. A function with `_U` at the end is added beside the plain function. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0, which is an exact input. The standard deviation has the unit of its input. The result is one row of three cells: value, std_dev, note. The value has the same bits as the plain result. When every standard deviation is 0, std_dev is 0.
+
+The note cell is empty, or it has the text `near_limit: <input>`. That text means that the nominal value plus or minus 2 standard deviations of that input leaves the range of the input. The result is complete; the note is not a failure. A nominal value outside the range, or a standard deviation that is negative, infinite or not a number, gives `#NUM!`; the Office.js error text names the input (`std_dev` for a bad standard deviation). An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell.
+
+| Plain function | Function with standard deviations |
+|---|---|
+| `NBODY.CHANGEOVER_WEIGHT(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_U(r, r_crit, u_r, u_r_crit)` |
+| `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE(r, r_crit)` | `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U(r, r_crit, u_r, u_r_crit)` |
+| `NBODY.MUTUAL_HILL_RADIUS(a1, a2, mu1, mu2, mu_central)` | `NBODY.MUTUAL_HILL_RADIUS_U(a1, a2, mu1, mu2, mu_central, u_a1, u_a2, u_mu1, u_mu2, u_mu_central)` |
+| `NBODY.HILL_RADIUS(a, e, mu_body, mu_central)` | `NBODY.HILL_RADIUS_U(a, e, mu_body, mu_central, u_a, u_e, u_mu_body, u_mu_central)` |
+
+The four names are `NBODY.CHANGEOVER_WEIGHT_U`, `NBODY.CHANGEOVER_WEIGHT_DERIVATIVE_U`, `NBODY.MUTUAL_HILL_RADIUS_U` and `NBODY.HILL_RADIUS_U`.
+
+The plain call, then the call with standard deviations:
+
+```excel
+=NBODY.HILL_RADIUS(1,0.2,0.0003,1.3)
+```
+
+```text
+0.0340232296226
+```
+
+```excel
+=NBODY.HILL_RADIUS_U(1,0.2,0.0003,1.3,0.01,0.02,0.00001,0.03)
+```
+
+```text
+0.0340232296226 0.00102501346763 ""
+```
+
+Here `e` is within 2 standard deviations of its lower limit 0, so the note names it:
+
+```excel
+=NBODY.HILL_RADIUS_U(1,0.01,0.0003,1.3,0,0.01,0,0)
+```
+
+```text
+0.042103746658 0.000425290370283 "near_limit: e"
+```
+
+A function that Excel does not have today has no `_U` function. `henon_units_hm86` is in the uncertainty scope but has no Excel function, so it is listed here and not added. The [Excel XLL page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#uncertainty) has the same functions for the XLL.
+
+## Errors
+
+The Rust status of a failed call maps to an Excel error cell:
+
+| Rust status | Excel error |
+|---|---|
+| invalid input, no value | `#NUM!` |
+| any other status | `#VALUE!` |
+
+The hover message of the cell is the text of the wrapper error: the name of the input, a colon and
+the reason, for example `a must be finite and above 0`.
+
+Office.js returns `FALSE` when straight paths do not collide within the interval. The XLL returns `#NUM!` for that case. The XLL also gives `#NUM!` for malformed vectors and nonnumeric or nonfinite range cells. A range conversion or allocation failure gives `#VALUE!`. The XLL does not show C error details in a hover message. Correct the named input, the range size or the units.
+
+## Number types
+
+Both add-ins calculate with 64-bit floating point numbers (double precision). There is no single precision function. Excel displays fewer digits when a cell is narrow. Example results below use 12 significant digits and list spill cells in their order. Use the same length and time units for a whole call. `mu` is G times mass, in L³/t²; a zero mass is a test particle. Energy and momentum outputs include a factor of G. Divide by your G for physical mass units.
+
+## Accuracy
+
+The binding preserves the bits of the core calculation. Tests compare the results with calculations at 60 decimal digits and with NumPy and SciPy results. The report covers 19 functions. Its largest scaled error is 4.607 million for double precision (single precision is not exposed in Excel). These are multiples of machine precision times the case scale, not relative errors. Machine precision is about 2.22 × 10⁻¹⁶ for double and 1.19 × 10⁻⁷ for single. Difficult close pairs and large absolute coordinates can lose more digits.
+
+The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) gives the measured values. These checks do not measure long-run energy conservation or speed.
+
+## Release notes
+
+- Unreleased: MATLAB, Octave and Excel bindings are available in this repository. No package archive or store listing is released for these bindings.
+- 0.1.1: package and documentation fixes. The bindings use library version 0.1.1.
+- 0.1.0: gravity, energy, conserved quantities, fixed time steps, Jacobi coordinates, close-pair checks and time scales.
+
+Read the full [change log](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a problem on the [issues page](https://github.com/ricemath/ricemath-nbody/issues).
+
+
+## Technical notes
+
+**Status**
+
+The add-ins are built and sideloaded locally. There is no AppSource listing. The XLL is available in this repository.
+
+**How it works**
+
+- One shared runtime page (`excel/src/functions.html`) loads the WebAssembly module once and
+  associates every function name with its handler.
+- `excel/generated/functions.json` is generated from the JSDoc of `excel/src/functions.ts`
+  (`@customfunction`, `@param`, `@returns`). The gate checks that the file is current.
+- The handlers flatten the ranges and call the wrapper `wasm/js/nbody.js`. The wasm module wraps the
+  Rust functions named in the table above.
+
+**Build and sideload**
+
+These are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
+
+1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
+2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
+3. In Excel: Insert > Add-ins > Upload My Add-in, and select the built manifest.
+
+The online `office-addin-manifest validate` is an owner check; the gate does not run it.
+
+**Lint and tests**
+
+The gate runs these steps on the Excel files:
+
+- `node excel/tools/addin.mjs functions-json --check` and `check-manifest`.
+- `tsc` with strict options, `eslint --max-warnings 0` and `prettier --check`.
+- `node --experimental-strip-types --test excel/tests/*.test.ts`; no Excel is needed.
+
+The host tool prefix is installed with:
+
+```sh
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+An exception to a lint rule needs a reason on the same line:
+`// eslint-disable-next-line <rule> -- <reason>`. Other forms fail the gate.
+
+**Example**
+
+Source: [excel/examples/example.ts](https://github.com/ricemath/ricemath-nbody/blob/main/excel/examples/example.ts). It prints the cells that an Excel
+user sees. Run from the repository root after building the wasm module:
+
+```sh
+node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_nbody_wasm.wasm
+```
+
+`docs.test.ts` runs the example and compares its output with the following block.
+
+<!-- expected output of excel/examples/example.ts -->
+```text
+=NBODY.NORM(A1:C1) -> 13
+=NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0) -> -0.05
+=NBODY.HILL_RADIUS(1, 0.1, 0.001, 1) -> 0.0624025146916
+=NBODY.CLOSEST_PAIR(A2:I2) -> 0 1 1
+=NBODY.CHANGEOVER_WEIGHT(0.5, 1) -> 0.396687496825
+=NBODY.HILL_RADIUS(-1, 0.1, 0.001, 1) -> #NUM! (a: must be finite and above 0)
+=NBODY.ADD(A1:B1, A1:C1) -> #VALUE! (too few values)
+```
+
+The source:
+
+```ts
+import { readFile } from "node:fs/promises";
+import { load } from "../../wasm/js/nbody.js";
+import { setEngine } from "../src/engine.ts";
+import {
+  add,
+  changeover_weight,
+  closest_pair,
+  energy,
+  hill_radius,
+  norm,
+} from "../src/functions.ts";
+
+const path = process.argv[2];
+if (!path) throw new Error("usage: node example.ts <module.wasm>");
+setEngine(await load(await readFile(path)));
+
+/** Show a number with 12 significant digits, as a wide Excel cell does. */
+function show(value: number): string {
+  return String(Number(value.toPrecision(12)));
+}
+
+/** Show a result or the error cell with its hover message. */
+function cell(formula: string, run: () => number | number[][]): string {
+  try {
+    const value = run();
+    const cells = typeof value === "number" ? [value] : value.flat();
+    return `${formula} -> ${cells.map(show).join(" ")}`;
+  } catch (error: unknown) {
+    const code = (error as { code?: unknown }).code;
+    const message = error instanceof Error ? error.message : String(error);
+    return `${formula} -> ${String(code)} (${message})`;
+  }
+}
+
+const mu = [[1], [0.1]];
+const pos = [[0, 0, 0, 1, 0, 0]];
+const vel = [[0, 0, 0, 0, 1, 0]];
+
+const lines = [
+  cell("=NBODY.NORM(A1:C1)", () => norm([[3, 4, 12]])),
+  cell("=NBODY.ENERGY(D1:D2, A2:F2, A3:F3, 0)", () => energy(mu, pos, vel, 0)),
+  cell("=NBODY.HILL_RADIUS(1, 0.1, 0.001, 1)", () => hill_radius(1, 0.1, 0.001, 1)),
+  cell("=NBODY.CLOSEST_PAIR(A2:I2)", () => closest_pair([[0, 0, 0, 1, 0, 0, 0, 3, 0]])),
+  cell("=NBODY.CHANGEOVER_WEIGHT(0.5, 1)", () => changeover_weight(0.5, 1)),
+  cell("=NBODY.HILL_RADIUS(-1, 0.1, 0.001, 1)", () => hill_radius(-1, 0.1, 0.001, 1)),
+  cell("=NBODY.ADD(A1:B1, A1:C1)", () => add([[1, 2]], [[1, 2, 3]])),
+];
+
+console.log(lines.join("\n"));
+```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
