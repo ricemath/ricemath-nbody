@@ -74,14 +74,15 @@ croak $error if !$success;
 # Given the LICENSE file of the distribution, when read, then it has the full Apache 2.0 text and the MIT text.
 my $licence_path = File::Spec->catfile( $FindBin::Bin, File::Spec->updir, 'LICENSE' );
 open my $licence_fh, '<', $licence_path or croak "open $licence_path: $!";
-my $licence = do { local $/ = undef; <$licence_fh> };
+my @licence_lines = <$licence_fh>;
 close $licence_fh or croak "close $licence_path: $!";
+chomp @licence_lines;
 my $apache_text = 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION';
 my $mit_text    = 'Permission is hereby granted, free of charge';
-my $apache_line = qr{ ^ \Q$apache_text\E $ }xm;
-my $mit_line    = qr{ ^ \Q$mit_text\E }xm;
-like( $licence, $apache_line, 'LICENSE has the full Apache 2.0 terms' );
-like( $licence, $mit_line,    'LICENSE has the full MIT text' );
+my @apache_hits = grep { $_ eq $apache_text } @licence_lines;
+my @mit_hits    = grep { index( $_, $mit_text ) == 0 } @licence_lines;
+ok( scalar @apache_hits, 'LICENSE has the full Apache 2.0 terms' );
+ok( scalar @mit_hits,    'LICENSE has the full MIT text' );
 
 done_testing;
 
