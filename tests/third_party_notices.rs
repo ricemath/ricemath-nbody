@@ -19,7 +19,11 @@ fn notice_is_current_with_the_compiled_crates() {
         .args(["-I", "tools/third_party_notices.py", "--check"])
         .output()
         .expect("python3 runs");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }
 
 #[test]
@@ -48,7 +52,9 @@ fn npm_package_and_c_archive_carry_notice() {
 #[test]
 fn python_wheel_names_the_licence_files() {
     let pyproject = read("python/pyproject.toml");
-    assert!(pyproject.contains("license-files = [\"LICENSE-MIT\", \"LICENSE-APACHE\", \"NOTICE\"]"));
+    assert!(
+        pyproject.contains("license-files = [\"LICENSE-MIT\", \"LICENSE-APACHE\", \"NOTICE\"]")
+    );
     let ignore = read("python/.gitignore");
     assert!(ignore.lines().any(|l| l == "NOTICE"));
     let gate = read("tools/gate.sh");
