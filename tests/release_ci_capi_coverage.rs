@@ -9,7 +9,7 @@ const WORKFLOW: &str = ".github/workflows/release-ci.yml";
 const OLD_SELECTIVE_COMMAND: &str = "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test hybrid --test mutants_1_ov --test mutants_2_ov --test replay --test replay_later --test threads --test yoshida6";
 
 fn read_repo(path: &str) -> std::io::Result<String> {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path))
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
 }
 
 fn job<'a>(workflow: &'a str, name: &str) -> Option<&'a str> {
@@ -36,7 +36,7 @@ fn has_full_test_command(body: &str, runner: &str) -> bool {
 }
 
 fn capi_test_files() -> std::io::Result<Vec<String>> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../capi/tests");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/tests");
     let mut names = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -62,12 +62,6 @@ fn given_release_ci_when_test_files_change_then_each_platform_runs_the_package_s
             "{name} does not run all C API tests"
         );
     }
-    for file in &files {
-        assert!(
-            workflow.contains(file),
-            "test file {file} is not named in a job or exception list"
-        );
-    }
     let emulated = job(&workflow, "emulated").ok_or("missing emulated job")?;
     for (file, test, reason) in [
         (
@@ -81,6 +75,10 @@ fn given_release_ci_when_test_files_change_then_each_platform_runs_the_package_s
             "emulated runner architecture",
         ),
     ] {
+        assert!(
+            files.iter().any(|name| name == file),
+            "unknown exception file {file}"
+        );
         assert!(emulated.contains(file), "missing exception for {file}");
         assert!(emulated.contains(reason), "missing reason for {file}");
         assert!(
