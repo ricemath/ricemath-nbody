@@ -78,8 +78,8 @@ my $licence = do { local $/ = undef; <$licence_fh> };
 close $licence_fh or croak "close $licence_path: $!";
 my $apache_text = 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION';
 my $mit_text    = 'Permission is hereby granted, free of charge';
-my $apache_line = qr{^\Q$apache_text\E$}m;
-my $mit_line    = qr{^\Q$mit_text\E}m;
+my $apache_line = qr{ ^ \Q$apache_text\E $ }xm;
+my $mit_line    = qr{ ^ \Q$mit_text\E }xm;
 like( $licence, $apache_line, 'LICENSE has the full Apache 2.0 terms' );
 like( $licence, $mit_line,    'LICENSE has the full MIT text' );
 

@@ -1,3 +1,5 @@
 - Plan: replace sentence in perl/LICENSE with full LICENSE-APACHE text; add test in perl/t/21-dist.t; add CHANGELOG line.
 - Gate: run only focused perl test; full gate too slow.
 - Found: perlcritic findings lines 77-81 of 21-dist.t; fixing.
+- Fixed perlcritic: regex split to \Q literals with /x; perlcritic/tidy/prove rerun.
+- Final: committed; gate not run in full (time limit). Remaining 5 min: wrap up.
