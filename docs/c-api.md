@@ -158,7 +158,7 @@ field e reason must be finite, at least 0 and below 1
 
 Source: [capi/examples/example.c](https://github.com/ricemath/ricemath-nbody/blob/main/capi/examples/example.c). It uses a binary system (two bodies), integrates 100 steps with `dt = 0.01`, and
 prints a separate f32 energy calculation of the initial state. The relative energy
-change is `(energy_after - energy_before) / energy_before`. The gate builds it
+change is `(energy_after - energy_before) / energy_before`. It is built
 with both static and shared linking and compares each output with this block.
 
 <!-- expected output of capi/examples/example.c -->
