@@ -22,7 +22,9 @@ fn is_job_head(line: &str) -> bool {
     line.strip_prefix("  ")
         .filter(|rest| !rest.starts_with(' '))
         .and_then(|rest| rest.strip_suffix(':'))
-        .is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+        .is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+        })
 }
 
 /// The text of each job, starting with its header line.
@@ -54,11 +56,15 @@ fn refusals(text: &str) -> Vec<String> {
             };
             match step.find(STAGE) {
                 Some(stage) if stage < build => {}
-                _ => out.push(format!("{name}: a step runs maturin build without {STAGE} before it")),
+                _ => out.push(format!(
+                    "{name}: a step runs maturin build without {STAGE} before it"
+                )),
             }
             match step[build..].find(CHECK) {
                 Some(_) => {}
-                None => out.push(format!("{name}: a step runs maturin build without {CHECK} after it")),
+                None => out.push(format!(
+                    "{name}: a step runs maturin build without {CHECK} after it"
+                )),
             }
         }
     }
@@ -73,9 +79,17 @@ fn given_wheels_workflow_when_building_then_each_step_stages_and_checks_licences
     assert_eq!(refusals(&text), Vec::<String>::new());
     let steps = jobs(&text)
         .iter()
-        .map(|job| job.split("\n      - ").filter(|s| s.contains(BUILD)).count())
+        .map(|job| {
+            job.split("\n      - ")
+                .filter(|s| s.contains(BUILD))
+                .count()
+        })
         .sum::<usize>();
-    assert_eq!(jobs(&text).len(), 5, "on (the push trigger block), wheels, sdist, freethreaded, publish");
+    assert_eq!(
+        jobs(&text).len(),
+        5,
+        "on (the push trigger block), wheels, sdist, freethreaded, publish"
+    );
     assert_eq!(steps, 3, "Linux image, macOS and Windows, free-threaded");
 }
 
@@ -97,7 +111,11 @@ fn given_copy_without_check_call_when_checked_then_refused() {
 #[test]
 fn given_copy_with_changed_freethreaded_check_when_checked_then_refused() {
     let text = read(WORKFLOW);
-    assert_eq!(text.matches(CHECK).count(), 3, "Linux image, macOS and Windows, free-threaded");
+    assert_eq!(
+        text.matches(CHECK).count(),
+        3,
+        "Linux image, macOS and Windows, free-threaded"
+    );
     let last = text.rfind(CHECK).unwrap();
     let mut changed = text.clone();
     changed.replace_range(last..last + CHECK.len(), "tools/python/none.py");
