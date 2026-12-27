@@ -70,6 +70,10 @@ fn has_all_public_headers(workflow: &str) -> bool {
         && workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]")
 }
 
+fn has_build_targets(build: &str) -> bool {
+    TARGETS.iter().all(|target| build.contains(target))
+}
+
 fn guarded_release(workflow: &str) -> bool {
     let Some(release) = job(workflow, "release") else {
         return false;
@@ -102,9 +106,7 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         assert!(workflow.contains(required), "missing {required}");
     }
     let build = job(&workflow, "build").ok_or("missing build")?;
-    for target in TARGETS {
-        assert!(build.contains(target), "missing {target}");
-    }
+    assert!(has_build_targets(build), "missing release target");
     for required in [
         "fail-fast: false",
         "cargo build --offline --locked --release",
