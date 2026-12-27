@@ -1,2 +1,0 @@
-- 04:27 start: tree clean at HEAD; .github files equal base now. Checking pyright availability and gate python steps.
-- 04:27 pyright verifytypes = 100% (117/117) on head; ruff ok; gate step present. Blocker: gate-prerequisites test needs pyright provider in .github (out of scope). Wrote NEEDS_OWNER.json.
