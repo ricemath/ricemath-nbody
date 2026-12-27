@@ -58,7 +58,7 @@ fn python_wheel_names_the_licence_files() {
     assert!(ignore.lines().any(|l| l == "/python/licenses/"));
     let gate = read("tools/gate.sh");
     assert!(gate.contains("third_party_notices.py --check"));
-    assert!(gate.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/"));
+    assert!(gate.contains("bash tools/python/stage_licences.sh"));
     let wheels = read(".github/workflows/wheels.yml");
-    assert!(wheels.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/"));
+    assert!(wheels.contains("bash tools/python/stage_licences.sh"));
 }
