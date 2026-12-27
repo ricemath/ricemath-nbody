@@ -31,6 +31,12 @@ class ErrorDetail(ct.Structure):
 class NbodyError(Exception):
     """C failure with the status, argument name, position and per-call detail."""
 
+    status: int
+    detail: ErrorDetail
+    position: int | None
+    name: str
+    reason: str
+
     def __init__(self, status: int, detail: ErrorDetail, names: list[str]) -> None:
         """Decode the C argument position without losing the original record."""
         self.status, self.detail = status, detail

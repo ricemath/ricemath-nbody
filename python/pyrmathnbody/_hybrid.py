@@ -8,6 +8,7 @@ place: `q` and `v` hold one three-value row per body, `close` one flag per body.
 import ctypes as ct
 import inspect
 from collections.abc import Callable, MutableSequence, Sequence
+from typing import Protocol, cast
 
 from ._functions import (
     ErrorDetail,
@@ -23,6 +24,42 @@ from ._native import LIB, declare
 Rows = MutableSequence[Sequence[float]]
 Work = tuple[Rows, Rows, MutableSequence[bool]]
 Scalar = type[ct.c_double] | type[ct.c_float]
+
+
+class _Substeps(Protocol):
+    """Signature of `c99` and `c99_f32`: the substep count is the last argument."""
+
+    def __call__(
+        self,
+        mu: Sequence[float],
+        pos: Rows,
+        vel: Rows,
+        r_crit: Sequence[float],
+        work: Work,
+        dt: float,
+        steps: int,
+        substeps: int,
+        /,
+    ) -> None:
+        """Advance `steps` steps of `dt`; the body arrays update in place."""
+
+
+class _Shells(Protocol):
+    """Signature of `dll98` and `dll98_f32`: the shells `(levels, substeps, ratio)` are last."""
+
+    def __call__(
+        self,
+        mu: Sequence[float],
+        pos: Rows,
+        vel: Rows,
+        r_crit: Sequence[float],
+        work: Work,
+        dt: float,
+        steps: int,
+        shells: tuple[int, int, float],
+        /,
+    ) -> None:
+        """Advance `steps` steps of `dt`; the body arrays update in place."""
 _ERRORS = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
 _NAMES = "mu mu_len pos pos_len vel vel_len r_crit r_crit_len q q_len v v_len close close_len"
 
@@ -112,7 +149,7 @@ def _form(name: str, scalar: Scalar) -> Callable[..., None]:
     return call
 
 
-c99 = _form("hybrid_c99", ct.c_double)
-c99_f32 = _form("hybrid_c99_f32", ct.c_float)
-dll98 = _form("hybrid_dll98", ct.c_double)
-dll98_f32 = _form("hybrid_dll98_f32", ct.c_float)
+c99: _Substeps = cast(_Substeps, _form("hybrid_c99", ct.c_double))
+c99_f32: _Substeps = cast(_Substeps, _form("hybrid_c99_f32", ct.c_float))
+dll98: _Shells = cast(_Shells, _form("hybrid_dll98", ct.c_double))
+dll98_f32: _Shells = cast(_Shells, _form("hybrid_dll98_f32", ct.c_float))
