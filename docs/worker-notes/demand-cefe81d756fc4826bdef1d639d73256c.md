@@ -1,4 +1,0 @@
-- Gate was red only on cargo fmt --check for tests/repo_sdist_licences.rs.
-- Ran rustfmt on that file and fixed the fn signature line by hand; cargo fmt --check now exits 0.
-- cargo test --test repo_sdist_licences: 2 passed.
-- Did not run the whole gate (time limit).
