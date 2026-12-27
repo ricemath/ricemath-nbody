@@ -17,14 +17,29 @@ fn read(path: &str) -> String {
     fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-/// The text of each job, starting with its header line `name:` (two spaces of indent).
-fn jobs(text: &str) -> Vec<&str> {
-    text.split("\n  ")
-        .filter(|part| {
-            let head = part.lines().next().unwrap_or("");
-            head.ends_with(':') && !head.contains(' ') && !head.is_empty()
-        })
-        .collect()
+/// A job header: a line with exactly two spaces of indent, a lower-case name and a colon.
+fn is_job_head(line: &str) -> bool {
+    line.strip_prefix("  ")
+        .filter(|rest| !rest.starts_with(' '))
+        .and_then(|rest| rest.strip_suffix(':'))
+        .is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+}
+
+/// The text of each job, starting with its header line.
+fn jobs(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        if is_job_head(line) {
+            out.extend(current.take());
+            current = Some(format!("{line}\n"));
+        } else if let Some(job) = current.as_mut() {
+            job.push_str(line);
+            job.push('\n');
+        }
+    }
+    out.extend(current);
+    out
 }
 
 /// Lists each step (a `- ` item at six spaces) that runs `maturin build` without the staging call
@@ -60,6 +75,7 @@ fn given_wheels_workflow_when_building_then_each_step_stages_and_checks_licences
         .iter()
         .map(|job| job.split("\n      - ").filter(|s| s.contains(BUILD)).count())
         .sum::<usize>();
+    assert_eq!(jobs(&text).len(), 5, "on (the push trigger block), wheels, sdist, freethreaded, publish");
     assert_eq!(steps, 3, "Linux image, macOS and Windows, free-threaded");
 }
 
@@ -81,10 +97,9 @@ fn given_copy_without_check_call_when_checked_then_refused() {
 #[test]
 fn given_copy_with_changed_freethreaded_check_when_checked_then_refused() {
     let text = read(WORKFLOW);
-    let line = "python -I tools/python/check_wheel_licences.py wheelhouse\n";
-    assert_eq!(text.matches(line).count(), 2, "Linux image and free-threaded lines");
-    let last = text.rfind(line).unwrap();
+    assert_eq!(text.matches(CHECK).count(), 3, "Linux image, macOS and Windows, free-threaded");
+    let last = text.rfind(CHECK).unwrap();
     let mut changed = text.clone();
-    changed.replace_range(last..last + line.len(), "echo skipped\n");
+    changed.replace_range(last..last + CHECK.len(), "tools/python/none.py");
     assert!(!refusals(&changed).is_empty());
 }
