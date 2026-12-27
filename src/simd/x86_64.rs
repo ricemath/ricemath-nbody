@@ -108,12 +108,18 @@ macro_rules! kernels {
                 let [cp, cq, cs] = [0, 1, 2].map(|j| column(dv, j));
                 // SAFETY: the chunk mu holds exactly one vector; the load is unaligned.
                 let m = unsafe { $load(mu.as_ptr()) };
-                // SAFETY: each column array holds one full vector; the load is unaligned.
-                let (x, y, z) =
-                    unsafe { ($load(cx.as_ptr()), $load(cy.as_ptr()), $load(cz.as_ptr())) };
-                // SAFETY: each column array holds one full vector; the load is unaligned.
-                let (p, q, s) =
-                    unsafe { ($load(cp.as_ptr()), $load(cq.as_ptr()), $load(cs.as_ptr())) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let x = unsafe { $load(cx.as_ptr()) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let y = unsafe { $load(cy.as_ptr()) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let z = unsafe { $load(cz.as_ptr()) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let p = unsafe { $load(cp.as_ptr()) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let q = unsafe { $load(cq.as_ptr()) };
+                // SAFETY: the column array holds one full vector; the load is unaligned.
+                let s = unsafe { $load(cs.as_ptr()) };
                 // x - x is zero for a finite x and NaN for an infinite or NaN x.
                 let finite_dr = $add($add($sub(x, x), $sub(y, y)), $sub(z, z));
                 let finite_dv = $add($add($sub(p, p), $sub(q, q)), $sub(s, s));
