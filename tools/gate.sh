@@ -754,7 +754,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (th
 wheel_dir="$PWD/target/wheels"
 mkdir -p "$wheel_dir"
 find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' -delete
-cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
 (cd python && maturin build --quiet --release --offline --locked --compatibility linux \
   --target-dir "$OLDPWD/target/maturin" --out "$wheel_dir")
 mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' | sort)

@@ -9,7 +9,7 @@ description = "Work out how bodies move under gravity: forces, energy and orbit 
 keywords = ["n-body", "gravity", "astronomy", "orbit", "simulation", "physics", "symplectic", "leapfrog", "celestial mechanics"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
+license-files = ["licenses/LICENSE-MIT", "licenses/LICENSE-APACHE", "licenses/NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [

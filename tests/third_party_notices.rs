@@ -52,12 +52,13 @@ fn npm_package_and_c_archive_carry_notice() {
 #[test]
 fn python_wheel_names_the_licence_files() {
     let pyproject = read("python/pyproject.toml");
-    assert!(
-        pyproject.contains("license-files = [\"LICENSE-MIT\", \"LICENSE-APACHE\", \"NOTICE\"]")
-    );
-    let ignore = read("python/.gitignore");
-    assert!(ignore.lines().any(|l| l == "NOTICE"));
+    assert!(pyproject
+        .contains("license-files = [\"licenses/LICENSE-MIT\", \"licenses/LICENSE-APACHE\", \"licenses/NOTICE\"]"));
+    let ignore = read(".gitignore");
+    assert!(ignore.lines().any(|l| l == "/python/licenses/"));
     let gate = read("tools/gate.sh");
     assert!(gate.contains("third_party_notices.py --check"));
-    assert!(gate.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/"));
+    assert!(gate.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/"));
+    let wheels = read(".github/workflows/wheels.yml");
+    assert!(wheels.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/"));
 }
