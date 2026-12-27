@@ -805,6 +805,7 @@ mkdir -p target/wheel-run
 )
 
 step "Python: source package (contents, install with no built C library, replay) and free-threaded feature"
+mkdir -p python/licenses && cp LICENSE-MIT LICENSE-APACHE NOTICE python/licenses/
 python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is out of date (run tools/gen_keep.py)"
 sdist_dir="$PWD/target/sdist"
 mkdir -p "$sdist_dir"
