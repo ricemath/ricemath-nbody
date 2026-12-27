@@ -127,8 +127,8 @@ jobs:
           if [[ "$LEVEL" != baseline ]]; then package="${package}-${LEVEL}"; fi
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
-          cp capi/include/"$LIB_HEADER" "$package/include/"
-          cp capi/include/ricemath_nbody_uncertain.h "$package/include/"
+          # Every header in capi/include is part of the public C API.
+          cp capi/include/*.h "$package/include/"
           cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"
           cp "target/$TARGET/release/$SHARED" "$package/lib/"
           if [[ "$RUNNER_OS" != Windows || -f "target/$TARGET/release/$STATIC" ]]; then
@@ -146,8 +146,13 @@ jobs:
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
-          echo '#include "ricemath_nbody_uncertain.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c -fsyntax-only -
-          echo '#include "ricemath_nbody_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ -fsyntax-only -
+          for header in "$PACKAGE"/include/*.h; do
+            name=${header##*/}
+            printf '#include "%s"\nint main(void) { return 0; }\n' "$name" | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static
+            printf '#include "%s"\nint main() { return 0; }\n' "$name" | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static-cpp
+          done
+          { for header in "$PACKAGE"/include/*.h; do printf '#include "%s"\n' "${header##*/}"; done; printf 'int main(void) { return 0; }\n'; } | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static
+          { for header in "$PACKAGE"/include/*.h; do printf '#include "%s"\n' "${header##*/}"; done; printf 'int main() { return 0; }\n'; } | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static-cpp
           if [[ "$TARGET" != x86_64-apple-darwin ]]; then
             if [[ "$RUN_ARCHIVE" == yes ]]; then
               target/capi-smoke-static
