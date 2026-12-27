@@ -66,8 +66,9 @@ If a release has no test run for a level, its text says `built and not run`.
 The name is `ricemath-nbody-capi-<version>-<target>.tar.gz`.
 Windows uses `ricemath-nbody-capi-<version>-<target>.zip`.
 Each archive has one folder with the same base name.
-The folder contains `include/ricemath_nbody.h`, `include/ricemath_nbody_hybrid.h`,
-`include/ricemath_nbody_uncertain.h`, `include/ricemath_nbody_x13.h`, and `lib/`.
+The folder contains each public header from `capi/include/`: `ricemath_nbody.h`,
+`ricemath_nbody_hybrid.h`, `ricemath_nbody_uncertain.h`, and `ricemath_nbody_x13.h`.
+It also contains `lib/`.
 Include `ricemath_nbody.h` for plain calls, and add `ricemath_nbody_uncertain.h` only for calls that take numbers with an uncertainty.
 The `lib/` folder contains the shared library and the static library.
 On Windows, it contains the DLL and its `.dll.lib` import library.

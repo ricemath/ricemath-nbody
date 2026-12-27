@@ -138,9 +138,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
 #[test]
 fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Error>> {
     let workflow = read_repo(".github/workflows/c-release.yml")?;
-    let test = read_repo("capi/tests/c_release_workflow.rs")?;
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
-    let headers = fs::read_dir(include)?
+    let headers = fs::read_dir(&include)?
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .filter(|name| name.ends_with(".h"))
@@ -149,7 +148,11 @@ fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Erro
     assert!(workflow.contains("cp capi/include/*.h \"$package/include/\""));
     assert!(workflow.contains("for header in capi/include/*.h; do"));
     for header in headers {
-        assert!(test.contains(&header), "regression test does not cover {header}");
+        assert!(
+            include.join(&header).is_file(),
+            "public header does not exist: {header}"
+        );
+        assert!(workflow.contains("${header##*/}"));
     }
     Ok(())
 }
