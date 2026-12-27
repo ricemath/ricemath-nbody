@@ -3203,3 +3203,7 @@ each followed by its body count. They retain the core state on failure.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Every archive carries all four public headers: `ricemath_nbody.h`, `ricemath_nbody_hybrid.h`,
+`ricemath_nbody_uncertain.h`, and `ricemath_nbody_x13.h`. The Unix release job compiles each header
+alone and all headers together as C99 and C++11, then links each probe with the staged static library.

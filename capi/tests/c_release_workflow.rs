@@ -94,8 +94,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
         "${LIB_CAPI_FILE}.dll.lib",
         "cp capi/include/*.h \"$package/include/\"",
-        "for header in capi/include/*.h; do",
-        "grep -q \"include/${header##*/}\" listing.txt",
+        "public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'",
+        "[ \"$archive_headers\" = \"$public_headers\" ]",
         "-std=c99 -Wall -Wextra -Werror -pedantic",
         "-std=c++11 -Wall -Wextra -Werror -pedantic",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
@@ -153,7 +153,8 @@ fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Erro
         .collect::<Vec<_>>();
     assert!(!headers.is_empty());
     assert!(workflow.contains("cp capi/include/*.h \"$package/include/\""));
-    assert!(workflow.contains("for header in capi/include/*.h; do"));
+    assert!(workflow.contains("public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'"));
+    assert!(workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]"));
     for header in headers {
         assert!(
             include.join(&header).is_file(),
