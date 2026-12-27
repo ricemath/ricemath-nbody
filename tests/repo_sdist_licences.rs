@@ -117,7 +117,7 @@ fn given_copies_in_python_when_script_runs_then_archive_has_each_licence_once_an
 }
 
 /// Given the workflow files, when one of them runs `maturin sdist` on a line that is not a comment,
-/// then the test fails; the sdist job must call tools/python/build_sdist.sh.
+/// then the test fails; the sdist job must call `tools/python/build_sdist.sh`.
 #[test]
 fn given_workflow_files_when_read_then_no_job_runs_maturin_sdist_directly() -> Check {
     let dir = root().join(".github/workflows");
