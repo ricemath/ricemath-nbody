@@ -15,30 +15,59 @@ Both float types use the same inputs, rounded to their type.
 
 | Function | Type | Elements | Scalar loop ns/element | Scalar batch ns/element | SIMD batch ns/element |
 |---|---|---|---|---|---|
-| `changeover_weight_batch` | f32 | 64 | 23.155 | 22.333 | 94.648 |
-| `changeover_weight_derivative_batch` | f32 | 64 | 33.612 | 19.932 | 110.238 |
-| `pair_semi_major_axis_batch` | f32 | 64 | 28.424 | 30.541 | 104.809 |
-| `changeover_weight_batch` | f32 | 1000 | 18.172 | 16.037 | 84.018 |
-| `changeover_weight_derivative_batch` | f32 | 1000 | 21.499 | 18.145 | 94.713 |
-| `pair_semi_major_axis_batch` | f32 | 1000 | 22.170 | 22.028 | 113.500 |
-| `changeover_weight_batch` | f32 | 100000 | 16.669 | 15.662 | 90.283 |
-| `changeover_weight_derivative_batch` | f32 | 100000 | 18.074 | 17.261 | 89.201 |
-| `pair_semi_major_axis_batch` | f32 | 100000 | 22.251 | 22.053 | 129.514 |
-| `changeover_weight_batch` | f64 | 64 | 13.340 | 15.483 | 55.021 |
-| `changeover_weight_derivative_batch` | f64 | 64 | 19.001 | 17.810 | 65.721 |
-| `pair_semi_major_axis_batch` | f64 | 64 | 35.393 | 32.480 | 78.388 |
-| `changeover_weight_batch` | f64 | 1000 | 14.517 | 18.917 | 47.334 |
-| `changeover_weight_derivative_batch` | f64 | 1000 | 26.491 | 16.784 | 58.097 |
-| `pair_semi_major_axis_batch` | f64 | 1000 | 35.092 | 36.883 | 79.466 |
-| `changeover_weight_batch` | f64 | 100000 | 19.056 | 17.389 | 51.922 |
-| `changeover_weight_derivative_batch` | f64 | 100000 | 20.594 | 19.539 | 59.356 |
-| `pair_semi_major_axis_batch` | f64 | 100000 | 32.738 | 30.049 | 87.764 |
+| `changeover_weight_batch` | f32 | 64 | 17.046 | 17.449 | 10.101 |
+| `changeover_weight_derivative_batch` | f32 | 64 | 20.136 | 16.076 | 10.866 |
+| `pair_semi_major_axis_batch` | f32 | 64 | 22.326 | 24.969 | 7.943 |
+| `changeover_weight_batch` | f32 | 1000 | 18.152 | 16.748 | 9.970 |
+| `changeover_weight_derivative_batch` | f32 | 1000 | 21.116 | 16.226 | 10.343 |
+| `pair_semi_major_axis_batch` | f32 | 1000 | 20.736 | 23.124 | 6.504 |
+| `changeover_weight_batch` | f32 | 100000 | 15.967 | 16.601 | 10.095 |
+| `changeover_weight_derivative_batch` | f32 | 100000 | 22.696 | 16.718 | 11.604 |
+| `pair_semi_major_axis_batch` | f32 | 100000 | 22.473 | 24.996 | 7.029 |
+| `changeover_weight_batch` | f64 | 64 | 16.265 | 26.060 | 10.341 |
+| `changeover_weight_derivative_batch` | f64 | 64 | 19.792 | 16.140 | 12.822 |
+| `pair_semi_major_axis_batch` | f64 | 64 | 27.439 | 27.665 | 6.920 |
+| `changeover_weight_batch` | f64 | 1000 | 15.798 | 15.615 | 9.819 |
+| `changeover_weight_derivative_batch` | f64 | 1000 | 22.236 | 18.630 | 14.128 |
+| `pair_semi_major_axis_batch` | f64 | 1000 | 27.418 | 31.369 | 6.604 |
+| `changeover_weight_batch` | f64 | 100000 | 15.576 | 16.726 | 10.261 |
+| `changeover_weight_derivative_batch` | f64 | 100000 | 21.742 | 19.963 | 10.679 |
+| `pair_semi_major_axis_batch` | f64 | 100000 | 25.209 | 28.029 | 6.546 |
 
-The SIMD kernel was slower in every measured case.
-It took about 2.2 to 5.9 times the time of the scalar batch kernel.
-There was no speed gain for these inputs. The gain was less than expected.
-The feature is off by default. Measure your inputs before you enable it for speed.
-The results still have the same bits as the scalar function for each element.
+The SIMD batch is faster than the scalar batch and the scalar loop in all 18 rows of this run.
+It takes about 0.4 to 0.7 times the time of the scalar batch kernel for the two changeover functions
+and about 0.2 to 0.25 times for `pair_semi_major_axis_batch`. All three kernels keep their AVX2 path.
+
+Cause of the old result: each lane went through `T::from_f64(x.to_f64())`, arrays passed by value
+and a check of its own before and after the arithmetic, and the AVX2 function was called once for
+each group of lanes. Now each kernel is one `#[target_feature(enable = "avx2")]` function with the
+whole loop inside it. It loads the input slices directly for `f32` and for `f64`, checks a full
+group with vector compares and a mask, and calls the scalar function only for a lane that is not valid
+or has a non-finite result. The result bits equal the scalar function: no fused multiply-add and the same order of sums.
+The table below gives the SIMD column before and after the change (the same machine and commands; the old column is the old table).
+
+| Function | Type | Elements | SIMD batch before (ns/element) | SIMD batch after (ns/element) |
+|---|---|---|---|---|
+| changeover_weight_batch | f32 | 64 | 94.648 | 10.101 |
+| changeover_weight_derivative_batch | f32 | 64 | 110.238 | 10.866 |
+| pair_semi_major_axis_batch | f32 | 64 | 104.809 | 7.943 |
+| changeover_weight_batch | f32 | 1000 | 84.018 | 9.970 |
+| changeover_weight_derivative_batch | f32 | 1000 | 94.713 | 10.343 |
+| pair_semi_major_axis_batch | f32 | 1000 | 113.500 | 6.504 |
+| changeover_weight_batch | f32 | 100000 | 90.283 | 10.095 |
+| changeover_weight_derivative_batch | f32 | 100000 | 89.201 | 11.604 |
+| pair_semi_major_axis_batch | f32 | 100000 | 129.514 | 7.029 |
+| changeover_weight_batch | f64 | 64 | 55.021 | 10.341 |
+| changeover_weight_derivative_batch | f64 | 64 | 65.721 | 12.822 |
+| pair_semi_major_axis_batch | f64 | 64 | 78.388 | 6.920 |
+| changeover_weight_batch | f64 | 1000 | 47.334 | 9.819 |
+| changeover_weight_derivative_batch | f64 | 1000 | 58.097 | 14.128 |
+| pair_semi_major_axis_batch | f64 | 1000 | 79.466 | 6.604 |
+| changeover_weight_batch | f64 | 100000 | 51.922 | 10.261 |
+| changeover_weight_derivative_batch | f64 | 100000 | 59.356 | 10.679 |
+| pair_semi_major_axis_batch | f64 | 100000 | 87.764 | 6.546 |
+
+The feature is off by default. Other processors can give other times; measure your inputs.
 
 To repeat, run these commands from the repository root:
 
