@@ -67,12 +67,12 @@ fn given_release_ci_when_test_files_change_then_each_platform_runs_the_package_s
         (
             "pages_examples.rs",
             "every_c_example_prints_its_text_block",
-            "emulated runner architecture",
+            "directly runs native C executables",
         ),
         (
             "uncertain_c.rs",
             "c_and_cpp_tests",
-            "emulated runner architecture",
+            "directly runs native C and C++ executables",
         ),
     ] {
         assert!(
