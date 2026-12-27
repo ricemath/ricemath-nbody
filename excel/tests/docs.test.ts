@@ -68,7 +68,7 @@ await test("Given the document, when read, then it has the sections and no TODO"
     assert.ok(doc.includes(`\n## ${title}\n`), `missing section ${title}`);
   }
   assert.ok(!doc.includes("TODO"));
-  assert.match(doc, /owner steps/i);
+  assert.match(doc, /by hand/i);
 });
 
 await test("Given every function guide, when replayed, then each formula has the shown result", async (): Promise<void> => {

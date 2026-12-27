@@ -1,9 +1,5 @@
 # Excel XLL
 
-## Status
-
-The XLL supports **64-bit Excel for Windows desktop only**. It is not signed and not published. It is never code-signed (owner decision D55); the build has no signing step or certificate placeholder. The checks run a Windows harness under Wine, not an interactive Excel installation.
-
 ## Which route
 
 The [main Excel page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md#functions) explains every function, its inputs and examples.
@@ -93,33 +89,29 @@ Softening is nonnegative; zero is the unsoftened field. Masses are nonnegative, 
 
 The C status kinds are 0 success, 1 invalid input, 2 no value, 3 null pointer, 4 panic and 5 unknown error. The XLL maps kinds 1 and 2 to `#NUM!` and other failures to `#VALUE!`; it does not expose C error details as a hover message.
 
-## Build
+## Install
 
-From the repository root, run the project gate:
+The XLL supports **64-bit Excel for Windows desktop only**. It is not signed and not published. The build has no signing step or certificate placeholder.
 
-```sh
-nice -n 10 tools/gate.sh
-```
+### Build
 
-The XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), the installed Rust `x86_64-pc-windows-gnu` target, Node and Wine, plus clang-tidy and cppcheck for lint. The full gate also checks the other bindings and their tools. XLL steps report a skip when their optional compiler, target or Wine is missing; a skipped harness is not evidence of an XLL pass.
-
-The gate builds the C static library with:
+Build the C static library with:
 
 ```sh
 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-nbody-capi
 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-nbody-capi --lib --crate-type staticlib -- --print native-static-libs
 ```
 
-It links `excel-xll/src/xll.c` against that library and the reported native system libraries, with `-static-libgcc -shared`. The result is `target/xll/ricemath_nbody.xll`; `target/xll/harness.exe` links the test harness. The import check rejects external libgcc_s and libwinpthread runtime DLLs. The exact compiler and linker commands are in `tools/gate.sh`.
+Link `excel-xll/src/xll.c` against that library and the reported native system libraries, with `-static-libgcc -shared`. The result is `target/xll/ricemath_nbody.xll`; `target/xll/harness.exe` links the test harness. The import check rejects external libgcc_s and libwinpthread runtime DLLs.
 
-## Install and unblock
+### Install and unblock
 
-These are **owner steps**, performed manually in Windows after reviewing the local build or downloaded file. The gate does not install an add-in or change Excel security.
+Do these steps by hand on your computer, in Windows, after you review the local build or the downloaded file.
 
 1. Copy `ricemath_nbody.xll` to a trusted folder that you control.
 2. For a downloaded file, right-click the copied XLL, choose **Properties**, tick **Unblock**, then choose **Apply** and **OK**. Do this before adding it to Excel. If Unblock is absent, Windows has not offered that flag for this file.
 3. In 64-bit Excel for Windows, choose **File > Options > Add-ins**. At **Manage**, choose **Excel Add-ins**, then **Go > Browse**. Select the copied XLL, tick its entry and choose **OK**.
-4. Windows SmartScreen or Excel may warn about this unsigned add-in. The XLL is never signed (D55). Follow your organization's policy; an administrator may need to permit it. Unblock does not override organizational restrictions.
+4. Windows SmartScreen or Excel may warn about this unsigned add-in. The XLL is never signed. Follow your organization's policy; an administrator may need to permit it. Unblock does not override organizational restrictions.
 5. Call a function such as `=NBODY.HILL_RADIUS(1,0.1,0.001,1)`. Use your locale's argument separators. Disable the Office.js NBODY add-in before loading the XLL.
 
 ## Uncertainty
@@ -147,7 +139,35 @@ The value cell has the same bits as the plain result. A function is in scope whe
 
 The compile-time size checks pin `XLOPER12` to 32 bytes, its `xltype` offset to 24, `XCHAR` to 2 bytes and pointers to 8 bytes. The declarations cover only the types, constants and callback signature used here. These checks enforce the Windows x64 layout and reject unsupported targets; the harness checks registration and callbacks.
 
-## Lint and tests
+## Example
+
+The harness calls exports from three modules: vector NORM with `{1,2,3}`, encounter CHANGEOVER_WEIGHT with `r=0.5`, `r_crit=2`, and timescales HILL_RADIUS with `a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits (`%.12g`, which omits unnecessary trailing zeros). The expected output below is checked against those exported calls by the harness. It is not an oracle fixture.
+
+<!-- expected output of the XLL harness example -->
+```text
+NBODY.NORM({1,2,3}) = 3.74165738677
+NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605
+NBODY.HILL_RADIUS(1,0.1,0.001,1) = 0.0624025146916
+NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!
+```
+
+## Technical notes
+
+The checks run a Windows harness under Wine, not an interactive Excel installation.
+
+### Build
+
+From the repository root, run the project gate:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+The XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), the installed Rust `x86_64-pc-windows-gnu` target, Node and Wine, plus clang-tidy and cppcheck for lint. The full gate also checks the other bindings and their tools. XLL steps report a skip when their optional compiler, target or Wine is missing; a skipped harness is not evidence of an XLL pass.
+
+The exact compiler and linker commands are in `tools/gate.sh`.
+
+### Lint and tests
 
 The gate uses GCC C11 with `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer`, and include paths `capi/include` and `excel-xll/src`. It runs clang-tidy with `excel-xll/.clang-tidy`, Windows target headers and warnings as errors. cppcheck uses `--platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. An exception must use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
@@ -160,15 +180,3 @@ node excel-xll/tests/wine.mjs
 ```
 
 The runner changes to `target/xll`, keeps the Wine prefix in `target/xll/wine`, sets `WINEDEBUG=-all` and `WINEDLLOVERRIDES=mscoree,mshtml=`, and uses a temporary short `XDG_RUNTIME_DIR` for Unix socket paths. Fixture paths are relative to that working folder. `excel-xll/tests/docs.c` is included in the harness build: it checks each registered Excel name has exactly one function-table row and compares the following example block line by line, reporting the first difference.
-
-## Example
-
-The harness calls exports from three modules: vector NORM with `{1,2,3}`, encounter CHANGEOVER_WEIGHT with `r=0.5`, `r_crit=2`, and timescales HILL_RADIUS with `a=1`, `e=0.1`, `mu_body=0.001`, `mu_central=1`. It then repeats HILL_RADIUS with `e=1` to obtain `#NUM!`. It prints numbers with 12 significant digits (`%.12g`, which omits unnecessary trailing zeros). The expected output below is checked against those exported calls by the harness. It is not an oracle fixture.
-
-<!-- expected output of the XLL harness example -->
-```text
-NBODY.NORM({1,2,3}) = 3.74165738677
-NBODY.CHANGEOVER_WEIGHT(0.5,2) = 0.0354938271605
-NBODY.HILL_RADIUS(1,0.1,0.001,1) = 0.0624025146916
-NBODY.HILL_RADIUS(1,1,0.001,1) = #NUM!
-```

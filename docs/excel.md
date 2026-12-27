@@ -1838,13 +1838,13 @@ The add-ins are built and sideloaded locally. There is no AppSource listing. The
 
 **Build and sideload**
 
-These are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
+Do these steps by hand on your computer. The URLs in the manifest are placeholders.
 
 1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
 3. In Excel: Insert > Add-ins > Upload My Add-in, and select the built manifest.
 
-The online `office-addin-manifest validate` is an owner check; the gate does not run it.
+The online `office-addin-manifest validate` is a check that you can run.
 
 **Lint and tests**
 
