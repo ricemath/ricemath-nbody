@@ -387,6 +387,7 @@ const setupPackages = [
   ['python3', 'miss_hit', ['mh_style', 'mh_lint', 'mh_metric']],
   ['python3', 'maturin', ['maturin']],
   ['python3', 'ruff', ['ruff']],
+  ['python3', 'pyright', ['pyright']],
   ['python3', 'pytest', ['pytest']],
   ['apt-get', 'octave', ['octave']],
   ['apt-get', 'liboctave-dev', ['mkoctfile']],
