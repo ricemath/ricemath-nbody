@@ -156,7 +156,7 @@ jobs:
             esac
             grep -q "include/$LIB_HEADER" listing.txt
             archive_headers=$(sed -n 's|.*/include/||p' listing.txt | sort)
-            public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h' -printf '%f\n' | sort)
+            public_headers=$(for header in capi/include/*.h; do printf '%s\n' "${header##*/}"; done | sort)
             [ "$archive_headers" = "$public_headers" ] || {
               echo "ERROR: archive header list differs from capi/include/*.h" >&2
               diff -u <(printf '%s\n' "$public_headers") <(printf '%s\n' "$archive_headers") || true

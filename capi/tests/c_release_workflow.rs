@@ -66,7 +66,7 @@ fn public_headers() -> Result<Vec<String>, Box<dyn core::error::Error>> {
 
 fn has_all_public_headers(workflow: &str) -> bool {
     workflow.contains("cp capi/include/*.h \"$package/include/\"")
-        && workflow.contains("public_headers=$(find capi/include -maxdepth 1 -type f -name '*.h'")
+        && workflow.contains("public_headers=$(for header in capi/include/*.h; do printf '%s\n'")
         && workflow.contains("[ \"$archive_headers\" = \"$public_headers\" ]")
 }
 
