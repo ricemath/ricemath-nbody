@@ -388,6 +388,7 @@ const setupPackages = [
   ['python3', 'maturin', ['maturin']],
   ['python3', 'ruff', ['ruff']],
   ['python3', 'pytest', ['pytest']],
+  ['python3', 'pyright', ['pyright']],
   ['apt-get', 'octave', ['octave']],
   ['apt-get', 'liboctave-dev', ['mkoctfile']],
   ['apt-get', 'python3-venv', ['venv', 'ensurepip']],
