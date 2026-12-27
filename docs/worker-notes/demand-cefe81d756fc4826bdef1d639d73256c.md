@@ -1,3 +1,4 @@
 - Run start: unpacked-package test fails because tests/release_ci_sdist_licences.rs reads tools/ and .github/ which are not in the crate; plan: rename it to tests/repo_sdist_licences.rs (matches the repo_* exclusion in Cargo.toml, no Cargo.toml edit).
 - Script and workflow already exist on base (build_sdist.sh, sdist job calls it); check maturin availability and run focused test.
 - Renamed test; CHANGELOG updated. Running focused test now.
+- Focused test passed (2/2). Committing; full gate not run per session budget.
