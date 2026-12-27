@@ -1,0 +1,1 @@
+- 04:27 start: tree clean at HEAD; .github files equal base now. Checking pyright availability and gate python steps.
