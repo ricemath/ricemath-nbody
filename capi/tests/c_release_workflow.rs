@@ -131,8 +131,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         .split_once("- name: Compile and link the staged Unix libraries")
         .ok_or("missing Unix compile step")?
         .1;
-    assert!(unix.contains("-x c - \"$PACKAGE/lib/$STATIC\""));
-    assert!(unix.contains("-x c++ - \"$PACKAGE/lib/$STATIC\""));
+    assert!(unix.contains("-x c - -x none \"$PACKAGE/lib/$STATIC\""));
+    assert!(unix.contains("-x c++ - -x none \"$PACKAGE/lib/$STATIC\""));
     assert!(unix.contains("for header in \"$PACKAGE\"/include/*.h; do"));
     assert!(unix.contains("-std=c99 -Wall -Wextra -Werror -pedantic"));
     assert!(unix.contains("-std=c++11 -Wall -Wextra -Werror -pedantic"));

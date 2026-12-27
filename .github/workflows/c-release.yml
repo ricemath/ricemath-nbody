@@ -148,8 +148,8 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
           for header in "$PACKAGE"/include/*.h; do
             name=${header##*/}
-            printf '#include "%s"\nint main(void) { return 0; }\n' "$name" | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static
-            printf '#include "%s"\nint main() { return 0; }\n' "$name" | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static-cpp
+            printf '#include "%s"\nint main(void) { return 0; }\n' "$name" | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - -x none "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static
+            printf '#include "%s"\nint main() { return 0; }\n' "$name" | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - -x none "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static-cpp
           done
           : > target/capi-headers.c
           : > target/capi-headers.cpp
