@@ -51,21 +51,42 @@ fn given_release_ci_when_test_files_change_then_each_platform_runs_the_package_s
     let workflow = read_repo(WORKFLOW)?;
     let files = capi_test_files()?;
     assert!(!files.is_empty(), "capi/tests has no Rust test files");
-    for (name, runner) in [("native", "cargo test"), ("musl", "cargo test"), ("emulated", "cross test")] {
+    for (name, runner) in [
+        ("native", "cargo test"),
+        ("musl", "cargo test"),
+        ("emulated", "cross test"),
+    ] {
         let body = job(&workflow, name).ok_or_else(|| format!("missing {name} job"))?;
-        assert!(has_full_test_command(body, runner), "{name} does not run all C API tests");
+        assert!(
+            has_full_test_command(body, runner),
+            "{name} does not run all C API tests"
+        );
     }
     for file in &files {
-        assert!(workflow.contains(file), "test file {file} is not named in a job or exception list");
+        assert!(
+            workflow.contains(file),
+            "test file {file} is not named in a job or exception list"
+        );
     }
     let emulated = job(&workflow, "emulated").ok_or("missing emulated job")?;
     for (file, test, reason) in [
-        ("pages_examples.rs", "every_c_example_prints_its_text_block", "emulated runner architecture"),
-        ("uncertain_c.rs", "c_and_cpp_tests", "emulated runner architecture"),
+        (
+            "pages_examples.rs",
+            "every_c_example_prints_its_text_block",
+            "emulated runner architecture",
+        ),
+        (
+            "uncertain_c.rs",
+            "c_and_cpp_tests",
+            "emulated runner architecture",
+        ),
     ] {
         assert!(emulated.contains(file), "missing exception for {file}");
         assert!(emulated.contains(reason), "missing reason for {file}");
-        assert!(emulated.contains(&format!("--skip {test}")), "{test} is not skipped by name");
+        assert!(
+            emulated.contains(&format!("--skip {test}")),
+            "{test} is not skipped by name"
+        );
     }
     Ok(())
 }
