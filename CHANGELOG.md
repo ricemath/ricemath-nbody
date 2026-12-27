@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Source package: `tools/python/build_sdist.sh OUT_FOLDER` builds the Python source package with `maturin sdist`; it moves the licence copies (LICENSE-MIT, LICENSE-APACHE, NOTICE) out of python/ while maturin runs and puts them back on exit. The gate and the sdist job of `.github/workflows/wheels.yml` both call it, and no workflow job runs `maturin sdist` directly. Test: `tests/release_ci_sdist_licences.rs`. No change in `src/`.
+- Source package: `tools/python/build_sdist.sh OUT_FOLDER` builds the Python source package with `maturin sdist`; it moves the licence copies (LICENSE-MIT, LICENSE-APACHE, NOTICE) out of python/ while maturin runs and puts them back on exit. The gate and the sdist job of `.github/workflows/wheels.yml` both call it, and no workflow job runs `maturin sdist` directly. Test: `tests/repo_sdist_licences.rs`. No change in `src/`.
 
 - Licence: NOTICE ends with the licence texts of the crates that compiled packages contain (`tools/third_party_notices.py`, checked by a gate step); libm is listed as MIT only. The wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE (`license-files`), and the npm package and the C archive carry NOTICE. Test: `tests/third_party_notices.rs`. No change in `src/`.
 - CI: the "Test in Alpine" job passes `--config patch.crates-io.ricemath-core.path="vendor/generated/num-core"` with double quotes inside its single-quoted `sh -c` script, because the outer shell removed the single quotes and cargo failed with a TOML parse error. The gate test `tests/release_ci_alpine_config.rs` finds no single quote in that script and runs each `--config` word through `sh`. No change in `src/`; the other jobs are unchanged.
