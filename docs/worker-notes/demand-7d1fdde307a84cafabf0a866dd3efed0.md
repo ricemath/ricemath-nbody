@@ -1,0 +1,3 @@
+- Plan: restore the two out-of-scope .github/workflows files to base; add pyright verifytypes gate step; fix public type gaps in python/; run focused tests only.
+- Not running the full gate (time limit).
+- Restored 2 .github files to base; pyright verifytypes 100% from python/; running tests

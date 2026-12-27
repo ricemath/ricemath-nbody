@@ -12,7 +12,7 @@ const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'mh_style', 'mh_lint', 'mh_metric',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
-  'perltidy', 'podchecker', 'prove', 'pyright', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
   'gfortran', 'fpm', 'javac', 'java', 'dotnet',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
@@ -387,7 +387,6 @@ const setupPackages = [
   ['python3', 'miss_hit', ['mh_style', 'mh_lint', 'mh_metric']],
   ['python3', 'maturin', ['maturin']],
   ['python3', 'ruff', ['ruff']],
-  ['python3', 'pyright', ['pyright']],
   ['python3', 'pytest', ['pytest']],
   ['apt-get', 'octave', ['octave']],
   ['apt-get', 'liboctave-dev', ['mkoctfile']],

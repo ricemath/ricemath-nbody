@@ -12,7 +12,7 @@ sudo npm install --global typescript@5.9.3
 npm install --prefix "$HOME/.local/share/ricemath-js-tools" --no-audit --no-fund \
   typescript@5.9.3 eslint@9.39.5 typescript-eslint@8.74.0 prettier@3.10.1 @types/node@22.20.7
 python3 -m pip install --user --break-system-packages ruff==0.17.6 pytest==9.2.0 \
-  miss_hit==0.9.44 maturin==1.16.0 fpm==0.12.0 pyright==1.1.414
+  miss_hit==0.9.44 maturin==1.16.0 fpm==0.12.0
 go install mvdan.cc/gofumpt@v0.8.0
 go install golang.org/x/tools/cmd/goimports@v0.31.0
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
