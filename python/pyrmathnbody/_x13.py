@@ -12,7 +12,7 @@ writable list of `n` ints, `acc` holds one three-value row per body and is updat
 import ctypes as ct
 from collections.abc import Callable, MutableSequence, Sequence
 from functools import partial
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 from ._functions import (
     ErrorDetail,
@@ -30,53 +30,14 @@ Scalar = type[ct.c_double] | type[ct.c_float]
 _ERRORS = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
 
 
-class _Tiled(Protocol):
-    """Signature of `tiled_nhp07` (and `_f32`): `acc` is updated in place."""
-
-    def __call__(
-        self, mu: Sequence[float], pos: Rows, softening: float, tile: int, acc: Rows, /
-    ) -> None:
-        """Write the tiled all-pairs accelerations of every body into `acc`."""
-
-
-class _Tree(Protocol):
-    """Signature of `tree_bh86` (and `_f32`): `order` and `acc` are updated in place."""
-
-    def __call__(
-        self,
-        mu: Sequence[float],
-        pos: Rows,
-        params: tuple[float, float, int],
-        order: MutableSequence[int],
-        acc: Rows,
-        /,
-    ) -> None:
-        """Write the Barnes-Hut accelerations into `acc`."""
-
-
-class _HenonUnits(Protocol):
-    """Signature of `henon_units_hm86` (and `_f32`): returns `(length, mass, time)`."""
-
-    def __call__(
-        self, total_mass: float, virial_radius: float, g: float, /
-    ) -> tuple[float, float, float]:
-        """Return the Henon units of a system."""
-
-
-class _ToHenon(Protocol):
-    """Signature of `to_henon_hm86` (and `_f32`): `mu`, `pos` and `vel` are updated in place."""
-
-    def __call__(
-        self, mu: MutableSequence[float], pos: Rows, vel: Rows, /
-    ) -> tuple[float, float, float]:
-        """Convert the system to Henon units and return the units."""
-
-
-class _Convert(Protocol):
-    """Signature of `to_physical` and `from_physical` (`_f32` too): `pos` and `vel` update in place."""
-
-    def __call__(self, units: Sequence[float], pos: Rows, vel: Rows, /) -> None:
-        """Convert `pos` and `vel` in place with `units = (length, mass, time)`."""
+# Signatures of the C wrappers. Each is a plain callable type, so no method body is needed.
+_Tiled = Callable[[Sequence[float], Rows, float, int, Rows], None]
+_Tree = Callable[
+    [Sequence[float], Rows, tuple[float, float, int], MutableSequence[int], Rows], None
+]
+_HenonUnits = Callable[[float, float, float], tuple[float, float, float]]
+_ToHenon = Callable[[MutableSequence[float], Rows, Rows], tuple[float, float, float]]
+_Convert = Callable[[Sequence[float], Rows, Rows], None]
 
 
 def _size(value: object, name: str) -> int:
