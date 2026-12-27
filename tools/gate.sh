@@ -48,6 +48,9 @@ step "checked copy of ricemath-core matches its SNAPSHOT"
 python3 -I tools/check_core_snapshot.py
 python3 -I tools/check_core_snapshot.py --self-test
 
+step "third-party notices: NOTICE holds the licence texts of the compiled crates"
+python3 -I tools/third_party_notices.py --check || fail "NOTICE is old (run python3 -I tools/third_party_notices.py --write)"
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -751,6 +754,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (th
 wheel_dir="$PWD/target/wheels"
 mkdir -p "$wheel_dir"
 find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' -delete
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 (cd python && maturin build --quiet --release --offline --locked --compatibility linux \
   --target-dir "$OLDPWD/target/maturin" --out "$wheel_dir")
 mapfile -t wheels < <(find "$wheel_dir" -maxdepth 1 -name 'pyrmathnbody-*.whl' | sort)
@@ -764,6 +768,20 @@ esac
 step "Python: package tests under pytest (ctypes over the C library, pyo3 exception classes)"
 cargo run --offline --locked $J --quiet -p ricemath-nbody-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_NBODY_LIB="$PWD/target/release/libricemath_nbody_capi.so" RICEMATH_NBODY_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_NBODY_HYBRID="$PWD/target/wasm/hybrid_results.tsv" RICEMATH_NBODY_PYO3="$PWD/target/pyo3/debug/lib_native_pyo3.so" RICEMATH_NBODY_METADATA="$PWD/target/python/cargo-metadata.json" RICEMATH_NBODY_WHEEL="$wheel_file" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python: wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE equal to the root files"
+python3 -I - "$wheel_file" <<'PY' || fail "wheel licence files differ from the root files"
+import sys, zipfile
+from pathlib import Path
+root = Path(".")
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        hits = [n for n in wheel.namelist() if n.endswith(".dist-info/licenses/" + name)]
+        if len(hits) != 1:
+            sys.exit(f"{name}: {len(hits)} copies in the wheel")
+        if wheel.read(hits[0]) != (root / name).read_bytes():
+            sys.exit(f"{name} in the wheel differs from the root file")
+PY
 
 step "Python: wheel install in a fresh virtual environment, pyo3 module in use, replay"
 python3 -m venv --clear --system-site-packages target/wheel-venv
