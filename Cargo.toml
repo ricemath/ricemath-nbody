@@ -27,6 +27,8 @@ include = [
     # Reads .github/workflows/release-ci.yml and docs/sources/ci-template/: repository files, so tools/gate.sh runs it.
     "!/tests/release_ci_crate_folder.rs",
     "!/tests/release_ci_capi_coverage.rs",
+    # Reads go/, wasm/, python/ and the workflows, and starts python3: repository files, so tools/gate.sh runs it.
+    "!/tests/third_party_notices.rs",
 ]
 
 [lib]
