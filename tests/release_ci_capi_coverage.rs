@@ -40,7 +40,11 @@ fn capi_test_files() -> std::io::Result<Vec<String>> {
     let mut names = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".rs"))
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("rs"))
+        })
         .collect::<Vec<_>>();
     names.sort();
     Ok(names)
