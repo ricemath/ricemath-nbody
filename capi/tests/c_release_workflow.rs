@@ -111,6 +111,8 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
     assert!(unix.contains("-x c - \"$PACKAGE/lib/$STATIC\""));
     assert!(unix.contains("-x c++ - \"$PACKAGE/lib/$STATIC\""));
     assert!(unix.contains("for header in \"$PACKAGE\"/include/*.h; do"));
+    assert!(unix.contains("-std=c99 -Wall -Wextra -Werror -pedantic"));
+    assert!(unix.contains("-std=c++11 -Wall -Wextra -Werror -pedantic"));
     assert!(unix.contains("target/capi-headers.c"));
     assert!(unix.contains("target/capi-headers.cpp"));
     let release = job(&workflow, "release").ok_or("missing release")?;
@@ -143,7 +145,11 @@ fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Erro
     let headers = fs::read_dir(&include)?
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".h"))
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("h"))
+        })
         .collect::<Vec<_>>();
     assert!(!headers.is_empty());
     assert!(workflow.contains("cp capi/include/*.h \"$package/include/\""));
@@ -154,6 +160,17 @@ fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Erro
             "public header does not exist: {header}"
         );
         assert!(workflow.contains("${header##*/}"));
+    }
+    for header in [
+        "ricemath_nbody.h",
+        "ricemath_nbody_hybrid.h",
+        "ricemath_nbody_uncertain.h",
+        "ricemath_nbody_x13.h",
+    ] {
+        assert!(
+            include.join(header).is_file(),
+            "missing expected header: {header}"
+        );
     }
     Ok(())
 }
