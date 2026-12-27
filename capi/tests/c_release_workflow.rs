@@ -93,9 +93,11 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}",
         "${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}",
         "${LIB_CAPI_FILE}.dll.lib",
-        "capi/include/\"$LIB_HEADER\"",
-        "cp capi/include/ricemath_nbody_uncertain.h \"$package/include/\"",
-        "grep -q \"include/ricemath_nbody_uncertain.h\" listing.txt",
+        "cp capi/include/*.h \"$package/include/\"",
+        "for header in capi/include/*.h; do",
+        "grep -q \"include/${header##*/}\" listing.txt",
+        "-std=c99 -Wall -Wextra -Werror -pedantic",
+        "-std=c++11 -Wall -Wextra -Werror -pedantic",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
         "actions/upload-artifact@",
         "if-no-files-found: error",
@@ -120,6 +122,26 @@ fn archive_workflow_contract() -> Result<(), Box<dyn core::error::Error>> {
         "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
     ] {
         assert!(release.contains(required), "missing {required}");
+    }
+    Ok(())
+}
+
+// Given public headers, when the workflow contract runs, then every header is staged and checked.
+#[test]
+fn archive_includes_each_public_header() -> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read_repo(".github/workflows/c-release.yml")?;
+    let test = read_repo("capi/tests/c_release_workflow.rs")?;
+    let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
+    let headers = fs::read_dir(include)?
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".h"))
+        .collect::<Vec<_>>();
+    assert!(!headers.is_empty());
+    assert!(workflow.contains("cp capi/include/*.h \"$package/include/\""));
+    assert!(workflow.contains("for header in capi/include/*.h; do"));
+    for header in headers {
+        assert!(test.contains(&header), "regression test does not cover {header}");
     }
     Ok(())
 }

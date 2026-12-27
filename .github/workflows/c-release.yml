@@ -234,6 +234,9 @@ jobs:
             esac
             grep -q "include/$LIB_HEADER" listing.txt
             grep -q "include/ricemath_nbody_uncertain.h" listing.txt
+            for header in capi/include/*.h; do
+              grep -q "include/${header##*/}" listing.txt || { echo "ERROR: archive omits ${header##*/}" >&2; exit 1; }
+            done
             grep -q "LICENSE" listing.txt
             grep -q "lib/" listing.txt
             rm -f listing.txt

@@ -78,7 +78,8 @@ jobs:
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
-          cp capi/include/"$LIB_HEADER" "$package/include/"
+          # Every header in capi/include is part of the public C API.
+          cp capi/include/*.h "$package/include/"
           cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"
           cp "target/$TARGET/release/$SHARED" "$package/lib/"
           if [[ "$RUNNER_OS" != Windows || -f "target/$TARGET/release/$STATIC" ]]; then
@@ -154,6 +155,9 @@ jobs:
               *) tar -tzf "$f" > listing.txt ;;
             esac
             grep -q "include/$LIB_HEADER" listing.txt
+            for header in capi/include/*.h; do
+              grep -q "include/${header##*/}" listing.txt || { echo "ERROR: archive omits ${header##*/}" >&2; exit 1; }
+            done
             grep -q "LICENSE" listing.txt
             grep -q "lib/" listing.txt
             rm -f listing.txt
