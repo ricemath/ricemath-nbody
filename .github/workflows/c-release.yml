@@ -151,8 +151,17 @@ jobs:
             printf '#include "%s"\nint main(void) { return 0; }\n' "$name" | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static
             printf '#include "%s"\nint main() { return 0; }\n' "$name" | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-header-static-cpp
           done
-          { for header in "$PACKAGE"/include/*.h; do printf '#include "%s"\n' "${header##*/}"; done; printf 'int main(void) { return 0; }\n'; } | cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static
-          { for header in "$PACKAGE"/include/*.h; do printf '#include "%s"\n' "${header##*/}"; done; printf 'int main() { return 0; }\n'; } | c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" -x c++ - "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static-cpp
+          : > target/capi-headers.c
+          : > target/capi-headers.cpp
+          for header in "$PACKAGE"/include/*.h; do
+            name=${header##*/}
+            printf '#include "%s"\n' "$name" >> target/capi-headers.c
+            printf '#include "%s"\n' "$name" >> target/capi-headers.cpp
+          done
+          printf 'int main(void) { return 0; }\n' >> target/capi-headers.c
+          printf 'int main() { return 0; }\n' >> target/capi-headers.cpp
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" target/capi-headers.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static
+          c++ -std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" target/capi-headers.cpp "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-headers-static-cpp
           if [[ "$TARGET" != x86_64-apple-darwin ]]; then
             if [[ "$RUN_ARCHIVE" == yes ]]; then
               target/capi-smoke-static
