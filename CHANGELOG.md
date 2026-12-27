@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Perl: `perl/LICENSE` has the full text of the Apache License 2.0 (LICENSE-APACHE, unchanged) beside the MIT text, in place of the pointer to the web address; `perl/t/21-dist.t` checks both texts in the distribution LICENSE. No change in `src/`.
+
 - Wheels: `tools/python/stage_licences.sh` copies LICENSE-MIT, LICENSE-APACHE and NOTICE into python/licenses/ before each `maturin build` of `.github/workflows/wheels.yml` (Linux image, macOS, Windows, free-threaded). `tools/python/check_wheel_licences.py FOLDER` checks each wheel's `*.dist-info/licenses/` copies against the root files before the upload; the gate runs both. Test: `tests/repo_wheel_licences.rs`. No change in `src/`.
 
 - Source package: `tools/python/build_sdist.sh OUT_FOLDER` builds the Python source package with `maturin sdist`; it moves the licence copies (LICENSE-MIT, LICENSE-APACHE, NOTICE) out of python/ while maturin runs and puts them back on exit. The gate and the sdist job of `.github/workflows/wheels.yml` both call it, and no workflow job runs `maturin sdist` directly. Test: `tests/repo_sdist_licences.rs`. No change in `src/`.
