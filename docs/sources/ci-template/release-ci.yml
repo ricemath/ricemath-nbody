@@ -70,7 +70,9 @@ jobs:
       - name: Test the other crates
         run: |
           cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
-          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test hybrid --test mutants_1_ov --test mutants_2_ov --test replay --test replay_later --test threads --test yoshida6
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
+          cargo build --release --locked -p "$LIB_CAPI_PACKAGE" --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
+          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
       - name: Build the C library
         if: hashFiles('capi/tests/smoke.c') != ''
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
@@ -136,12 +138,16 @@ jobs:
               # crate-folder:end
               (cd "$crate_dir" && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')
               cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
-              cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test hybrid --test mutants_1_ov --test mutants_2_ov --test replay --test replay_later --test threads --test yoshida6
+              export CARGO_TARGET_DIR=/w/target
               cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
+              cargo test --release --locked -p "$LIB_CAPI_PACKAGE"
             '
 
   emulated:
     name: emulated ${{ matrix.target }}
+    # CAPI_TEST_EXCEPTIONS (emulated):
+    # - pages_examples.rs: its C example executable must match the emulated runner architecture.
+    # - uncertain_c.rs: its C and C++ example executables must match the emulated runner architecture.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -180,3 +186,6 @@ jobs:
           mkdir -p "$crate_dir"/vendor/generated && cp -R vendor/generated/num-core "$crate_dir"/vendor/generated/
           # crate-folder:end
           (cd "$crate_dir" && CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml" cross test --release --target ${{ matrix.target }})
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
+          cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
+          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" -- --skip every_c_example_prints_its_text_block --skip c_and_cpp_tests
