@@ -776,7 +776,7 @@ from pathlib import Path
 root = Path(".")
 with zipfile.ZipFile(sys.argv[1]) as wheel:
     for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        hits = [n for n in wheel.namelist() if n.endswith(".dist-info/licenses/" + name)]
+        hits = [n for n in wheel.namelist() if n.endswith(".dist-info/licenses/licenses/" + name)]
         if len(hits) != 1:
             sys.exit(f"{name}: {len(hits)} copies in the wheel")
         if wheel.read(hits[0]) != (root / name).read_bytes():
