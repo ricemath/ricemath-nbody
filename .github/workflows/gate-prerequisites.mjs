@@ -156,9 +156,11 @@ test('only repository-file and optional XLL skip paths remain', () => {
     '  else echo "SKIPPED: XLL wine is missing"; fi',
   ]);
   for (const missing of ['compiler', 'target', 'wine']) {
+    const xllEnd = xll.indexOf('\nstep "Kotlin package tests"');
+    const xllOnly = xllEnd < 0 ? xll : xll.slice(0, xllEnd) + "\nprintf '\\nGATE GREEN\\n'\n";
     const block = missing === 'wine'
-      ? xll.slice(xll.indexOf('step "XLL: UDF harness under wine"'))
-      : 'XLL_CC=x86_64-w64-mingw32-gcc' + xll;
+      ? xllOnly.slice(xllOnly.indexOf('step "XLL: UDF harness under wine"'))
+      : 'XLL_CC=x86_64-w64-mingw32-gcc' + xllOnly;
     const setup = `
 step() { printf '\n== %s\n' "$*"; }
 command() {

@@ -1,0 +1,3 @@
+- tools/gate.sh has no conflict markers on this head (already resolved).
+- gate-prerequisites.mjs test 52 timed out: its XLL block ran to end of gate.sh and so ran php/gate.sh (from base).
+- Fix: the test now cuts the block before the Kotlin step and appends GATE GREEN. 78/78 pass.
