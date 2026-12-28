@@ -816,8 +816,9 @@ def dispatch(real: str) -> list[str]:
         (
             '"linear_closest_approach"',
             (
-                "let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),\n"
-                "            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])\n"
+                "let c = try linearClosestApproach(r1: Array(args[0..<3]),\n"
+                "            v1: Array(args[3..<6]), r2: Array(args[6..<9]),\n"
+                "            v2: Array(args[9..<12]), dt: args[12])\n"
                 "        return [c.time, c.distance]"
             ),
         ),

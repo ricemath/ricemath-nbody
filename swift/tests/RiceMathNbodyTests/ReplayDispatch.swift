@@ -48,8 +48,9 @@ func replayDouble(_ function: String, mu: [Double], pos: [Double], vel: [Double]
     case "hill_radius":
         return [try hillRadius(a: args[0], e: args[1], muBody: args[2], muCentral: args[3])]
     case "linear_closest_approach":
-        let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),
-            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])
+        let c = try linearClosestApproach(r1: Array(args[0..<3]),
+            v1: Array(args[3..<6]), r2: Array(args[6..<9]),
+            v2: Array(args[9..<12]), dt: args[12])
         return [c.time, c.distance]
     case "leapfrog_kdk":
         try leapfrogKdk(mu: mu, pos: &p, vel: &v, softening: args[0], dt: args[1],
@@ -125,8 +126,9 @@ func replayFloat(_ function: String, mu: [Float], pos: [Float], vel: [Float],
     case "hill_radius":
         return [try hillRadius(a: args[0], e: args[1], muBody: args[2], muCentral: args[3])]
     case "linear_closest_approach":
-        let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),
-            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])
+        let c = try linearClosestApproach(r1: Array(args[0..<3]),
+            v1: Array(args[3..<6]), r2: Array(args[6..<9]),
+            v2: Array(args[9..<12]), dt: args[12])
         return [c.time, c.distance]
     case "leapfrog_kdk":
         try leapfrogKdk(mu: mu, pos: &p, vel: &v, softening: args[0], dt: args[1],
