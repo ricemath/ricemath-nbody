@@ -342,10 +342,17 @@ class PlainBuilder:
     def output(self, param: Param) -> None:
         """Add a result array that has no length argument."""
         label = camel(param.name)
-        size = OUT_SIZE.get(self.base, 1) if param.name == "out" else 3 if param.name in (
-            "out_pos",
-            "out_vel",
-        ) else 1
+        size = (
+            OUT_SIZE.get(self.base, 1)
+            if param.name == "out"
+            else 3
+            if param.name
+            in (
+                "out_pos",
+                "out_vel",
+            )
+            else 1
+        )
         self.fn.pre.append(f"var {label} = [{self.elem(param.ctype)}](repeating: 0, count: {size})")
         self.wrap("rmMut", f"&{label}", param, const=False)
         self.results.append((label, "array"))
@@ -425,9 +432,7 @@ def uncertain_propagate(proto: Proto, count: int, real: str) -> list[str]:
         ("rmMut", "&outNote", "pOutNote", "UnsafeMutablePointer<Int32>"),
         ("rmMut", "&outGrad", "pOutGrad", f"UnsafeMutablePointer<{real}>"),
     ]
-    call = (
-        f"{proto.name}(pValue, pStd, pCorr, pOutValue, pOutStd, pOutNote, pOutGrad, &detail)"
-    )
+    call = f"{proto.name}(pValue, pStd, pCorr, pOutValue, pOutStd, pOutNote, pOutGrad, &detail)"
     lines = [
         f"/// Calls `{proto.name}`. The arrays hold one entry for each input.",
         f"public func {camel(proto.base)}Propagate(value: [{real}], stdDev: [{real}],",
@@ -772,30 +777,37 @@ def dispatch(real: str) -> list[str]:
         ('"angular_momentum"', "return try angularMomentum(mu: mu, pos: pos, vel: vel)"),
         (
             '"center_of_mass"',
-            ("let c = try centerOfMass(mu: mu, pos: pos, vel: vel)\n"
-             "        return c.position + c.velocity"),
+            (
+                "let c = try centerOfMass(mu: mu, pos: pos, vel: vel)\n"
+                "        return c.position + c.velocity"
+            ),
         ),
         (
             '"to_jacobi"',
-            ("let c = try toJacobi(mu: mu, pos: pos, vel: vel)\n"
-             f"        return {state}(c.position, c.velocity)"),
+            (
+                "let c = try toJacobi(mu: mu, pos: pos, vel: vel)\n"
+                f"        return {state}(c.position, c.velocity)"
+            ),
         ),
         (
             '"from_jacobi"',
-            ("let c = try fromJacobi(mu: mu, pos: pos, vel: vel)\n"
-             f"        return {state}(c.position, c.velocity)"),
+            (
+                "let c = try fromJacobi(mu: mu, pos: pos, vel: vel)\n"
+                f"        return {state}(c.position, c.velocity)"
+            ),
         ),
         (
             '"to_center_of_mass_frame"',
-            ("try toCenterOfMassFrame(mu: mu, pos: &p, vel: &v)\n"
-             f"        return {state}(p, v)"),
+            (f"try toCenterOfMassFrame(mu: mu, pos: &p, vel: &v)\n        return {state}(p, v)"),
         ),
         ('"min_free_fall_time"', "return [try minFreeFallTime(mu: mu, pos: pos)]"),
         ('"min_crossing_time"', "return [try minCrossingTime(pos: pos, vel: vel)]"),
         (
             '"closest_pair"',
-            (f"let c = try closestPair(pos: pos)\n"
-             f"        return [{real}(c.first), {real}(c.second), c.distance]"),
+            (
+                f"let c = try closestPair(pos: pos)\n"
+                f"        return [{real}(c.first), {real}(c.second), c.distance]"
+            ),
         ),
         (
             '"hill_radius"',
@@ -803,9 +815,11 @@ def dispatch(real: str) -> list[str]:
         ),
         (
             '"linear_closest_approach"',
-            ("let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),\n"
-             "            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])\n"
-             "        return [c.time, c.distance]"),
+            (
+                "let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),\n"
+                "            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])\n"
+                "        return [c.time, c.distance]"
+            ),
         ),
     ]
     lines.extend(f"    case {label}:\n        {body}" for label, body in cases)
@@ -881,8 +895,21 @@ def input_cell(inputs: str) -> str:
 
 
 WORK_NAMES = (
-    "acc", "out", "out_pos", "out_vel", "out_i", "out_j", "out_distance", "out_present",
-    "jpos", "jvel", "q", "v", "close", "nodes", "order",
+    "acc",
+    "out",
+    "out_pos",
+    "out_vel",
+    "out_i",
+    "out_j",
+    "out_distance",
+    "out_present",
+    "jpos",
+    "jvel",
+    "q",
+    "v",
+    "close",
+    "nodes",
+    "order",
 )
 
 
