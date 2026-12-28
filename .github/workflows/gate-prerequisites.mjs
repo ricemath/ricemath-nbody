@@ -157,7 +157,7 @@ test('only repository-file and optional XLL skip paths remain', () => {
   ]);
   for (const missing of ['compiler', 'target', 'wine']) {
     // The package gates after the XLL steps have their own checks; stop before them.
-    const xllOnly = xll.slice(0, xll.indexOf('step "Kotlin package tests"')) + "printf '\\nGATE GREEN\\n'\n";
+    const xllOnly = xll.slice(0, xll.lastIndexOf("printf '\\nGATE GREEN\\n'")) + "printf '\\nGATE GREEN\\n'\n";
     const block = missing === 'wine'
       ? xllOnly.slice(xllOnly.indexOf('step "XLL: UDF harness under wine"'))
       : 'XLL_CC=x86_64-w64-mingw32-gcc' + xllOnly;
