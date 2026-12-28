@@ -2,10 +2,132 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-nbody/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nbody/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nbody/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nbody/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nbody/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nbody/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nbody/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nbody/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-nbody/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nbody/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nbody/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-nbody/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-nbody/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-nbody/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-nbody/blob/main/cobol/README.md)
 
+Call the gravitational N-body library from Kotlin.
+The package is a thin layer over the [Java package](../java/README.md): the Kotlin functions call the Java methods, and the Java methods call the C library.
+Kotlin adds named arguments, default values and results with field names. It does no calculation.
+It runs on the desktop and server JVM, with Java 22 or later. It does not run on Android.
+
+## Install
+
+There is no package on a registry yet. Build it from the source folder. Use a copy of the repository.
+You need `cargo`, `javac` and `kotlinc` (the Kotlin compiler), and Java 22 or later.
+From the root of the repository, build the C library, the Java classes and the Kotlin classes:
+
+```sh
+cargo build --release -p ricemath-nbody-capi
+mkdir -p target/kotlin/java target/kotlin/classes
+javac --release 22 -d target/kotlin/java java/src/main/java/com/ricemath/nbody/*.java
+kotlinc -jvm-target 22 -cp target/kotlin/java -d target/kotlin/classes \
+  kotlin/src/main/kotlin/com/ricemath/nbody/kotlin/*.kt
+```
+
+Put `target/kotlin/classes`, `target/kotlin/java` and the file `kotlin-stdlib.jar` of your Kotlin
+installation on the class path. Set the system property `ricemath.nbody.lib` to the full path of the C library file,
+for example `-Dricemath.nbody.lib=<path of the copy>/target/release/libricemath_nbody_capi.so` on Linux.
+You can set the environment variable `RICEMATH_NBODY_LIB` instead. Run Java with `--enable-native-access=ALL-UNNAMED`.
+The package is `com.ricemath.nbody.kotlin`. Each function is a top-level function of that package.
+
+## Example
+
+The program below makes a system of two bodies, computes the pull and the energy, moves the bodies
+100 steps with `leapfrogKdk`, and reads one result with a standard deviation. It ends with a call that fails.
+
+```kotlin
+import com.ricemath.nbody.kotlin.Measured
+import com.ricemath.nbody.kotlin.NBodyException
+import com.ricemath.nbody.kotlin.accelerations
+import com.ricemath.nbody.kotlin.energy
+import com.ricemath.nbody.kotlin.hillRadius
+import com.ricemath.nbody.kotlin.leapfrogKdk
+import java.util.Locale
+
+fun show(label: String, value: Double) =
+    println(label + " " + String.format(Locale.ROOT, "%.6f", value))
+
+fun main() {
+    // Two bodies: a heavy body at rest and a light body on a circular orbit of radius 1.
+    val mu = doubleArrayOf(1.0, 0.001)
+    val pos = doubleArrayOf(0.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    val vel = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+
+    val acc = accelerations(mu = mu, pos = pos)
+    show("pull on body 1:", acc[3])
+    show("energy before:", energy(mu, pos, vel))
+
+    leapfrogKdk(mu, pos, vel, dt = 0.01, steps = 100)
+    show("x of body 1 after 100 steps:", pos[3])
+    show("energy after:", energy(mu, pos, vel))
+
+    val radius = hillRadius(Measured(1.0, 0.01), Measured.exact(0.1), Measured.exact(0.001), Measured.exact(1.0))
+    show("Hill radius:", radius.value)
+    show("standard deviation:", radius.stdDev)
+    println("notes: " + radius.warnings)
+
+    try {
+        accelerations(mu = doubleArrayOf(1.0, -1.0), pos = pos)
+    } catch (e: NBodyException) {
+        println("error: " + e.kind() + " in " + e.field())
+    }
+}
+```
+
+Output:
+
+```text
+pull on body 1: -1.000000
+energy before: -0.000500
+x of body 1 after 100 steps: 0.540246
+energy after: -0.000500
+Hill radius: 0.062403
+standard deviation: 0.000624
+notes: []
+error: INVALID_INPUT in mu
+```
+
+Arrays are flat: positions, velocities and accelerations hold x, y, z for each body.
+`mu` holds `G * mass` for each body. Use one set of units for length `L`, mass `M` and time `t`:
+positions and softening are `L`, velocities are `L/t`, accelerations are `L/t²`, and `mu` is `L³/t²`.
+Use `FloatArray` and `Float` for single precision, or `DoubleArray` and `Double` for double precision.
+Integrators and frame changes change `pos` and `vel` in place. Other functions return their result.
+A result with more than one number is a class with field names, for example `ClosestPair(first, second, distance)`
+or `HenonUnits(length, mass, time)`.
+
+## How to read an error
+
+A failed call throws `NBodyException`. These calls give the detail:
+
+- `kind()` is an `ErrorKind`. `INVALID_INPUT` means an input is not valid. `NO_VALUE` means the computation has no finite result.
+  `BAD_STD_DEV` means a standard deviation is negative, infinite or not a number. `BAD_CORRELATION` means the correlation matrix is not valid.
+  `LIBRARY_NOT_FOUND` means the C library did not load.
+- `field()` is the name of the input that is not valid, for example `mu`.
+- `reason()` is a short text. `expected()`, `found()` and `index()` give the limit, the value and the place, when they apply.
+
+A list with the wrong length is refused before the call. An integrator that fails has already copied the changed arrays back.
+
+## How to read a result with a standard deviation
+
+Give a `Measured(value, stdDev)` for each input. `Measured.exact(x)` is an input with a standard deviation of 0.
+The call returns an `UncertainValue` with these fields:
+
+- `value`: the value. It has the same bits as the call with plain numbers.
+- `stdDev`: the standard deviation of the result.
+- `gradient`: the change of the result for a change of each input, in the order of the inputs.
+- `warnings`: the notes. A note `near_limit` names an input that is within 2 standard deviations of the edge of its valid range. The list is empty when there is no note.
+- `available` and `reason`: when `available` is `false`, the formula has a jump near the nominal point. `value` and `stdDev` are not a number, and `reason` says why.
+
+The `...Propagate` functions take arrays of values and standard deviations, and an optional correlation matrix (`corr`, with the default `null` for no correlation).
+
+## Functions
+
+The table has one line for each function. A line with `Double, Float` has a form for each precision: the
+`Float` form takes `FloatArray` and `Float`. A line with `Measured` has a form with a standard deviation
+for each input and an `UncertainValue` result. The units are length `L`, mass `M` and time `t`.
+See the [function guide](../docs/pages/functions.md) for the mathematical definitions and limits.
+
 <!-- generated:functions begin -->
 | Function | Inputs, with units | Result | Forms |
 | --- | --- | --- | --- |
-| `version` | none | see the page of the function | Double |
+| `version` | none | A value of type String | Double |
 | `accelerations` | `mu` (L³/t²), `pos` (L), `softening` (L) | The pull on each body, written into `acc`, in length per time² | Double, Float |
 | `energy` | `mu` (L³/t²), `pos` (L), `vel` (L/t), `softening` (L) | One number: the total energy times `G`, in length⁵ per time⁴ | Double, Float |
 | `momentum` | `mu` (L³/t²), `vel` (L/t) | Three numbers `[x, y, z]`: the total momentum times `G`, in length⁴ per time³ | Double, Float |
@@ -27,10 +149,10 @@
 | `closestPair` | `pos` (L) | The two body numbers `(i, j)` with `i` below `j`, and their distance | Double, Float |
 | `linearClosestApproach` | `r1`, `v1`, `r2`, `v2`, `dt` (t) | Two numbers: the time of the closest pass, and the distance then | Double, Float |
 | `add` | `a` (L), `b` | One vector of three numbers, `a + b` | Double, Float |
-| `sub` | `a` (L), `b` | see the page of the function | Double, Float |
-| `scale` | `s`, `a` (L) | see the page of the function | Double, Float |
+| `sub` | `a` (L), `b` | A value of type DoubleArray | Double, Float |
+| `scale` | `s`, `a` (L) | A value of type DoubleArray | Double, Float |
 | `dot` | `a` (L), `b` | One number, `a.x b.x + a.y b.y + a.z b.z` | Double, Float |
-| `cross` | `a` (L), `b` | see the page of the function | Double, Float |
+| `cross` | `a` (L), `b` | A value of type DoubleArray | Double, Float |
 | `norm` | `a` (L) | One number, the length of `a`, never below 0 | Double, Float |
 | `kick` | `vel` (L/t), `acc`, `h` (t) | `vel` holds `vel + h acc` for each body | Double, Float |
 | `drift` | `pos` (L), `vel` (L/t), `h` (t) | `pos` holds `pos + h vel` for each body | Double, Float |
@@ -50,10 +172,10 @@
 | `keplerDrift` | `gm` (L³/t²), `pos` (L), `vel` (L/t), `dt` (t) | Two triples: the new relative position and the new relative velocity | Double, Float |
 | `wisdomHolman` | `mu` (L³/t²), `pos` (L), `vel` (L/t), `dt` (t), `steps` | Nothing is returned | Double, Float |
 | `leapfrogKdkCompensated` | `mu` (L³/t²), `pos` (L), `vel` (L/t), `posC`, `velC`, `softening` (L), `dt` (t), `steps` | Nothing is returned | Double, Float |
-| `errorKind` | `code` | see the page of the function | Double |
-| `errorKindName` | `code` | see the page of the function | Double |
-| `treeNodeSize` | none | see the page of the function | Double |
-| `treeNodeAlign` | none | see the page of the function | Double |
+| `errorKind` | `code` | A value of type Int | Double |
+| `errorKindName` | `code` | A value of type String | Double |
+| `treeNodeSize` | none | A value of type Long | Double |
+| `treeNodeAlign` | none | A value of type Long | Double |
 | `accelerationsTiledNhp07` | `mu` (L³/t²), `pos` (L), `softening` (L), `tile` | The pull on each body, in length per time² | Double, Float |
 | `accelerationsTreeBh86` | `mu` (L³/t²), `pos` (L), `softening` (L), `theta` | The pull on each body, in length per time² | Double, Float |
 | `henonUnitsHm86` | `totalMass`, `virialRadius`, `g` | Three numbers: the length unit, the mass unit and the time unit | Double, Float, Measured |
@@ -62,13 +184,13 @@
 | `toPhysical` | `length` (L), `mass` (M), `time` (t), `pos` (L), `vel` (L/t) | `pos` times `length`, and `vel` times `length / time` | Double, Float |
 | `hybridC99` | `mu` (L³/t²), `pos` (L), `vel` (L/t), `rCrit` (L), `dt` (t), `steps`, `substeps` | `pos` and `vel` hold the state after `steps` steps | Double, Float |
 | `hybridDll98` | `mu` (L³/t²), `pos` (L), `vel` (L/t), `rCrit` (L), `dt` (t), `steps`, `substeps`, `levels`, `ratio` | `pos` and `vel` hold the state after `steps` steps | Double, Float |
-| `treeNodeSizeF32` | none | see the page of the function | Double |
-| `treeNodeAlignF32` | none | see the page of the function | Double |
-| `hillRadiusPropagate` | `values`, `stdDevs`, `corr` | see the page of the function | Double |
-| `changeoverWeightPropagate` | `values`, `stdDevs`, `corr` | see the page of the function | Double |
-| `changeoverWeightDerivativePropagate` | `values`, `stdDevs`, `corr` | see the page of the function | Double |
-| `mutualHillRadiusPropagate` | `values`, `stdDevs`, `corr` | see the page of the function | Double |
-| `henonUnitsHm86Propagate` | `values`, `stdDevs`, `corr` | see the page of the function | Double |
+| `treeNodeSizeF32` | none | A value of type Long | Double |
+| `treeNodeAlignF32` | none | A value of type Long | Double |
+| `hillRadiusPropagate` | `values`, `stdDevs`, `corr` | A value of type UncertainValue | Double |
+| `changeoverWeightPropagate` | `values`, `stdDevs`, `corr` | A value of type UncertainValue | Double |
+| `changeoverWeightDerivativePropagate` | `values`, `stdDevs`, `corr` | A value of type UncertainValue | Double |
+| `mutualHillRadiusPropagate` | `values`, `stdDevs`, `corr` | A value of type UncertainValue | Double |
+| `henonUnitsHm86Propagate` | `values`, `stdDevs`, `corr` | A value of type UnitSystemValue | Double |
 
 ### accelerations
 
@@ -364,8 +486,6 @@
 
 **Call:** `fun hybridDll98(mu: DoubleArray, pos: DoubleArray, vel: DoubleArray, rCrit: DoubleArray, dt: Double, steps: Long, substeps: Long, levels: Int, ratio: Double): Unit`
 <!-- generated:functions end -->
-The Kotlin package is in preparation. A Kotlin program on a desktop or a server with Java 22 or later can call the Java classes of this library now. It does not run on Android.
-Use the page [Java](../java/README.md) now.
 
 ## Release notes
 

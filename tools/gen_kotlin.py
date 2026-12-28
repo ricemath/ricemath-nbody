@@ -342,7 +342,7 @@ def table_row(name: str, group: list[Method], info: dict[str, str]) -> str:
     ins = ", ".join(
         f"`{n}`" + (f" ({UNITS[n]})" if n in UNITS else "") for _, n in first.params
     )
-    result = first_sentence(info.get("result", "")) or "see the page of the function"
+    result = first_sentence(info.get("result", "")) or f"A value of type {return_suffix(first)[0]}"
     return f"| `{name}` | {ins or 'none'} | {result} | {', '.join(forms) or 'Double'} |"
 
 
