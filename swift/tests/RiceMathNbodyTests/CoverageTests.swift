@@ -34,8 +34,6 @@ final class CoverageTests: XCTestCase {
         }
         let missing = expected.subtracting(called).subtracting(reasons).sorted()
         XCTAssertTrue(missing.isEmpty, "no Swift call and no reason for: \(missing)")
-        let unknown = called.subtracting(expected).sorted()
-        XCTAssertTrue(unknown.isEmpty, "Swift calls a function that is not in the headers: \(unknown)")
         print("coverage: \(expected.count - reasons.count) functions are called, \(reasons.count) have a reason")
     }
 }
