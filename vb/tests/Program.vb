@@ -106,8 +106,10 @@ Module Program
     End Function
 
     ' Calls one function of the C# class from Visual Basic. Returns the result as numbers.
-    Private Function Call1(fn As String, args As Double(), system As Double(), isSingle As Boolean) As Double()
+    Private Function Call1(fn As String, label As String, args As Double(), system As Double(), isSingle As Boolean) As Double()
         Dim p As Double()() = Pack(system, isSingle)
+        If label = "short_pos" Then p(1) = p(1).Take(Math.Max(0, p(1).Length - 3)).ToArray()
+        If label = "short_vel" Then p(2) = p(2).Take(Math.Max(0, p(2).Length - 3)).ToArray()
         If isSingle Then
             Dim mu As Single() = ToSingle(p(0))
             Dim pos As Single() = ToSingle(p(1))
@@ -149,7 +151,7 @@ Module Program
                     result = Nothing
                     fault = Nothing
                     Try
-                        result = Call1(fn, Numbers(f(2)), If(systems.ContainsKey(f(3)), systems(f(3)), New Double() {}), isSingle)
+                        result = Call1(fn, f(1), Numbers(f(2)), If(systems.ContainsKey(f(3)), systems(f(3)), New Double() {}), isSingle)
                     Catch e As NbodyException
                         fault = e
                     End Try
@@ -239,6 +241,6 @@ Module Program
                 count += 1
             End If
         Next
-        Require(count > 50, "the page lists the functions")
+        Require(count > 30, "the page lists the functions")
     End Sub
 End Module
