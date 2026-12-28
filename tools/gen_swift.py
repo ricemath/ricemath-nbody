@@ -340,7 +340,7 @@ class PlainBuilder:
         fn = self.fn
         if self.base in STRUCTS:
             ret, expr = STRUCTS[self.base]
-            fn.ret = ret.replace("T", self.real)
+            fn.ret = ret.replace("<T>", f"<{self.real}>")
             fn.post.append(f"return {expr}")
         elif len(self.results) == 1:
             label = self.results[0][0]

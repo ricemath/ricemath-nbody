@@ -1088,7 +1088,7 @@ public func mutualHillRadius(a1: Float, a2: Float, mu1: Float, mu2: Float, muCen
 }
 
 /// Calls `rm_nbody_linear_collision_time`.
-public func linearCollisionTime(r1: [Double], v1: [Double], r2: [Double], v2: [Double], radiusSum: Double, dt: Double) throws -> CollisionDoubleime<Double> {
+public func linearCollisionTime(r1: [Double], v1: [Double], r2: [Double], v2: [Double], radiusSum: Double, dt: Double) throws -> CollisionTime<Double> {
     try rmFixed("r1", r1.count, 3)
     try rmFixed("v1", v1.count, 3)
     try rmFixed("r2", r2.count, 3)
@@ -1114,7 +1114,7 @@ public func linearCollisionTime(r1: [Double], v1: [Double], r2: [Double], v2: [D
 }
 
 /// Calls `rm_nbody_linear_collision_time_f32`.
-public func linearCollisionTime(r1: [Float], v1: [Float], r2: [Float], v2: [Float], radiusSum: Float, dt: Float) throws -> CollisionFloatime<Float> {
+public func linearCollisionTime(r1: [Float], v1: [Float], r2: [Float], v2: [Float], radiusSum: Float, dt: Float) throws -> CollisionTime<Float> {
     try rmFixed("r1", r1.count, 3)
     try rmFixed("v1", v1.count, 3)
     try rmFixed("r2", r2.count, 3)
