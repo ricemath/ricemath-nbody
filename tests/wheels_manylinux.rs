@@ -240,7 +240,13 @@ fn nuget_workflow_builds_and_replays_and_publishes_nothing() {
     assert!(text.contains("merge-multiple: true"));
     assert!(text.contains("tags: ['v*']"));
     assert!(text.contains("workflow_dispatch:"));
-    for forbidden in ["nuget push", "NUGET_API_KEY", "secrets.", "environment:", "id-token"] {
+    for forbidden in [
+        "nuget push",
+        "NUGET_API_KEY",
+        "secrets.",
+        "environment:",
+        "id-token",
+    ] {
         assert!(!text.contains(forbidden), "publish element: {forbidden}");
     }
     assert!(!text.contains("uses: ricemath/"));
