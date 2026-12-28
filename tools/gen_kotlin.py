@@ -52,8 +52,6 @@ UNITS = {
     "mass": "M",
     "time": "t",
 }
-KOTLIN_FILES = ("Types.kt", "Functions.kt")
-
 
 @dataclass
 class Method:
