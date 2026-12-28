@@ -29,7 +29,6 @@ BANNER = (
 )
 PROTO = re.compile(r"^(int32_t|size_t|const char \*)\s*(rm_nbody_\w+)\(([^)]*)\);", re.MULTILINE)
 PARAM = re.compile(r"(const\s+)?(\w+)\s*(\*?)\s*(\w+)")
-TYPES = {"T": ("Double", "Float")}
 OUT_SIZE = {
     "momentum": 3,
     "angular_momentum": 3,
@@ -331,12 +330,16 @@ class PlainBuilder:
     def nodes(self, param: Param) -> None:
         """Add the tree cell buffer (void pointer) and skip its length."""
         suffix = "F32" if self.proto.single else ""
-        self.fn.pre.append(f"let cells = max(1, 65 * {self.bodies})")
-        self.fn.pre.append(
-            f"let {param.name} = UnsafeMutableRawPointer.allocate("
-            f"byteCount: cells * treeNodeSize{suffix}(), alignment: treeNodeAlign{suffix}())",
+        self.fn.pre.extend(
+            (
+                f"let cells = max(1, 65 * {self.bodies})",
+                (
+                    f"let {param.name} = UnsafeMutableRawPointer.allocate("
+                    f"byteCount: cells * treeNodeSize{suffix}(), alignment: treeNodeAlign{suffix}())"
+                ),
+                f"defer {{ {param.name}.deallocate() }}",
+            ),
         )
-        self.fn.pre.append(f"defer {{ {param.name}.deallocate() }}")
         self.fn.args += [param.name, "cells"]
 
     def output(self, param: Param) -> None:
