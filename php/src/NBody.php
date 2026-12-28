@@ -592,7 +592,7 @@ final class NBody
     /** Call rm_nbody_hill_radius_propagate. */
     public static function hillRadiusPropagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_hill_radius_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_hill_radius_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_hill_radius_f32_u. */
@@ -604,7 +604,7 @@ final class NBody
     /** Call rm_nbody_hill_radius_f32_propagate. */
     public static function hillRadiusF32Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_hill_radius_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_hill_radius_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_changeover_weight_u. */
@@ -616,7 +616,7 @@ final class NBody
     /** Call rm_nbody_changeover_weight_propagate. */
     public static function changeoverWeightPropagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_changeover_weight_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_changeover_weight_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_changeover_weight_f32_u. */
@@ -628,7 +628,7 @@ final class NBody
     /** Call rm_nbody_changeover_weight_f32_propagate. */
     public static function changeoverWeightF32Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_changeover_weight_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_changeover_weight_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_changeover_weight_derivative_u. */
@@ -640,7 +640,7 @@ final class NBody
     /** Call rm_nbody_changeover_weight_derivative_propagate. */
     public static function changeoverWeightDerivativePropagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_changeover_weight_derivative_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_changeover_weight_derivative_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_changeover_weight_derivative_f32_u. */
@@ -652,7 +652,7 @@ final class NBody
     /** Call rm_nbody_changeover_weight_derivative_f32_propagate. */
     public static function changeoverWeightDerivativeF32Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_changeover_weight_derivative_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_changeover_weight_derivative_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_mutual_hill_radius_u. */
@@ -664,7 +664,7 @@ final class NBody
     /** Call rm_nbody_mutual_hill_radius_propagate. */
     public static function mutualHillRadiusPropagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_mutual_hill_radius_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_mutual_hill_radius_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 1, false], ['out', 'out_std_dev', 'double', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'double', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_mutual_hill_radius_f32_u. */
@@ -676,11 +676,11 @@ final class NBody
     /** Call rm_nbody_mutual_hill_radius_f32_propagate. */
     public static function mutualHillRadiusF32Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_mutual_hill_radius_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_mutual_hill_radius_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 1, false], ['out', 'out_std_dev', 'float', 1, false], ['out', 'out_note', 'int32_t', 1, false], ['og', 'out_grad', 'float', 1, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_henon_units_hm86_u. */
-    public static function henonUnitsHm86U(Measured $totalMass, Measured $virialRadius, Measured $g): array
+    public static function henonUnitsHm86U(Measured $totalMass, Measured $virialRadius, Measured $g): Result
     {
         return Call::run('rm_nbody_henon_units_hm86_u', 'status', [['m', 'total_mass', 'rm_measured', 0, false], ['m', 'virial_radius', 'rm_measured', 0, false], ['m', 'g', 'rm_measured', 0, false], ['U', 'out', 'rm_nbody_unit_system_out', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$totalMass, $virialRadius, $g]);
     }
@@ -688,11 +688,11 @@ final class NBody
     /** Call rm_nbody_henon_units_hm86_propagate. */
     public static function henonUnitsHm86Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_henon_units_hm86_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 3, false], ['out', 'out_std_dev', 'double', 3, false], ['out', 'out_note', 'int32_t', 3, false], ['og', 'out_grad', 'double', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_henon_units_hm86_propagate', 'status', [['arr', 'value', 'double', 0, false], ['arr', 'std_dev', 'double', 0, false], ['corr', 'corr', 'double', 0, false], ['out', 'out_value', 'double', 3, false], ['out', 'out_std_dev', 'double', 3, false], ['out', 'out_note', 'int32_t', 3, false], ['og', 'out_grad', 'double', 3, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_henon_units_hm86_f32_u. */
-    public static function henonUnitsHm86F32U(Measured $totalMass, Measured $virialRadius, Measured $g): array
+    public static function henonUnitsHm86F32U(Measured $totalMass, Measured $virialRadius, Measured $g): Result
     {
         return Call::run('rm_nbody_henon_units_hm86_f32_u', 'status', [['m', 'total_mass', 'rm_measured_f32', 0, false], ['m', 'virial_radius', 'rm_measured_f32', 0, false], ['m', 'g', 'rm_measured_f32', 0, false], ['U', 'out', 'rm_nbody_unit_system_out_f32', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$totalMass, $virialRadius, $g]);
     }
@@ -700,7 +700,7 @@ final class NBody
     /** Call rm_nbody_henon_units_hm86_f32_propagate. */
     public static function henonUnitsHm86F32Propagate(array $value, array $stdDev, ?array $corr = null): Result
     {
-        return Call::run('rm_nbody_henon_units_hm86_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 3, false], ['out', 'out_std_dev', 'float', 3, false], ['out', 'out_note', 'int32_t', 3, false], ['og', 'out_grad', 'float', 0, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
+        return Call::run('rm_nbody_henon_units_hm86_f32_propagate', 'status', [['arr', 'value', 'float', 0, false], ['arr', 'std_dev', 'float', 0, false], ['corr', 'corr', 'float', 0, false], ['out', 'out_value', 'float', 3, false], ['out', 'out_std_dev', 'float', 3, false], ['out', 'out_note', 'int32_t', 3, false], ['og', 'out_grad', 'float', 3, false], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$value, $stdDev, $corr]);
     }
 
     /** Call rm_nbody_tree_node_size. */
@@ -742,13 +742,13 @@ final class NBody
     /** Call rm_nbody_accelerations_tree_bh86. */
     public static function accelerationsTreeBh86(array $mu, array $pos, float $softening, float $theta): array
     {
-        return Call::run('rm_nbody_accelerations_tree_bh86', 'status', [['in', 'mu', 'double', 1, true], ['in', 'pos', 'double', 3, true], ['s', 'softening', 'double', 0, false], ['s', 'theta', 'double', 0, false], ['nodes', 'nodes', 'void', 0, false], ['order', 'order', 'size_t', 0, false], ['out', 'acc', 'double', 3, true], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$mu, $pos, $softening, $theta]);
+        return Call::run('rm_nbody_accelerations_tree_bh86', 'status', [['in', 'mu', 'double', 1, true], ['in', 'pos', 'double', 3, true], ['s', 'softening', 'double', 0, false], ['s', 'theta', 'double', 0, false], ['nodes', 'nodes', 'double', 0, false], ['order', 'order', 'size_t', 0, false], ['out', 'acc', 'double', 3, true], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$mu, $pos, $softening, $theta]);
     }
 
     /** Call rm_nbody_accelerations_tree_bh86_f32. */
     public static function accelerationsTreeBh86F32(array $mu, array $pos, float $softening, float $theta): array
     {
-        return Call::run('rm_nbody_accelerations_tree_bh86_f32', 'status', [['in', 'mu', 'float', 1, true], ['in', 'pos', 'float', 3, true], ['s', 'softening', 'float', 0, false], ['s', 'theta', 'float', 0, false], ['nodes', 'nodes', 'void', 0, false], ['order', 'order', 'size_t', 0, false], ['out', 'acc', 'float', 3, true], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$mu, $pos, $softening, $theta]);
+        return Call::run('rm_nbody_accelerations_tree_bh86_f32', 'status', [['in', 'mu', 'float', 1, true], ['in', 'pos', 'float', 3, true], ['s', 'softening', 'float', 0, false], ['s', 'theta', 'float', 0, false], ['nodes', 'nodes', 'float', 0, false], ['order', 'order', 'size_t', 0, false], ['out', 'acc', 'float', 3, true], ['d', 'detail', 'rm_nbody_error_detail', 0, false]], [$mu, $pos, $softening, $theta]);
     }
 
     /** Call rm_nbody_henon_units_hm86. */

@@ -222,7 +222,7 @@ def out_spec(fname: str, p: Param, count: int, *, has_len: bool) -> list:
     if has_len:
         return ["out", p.name, p.ctype, 3, True]
     if p.name == "out_grad":
-        return ["og", p.name, p.ctype, 0, False]
+        return ["og", p.name, p.ctype, count, False]
     if fname.endswith("propagate") and p.name in ("out_value", "out_std_dev", "out_note"):
         return ["out", p.name, p.ctype, count, False]
     size = SIZES.get(base_name(fname), 1) if p.ctype not in ("size_t", "int32_t") else 1
@@ -244,7 +244,7 @@ def param_spec(f: Func, i: int) -> list | None:
     if not p.ptr:
         spec[0] = "m" if p.ctype.startswith("rm_measured") else "s"
     elif p.ctype == "void":
-        spec[0] = "nodes"
+        spec = ["nodes", p.name, "float" if f.name.endswith("_f32") else "double", 0, False]
     elif p.name == "order":
         spec[0] = "order"
     elif p.name.startswith("out") or (p.name == "acc" and is_acc):

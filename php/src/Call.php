@@ -120,11 +120,11 @@ final class Call
             case 'work':
                 return ['c' => [$ffi->new($ctype . '[' . max(1, $bodies * $size) . ']'), $bodies], 'out' => null, 'count' => 0];
             case 'out':
-                $count = $hasLength ? $bodies * $size : ($ctype === 'int32_t' || str_starts_with($name, 'out_') ? $size : $size);
+                $count = $hasLength ? $bodies * $size : $size;
                 $c = $ffi->new($ctype . '[' . max(1, $count) . ']');
                 return ['c' => $hasLength ? [$c, $bodies] : [$c], 'out' => $c, 'count' => $count];
             case 'og':
-                $count = max(1, $values) * ($bodies > 0 ? 1 : 1) * self::outputCount($ctype, $values);
+                $count = max(1, $values) * $size;
                 $c = $ffi->new($ctype . '[' . max(1, $count) . ']');
                 return ['c' => [$c], 'out' => $c, 'count' => $count];
             case 'M':
@@ -133,7 +133,7 @@ final class Call
                 return ['c' => [\FFI::addr($c)], 'out' => $c, 'count' => 0];
             case 'nodes':
                 $cells = max(1, self::TREE_CELLS * $bodies);
-                $bytes = $cells * (int) ($ctype === 'void' ? self::nodeSize($ffi, $entry) : 1);
+                $bytes = $cells * ($ctype === 'float' ? (int) $ffi->rm_nbody_tree_node_size_f32() : (int) $ffi->rm_nbody_tree_node_size());
                 return ['c' => [$ffi->new('char[' . max(1, $bytes) . ']'), $cells], 'out' => null, 'count' => 0];
             case 'order':
                 return ['c' => [$ffi->new('size_t[' . max(1, $bodies) . ']'), $bodies], 'out' => null, 'count' => 0];
@@ -142,16 +142,6 @@ final class Call
                 return ['c' => [\FFI::addr($c)], 'out' => null, 'count' => 0];
         }
         return $none;
-    }
-
-    private static function outputCount(string $ctype, int $values): int
-    {
-        return 1 + 2 * ($values > 0 && $ctype === 'never' ? 1 : 0);
-    }
-
-    private static function nodeSize(\FFI $ffi, array $entry): int
-    {
-        return 0;
     }
 
     /** @param list<float|int> $values */
@@ -193,11 +183,7 @@ final class Call
             }
         }
         if (count($fields) === 1) {
-            $only = reset($fields);
-            if ($only instanceof Result && str_contains($symbol, 'henon_units')) {
-                return $only;
-            }
-            return $only;
+            return reset($fields);
         }
         return new Result($fields);
     }
