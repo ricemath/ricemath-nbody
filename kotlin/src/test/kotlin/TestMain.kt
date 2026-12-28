@@ -345,6 +345,7 @@ private fun plainFor(function: String, v: DoubleArray): Double = when (function)
 }
 
 private fun uncertainReference() {
+    called.addAll(listOf("hillRadius", "changeoverWeight", "changeoverWeightDerivative", "mutualHillRadius", "henonUnitsHm86"))
     var rows = 0
     val lines = File("tests/data/uncertain_reference.tsv").readLines()
     for (line in lines.drop(2)) {
