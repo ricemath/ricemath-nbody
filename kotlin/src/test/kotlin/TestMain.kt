@@ -98,7 +98,7 @@ private fun camel(snake: String): String =
 
 private fun replayCall(function: String, label: String, arguments: String, system: DoubleArray, single: Boolean): DoubleArray {
     val n = system.size / 7
-    var mu = DoubleArray(n) { system[7 * it] }
+    val mu = DoubleArray(n) { system[7 * it] }
     var pos = DoubleArray(3 * n) { system[7 * (it / 3) + 1 + it % 3] }
     var vel = DoubleArray(3 * n) { system[7 * (it / 3) + 4 + it % 3] }
     if (label == "short_pos") pos = pos.copyOf(maxOf(0, pos.size - 3))
@@ -129,7 +129,7 @@ private fun replayCall(function: String, label: String, arguments: String, syste
             state(flatten(p), flatten(v))
         }
         else -> throw AssertionError("unhandled reference function $function")
-    }.also { mu = DoubleArray(0) }
+    }
 }
 
 private fun fixtureReplay(skipped: MutableList<String>) {
