@@ -229,35 +229,38 @@ def out_spec(fname: str, p: Param, count: int, *, has_len: bool) -> list:
     return ["out", p.name, p.ctype, size, False]
 
 
+def ptr_spec(f: Func, p: Param, *, has_len: bool) -> list:
+    """Return the spec of a pointer parameter."""
+    count = 3 if "henon_units" in f.name else 1
+    is_acc = base_name(f.name).startswith("accelerations")
+    if p.ctype == "void":
+        ctype = "float" if f.name.endswith("_f32") else "double"
+        return ["nodes", p.name, ctype, 0, False]
+    if p.name == "order":
+        return ["order", p.name, p.ctype, 0, False]
+    if p.name.startswith("out") or (p.name == "acc" and is_acc):
+        return out_spec(f.name, p, count, has_len=has_len)
+    if f.name.endswith("propagate"):
+        return ["corr" if p.name == "corr" else "arr", p.name, p.ctype, 0, False]
+    if has_len:
+        per = 1 if p.name in PER_ONE or p.name == "close" else 3
+        kind = "in" if p.const else ("io" if p.name in STATE else "work")
+        return [kind, p.name, p.ctype, per, True]
+    return ["vec", p.name, p.ctype, 0, False]
+
+
 def param_spec(f: Func, i: int) -> list | None:
     """Return the spec of parameter i, or None when it has no own entry."""
     p = f.params[i]
     nxt = f.params[i + 1].name if i + 1 < len(f.params) else ""
-    has_len = nxt == p.name + "_len"
     if p.name.endswith("_len") and f.params[i - 1].name + "_len" == p.name:
         return None
     if p.name == "detail":
         return ["d", p.name, p.ctype, 0, False]
-    count = 3 if "henon_units" in f.name else 1
-    is_acc = base_name(f.name).startswith("accelerations")
-    spec = ["s", p.name, p.ctype, 0, False]
-    if not p.ptr:
-        spec[0] = "m" if p.ctype.startswith("rm_measured") else "s"
-    elif p.ctype == "void":
-        spec = ["nodes", p.name, "float" if f.name.endswith("_f32") else "double", 0, False]
-    elif p.name == "order":
-        spec[0] = "order"
-    elif p.name.startswith("out") or (p.name == "acc" and is_acc):
-        spec = out_spec(f.name, p, count, has_len=has_len)
-    elif f.name.endswith("propagate"):
-        spec[0] = "corr" if p.name == "corr" else "arr"
-    elif has_len:
-        per = 1 if p.name in PER_ONE or p.name == "close" else 3
-        kind = "in" if p.const else ("io" if p.name in STATE else "work")
-        spec = [kind, p.name, p.ctype, per, True]
-    else:
-        spec[0] = "vec"
-    return spec
+    if p.ptr:
+        return ptr_spec(f, p, has_len=nxt == p.name + "_len")
+    kind = "m" if p.ctype.startswith("rm_measured") else "s"
+    return [kind, p.name, p.ctype, 0, False]
 
 
 def make_spec(f: Func) -> list:
