@@ -1,0 +1,11 @@
+rm_nbody_note_text	the Java package has no public method for this C function
+rm_nbody_hill_radius_f32_u	the Java package has only the double form of the uncertain call
+rm_nbody_hill_radius_f32_propagate	the Java package has only the double form of the uncertain call
+rm_nbody_changeover_weight_f32_u	the Java package has only the double form of the uncertain call
+rm_nbody_changeover_weight_f32_propagate	the Java package has only the double form of the uncertain call
+rm_nbody_changeover_weight_derivative_f32_u	the Java package has only the double form of the uncertain call
+rm_nbody_changeover_weight_derivative_f32_propagate	the Java package has only the double form of the uncertain call
+rm_nbody_mutual_hill_radius_f32_u	the Java package has only the double form of the uncertain call
+rm_nbody_mutual_hill_radius_f32_propagate	the Java package has only the double form of the uncertain call
+rm_nbody_henon_units_hm86_f32_u	the Java package has only the double form of the uncertain call
+rm_nbody_henon_units_hm86_f32_propagate	the Java package has only the double form of the uncertain call
