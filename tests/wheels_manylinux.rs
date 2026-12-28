@@ -229,39 +229,25 @@ fn maven_distribution_is_tag_gated_and_replays_each_platform() {
 }
 
 #[test]
-fn nuget_distribution_is_tag_gated_and_replays_each_platform() {
+fn nuget_workflow_builds_and_replays_and_publishes_nothing() {
     if !repository_workflows_available() {
         return;
     }
-    // Given the NuGet workflow, when inspected, then only a tag publishes after a replay on the C matrix.
+    // Given the NuGet workflow, when inspected, then it uploads the artifact and has no publish step or key.
     let text = read(".github/workflows/nuget.yml");
-    let c = read(".github/workflows/c-release.yml");
-    // The Windows ARM64 C archive has no Maven or NuGet platform yet, so it is not required here.
-    for line in c.lines().filter(|line| {
-        (line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:"))
-            && !line.contains("aarch64-pc-windows-msvc")
-            && !line.contains("windows-11-arm")
-    }) {
-        assert!(text.contains(line), "missing platform: {line}");
-    }
+    assert!(text.contains("name: nuget-package"));
+    assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
+    assert!(text.contains("merge-multiple: true"));
     assert!(text.contains("tags: ['v*']"));
     assert!(text.contains("workflow_dispatch:"));
-    let (before, publish) = text.split_once("\n  publish:\n").unwrap();
-    for required in [
-        "needs: replay",
-        "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
-        "environment: nuget",
-        "The NuGet secret is not set",
-        "already on NuGet",
-        "dotnet nuget push",
+    for forbidden in [
+        "nuget push",
+        "NUGET_API_KEY",
+        "secrets.",
+        "environment:",
+        "id-token",
     ] {
-        assert!(
-            publish.contains(required),
-            "missing publish guard: {required}"
-        );
+        assert!(!text.contains(forbidden), "publish element: {forbidden}");
     }
-    assert!(!before.contains("nuget push"));
-    assert!(before.contains("merge-multiple: true"));
-    assert!(before.contains("PackageTest.csproj"));
     assert!(!text.contains("uses: ricemath/"));
 }
