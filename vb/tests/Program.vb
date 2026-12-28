@@ -81,8 +81,8 @@ Module Program
         Return result
     End Function
 
-    Private Function Pack(system As Double(), single As Boolean) As Double()()
-        ' mu, position and velocity arrays of one system; single precision rounds each value.
+    Private Function Pack(system As Double(), isSingle As Boolean) As Double()()
+        ' mu, position and velocity arrays of one system; isSingle precision rounds each value.
         Dim n As Integer = system.Length \ 7
         Dim mu(n - 1) As Double
         Dim pos(3 * n - 1) As Double
@@ -106,9 +106,9 @@ Module Program
     End Function
 
     ' Calls one function of the C# class from Visual Basic. Returns the result as numbers.
-    Private Function Call1(fn As String, args As Double(), system As Double(), single As Boolean) As Double()
-        Dim p As Double()() = Pack(system, single)
-        If single Then
+    Private Function Call1(fn As String, args As Double(), system As Double(), isSingle As Boolean) As Double()
+        Dim p As Double()() = Pack(system, isSingle)
+        If isSingle Then
             Dim mu As Single() = ToSingle(p(0))
             Dim pos As Single() = ToSingle(p(1))
             Dim vel As Single() = ToSingle(p(2))
@@ -132,14 +132,14 @@ Module Program
     End Function
 
     ' Given the reference rows of one function, when Visual Basic calls it, then each result is inside the bound of its row.
-    Private Sub ReplayForm(root As String, systems As Dictionary(Of String, Double()), single As Boolean, fn As String)
-        Dim files As String() = If(single, New String() {"cases_f32.tsv"}, New String() {"cases.tsv"})
+    Private Sub ReplayForm(root As String, systems As Dictionary(Of String, Double()), isSingle As Boolean, fn As String)
+        Dim files As String() = If(isSingle, New String() {"cases_f32.tsv"}, New String() {"cases.tsv"})
         Dim rows As Integer = 0
         Dim previous As String = ""
         Dim result As Double() = Nothing
         Dim fault As NbodyException = Nothing
-        For Each file As String In files
-            For Each line As String In File.ReadAllLines(Path.Combine(root, "tests", "fixtures", file))
+        For Each name As String In files
+            For Each line As String In File.ReadAllLines(Path.Combine(root, "tests", "fixtures", name))
                 If Not IsData(line) Then Continue For
                 Dim f As String() = line.Split(vbTab(0))
                 If f(0) <> fn OrElse f(1).StartsWith("short_a", StringComparison.Ordinal) OrElse f(1) = "short_out" Then Continue For
@@ -149,7 +149,7 @@ Module Program
                     result = Nothing
                     fault = Nothing
                     Try
-                        result = Call1(fn, Numbers(f(2)), If(systems.ContainsKey(f(3)), systems(f(3)), New Double() {}), single)
+                        result = Call1(fn, Numbers(f(2)), If(systems.ContainsKey(f(3)), systems(f(3)), New Double() {}), isSingle)
                     Catch e As NbodyException
                         fault = e
                     End Try
@@ -165,7 +165,7 @@ Module Program
                     Require(fault Is Nothing AndAlso result IsNot Nothing, key & ": " & If(fault Is Nothing, "no result", fault.Message))
                     Dim got As Double = result(Integer.Parse(f(4), CultureInfo.InvariantCulture))
                     Dim want As Double = Number(f(6))
-                    Dim bound As Double = Number(f(8)) * Math.ScaleB(1.0, If(single, -23, -52)) * Number(f(7))
+                    Dim bound As Double = Number(f(8)) * Math.ScaleB(1.0, If(isSingle, -23, -52)) * Number(f(7))
                     Require(Double.IsFinite(got) AndAlso Math.Abs(got - want) <= bound, key & ": " & got.ToString("R", CultureInfo.InvariantCulture) & " != " & f(6))
                 End If
                 rows += 1
