@@ -1,0 +1,8 @@
+module CRiceMathNbody [system] {
+    header "../../../capi/include/ricemath_nbody.h"
+    header "../../../capi/include/ricemath_nbody_hybrid.h"
+    header "../../../capi/include/ricemath_nbody_uncertain.h"
+    header "../../../capi/include/ricemath_nbody_x13.h"
+    link "ricemath_nbody_capi"
+    export *
+}
