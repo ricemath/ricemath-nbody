@@ -13,15 +13,15 @@ B = "https://github.com/ricemath/ricemath-nbody/blob/main/"
 _SPEC = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md"
     "|JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|Perl=docs/perl.md"
-    "|Java=java/README.md|Ada=docs/ada.md|Kotlin~=#kotlin|Fortran=fortran/README.md"
+    "|Java=java/README.md|Ada=docs/ada.md|Kotlin=kotlin/README.md|Fortran=fortran/README.md"
     "|MATLAB and Octave=docs/matlab.md"
-    "|C# and .NET=csharp/README.md|Excel=docs/excel.md|PHP~=#php|Swift~=#swift|Visual Basic~=#vb"
+    "|C# and .NET=csharp/README.md|Excel=docs/excel.md|PHP=php/README.md|Swift=swift/README.md"
+    "|Visual Basic=vb/README.md"
     "|COBOL=cobol/README.md"
-).replace("~", " (under construction)")
+)
 _LANGS = [x.split("=") for x in _SPEC.split(SEP)]
-UC = "docs/pages/under-construction.md"
 LANGUAGES_LINE = "**Languages:** " + " | ".join(
-    f"[{n}]({B}{UC + p if p[0] == '#' else p})" for n, p in _LANGS
+    f"[{n}]({B}{p})" for n, p in _LANGS
 )
 FOOTER = (
     "---\n"
@@ -38,7 +38,8 @@ BANNED = (
 ).split(SEP)
 PAGES = (
     "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md|fortran/README.md"
-    "|java/README.md|csharp/README.md|docs/*.md|docs/pages/*.md"
+    "|java/README.md|csharp/README.md|kotlin/README.md|php/README.md|swift/README.md|vb/README.md"
+    "|docs/*.md|docs/pages/*.md"
     "|docs/guide/numbers-with-an-uncertainty.md"
 ).split(SEP)
 OWN = (
@@ -47,6 +48,8 @@ OWN = (
     "docs/guide/numbers-with-an-uncertainty.md",
 )
 TECH = "## Technical notes"
+PREP = "<!-- package: in preparation -->"
+PREP = "<!-- package: in preparation -->"
 STRICT = (
     "docs/c-api.md",
     "java/README.md",
@@ -124,7 +127,7 @@ def check_page(text: str, funcs: list, pw: dict, *, own: bool = False) -> list:
     if not own and "## Release notes" not in text:
         faults.append("## Release notes is missing")
     faults.extend(f"banned text: {w}" for w in BANNED if w in body)
-    if own:
+    if own or PREP in text:
         return faults
     skip, heads = not_here(text), headings(body)
     for f in funcs:
@@ -222,6 +225,16 @@ def self_test() -> None:
     assert "Languages" in faults(good.replace(LANGUAGES_LINE, ""))
     assert "Release notes" in faults(good.replace("## Release notes", "## Other"))
     assert "banned" in faults(good + "\nSee PLAN.md\n")
+    prep = f"# K\n\n{PREP}\nThe K package is in preparation.\n{tail}"
+    assert faults(prep) == ""
+    assert "missing function" in faults(prep.replace(PREP + "\n", ""))
+    assert "banned" in faults(prep + "\nSee PLAN.md\n")
+    assert "footer" in faults(prep.replace(FOOTER, ""))
+    prep = f"# K\n\n{PREP}\nThe K package is in preparation.\n{tail}"
+    assert faults(prep) == ""
+    assert "missing function" in faults(prep.replace(PREP + "\n", ""))
+    assert "banned" in faults(prep + "\nSee PLAN.md\n")
+    assert "footer" in faults(prep.replace(FOOTER, ""))
     assert faults(good + "\n## Technical notes\n\nSee PLAN.md\n") == ""
     assert faults(good.replace("## Release notes", "## Other"), own=True) == ""
     strict = "### a\n\n**In plain words:** One.\n\n### B\n\n**In plain words:** Two.\n"
