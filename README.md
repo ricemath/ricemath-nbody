@@ -54,7 +54,8 @@ See the [measurements and repeat commands](docs/benchmarks.md) for the measured 
 
 - Versions: the crate is at version 0.1.2 on crates.io. It needs Rust 1.85 or newer (edition 2024).
 - Platforms: the code does not depend on a platform. It gives the same bits on every platform that Rust supports, with or without `std`.
-- The only dependency is `libm`.
+- The Rust crate has two dependencies: `libm` for elementary and transcendental functions, and
+  `ricemath-core` for shared measured and uncertain value types.
 
 Import the functions that you use:
 
@@ -1961,7 +1962,7 @@ First release of the Rust crate `ricemath-nbody` on crates.io.
 - Jacobi coordinates and their inverse: `to_jacobi`, `from_jacobi`.
 - Close-encounter detection: `closest_pair`, `linear_closest_approach`.
 - Time and length scales: `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`.
-- All functions work with `f32` and `f64`. Without `std` the library allocates nothing; with `std` (the default) each integrator copies the state once for each call and all other functions allocate nothing. It uses no unsafe code, works with `no_std`, and its only dependency is `libm`.
+- All functions work with `f32` and `f64`. Without `std` the library allocates nothing; with `std` (the default) each integrator copies the state once for each call and all other functions allocate nothing. It uses no unsafe code and works with `no_std`. The Rust crate has two dependencies: `libm` for elementary and transcendental functions, and `ricemath-core` for shared measured and uncertain value types.
 - The validation report lists the measured errors.
 
 The same library is also in other languages (state on 2026-12-13):
