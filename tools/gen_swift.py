@@ -335,7 +335,8 @@ class PlainBuilder:
                 f"let cells = max(1, 65 * {self.bodies})",
                 (
                     f"let {param.name} = UnsafeMutableRawPointer.allocate("
-                    f"byteCount: cells * treeNodeSize{suffix}(), alignment: treeNodeAlign{suffix}())"
+                    f"byteCount: cells * treeNodeSize{suffix}(), "
+                    f"alignment: treeNodeAlign{suffix}())"
                 ),
                 f"defer {{ {param.name}.deallocate() }}",
             ),
