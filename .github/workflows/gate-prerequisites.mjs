@@ -137,7 +137,8 @@ test('the complete gate parses as Bash', () => {
 });
 test('only repository-file and optional XLL skip paths remain', () => {
   const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-  const [required, xll] = gate.split('XLL_CC=x86_64-w64-mingw32-gcc');
+  const [required, xllAndPackages] = gate.split('XLL_CC=x86_64-w64-mingw32-gcc');
+  const xll = xllAndPackages?.split('\nstep "Kotlin package tests"')[0];
   assert.ok(xll, 'optional XLL gate steps exist');
   assert.doesNotMatch(required, /\bhave_go\b|\bhave(?:[ \t]+(?:["$]|[a-z])|[ \t]*\(\))|command -v cc|rustup target list.*grep/);
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
