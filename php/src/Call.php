@@ -34,11 +34,13 @@ final class Call
         $outs = [];
         $next = 0;
         $detail = null;
+        $holds = [];
         foreach ($plan as $entry) {
             [$kind, $name, $ctype, $size, $hasLength] = $entry;
             $user = in_array($kind, ['in', 'io', 'vec', 'arr', 'corr', 'm', 's'], true);
             $arg = $user ? $args[$next++] : null;
             $held = self::prepare($ffi, $entry, $arg, $bodies, $values);
+            $holds[] = $held['hold'] ?? null;
             foreach ($held['c'] as $c) {
                 $cargs[] = $c;
             }
@@ -87,7 +89,7 @@ final class Call
         return 0;
     }
 
-    /** @return array{c: list<mixed>, out: mixed, count: int} */
+    /** @return array{c: list<mixed>, out: mixed, count: int, hold?: mixed} */
     private static function prepare(\FFI $ffi, array $entry, mixed $arg, int $bodies, int $values): array
     {
         [$kind, $name, $ctype, $size, $hasLength] = $entry;
@@ -139,7 +141,7 @@ final class Call
                 return ['c' => [$ffi->new('size_t[' . max(1, $bodies) . ']'), $bodies], 'out' => null, 'count' => 0];
             case 'd':
                 $c = $ffi->new($ctype);
-                return ['c' => [\FFI::addr($c)], 'out' => null, 'count' => 0];
+                return ['c' => [\FFI::addr($c)], 'out' => null, 'count' => 0, 'hold' => $c];
         }
         return $none;
     }

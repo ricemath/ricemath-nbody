@@ -293,13 +293,10 @@ def result_type(f: Func, specs: list) -> str:
     if len(outs) != 1:
         return "Result"
     kind, _, ctype, size, _ = outs[0]
-    if kind == "U":
-        return "Result"
-    if kind == "M":
-        return "Measured"
-    if kind == "out" and size == 1 and not f.name.endswith("propagate"):
+    scalar = kind == "out" and size == 1 and not f.name.endswith("propagate")
+    if scalar:
         return "int" if ctype in ("size_t", "int32_t") else "float"
-    return "array"
+    return {"U": "Result", "M": "Measured"}.get(kind, "array")
 
 
 def php_literal(value: object) -> str:
