@@ -156,6 +156,7 @@ test('only repository-file and optional XLL skip paths remain', () => {
     '  else echo "SKIPPED: XLL wine is missing"; fi',
   ]);
   for (const missing of ['compiler', 'target', 'wine']) {
+    // The package gates after the XLL steps have their own checks; stop before them.
     const xllEnd = xll.indexOf('\nstep "Kotlin package tests"');
     const xllOnly = xllEnd < 0 ? xll : xll.slice(0, xllEnd) + "\nprintf '\\nGATE GREEN\\n'\n";
     const block = missing === 'wine'
