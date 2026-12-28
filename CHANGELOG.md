@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Pages: Kotlin, PHP, Swift and Visual Basic have a page that says the package is in preparation; the Languages line links to them.
+- SIMD: the x86-64 AVX2 batch kernels are one `#[target_feature]` loop each, read the slices directly and are now faster than the scalar batch (18 of 18 rows in `docs/benchmarks.md`). Result bits are unchanged.
+
 - C library: the shared library names itself (SONAME on Linux, install name `@rpath/` on macOS), so a program linked with it finds the library where it is installed, not in the build folder. Test: `capi/tests/soname_linux.rs`. No change in `src/`.
 - Perl: `perl/LICENSE` has the full text of the Apache License 2.0 (LICENSE-APACHE, unchanged) beside the MIT text, in place of the pointer to the web address; `perl/t/21-dist.t` checks both texts in the distribution LICENSE. No change in `src/`.
 

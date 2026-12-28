@@ -47,6 +47,7 @@ ricemath-nbody = { version = "0.1", features = ["simd"] }
 
 The batch functions use AVX2 on x86-64 with `std`, or NEON on ARM64.
 They use the scalar kernel when SIMD is not available.
+On the measured x86-64 processor the three AVX2 kernels are faster than the scalar batch at 64, 1,000 and 100,000 elements; NEON was not timed.
 Each result has the same bits as the scalar function for that element.
 The feature permits unsafe intrinsics only in the SIMD kernels.
 See the [measurements and repeat commands](docs/benchmarks.md) for the measured speeds.
