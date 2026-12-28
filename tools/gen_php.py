@@ -175,7 +175,8 @@ def parse_headers() -> tuple[dict, list]:
             types.setdefault(m.group(2), " ".join(m.group(1).split()))
         text = re.sub(r"typedef struct \{.*?\}\s*\w+;", "", text, flags=re.DOTALL)
         for stmt in text.split(";"):
-            m = re.search(r"([\w ]+?\s*\**)\s*(rm_nbody_\w+)\s*\((.*)\)\s*$", " ".join(stmt.split()))
+            line = " ".join(stmt.split())
+            m = re.search(r"([\w ]+?\s*\**)\s*(rm_nbody_\w+)\s*\((.*)\)\s*$", line)
             if not m or m.group(2) in seen:
                 continue
             seen.add(m.group(2))
@@ -238,6 +239,7 @@ def param_spec(f: Func, i: int) -> list | None:
     if p.name == "detail":
         return ["d", p.name, p.ctype, 0, False]
     count = 3 if "henon_units" in f.name else 1
+    is_acc = base_name(f.name).startswith("accelerations")
     spec = ["s", p.name, p.ctype, 0, False]
     if not p.ptr:
         spec[0] = "m" if p.ctype.startswith("rm_measured") else "s"
@@ -245,7 +247,7 @@ def param_spec(f: Func, i: int) -> list | None:
         spec[0] = "nodes"
     elif p.name == "order":
         spec[0] = "order"
-    elif p.name.startswith("out") or (p.name == "acc" and base_name(f.name).startswith("accelerations")):
+    elif p.name.startswith("out") or (p.name == "acc" and is_acc):
         spec = out_spec(f.name, p, count, has_len=has_len)
     elif f.name.endswith("propagate"):
         spec[0] = "corr" if p.name == "corr" else "arr"
@@ -291,6 +293,8 @@ def result_type(f: Func, specs: list) -> str:
     if len(outs) != 1:
         return "Result"
     kind, _, ctype, size, _ = outs[0]
+    if kind == "U":
+        return "Result"
     if kind == "M":
         return "Measured"
     if kind == "out" and size == 1 and not f.name.endswith("propagate"):
@@ -365,7 +369,7 @@ def table_row(name: str, members: list, words: dict) -> str:
     """Write the page row of one plain function name."""
     first = members[0]
     specs = make_spec(first)
-    inputs = ", ".join(UNITS.get(s[1], s[1]) for s in user_args(specs)) or "none"
+    inputs = ", ".join(UNITS.get(str(s[1]), str(s[1])) for s in user_args(specs)) or "none"
     forms = [camel(m.name.removeprefix("rm_nbody_")) for m in members]
     calls = ", ".join(f"`NBody::{c}`" for c in forms)
     result = RESULTS.get(name) or DIRECT.get(name, "number")
