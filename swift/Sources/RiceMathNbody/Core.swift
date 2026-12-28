@@ -933,7 +933,7 @@ public func cross(a: [Float], b: [Float]) throws -> [Float] {
     let code: Int32 = rmIn(a) { (pA: UnsafePointer<Float>) -> Int32 in
         rmIn(b) { (pB: UnsafePointer<Float>) -> Int32 in
             rmMut(&out) { (pOut: UnsafeMutablePointer<Float>) -> Int32 in
-                rm_nbody_cross_f32 (pA, pB, pOut, &detail)
+                rm_nbody_cross_f32(pA, pB, pOut, &detail)
             }
         }
     }
