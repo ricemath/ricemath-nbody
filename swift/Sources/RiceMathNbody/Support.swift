@@ -99,7 +99,7 @@ public struct UnitSystemUncertain<T: Sendable & Equatable>: Sendable, Equatable 
     public let time: MeasuredOut<T>
 }
 
-/// The result of a propagate call. `gradient` has one row for each output and one column for each input.
+/// A propagate result. `gradient` has a row for each output and a column for each input.
 public struct Propagation<T: Sendable & Equatable>: Sendable, Equatable {
     public let values: [T]
     public let stdDevs: [T]
@@ -159,13 +159,15 @@ extension MeasuredOut where T == Float {
 
 extension UnitSystemUncertain where T == Double {
     init(_ c: rm_nbody_unit_system_out) {
-        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass), time: MeasuredOut(c.time))
+        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass),
+            time: MeasuredOut(c.time))
     }
 }
 
 extension UnitSystemUncertain where T == Float {
     init(_ c: rm_nbody_unit_system_out_f32) {
-        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass), time: MeasuredOut(c.time))
+        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass),
+            time: MeasuredOut(c.time))
     }
 }
 

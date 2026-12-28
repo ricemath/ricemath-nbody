@@ -572,7 +572,7 @@ public struct UnitSystemUncertain<T: Sendable & Equatable>: Sendable, Equatable 
     public let time: MeasuredOut<T>
 }
 
-/// The result of a propagate call. `gradient` has one row for each output, one column for each input.
+/// A propagate result. `gradient` has a row for each output and a column for each input.
 public struct Propagation<T: Sendable & Equatable>: Sendable, Equatable {
     public let values: [T]
     public let stdDevs: [T]
@@ -772,30 +772,30 @@ def dispatch(real: str) -> list[str]:
         ('"angular_momentum"', "return try angularMomentum(mu: mu, pos: pos, vel: vel)"),
         (
             '"center_of_mass"',
-            "let c = try centerOfMass(mu: mu, pos: pos, vel: vel)\n"
-            "        return c.position + c.velocity",
+            ("let c = try centerOfMass(mu: mu, pos: pos, vel: vel)\n"
+             "        return c.position + c.velocity"),
         ),
         (
             '"to_jacobi"',
-            "let c = try toJacobi(mu: mu, pos: pos, vel: vel)\n"
-            f"        return {state}(c.position, c.velocity)",
+            ("let c = try toJacobi(mu: mu, pos: pos, vel: vel)\n"
+             f"        return {state}(c.position, c.velocity)"),
         ),
         (
             '"from_jacobi"',
-            "let c = try fromJacobi(mu: mu, pos: pos, vel: vel)\n"
-            f"        return {state}(c.position, c.velocity)",
+            ("let c = try fromJacobi(mu: mu, pos: pos, vel: vel)\n"
+             f"        return {state}(c.position, c.velocity)"),
         ),
         (
             '"to_center_of_mass_frame"',
-            "try toCenterOfMassFrame(mu: mu, pos: &p, vel: &v)\n"
-            f"        return {state}(p, v)",
+            ("try toCenterOfMassFrame(mu: mu, pos: &p, vel: &v)\n"
+             f"        return {state}(p, v)"),
         ),
         ('"min_free_fall_time"', "return [try minFreeFallTime(mu: mu, pos: pos)]"),
         ('"min_crossing_time"', "return [try minCrossingTime(pos: pos, vel: vel)]"),
         (
             '"closest_pair"',
-            f"let c = try closestPair(pos: pos)\n"
-            f"        return [{real}(c.first), {real}(c.second), c.distance]",
+            (f"let c = try closestPair(pos: pos)\n"
+             f"        return [{real}(c.first), {real}(c.second), c.distance]"),
         ),
         (
             '"hill_radius"',
@@ -803,9 +803,9 @@ def dispatch(real: str) -> list[str]:
         ),
         (
             '"linear_closest_approach"',
-            "let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),\n"
-            "            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])\n"
-            "        return [c.time, c.distance]",
+            ("let c = try linearClosestApproach(r1: Array(args[0..<3]), v1: Array(args[3..<6]),\n"
+             "            r2: Array(args[6..<9]), v2: Array(args[9..<12]), dt: args[12])\n"
+             "        return [c.time, c.distance]"),
         ),
     ]
     lines.extend(f"    case {label}:\n        {body}" for label, body in cases)
@@ -880,6 +880,20 @@ def input_cell(inputs: str) -> str:
     return ", ".join(parts).replace("|", "/") or "none"
 
 
+WORK_NAMES = (
+    "acc", "out", "out_pos", "out_vel", "out_i", "out_j", "out_distance", "out_present",
+    "jpos", "jvel", "q", "v", "close", "nodes", "order",
+)
+
+
+def is_label(param: Param) -> bool:
+    """Tell whether a C parameter is an argument of the Swift call."""
+    if param.name.endswith("_len") or param.name in ("detail", "nodes"):
+        return False
+    work = param.ptr and not param.const and param.name in WORK_NAMES
+    return not work
+
+
 def swift_forms(base: str, protos: list[Proto]) -> tuple[str, str]:
     """Return the Swift call text and the list of forms of one function."""
     mine = [p for p in protos if p.base == base]
@@ -888,14 +902,7 @@ def swift_forms(base: str, protos: list[Proto]) -> tuple[str, str]:
     source = plain or uncertain
     if source is None:
         return f"`{camel(base)}`", "see the page of the C library"
-    labels = []
-    for param in source.params:
-        skip = param.name.endswith("_len") or param.name == "detail" or param.ctype == "void"
-        if shown and not skip and not (param.ptr and not param.const and param.name in (
-            "acc", "out", "out_pos", "out_vel", "out_i", "out_j", "out_distance", "out_present",
-            "jpos", "jvel", "q", "v", "close", "nodes", "order",
-        ) and param.name not in INOUT):
-            labels.append(camel(param.name) + ":")
+    labels = [camel(p.name) + ":" for p in source.params if is_label(p)]
     call = f"`{camel(base)}({''.join(labels)})`"
     forms = ["`Double`", "`Float`"] if plain else []
     if uncertain:
@@ -903,12 +910,19 @@ def swift_forms(base: str, protos: list[Proto]) -> tuple[str, str]:
     return call, ", ".join(forms)
 
 
+def extra_text(name: str) -> tuple[str, str]:
+    """Return the Inputs and Result cells of a function that the guide does not name."""
+    return EXTRA_TEXT.get(name, ("see the C page", "see the C page"))
+
+
 def table(protos: list[Proto]) -> str:
     """Return the generated block of the page."""
     records = read_functions_page()
     known = {norm(r["name"]) for r in records}
     names = [r["name"] for r in records]
-    extra = sorted({p.base for p in protos if norm(p.base) not in known and p.name not in HAND_WRITTEN})
+    extra = sorted(
+        {p.base for p in protos if norm(p.base) not in known and p.name not in HAND_WRITTEN},
+    )
     lines = [
         "| Function | Swift call | Inputs with units | Result with unit | Forms |",
         "| --- | --- | --- | --- | --- |",
@@ -922,8 +936,8 @@ def table(protos: list[Proto]) -> str:
         cells = [f"`{record['name']}`", call, input_cell(record["inputs"]), result, forms]
         lines.append("| " + " | ".join(cells) + " |")
     lines.extend(
-        f"| `{x}` | {swift_forms(x, protos)[0]} | {EXTRA_TEXT.get(x, ('see the C page',) * 2)[0]} | "
-        f"{EXTRA_TEXT.get(x, ('see the C page',) * 2)[1]} | {swift_forms(x, protos)[1]} |"
+        f"| `{x}` | {swift_forms(x, protos)[0]} | {extra_text(x)[0]} | "
+        f"{extra_text(x)[1]} | {swift_forms(x, protos)[1]} |"
         for x in extra
     )
     lines += ["", f"The function guide has {len(names)} entries."[:0]]
