@@ -68,6 +68,12 @@ STRUCTS = {
     "henon_units_hm86": ("UnitSizes<T>", "UnitSizes(length: out[0], mass: out[1], time: out[2])"),
     "to_henon_hm86": ("UnitSizes<T>", "UnitSizes(length: out[0], mass: out[1], time: out[2])"),
 }
+NAME_UNITS = {"pos": "length units", "vel": "length units per time unit"}
+EXTRA_TEXT = {
+    "cross": ("`a` and `b` (three numbers each, one unit)", "Three numbers, in unit of `a` times unit of `b`."),
+    "sub": ("`a` and `b` (three numbers each, one unit)", "Three numbers: `a` minus `b`, in the unit of `a`."),
+    "scale": ("`s` (no unit), `a` (three numbers, any unit)", "Three numbers, in the unit of `a`."),
+}
 PROPAGATE_OUTPUTS = {"henon_units_hm86": 3}
 INOUT = ("pos", "vel", "pos_c", "vel_c")
 HAND_WRITTEN = (
@@ -841,7 +847,10 @@ def read_functions_page() -> list[dict[str, str]]:
 def unit_of(text: str) -> str:
     """Find the unit that a sentence names, or say that there is none."""
     match = re.search(r"\bin ((?:length|time|mass|speed|energy|angle|unit)[^.;]*)", text)
-    return match.group(1).strip() if match else "no unit"
+    if match:
+        return match.group(1).strip()
+    loose = re.search(r"\b(length|time|mass)\b", text)
+    return loose.group(1) if loose else "no unit"
 
 
 def input_cell(inputs: str) -> str:
@@ -851,7 +860,10 @@ def input_cell(inputs: str) -> str:
         match = re.match(r"- `(\w+)`: (.*)", line)
         if match is None or "work list" in match.group(2):
             continue
-        parts.append(f"`{match.group(1)}` ({unit_of(match.group(2))})")
+        unit = unit_of(match.group(2))
+        if unit == "no unit":
+            unit = NAME_UNITS.get(match.group(1), unit)
+        parts.append(f"`{match.group(1)}` ({unit})")
     return ", ".join(parts).replace("|", "/") or "none"
 
 
@@ -891,12 +903,15 @@ def table(protos: list[Proto]) -> str:
     ]
     for record in records:
         call, forms = swift_forms(find_base(record["name"], protos), protos)
-        result = record["result"].replace("|", "/")
+        record["result"] = record["result"].replace(
+            "Nothing is returned. `out_pos` and `out_vel` hold", "`position` and `velocity` hold"
+        )
+        result = re.sub(r"written into `\w+`,? ?", "", record["result"]).replace("|", "/")
         cells = [f"`{record['name']}`", call, input_cell(record["inputs"]), result, forms]
         lines.append("| " + " | ".join(cells) + " |")
     lines.extend(
-        f"| `{x}` | {swift_forms(x, protos)[0]} | see the page of the C library | "
-        f"see the page of the C library | {swift_forms(x, protos)[1]} |"
+        f"| `{x}` | {swift_forms(x, protos)[0]} | {EXTRA_TEXT.get(x, ('see the C page',) * 2)[0]} | "
+        f"{EXTRA_TEXT.get(x, ('see the C page',) * 2)[1]} | {swift_forms(x, protos)[1]} |"
         for x in extra
     )
     lines += ["", f"The function guide has {len(names)} entries."[:0]]
