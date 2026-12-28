@@ -70,8 +70,14 @@ STRUCTS = {
 }
 NAME_UNITS = {"pos": "length units", "vel": "length units per time unit"}
 EXTRA_TEXT = {
-    "cross": ("`a` and `b` (three numbers each, one unit)", "Three numbers, in unit of `a` times unit of `b`."),
-    "sub": ("`a` and `b` (three numbers each, one unit)", "Three numbers: `a` minus `b`, in the unit of `a`."),
+    "cross": (
+        "`a` and `b` (three numbers each, one unit)",
+        "Three numbers, in unit of `a` times unit of `b`.",
+    ),
+    "sub": (
+        "`a` and `b` (three numbers each, one unit)",
+        "Three numbers: `a` minus `b`, in the unit of `a`.",
+    ),
     "scale": ("`s` (no unit), `a` (three numbers, any unit)", "Three numbers, in the unit of `a`."),
 }
 PROPAGATE_OUTPUTS = {"henon_units_hm86": 3}
@@ -181,7 +187,8 @@ class Fn:
     def render(self) -> list[str]:
         """Return the lines of the Swift function."""
         arrow = f" -> {self.ret}" if self.ret else ""
-        lines = [f"/// {self.doc}", f"public func {self.name}({', '.join(self.params)}) throws{arrow} {{"]
+        head = f"public func {self.name}({', '.join(self.params)}) throws{arrow} {{"
+        lines = [f"/// {self.doc}", head]
         lines += [f"    {x}" for x in self.pre]
         lines.append("    var detail = rm_nbody_error_detail()")
         call = f"{self.cname}({', '.join(self.args)})"
@@ -273,9 +280,9 @@ class PlainBuilder:
         label = camel(param.name)
         self.fn.params.append(f"{label}: [{self.real}]")
         self.fn.pre.append(f'try rmFixed("{param.name}", {label}.count, 3)')
-        self.wrap("rmIn", label, param, True)
+        self.wrap("rmIn", label, param, const=True)
 
-    def wrap(self, fun: str, expr: str, param: Param, const: bool) -> None:
+    def wrap(self, fun: str, expr: str, param: Param, *, const: bool) -> None:
         """Add a pointer wrapper and its call argument."""
         var = "p" + cap(camel(param.name))
         kind = "UnsafePointer" if const else "UnsafeMutablePointer"
@@ -300,7 +307,8 @@ class PlainBuilder:
             mark = "" if param.const else "inout "
             self.fn.params.append(f"{label}: {mark}[{self.real}]")
             var = self.count(param)
-            self.wrap("rmIn" if param.const else "rmMut", label if param.const else f"&{label}", param, param.const)
+            fun, expr = ("rmIn", label) if param.const else ("rmMut", f"&{label}")
+            self.wrap(fun, expr, param, const=param.const)
             self.fn.args.append(var)
             return
         self.workspace(param)
@@ -313,10 +321,11 @@ class PlainBuilder:
         else:
             per = 1 if param.ctype == "uint8_t" else 3
             size = f"{per} * {self.bodies}"
-            self.fn.pre.append(f"var {label} = [{self.elem(param.ctype)}](repeating: 0, count: {size})")
-        self.wrap("rmMut", f"&{label}", param, False)
+            kind = self.elem(param.ctype)
+            self.fn.pre.append(f"var {label} = [{kind}](repeating: 0, count: {size})")
+        self.wrap("rmMut", f"&{label}", param, const=False)
         self.fn.args.append(self.bodies)
-        if param.name == "acc" and self.base in ACC_RESULT or param.name.startswith("out_"):
+        if (param.name == "acc" and self.base in ACC_RESULT) or param.name.startswith("out_"):
             self.results.append((label, "array"))
 
     def nodes(self, param: Param) -> None:
@@ -338,7 +347,7 @@ class PlainBuilder:
             "out_vel",
         ) else 1
         self.fn.pre.append(f"var {label} = [{self.elem(param.ctype)}](repeating: 0, count: {size})")
-        self.wrap("rmMut", f"&{label}", param, False)
+        self.wrap("rmMut", f"&{label}", param, const=False)
         self.results.append((label, "array"))
 
     def finish(self) -> None:
@@ -464,7 +473,7 @@ def uncertain_functions(protos: list[Proto]) -> list[str]:
     return lines
 
 
-SUPPORT = r'''
+SUPPORT = r"""
 import CRiceMathNbody
 
 /// The kind of an error of the C library.
@@ -563,7 +572,7 @@ public struct UnitSystemUncertain<T: Sendable & Equatable>: Sendable, Equatable 
     public let time: MeasuredOut<T>
 }
 
-/// The result of a propagate call. `gradient` has one row for each output and one column for each input.
+/// The result of a propagate call. `gradient` has one row for each output, one column for each input.
 public struct Propagation<T: Sendable & Equatable>: Sendable, Equatable {
     public let values: [T]
     public let stdDevs: [T]
@@ -623,13 +632,15 @@ extension MeasuredOut where T == Float {
 
 extension UnitSystemUncertain where T == Double {
     init(_ c: rm_nbody_unit_system_out) {
-        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass), time: MeasuredOut(c.time))
+        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass),
+            time: MeasuredOut(c.time))
     }
 }
 
 extension UnitSystemUncertain where T == Float {
     init(_ c: rm_nbody_unit_system_out_f32) {
-        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass), time: MeasuredOut(c.time))
+        self.init(length: MeasuredOut(c.length), mass: MeasuredOut(c.mass),
+            time: MeasuredOut(c.time))
     }
 }
 
@@ -728,7 +739,7 @@ func rmMut<T, R>(_ array: inout [T], _ body: (UnsafeMutablePointer<T>) -> R) -> 
     }
     return array.withUnsafeMutableBufferPointer { body($0.baseAddress!) }
 }
-'''
+"""
 
 
 def dispatch(real: str) -> list[str]:
@@ -783,7 +794,8 @@ def dispatch(real: str) -> list[str]:
         ('"min_crossing_time"', "return [try minCrossingTime(pos: pos, vel: vel)]"),
         (
             '"closest_pair"',
-            f"let c = try closestPair(pos: pos)\n        return [{real}(c.first), {real}(c.second), c.distance]",
+            f"let c = try closestPair(pos: pos)\n"
+            f"        return [{real}(c.first), {real}(c.second), c.distance]",
         ),
         (
             '"hill_radius"',
@@ -812,7 +824,8 @@ def dispatch(real: str) -> list[str]:
             "            steps: Int(args[2]))",
             f"        return {state}(p, v)",
         ]
-    lines += ["    default:", '        throw NBodyError(invalid: "function", reason: "no replay for " + function)', "    }", "}", ""]
+    refuse = '        throw NBodyError(invalid: "function", reason: "no replay for " + function)'
+    lines += ["    default:", refuse, "    }", "}", ""]
     return lines
 
 
@@ -877,7 +890,6 @@ def swift_forms(base: str, protos: list[Proto]) -> tuple[str, str]:
         return f"`{camel(base)}`", "see the page of the C library"
     labels = []
     for param in source.params:
-        shown = param.ctype.startswith("rm_measured") or param.ptr is False or param.name != "detail"
         skip = param.name.endswith("_len") or param.name == "detail" or param.ctype == "void"
         if shown and not skip and not (param.ptr and not param.const and param.name in (
             "acc", "out", "out_pos", "out_vel", "out_i", "out_j", "out_distance", "out_present",
