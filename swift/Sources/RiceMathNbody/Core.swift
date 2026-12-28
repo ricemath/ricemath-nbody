@@ -1781,17 +1781,17 @@ public func accelerationsTiledNhp07(mu: [Float], pos: [Float], softening: Float,
 public func accelerationsTreeBh86(mu: [Double], pos: [Double], softening: Double, theta: Double) throws -> [Double] {
     let nMu = try rmCount("mu", mu.count, 1)
     let nPos = try rmCount("pos", pos.count, 3)
-    var nodes = [Double](repeating: 0, count: 3 * nMu)
+    let cells = max(1, 65 * nMu)
+    let nodes = UnsafeMutableRawPointer.allocate(byteCount: cells * treeNodeSize(), alignment: treeNodeAlign())
+    defer { nodes.deallocate() }
     var order = [Int](repeating: 0, count: max(1, nMu))
     var acc = [Double](repeating: 0, count: 3 * nMu)
     var detail = rm_nbody_error_detail()
     let code: Int32 = rmIn(mu) { (pMu: UnsafePointer<Double>) -> Int32 in
         rmIn(pos) { (pPos: UnsafePointer<Double>) -> Int32 in
-            rmMut(&nodes) { (pNodes: UnsafeMutablePointer<Double>) -> Int32 in
-                rmMut(&order) { (pOrder: UnsafeMutablePointer<Int>) -> Int32 in
-                    rmMut(&acc) { (pAcc: UnsafeMutablePointer<Double>) -> Int32 in
-                        rm_nbody_accelerations_tree_bh86(pMu, nMu, pPos, nPos, softening, theta, pNodes, nMu, pOrder, nMu, pAcc, nMu, &detail)
-                    }
+            rmMut(&order) { (pOrder: UnsafeMutablePointer<Int>) -> Int32 in
+                rmMut(&acc) { (pAcc: UnsafeMutablePointer<Double>) -> Int32 in
+                    rm_nbody_accelerations_tree_bh86(pMu, nMu, pPos, nPos, softening, theta, nodes, cells, pOrder, nMu, pAcc, nMu, &detail)
                 }
             }
         }
@@ -1804,17 +1804,17 @@ public func accelerationsTreeBh86(mu: [Double], pos: [Double], softening: Double
 public func accelerationsTreeBh86(mu: [Float], pos: [Float], softening: Float, theta: Float) throws -> [Float] {
     let nMu = try rmCount("mu", mu.count, 1)
     let nPos = try rmCount("pos", pos.count, 3)
-    var nodes = [Float](repeating: 0, count: 3 * nMu)
+    let cells = max(1, 65 * nMu)
+    let nodes = UnsafeMutableRawPointer.allocate(byteCount: cells * treeNodeSizeF32(), alignment: treeNodeAlignF32())
+    defer { nodes.deallocate() }
     var order = [Int](repeating: 0, count: max(1, nMu))
     var acc = [Float](repeating: 0, count: 3 * nMu)
     var detail = rm_nbody_error_detail()
     let code: Int32 = rmIn(mu) { (pMu: UnsafePointer<Float>) -> Int32 in
         rmIn(pos) { (pPos: UnsafePointer<Float>) -> Int32 in
-            rmMut(&nodes) { (pNodes: UnsafeMutablePointer<Float>) -> Int32 in
-                rmMut(&order) { (pOrder: UnsafeMutablePointer<Int>) -> Int32 in
-                    rmMut(&acc) { (pAcc: UnsafeMutablePointer<Float>) -> Int32 in
-                        rm_nbody_accelerations_tree_bh86_f32(pMu, nMu, pPos, nPos, softening, theta, pNodes, nMu, pOrder, nMu, pAcc, nMu, &detail)
-                    }
+            rmMut(&order) { (pOrder: UnsafeMutablePointer<Int>) -> Int32 in
+                rmMut(&acc) { (pAcc: UnsafeMutablePointer<Float>) -> Int32 in
+                    rm_nbody_accelerations_tree_bh86_f32(pMu, nMu, pPos, nPos, softening, theta, nodes, cells, pOrder, nMu, pAcc, nMu, &detail)
                 }
             }
         }

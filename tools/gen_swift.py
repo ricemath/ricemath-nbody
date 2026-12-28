@@ -228,7 +228,7 @@ class PlainBuilder:
             nxt = params[index + 1] if index + 1 < len(params) else None
             has_len = param.ptr and nxt is not None and nxt.name == param.name + "_len"
             if has_len:
-                self.array(param)
+                self.nodes(param) if param.ctype == "void" else self.array(param)
                 index += 2
                 continue
             self.single(param)
@@ -322,7 +322,7 @@ class PlainBuilder:
             f"byteCount: cells * treeNodeSize{suffix}(), alignment: treeNodeAlign{suffix}())",
         )
         self.fn.pre.append(f"defer {{ {param.name}.deallocate() }}")
-        self.fn.args.append(param.name)
+        self.fn.args += [param.name, "cells"]
 
     def output(self, param: Param) -> None:
         """Add a result array that has no length argument."""
