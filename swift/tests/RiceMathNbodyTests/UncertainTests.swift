@@ -100,7 +100,7 @@ final class UncertainTests: XCTestCase {
                                muBody: Measured(value: 1e-3, stdDev: 0), muCentral: Measured(value: 1.0, stdDev: 0))
         }
         expect(.badCorrelation, "bad correlation") {
-            _ = try henonUnitsHm86Propagate(value: [1, 1, 1], stdDev: [0, 0, 0], corr: [1, 2, 0, 2, 1, 0, 0, 0, 1])
+            _ = try henonUnitsHm86Propagate(value: [1.0, 1, 1], stdDev: [0.0, 0, 0], corr: [1.0, 2, 0, 2, 1, 0, 0, 0, 1])
         }
         expect(.invalidInput, "wrong length") {
             _ = try hillRadiusPropagate(value: [1, 0.1], stdDev: [0, 0])

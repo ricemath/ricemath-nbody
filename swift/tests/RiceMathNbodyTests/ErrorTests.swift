@@ -30,10 +30,10 @@ final class ErrorTests: XCTestCase {
         fault("levels", "dll98") { try hybridDll98(mu: mu, pos: &p, vel: &v, rCrit: rc, dt: 1, steps: 1, levels: 9, substeps: 3, ratio: 0.5) }
         fault("substeps", "dll98") { try hybridDll98(mu: mu, pos: &p, vel: &v, rCrit: rc, dt: 1, steps: 1, levels: 4, substeps: 256, ratio: 0.5) }
         fault("ratio", "dll98") { try hybridDll98(mu: mu, pos: &p, vel: &v, rCrit: rc, dt: 1, steps: 1, levels: 4, substeps: 3, ratio: 1) }
-        fault("total_mass", "henon") { _ = try henonUnitsHm86(totalMass: 0, virialRadius: 1, g: 1) }
+        fault("total_mass", "henon") { _ = try henonUnitsHm86(totalMass: 0.0, virialRadius: 1.0, g: 1.0) }
         fault("length", "from physical") { try fromPhysical(length: 0, mass: 1, time: 1, pos: &p, vel: &v) }
         fault("time", "to physical") { try toPhysical(length: 1, mass: 1, time: 0, pos: &p, vel: &v) }
-        fault("a", "wrong vector length") { _ = try add(a: [1, 2], b: [1, 2, 3]) }
+        fault("a", "wrong vector length") { _ = try add(a: [1.0, 2.0], b: [1.0, 2.0, 3.0]) }
     }
 
     /// Given edge inputs, when the calls run, then no-op calls keep the state and the algebra holds.
@@ -62,10 +62,10 @@ final class ErrorTests: XCTestCase {
         XCTAssertEqual(vel, a)
         try drift(pos: &pos, vel: vel, h: 1)
         XCTAssertEqual(pos[0], 2)
-        XCTAssertEqual(try changeoverWeight(r: 0, rCrit: 1), 0)
-        XCTAssertEqual(try changeoverWeightDerivative(r: 0, rCrit: 1), 0)
-        let hill = try hillRadius(a: 1, e: 0, muBody: 2, muCentral: 1)
-        XCTAssertEqual(try mutualHillRadius(a1: 1, a2: 1, mu1: 1, mu2: 1, muCentral: 1), hill, accuracy: 1e-12)
+        XCTAssertEqual(try changeoverWeight(r: 0.0, rCrit: 1.0), 0)
+        XCTAssertEqual(try changeoverWeightDerivative(r: 0.0, rCrit: 1.0), 0)
+        let hill = try hillRadius(a: 1.0, e: 0.0, muBody: 2.0, muCentral: 1.0)
+        XCTAssertEqual(try mutualHillRadius(a1: 1.0, a2: 1.0, mu1: 1.0, mu2: 1.0, muCentral: 1.0), hill, accuracy: 1e-12)
         let pairMu: [Double] = [1, 1], pairPos: [Double] = [1, 2, 3, -1, -2, -3]
         let inertia = try momentOfInertia(mu: pairMu, pos: pairPos)
         XCTAssertEqual(inertia, 28)
@@ -76,7 +76,7 @@ final class ErrorTests: XCTestCase {
         XCTAssertEqual(try pairSemiMajorAxis(muPair: 1, dr: radius, dv: speed), 1, accuracy: 1e-12)
         XCTAssertEqual(try pairEccentricity(muPair: 1, dr: radius, dv: speed), 0, accuracy: 1e-12)
         XCTAssertEqual(try keplerDrift(gm: 1, pos: radius, vel: speed, dt: 0), radius + speed)
-        let period = try minPairPeriod(mu: [1, 0], pos: [0, 0, 0, 1, 0, 0], vel: [0, 0, 0, 0, 1, 0])
+        let period = try minPairPeriod(mu: [1.0, 0.0], pos: [0.0, 0, 0, 1, 0, 0], vel: [0.0, 0, 0, 0, 1, 0])
         XCTAssertEqual(period, 2 * Double.pi, accuracy: 1e-12)
         let hit = try linearCollisionTime(r1: [0, 0, 0], v1: radius, r2: radius, v2: [0, 0, 0], radiusSum: 0, dt: 1)
         XCTAssertTrue(hit.hit)
@@ -93,7 +93,7 @@ final class ErrorTests: XCTestCase {
     /// Given a failing call, when the error is read, then kind, code and reason are set.
     func testErrorFields() {
         do {
-            _ = try energy(mu: [1, 1], pos: [0, 0, 0], vel: [0, 0, 0, 0, 0, 0], softening: 0)
+            _ = try energy(mu: [1.0, 1], pos: [0.0, 0, 0], vel: [0.0, 0, 0, 0, 0, 0], softening: 0)
             XCTFail("a short position list was accepted")
         } catch let e as NBodyError {
             XCTAssertEqual(e.kind, .invalidInput)
