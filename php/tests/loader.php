@@ -11,14 +11,6 @@ use RiceMath\Nbody\Library;
 use RiceMath\Nbody\NBody;
 use RiceMath\Nbody\NbodyException;
 
-$good = getenv('RICEMATH_NBODY_LIB');
-check(is_string($good) && is_file($good), 'RICEMATH_NBODY_LIB must name the built library');
-
-$list = Library::candidates();
-check($list[0] === $good, 'the variable RICEMATH_NBODY_LIB is tried first');
-check(str_ends_with($list[1], '/lib/' . Library::fileName()), 'php/lib/ is tried second');
-check($list[2] === Library::fileName(), 'the system search is tried last');
-
 if (($argv[1] ?? '') === 'missing') {
     // The child process: the variable names a file that does not exist.
     try {
@@ -33,6 +25,14 @@ if (($argv[1] ?? '') === 'missing') {
         exit(0);
     }
 }
+
+$good = getenv('RICEMATH_NBODY_LIB');
+check(is_string($good) && is_file($good), 'RICEMATH_NBODY_LIB must name the built library');
+
+$list = Library::candidates();
+check($list[0] === $good, 'the variable RICEMATH_NBODY_LIB is tried first');
+check(str_ends_with($list[1], '/lib/' . Library::fileName()), 'php/lib/ is tried second');
+check($list[2] === Library::fileName(), 'the system search is tried last');
 
 check(NBody::version() !== '', 'version through the variable');
 $cmd = escapeshellarg(PHP_BINARY) . ' -d ffi.enable=1 ' . escapeshellarg(__FILE__) . ' missing 2>&1';
