@@ -36,7 +36,6 @@ KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constan
 READS = {"direct": 2, "via": 1, "none": 0}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 BIB_TYPE = {"paper": "article", "book": "book", "standard": "techreport", "report": "techreport"}
-README_MARK = "**Sources:**"
 HEAD = "# References"
 
 
@@ -341,12 +340,6 @@ def page_text(works: dict, funcs: dict, gaps: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def counts(public: dict, funcs: dict, gaps: dict) -> tuple[int, int]:
-    """Return the number of public functions and of complete ones."""
-    done = sum(1 for n in public if n in funcs and n not in gaps and is_complete(funcs[n], funcs))
-    return len(public), done
-
-
 def page_with_sources(root: Path, public: dict, works: dict, funcs: dict, gaps: dict) -> str:
     """Return docs/pages/functions.md with a Sources line in each function section."""
     text = (root / "docs/pages/functions.md").read_text("utf-8")
@@ -367,10 +360,7 @@ def build(root: Path) -> dict[str, str]:
     """Return the text of every written file."""
     works, funcs, gaps, _ = load(root)
     public = public_functions(root)
-    out = {
-        "docs/bibliography/works.bib": bib_text(works),
-        "docs/pages/bibliography.md": page_text(works, funcs, gaps),
-    }
+    out: dict[str, str] = {}
     edits: dict[str, dict[int, list[str]]] = {}
     for name, entry in funcs.items():
         if name in public:
@@ -382,20 +372,23 @@ def build(root: Path) -> dict[str, str]:
         out[rel] = rewrite_source((root / rel).read_text("utf-8"), found)
     if (root / "docs/pages/functions.md").exists():
         out["docs/pages/functions.md"] = page_with_sources(root, public, works, funcs, gaps)
-    readme = root / "README.md"
-    if readme.exists():
-        total, done = counts(public, funcs, gaps)
-        line = (
-            f"{README_MARK} {done} of {total} functions in the checked part of the library are "
-            "complete (a read source, a definition or a full derivation); "
-            f"{len(gaps)} are open. See [Sources and methods](docs/pages/bibliography.md)."
-        )
-        lines = readme.read_text("utf-8").split("\n")
-        for i, old in enumerate(lines):
-            if old.startswith(README_MARK):
-                lines[i] = line
-                out["README.md"] = "\n".join(lines)
     return out
+
+
+def made(root: Path) -> dict[str, str]:
+    """Return the two files that are not in git: they are written, never compared."""
+    works, funcs, gaps, _ = load(root)
+    return {
+        "docs/bibliography/works.bib": bib_text(works),
+        "docs/pages/bibliography.md": page_text(works, funcs, gaps),
+    }
+
+
+def write(root: Path, files: dict[str, str]) -> None:
+    """Write files under root."""
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
 
 
 def check(root: Path) -> list[str]:
@@ -410,9 +403,7 @@ def check(root: Path) -> list[str]:
                 f"{rel}: differs from what --write gives; "
                 "run python3 -I tools/bibliography.py --write"
             )
-    text = (root / "README.md").read_text("utf-8") if (root / "README.md").exists() else ""
-    if (root / "README.md").exists() and README_MARK not in text:
-        faults.append("README.md: add one line that starts with **Sources:**")
+    write(root, made(root))
     return faults
 
 
@@ -424,9 +415,7 @@ def main(argv: list[str]) -> int:
     if "--write" in argv:
         faults = check_data(root)
         if not faults:
-            for rel, text in build(root).items():
-                (root / rel).parent.mkdir(parents=True, exist_ok=True)
-                (root / rel).write_text(text, encoding="utf-8")
+            write(root, build(root) | made(root))
     elif "--check" in argv:
         faults = check(root)
     else:

@@ -1934,7 +1934,7 @@ The crate works with `no_std`. Without the default feature `std` it allocates no
 - The crate does not implement IAS15 (H. Rein and D. S. Spiegel, 2015).
 
 [PROVENANCE.md](https://github.com/ricemath/ricemath-nbody/blob/main/PROVENANCE.md) gives the permitted sources, each citation and its read state.
-**Sources:** 45 of 53 functions in the checked part of the library are complete (a read source, a definition or a full derivation); 8 are open. See [Sources and methods](docs/pages/bibliography.md).
+The [bibliography](https://github.com/ricemath/ricemath-nbody/blob/main/docs/pages/bibliography.md) names the source of each function.
 See [NOTICE](https://github.com/ricemath/ricemath-nbody/blob/main/NOTICE) for third-party material.
 Licence: **MIT OR Apache-2.0**, as [Cargo.toml](https://github.com/ricemath/ricemath-nbody/blob/main/Cargo.toml) declares.
 
