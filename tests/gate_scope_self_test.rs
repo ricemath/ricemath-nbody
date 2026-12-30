@@ -1,4 +1,4 @@
-//! Given/When/Then check for the scoped review gate (tools/gate_scope.py).
+//! Given/When/Then check for the scoped review gate (`tools/gate_scope.py`).
 
 use std::path::Path;
 use std::process::Command;
@@ -20,6 +20,12 @@ fn given_gate_scope_when_self_test_runs_then_it_exits_zero() {
         return;
     };
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(output.status.success(), "gate_scope self-test failed: {text}");
-    assert!(text.contains("gate_scope self-test: ok"), "unexpected output: {text}");
+    assert!(
+        output.status.success(),
+        "gate_scope self-test failed: {text}"
+    );
+    assert!(
+        text.contains("gate_scope self-test: ok"),
+        "unexpected output: {text}"
+    );
 }
