@@ -116,6 +116,11 @@ fn release_matrix_comes_from_pinned_template() {
         if changed.iter().any(|mark| line.contains(mark)) {
             continue;
         }
+        // The parts list is uploaded with the archives: this one line has one more file.
+        let line = &line.replace(
+            "dist/SHA256SUMS.txt --clobber",
+            "dist/SHA256SUMS.txt dist/ricemath-nbody-capi.cdx.json --clobber",
+        );
         assert!(
             have.any(|candidate| candidate == line),
             "template line lost: {line}"
