@@ -63,7 +63,7 @@ fn plain_functions() -> BTreeSet<String> {
         .filter_map(|rest| rest.split(':').next())
         .collect();
     all.iter()
-        .filter(|name| !second(name) && !exempt.contains(name.as_str()))
+        .filter(|name| !second(name) && !exempt.contains(*name))
         .map(ToString::to_string)
         .collect()
 }
