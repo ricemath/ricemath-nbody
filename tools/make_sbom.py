@@ -52,7 +52,7 @@ def parts_list(metadata: dict, package: str) -> Data:
 def main() -> None:
     """Read the crates from cargo and write the list."""
     done = subprocess.run(
-        ["cargo", "metadata", "--locked", "--format-version", "1"],
+        ["/usr/bin/env", "cargo", "metadata", "--locked", "--format-version", "1"],
         cwd=ROOT,
         capture_output=True,
         text=True,
