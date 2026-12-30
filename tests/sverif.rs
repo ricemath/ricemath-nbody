@@ -750,8 +750,14 @@ fn closed_form_domain_edges_test_particles_and_pairs() {
 #[test]
 fn provenance_marks_cited_papers_not_read() {
     // D6.6, D1.15: PROVENANCE.md must not claim a read of an absent text.
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("PROVENANCE.md");
-    let text = std::fs::read_to_string(path).unwrap();
+    // PROVENANCE.md is joined from PROVENANCE.d/; a fresh clone has not joined it.
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "PROVENANCE.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(shown.status.success());
+    let text = String::from_utf8(shown.stdout).unwrap();
     for row in text
         .lines()
         .filter(|l| l.contains("Yoshida") || l.contains("IAS15"))

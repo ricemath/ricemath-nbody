@@ -254,4 +254,3 @@ method = "docs/methods/units.md#unitsystemto_physical"
 ["UnitSystem::from_physical"]
 kind = "definition"
 method = "docs/methods/units.md#unitsystemfrom_physical"
-

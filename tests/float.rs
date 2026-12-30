@@ -7,7 +7,14 @@ fn float_conversion_needs_no_lint_exception() {
     // Given the conversion module, when inspected, then its lint exception is gone.
     let source = include_str!("../src/float.rs");
     assert!(!source.contains("clippy::cast_possible_truncation"));
-    let baseline = include_str!("../tools/lint/baseline.txt");
+    // The baseline is joined from tools/lint/baseline.d/; a fresh clone has not joined it.
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "tools/lint/baseline.txt"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(shown.status.success());
+    let baseline = String::from_utf8(shown.stdout).unwrap();
     assert!(
         !baseline
             .lines()
