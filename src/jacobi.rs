@@ -290,8 +290,94 @@ fn stumpff<T: Float>(z: T) -> (T, T) {
     }
 }
 
-/// Solves the universal Kepler equation with at most 50 Newton updates.
+/// The residual of the universal Kepler equation and its derivative (the distance).
+fn kepler_residual<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T, chi: T) -> (T, T) {
+    let z = alpha * chi * chi;
+    let (c, s) = stumpff(z);
+    let a = r0 * radial / root_gm;
+    let b = T::ONE - alpha * r0;
+    let residual = a * chi * chi * c + b * chi * chi * chi * s + r0 * chi - root_gm * dt;
+    let derivative = a * chi * (T::ONE - z * s) + b * chi * chi * c + r0;
+    (residual, derivative)
+}
+
+/// Solves the universal Kepler equation. The residual rises with `chi` (its derivative is the
+/// distance), so a bracket and bisection find the root when the Newton updates of
+/// [`universal_anomaly`] do not converge.
+fn universal_anomaly_bracketed<T: Float>(
+    r0: T,
+    radial: T,
+    root_gm: T,
+    alpha: T,
+    dt: T,
+) -> Result<T, Error> {
+    let fail = || no_value("the universal Kepler iteration did not converge");
+    let residual = |chi: T| kepler_residual(r0, radial, root_gm, alpha, dt, chi).0;
+    let (mut low, mut high) = (T::ZERO, T::ZERO);
+    let mut step = if alpha > T::ZERO {
+        T::ONE / (alpha.sqrt() + T::EPSILON)
+    } else {
+        r0 / root_gm
+    };
+    let forward = dt > T::ZERO;
+    let mut found = false;
+    for _ in 0..200 {
+        let edge = if forward { step } else { -step };
+        let value = residual(edge);
+        if !value.is_finite() {
+            return Err(fail());
+        }
+        if (value >= T::ZERO) == forward {
+            if forward {
+                high = edge;
+            } else {
+                low = edge;
+            }
+            found = true;
+            break;
+        }
+        if forward {
+            low = edge;
+        } else {
+            high = edge;
+        }
+        step = step * T::TWO;
+    }
+    if !found {
+        return Err(fail());
+    }
+    for _ in 0..300 {
+        let mid = (low + high) * T::HALF;
+        if mid == low || mid == high {
+            break;
+        }
+        let value = residual(mid);
+        if !value.is_finite() {
+            return Err(fail());
+        }
+        if value > T::ZERO {
+            high = mid;
+        } else {
+            low = mid;
+        }
+    }
+    Ok((low + high) * T::HALF)
+}
+
+/// Solves the universal Kepler equation with at most 50 Newton updates, then by bisection.
 fn universal_anomaly<T: Float>(r0: T, radial: T, root_gm: T, alpha: T, dt: T) -> Result<T, Error> {
+    universal_anomaly_newton(r0, radial, root_gm, alpha, dt)
+        .or_else(|_| universal_anomaly_bracketed(r0, radial, root_gm, alpha, dt))
+}
+
+/// Solves the universal Kepler equation with at most 50 Newton updates.
+fn universal_anomaly_newton<T: Float>(
+    r0: T,
+    radial: T,
+    root_gm: T,
+    alpha: T,
+    dt: T,
+) -> Result<T, Error> {
     let mut chi = if alpha > T::ZERO {
         root_gm * alpha * dt
     } else {
