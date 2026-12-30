@@ -170,68 +170,129 @@ fn plain_scalar_functions() {
 fn plain_vector_helpers_permit_nan() {
     // NaN is permitted: the vector helpers are plain arithmetic with no error type; a NaN input gives a NaN result.
     let ok = |v: [f64; 3]| Ok::<_, ()>(v);
-    sweep_with("add", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
-        ok(add(pair(a, b, c), pair(d, 1.0, 1.0)))
-    });
-    sweep_with("sub", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
-        ok(sub(pair(a, b, c), pair(d, 1.0, 1.0)))
-    });
-    sweep_with("scale", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
-        ok(scale(a, pair(b, c, d)))
-    });
-    sweep_with("cross", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
-        ok(cross(pair(a, b, c), pair(d, 1.0, 1.0)))
-    });
-    sweep_with("dot", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
-        Ok::<_, ()>(dot(pair(a, b, c), pair(d, 1.0, 1.0)))
-    });
+    sweep_with(
+        "add",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 4.0],
+        |[a, b, c, d]| ok(add(pair(a, b, c), pair(d, 1.0, 1.0))),
+    );
+    sweep_with(
+        "sub",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 4.0],
+        |[a, b, c, d]| ok(sub(pair(a, b, c), pair(d, 1.0, 1.0))),
+    );
+    sweep_with(
+        "scale",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 4.0],
+        |[a, b, c, d]| ok(scale(a, pair(b, c, d))),
+    );
+    sweep_with(
+        "cross",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 4.0],
+        |[a, b, c, d]| ok(cross(pair(a, b, c), pair(d, 1.0, 1.0))),
+    );
+    sweep_with(
+        "dot",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 4.0],
+        |[a, b, c, d]| Ok::<_, ()>(dot(pair(a, b, c), pair(d, 1.0, 1.0))),
+    );
     sweep_with("norm", true, &[0, 1, 2], [1.0, 2.0, 3.0], |[a, b, c]| {
         Ok::<_, ()>(norm(pair(a, b, c)))
     });
     // NaN is permitted: kick and drift are plain arithmetic with no error type.
-    sweep_with("kick", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
-        let mut vel = [pair(a, b, c)];
-        stages::kick(&mut vel, &[pair(1.0, 1.0, 1.0)], h);
-        Ok::<_, ()>(vel)
-    });
-    sweep_with("drift", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
-        let mut pos = [pair(a, b, c)];
-        stages::drift(&mut pos, &[pair(1.0, 1.0, 1.0)], h);
-        Ok::<_, ()>(pos)
-    });
+    sweep_with(
+        "kick",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 0.5],
+        |[a, b, c, h]| {
+            let mut vel = [pair(a, b, c)];
+            stages::kick(&mut vel, &[pair(1.0, 1.0, 1.0)], h);
+            Ok::<_, ()>(vel)
+        },
+    );
+    sweep_with(
+        "drift",
+        true,
+        &[0, 1, 2, 3],
+        [1.0, 2.0, 3.0, 0.5],
+        |[a, b, c, h]| {
+            let mut pos = [pair(a, b, c)];
+            stages::drift(&mut pos, &[pair(1.0, 1.0, 1.0)], h);
+            Ok::<_, ()>(pos)
+        },
+    );
 }
 
 #[test]
 fn plain_system_functions() {
-    sweep_on("accelerations", &on(&[&MU, &POS, &[14]]), good2(0.0, 0.0), |a| {
-        let (mu, pos, _) = system(&a);
-        let mut acc = [[0.0; 3]; 2];
-        accelerations(&mu, &pos, a[14], &mut acc).map(|()| acc)
-    });
-    sweep_on("accelerations_tiled_nhp07", &on(&[&MU, &POS, &[14]]), good2(0.0, 0.0), |a| {
-        let (mu, pos, _) = system(&a);
-        let mut acc = [[0.0; 3]; 2];
-        accelerations_tiled_nhp07(&mu, &pos, a[14], 1, &mut acc).map(|()| acc)
-    });
-    sweep_on("accelerations_tree_bh86", &on(&[&MU, &POS, &[14, 15]]), good2(0.0, 0.5), |a| {
-        let (mu, pos, _) = system(&a);
-        let mut acc = [[0.0; 3]; 2];
-        let mut nodes = [TreeNode::EMPTY; 64];
-        let mut order = [0_usize; 2];
-        let work = TreeWork {
-            nodes: &mut nodes,
-            order: &mut order,
-        };
-        accelerations_tree_bh86(&mu, &pos, a[14], a[15], work, &mut acc).map(|()| acc)
-    });
-    sweep_on("energy", &on(&[&MU, &POS, &VEL, &[14]]), good2(0.0, 0.0), |a| {
-        let (mu, pos, vel) = system(&a);
-        energy(&mu, &pos, &vel, a[14])
-    });
-    sweep_on("virial_ratio", &on(&[&MU, &POS, &VEL, &[14]]), good2(0.0, 0.0), |a| {
-        let (mu, pos, vel) = system(&a);
-        virial_ratio(&mu, &pos, &vel, a[14])
-    });
+    sweep_on(
+        "accelerations",
+        &on(&[&MU, &POS, &[14]]),
+        good2(0.0, 0.0),
+        |a| {
+            let (mu, pos, _) = system(&a);
+            let mut acc = [[0.0; 3]; 2];
+            accelerations(&mu, &pos, a[14], &mut acc).map(|()| acc)
+        },
+    );
+    sweep_on(
+        "accelerations_tiled_nhp07",
+        &on(&[&MU, &POS, &[14]]),
+        good2(0.0, 0.0),
+        |a| {
+            let (mu, pos, _) = system(&a);
+            let mut acc = [[0.0; 3]; 2];
+            accelerations_tiled_nhp07(&mu, &pos, a[14], 1, &mut acc).map(|()| acc)
+        },
+    );
+    sweep_on(
+        "accelerations_tree_bh86",
+        &on(&[&MU, &POS, &[14, 15]]),
+        good2(0.0, 0.5),
+        |a| {
+            let (mu, pos, _) = system(&a);
+            let mut acc = [[0.0; 3]; 2];
+            let mut nodes = [TreeNode::EMPTY; 64];
+            let mut order = [0_usize; 2];
+            let work = TreeWork {
+                nodes: &mut nodes,
+                order: &mut order,
+            };
+            accelerations_tree_bh86(&mu, &pos, a[14], a[15], work, &mut acc).map(|()| acc)
+        },
+    );
+    sweep_on(
+        "energy",
+        &on(&[&MU, &POS, &VEL, &[14]]),
+        good2(0.0, 0.0),
+        |a| {
+            let (mu, pos, vel) = system(&a);
+            energy(&mu, &pos, &vel, a[14])
+        },
+    );
+    sweep_on(
+        "virial_ratio",
+        &on(&[&MU, &POS, &VEL, &[14]]),
+        good2(0.0, 0.0),
+        |a| {
+            let (mu, pos, vel) = system(&a);
+            virial_ratio(&mu, &pos, &vel, a[14])
+        },
+    );
+}
+
+#[test]
+fn plain_invariant_functions() {
     sweep_on("momentum", &on(&[&MU, &VEL]), GOOD, |a| {
         let (mu, _, vel) = system(&a);
         momentum(&mu, &vel)
@@ -341,13 +402,20 @@ fn plain_integrators() {
         )
         .map(|()| (pos, vel))
     });
-    sweep_on("wisdom_holman", &on(&[&MU, &POS, &VEL, &[15]]), good2(0.0, 0.01), |a| {
-        let (mu, mut pos, mut vel) = system(&a);
-        let mut acc = [[0.0; 3]; 2];
-        let (mut jp, mut jv) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
-        wisdom_holman(&mu, &mut pos, &mut vel, &mut acc, &mut jp, &mut jv, a[15], 2)
+    sweep_on(
+        "wisdom_holman",
+        &on(&[&MU, &POS, &VEL, &[15]]),
+        good2(0.0, 0.01),
+        |a| {
+            let (mu, mut pos, mut vel) = system(&a);
+            let mut acc = [[0.0; 3]; 2];
+            let (mut jp, mut jv) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
+            wisdom_holman(
+                &mu, &mut pos, &mut vel, &mut acc, &mut jp, &mut jv, a[15], 2,
+            )
             .map(|()| (pos, vel))
-    });
+        },
+    );
 }
 
 #[test]
@@ -360,8 +428,7 @@ fn plain_hybrid_integrators() {
             v: &mut v,
             close: &mut close,
         };
-        hybrid_c99(&mu, &mut pos, &mut vel, &[a[14], a[14]], work, a[15], 2, 2)
-            .map(|()| (pos, vel))
+        hybrid_c99(&mu, &mut pos, &mut vel, &[a[14], a[14]], work, a[15], 2, 2).map(|()| (pos, vel))
     });
     sweep("hybrid_dll98", good2(0.5, 0.01), |a| {
         let (mu, mut pos, mut vel) = system(&a);
@@ -376,8 +443,17 @@ fn plain_hybrid_integrators() {
             substeps: 2,
             ratio: 0.5,
         };
-        hybrid_dll98(&mu, &mut pos, &mut vel, &[a[14], a[14]], work, a[15], 2, shells)
-            .map(|()| (pos, vel))
+        hybrid_dll98(
+            &mu,
+            &mut pos,
+            &mut vel,
+            &[a[14], a[14]],
+            work,
+            a[15],
+            2,
+            shells,
+        )
+        .map(|()| (pos, vel))
     });
 }
 
@@ -443,28 +519,70 @@ fn empty_lists_and_wrong_lengths() {
     let mut none_mut: [[f64; 3]; 0] = [];
     let m: [f64; 0] = [];
     let a = &[];
-    run("accelerations", a, false, || accelerations(&m, &none, 0.0, &mut none_mut));
-    run("accelerations", a, false, || accelerations(&mu3, &pos2, 0.0, &mut acc2));
-    run("accelerations", a, false, || accelerations(&[1.0, 1.0], &pos2, 0.0, &mut acc1));
+    run("accelerations", a, false, || {
+        accelerations(&m, &none, 0.0, &mut none_mut)
+    });
+    run("accelerations", a, false, || {
+        accelerations(&mu3, &pos2, 0.0, &mut acc2)
+    });
+    run("accelerations", a, false, || {
+        accelerations(&[1.0, 1.0], &pos2, 0.0, &mut acc1)
+    });
     run("energy", a, false, || energy(&m, &none, &none, 0.0));
     run("energy", a, false, || energy(&mu3, &pos2, &pos2, 0.0));
     run("momentum", a, false, || momentum(&m, &none));
     run("momentum", a, false, || momentum(&mu3, &pos2));
-    run("angular_momentum", a, false, || angular_momentum(&m, &none, &none));
-    run("angular_momentum", a, false, || angular_momentum(&mu3, &pos2, &pos2));
-    run("center_of_mass", a, false, || center_of_mass(&m, &none, &none));
-    run("center_of_mass", a, false, || center_of_mass(&mu3, &pos2, &pos2));
-    run("moment_of_inertia", a, false, || moment_of_inertia(&m, &none));
-    run("moment_of_inertia", a, false, || moment_of_inertia(&mu3, &pos2));
-    run("moment_of_inertia_rate", a, false, || moment_of_inertia_rate(&m, &none, &none));
+    run("angular_momentum", a, false, || {
+        angular_momentum(&m, &none, &none)
+    });
+    run("angular_momentum", a, false, || {
+        angular_momentum(&mu3, &pos2, &pos2)
+    });
+    run("center_of_mass", a, false, || {
+        center_of_mass(&m, &none, &none)
+    });
+    run("center_of_mass", a, false, || {
+        center_of_mass(&mu3, &pos2, &pos2)
+    });
+    run("moment_of_inertia", a, false, || {
+        moment_of_inertia(&m, &none)
+    });
+    run("moment_of_inertia", a, false, || {
+        moment_of_inertia(&mu3, &pos2)
+    });
+    run("moment_of_inertia_rate", a, false, || {
+        moment_of_inertia_rate(&m, &none, &none)
+    });
     run("inertia_tensor", a, false, || inertia_tensor(&m, &none));
     run("closest_pair", a, false, || closest_pair(&none));
     run("closest_pair", a, false, || closest_pair(&pos2[..1]));
-    run("min_free_fall_time", a, false, || min_free_fall_time(&m, &none));
-    run("min_crossing_time", a, false, || min_crossing_time(&none, &none));
-    run("min_crossing_time", a, false, || min_crossing_time(&pos2, &pos2[..1]));
-    run("min_pair_period", a, false, || min_pair_period(&m, &none, &none));
-    run("virial_ratio", a, false, || virial_ratio(&m, &none, &none, 0.0));
+    run("min_free_fall_time", a, false, || {
+        min_free_fall_time(&m, &none)
+    });
+    run("min_crossing_time", a, false, || {
+        min_crossing_time(&none, &none)
+    });
+    run("min_crossing_time", a, false, || {
+        min_crossing_time(&pos2, &pos2[..1])
+    });
+    run("min_pair_period", a, false, || {
+        min_pair_period(&m, &none, &none)
+    });
+    run("virial_ratio", a, false, || {
+        virial_ratio(&m, &none, &none, 0.0)
+    });
+}
+
+#[test]
+fn empty_lists_and_wrong_lengths_of_integrators() {
+    let mu3 = [1.0, 1.0, 1.0];
+    let pos2 = [[0.0; 3], [1.0, 0.0, 0.0]];
+    let mut acc1 = [[0.0; 3]; 1];
+    let mut acc2 = [[0.0; 3]; 2];
+    let none: [[f64; 3]; 0] = [];
+    let mut none_mut: [[f64; 3]; 0] = [];
+    let m: [f64; 0] = [];
+    let a = &[];
     run("to_jacobi", a, false, || {
         to_jacobi(&m, &none, &none, &mut none_mut, &mut [])
     });
@@ -481,13 +599,30 @@ fn empty_lists_and_wrong_lengths() {
         leapfrog_kdk(&m, &mut none_mut, &mut [], &mut [], 0.0, 0.1, 1)
     });
     run("leapfrog_dkd", a, false, || {
-        leapfrog_dkd(&mu3, &mut acc2.clone(), &mut acc2.clone(), &mut acc1.clone(), 0.0, 0.1, 1)
+        leapfrog_dkd(
+            &mu3,
+            &mut acc2.clone(),
+            &mut acc2.clone(),
+            &mut acc1.clone(),
+            0.0,
+            0.1,
+            1,
+        )
     });
     run("yoshida4", a, false, || {
         yoshida4(&m, &mut none_mut, &mut [], &mut [], 0.0, 0.1, 1)
     });
     run("wisdom_holman", a, false, || {
-        wisdom_holman(&m, &mut none_mut, &mut [], &mut [], &mut [], &mut [], 0.1, 1)
+        wisdom_holman(
+            &m,
+            &mut none_mut,
+            &mut [],
+            &mut [],
+            &mut [],
+            &mut [],
+            0.1,
+            1,
+        )
     });
     run("accelerations_tiled_nhp07", a, false, || {
         accelerations_tiled_nhp07(&m, &none, 0.0, 1, &mut none_mut)
@@ -508,6 +643,15 @@ fn empty_lists_and_wrong_lengths() {
             v: &mut v,
             close: &mut close,
         };
-        hybrid_c99(&mu3, &mut acc2.clone(), &mut acc2.clone(), &[0.5], work, 0.1, 1, 1)
+        hybrid_c99(
+            &mu3,
+            &mut acc2.clone(),
+            &mut acc2.clone(),
+            &[0.5],
+            work,
+            0.1,
+            1,
+            1,
+        )
     });
 }

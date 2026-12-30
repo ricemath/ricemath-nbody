@@ -97,7 +97,13 @@ fn center_of_mass_frame_has_no_momentum_and_no_center_motion() {
         let total: f64 = mu.iter().sum();
         let before = momentum(&mu, &vel).unwrap();
         to_center_of_mass_frame(&mu, &mut pos, &mut vel).unwrap();
-        close3("momentum", momentum(&mu, &vel).unwrap(), [0.0; 3], 0.0, 1e3 * EPS * total);
+        close3(
+            "momentum",
+            momentum(&mu, &vel).unwrap(),
+            [0.0; 3],
+            0.0,
+            1e3 * EPS * total,
+        );
         let [c, w] = center_of_mass(&mu, &pos, &vel).unwrap();
         close3("center", c, [0.0; 3], 0.0, 1e3 * EPS * 3.0);
         close3("center velocity", w, [0.0; 3], 0.0, 1e3 * EPS * 3.0);
@@ -133,7 +139,13 @@ fn vector_identities() {
         close("cross.b", dot(c, b), 0.0, 0.0, 100.0 * EPS * size * norm(b));
         assert_eq!(cross(b, a), scale(-1.0, c), "antisymmetry");
         // The norm scales with the factor.
-        close("norm scale", norm(scale(s, a)), s.abs() * norm(a), 4.0 * EPS, 0.0);
+        close(
+            "norm scale",
+            norm(scale(s, a)),
+            s.abs() * norm(a),
+            4.0 * EPS,
+            0.0,
+        );
     });
 }
 
@@ -156,7 +168,14 @@ fn jacobi_coordinates_round_trip() {
 fn kepler_drift_is_reversible_and_keeps_the_energy() {
     law(
         6,
-        [(0.5, 2.0), (0.5, 2.0), (-0.5, 0.5), (0.5, 1.0), (-0.5, 0.5), (0.1, 1.0)],
+        [
+            (0.5, 2.0),
+            (0.5, 2.0),
+            (-0.5, 0.5),
+            (0.5, 1.0),
+            (-0.5, 0.5),
+            (0.1, 1.0),
+        ],
         |[gm, x, y, vy, vx, dt]| {
             let (r, v) = ([x, y, 0.2], [vx, vy, 0.0]);
             // The solver gives `NoValue` when 50 Newton updates do not converge; the fixture
@@ -164,8 +183,9 @@ fn kepler_drift_is_reversible_and_keeps_the_energy() {
             let Ok([r1, v1]) = kepler_drift(gm, r, v, dt) else {
                 return;
             };
-            let [r2, v2] = kepler_drift(gm, r1, v1, -dt)
-                .unwrap_or_else(|e| panic!("back: kepler_drift({gm:e}, {r1:?}, {v1:?}, {:e}): {e}", -dt));
+            let [r2, v2] = kepler_drift(gm, r1, v1, -dt).unwrap_or_else(|e| {
+                panic!("back: kepler_drift({gm:e}, {r1:?}, {v1:?}, {:e}): {e}", -dt)
+            });
             close3("position", r2, r, 1e-9, 1e-9);
             close3("velocity", v2, v, 1e-9, 1e-9);
             let energy = |p: [f64; 3], q: [f64; 3]| 0.5 * dot(q, q) - gm / norm(p);
@@ -193,7 +213,10 @@ fn leapfrog_is_reversible_in_time() {
 fn changeover_weight_is_in_the_unit_interval_and_does_not_increase() {
     law(8, [(0.0, 3.0), (0.1, 2.0), (0.0, 1.0)], |[r, rc, step]| {
         let w = changeover_weight(r, rc).unwrap();
-        assert!((0.0..=1.0).contains(&w), "weight {w} at r = {r}, r_crit = {rc}");
+        assert!(
+            (0.0..=1.0).contains(&w),
+            "weight {w} at r = {r}, r_crit = {rc}"
+        );
         let w2 = changeover_weight(r + step, rc).unwrap();
         assert!(w2 >= w || w - w2 <= 1e-15, "order: {w} then {w2}");
     });
@@ -218,19 +241,29 @@ fn moment_of_inertia_is_a_sum_of_squares_and_scales_with_length() {
             .sum();
         close("sum of squares", i1, sum, 1e3 * EPS, 0.0);
         let big = pos.map(|p| scale(2.0, p));
-        close("length scale", moment_of_inertia(&mu, &big).unwrap(), 4.0 * i1, 1e3 * EPS, 0.0);
+        close(
+            "length scale",
+            moment_of_inertia(&mu, &big).unwrap(),
+            4.0 * i1,
+            1e3 * EPS,
+            0.0,
+        );
     });
 }
 
 #[test]
 fn henon_units_round_trip() {
-    law(10, [(0.5, 2.0), (0.5, 2.0), (0.5, 2.0), (-1.0, 1.0)], |[m, r, g, x]| {
-        let units = henon_units_hm86(m, r, g).unwrap();
-        let (pos0, vel0) = ([[x, 0.5, 1.0]], [[0.25, x, 0.5]]);
-        let (mut pos, mut vel) = (pos0, vel0);
-        units.to_physical(&mut pos, &mut vel).unwrap();
-        units.from_physical(&mut pos, &mut vel).unwrap();
-        close3("position", pos[0], pos0[0], 1e3 * EPS, 1e3 * EPS);
-        close3("velocity", vel[0], vel0[0], 1e3 * EPS, 1e3 * EPS);
-    });
+    law(
+        10,
+        [(0.5, 2.0), (0.5, 2.0), (0.5, 2.0), (-1.0, 1.0)],
+        |[m, r, g, x]| {
+            let units = henon_units_hm86(m, r, g).unwrap();
+            let (pos0, vel0) = ([[x, 0.5, 1.0]], [[0.25, x, 0.5]]);
+            let (mut pos, mut vel) = (pos0, vel0);
+            units.to_physical(&mut pos, &mut vel).unwrap();
+            units.from_physical(&mut pos, &mut vel).unwrap();
+            close3("position", pos[0], pos0[0], 1e3 * EPS, 1e3 * EPS);
+            close3("velocity", vel[0], vel0[0], 1e3 * EPS, 1e3 * EPS);
+        },
+    );
 }
