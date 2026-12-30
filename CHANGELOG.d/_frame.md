@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - Pages: Kotlin, PHP, Swift and Visual Basic have a page that says the package is in preparation; the Languages line links to them.
 - SIMD: the x86-64 AVX2 batch kernels are one `#[target_feature]` loop each, read the slices directly and are now faster than the scalar batch (18 of 18 rows in `docs/benchmarks.md`). Result bits are unchanged.
 
