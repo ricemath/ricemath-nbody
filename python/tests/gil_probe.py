@@ -17,7 +17,7 @@ def lock_on() -> bool:
 def main() -> None:
     """Read the lock state, import the package, read it again."""
     before = lock_on()
-    import pyrmathnbody  # noqa: F401, PLC0415
+    import pyrmathnbody  # noqa: F401
 
     print(before, lock_on())
 
