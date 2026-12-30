@@ -199,13 +199,14 @@ fn ref_without_work_via_heading_or_locator_fails() -> TestResult {
 }
 
 #[test]
-fn written_file_that_differs_fails() -> TestResult {
+fn made_file_is_written_and_not_compared() -> TestResult {
+    // works.bib is not in git: --check writes it over a hand edit and does not fail.
     let root = sample("differs")?;
-    let out = fails_with(&root, "docs/bibliography/works.bib", "hand edit\n")?;
-    assert!(
-        out.contains("works.bib: differs from what --write gives"),
-        "{out}"
-    );
+    put(&root, "docs/bibliography/works.bib", "hand edit\n")?;
+    let (ok, out) = run(&root, "--check")?;
+    assert!(ok, "{out}");
+    let text = fs::read_to_string(root.join("docs/bibliography/works.bib"))?;
+    assert!(!text.contains("hand edit"), "{text}");
     Ok(())
 }
 
@@ -222,7 +223,14 @@ fn spec_read_may_not_say_more_than_the_register() -> TestResult {
 /// Given the functions of this repository, when the check runs, then it passes.
 #[test]
 fn repository_register_is_consistent() -> TestResult {
-    let (ok, out) = run(Path::new(env!("CARGO_MANIFEST_DIR")), "--check")?;
+    // The register is joined from its parts; a fresh clone has not joined them yet.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let joined = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--write"])
+        .current_dir(root)
+        .output()?;
+    assert!(joined.status.success());
+    let (ok, out) = run(root, "--check")?;
     assert!(ok, "{out}");
     Ok(())
 }

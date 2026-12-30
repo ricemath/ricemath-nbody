@@ -29,6 +29,8 @@ include = [
     "!/tests/release_ci_capi_coverage.rs",
     # Reads go/, wasm/, python/ and the workflows, and starts python3: repository files, so tools/gate.sh runs it.
     "!/tests/third_party_notices.rs",
+    # Read a joined file through tools/parts.py, which is not in the package.
+    "!/tests/float.rs", "!/tests/sverif.rs",
 ]
 
 [lib]
