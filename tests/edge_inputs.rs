@@ -62,12 +62,13 @@ fn run<R: Debug, E: Debug>(
 fn sweep_with<const N: usize, R: Debug, E: Debug>(
     name: &str,
     nan_ok: bool,
+    used: &[usize],
     good: [f64; N],
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) {
     assert!(call(good).is_ok(), "{name}: the good input fails");
-    for i in 0..N {
-        for j in i..N {
+    for &i in used {
+        for &j in used.iter().filter(|&&j| j >= i) {
             for x in SPECIAL {
                 for y in SPECIAL {
                     let mut a = good;
@@ -85,7 +86,27 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
     good: [f64; N],
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) {
-    sweep_with(name, false, good, call);
+    let all: Vec<usize> = (0..N).collect();
+    sweep_with(name, false, &all, good, call);
+}
+
+/// Like `sweep`, but only the arguments with the given indices are used by the function.
+fn sweep_on<const N: usize, R: Debug, E: Debug>(
+    name: &str,
+    used: &[usize],
+    good: [f64; N],
+    call: impl Fn([f64; N]) -> Result<R, E>,
+) {
+    sweep_with(name, false, used, good, call);
+}
+
+/// Indices of the numbers of `system`: masses, positions, velocities.
+const MU: [usize; 2] = [0, 1];
+const POS: [usize; 6] = [2, 3, 4, 5, 6, 7];
+const VEL: [usize; 6] = [8, 9, 10, 11, 12, 13];
+
+fn on(parts: &[&[usize]]) -> Vec<usize> {
+    parts.iter().flat_map(|p| p.iter().copied()).collect()
 }
 
 macro_rules! sweeps {
@@ -149,31 +170,31 @@ fn plain_scalar_functions() {
 fn plain_vector_helpers_permit_nan() {
     // NaN is permitted: the vector helpers are plain arithmetic with no error type; a NaN input gives a NaN result.
     let ok = |v: [f64; 3]| Ok::<_, ()>(v);
-    sweep_with("add", true, [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
+    sweep_with("add", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
         ok(add(pair(a, b, c), pair(d, 1.0, 1.0)))
     });
-    sweep_with("sub", true, [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
+    sweep_with("sub", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
         ok(sub(pair(a, b, c), pair(d, 1.0, 1.0)))
     });
-    sweep_with("scale", true, [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
+    sweep_with("scale", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
         ok(scale(a, pair(b, c, d)))
     });
-    sweep_with("cross", true, [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
+    sweep_with("cross", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
         ok(cross(pair(a, b, c), pair(d, 1.0, 1.0)))
     });
-    sweep_with("dot", true, [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
+    sweep_with("dot", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 4.0], |[a, b, c, d]| {
         Ok::<_, ()>(dot(pair(a, b, c), pair(d, 1.0, 1.0)))
     });
-    sweep_with("norm", true, [1.0, 2.0, 3.0], |[a, b, c]| {
+    sweep_with("norm", true, &[0, 1, 2], [1.0, 2.0, 3.0], |[a, b, c]| {
         Ok::<_, ()>(norm(pair(a, b, c)))
     });
     // NaN is permitted: kick and drift are plain arithmetic with no error type.
-    sweep_with("kick", true, [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
+    sweep_with("kick", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
         let mut vel = [pair(a, b, c)];
         stages::kick(&mut vel, &[pair(1.0, 1.0, 1.0)], h);
         Ok::<_, ()>(vel)
     });
-    sweep_with("drift", true, [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
+    sweep_with("drift", true, &[0, 1, 2, 3], [1.0, 2.0, 3.0, 0.5], |[a, b, c, h]| {
         let mut pos = [pair(a, b, c)];
         stages::drift(&mut pos, &[pair(1.0, 1.0, 1.0)], h);
         Ok::<_, ()>(pos)
@@ -182,17 +203,17 @@ fn plain_vector_helpers_permit_nan() {
 
 #[test]
 fn plain_system_functions() {
-    sweep("accelerations", good2(0.0, 0.0), |a| {
+    sweep_on("accelerations", &on(&[&MU, &POS, &[14]]), good2(0.0, 0.0), |a| {
         let (mu, pos, _) = system(&a);
         let mut acc = [[0.0; 3]; 2];
         accelerations(&mu, &pos, a[14], &mut acc).map(|()| acc)
     });
-    sweep("accelerations_tiled_nhp07", good2(0.0, 0.0), |a| {
+    sweep_on("accelerations_tiled_nhp07", &on(&[&MU, &POS, &[14]]), good2(0.0, 0.0), |a| {
         let (mu, pos, _) = system(&a);
         let mut acc = [[0.0; 3]; 2];
         accelerations_tiled_nhp07(&mu, &pos, a[14], 1, &mut acc).map(|()| acc)
     });
-    sweep("accelerations_tree_bh86", good2(0.0, 0.5), |a| {
+    sweep_on("accelerations_tree_bh86", &on(&[&MU, &POS, &[14, 15]]), good2(0.0, 0.5), |a| {
         let (mu, pos, _) = system(&a);
         let mut acc = [[0.0; 3]; 2];
         let mut nodes = [TreeNode::EMPTY; 64];
@@ -203,15 +224,15 @@ fn plain_system_functions() {
         };
         accelerations_tree_bh86(&mu, &pos, a[14], a[15], work, &mut acc).map(|()| acc)
     });
-    sweep("energy", good2(0.0, 0.0), |a| {
+    sweep_on("energy", &on(&[&MU, &POS, &VEL, &[14]]), good2(0.0, 0.0), |a| {
         let (mu, pos, vel) = system(&a);
         energy(&mu, &pos, &vel, a[14])
     });
-    sweep("virial_ratio", good2(0.0, 0.0), |a| {
+    sweep_on("virial_ratio", &on(&[&MU, &POS, &VEL, &[14]]), good2(0.0, 0.0), |a| {
         let (mu, pos, vel) = system(&a);
         virial_ratio(&mu, &pos, &vel, a[14])
     });
-    sweep("momentum", GOOD, |a| {
+    sweep_on("momentum", &on(&[&MU, &VEL]), GOOD, |a| {
         let (mu, _, vel) = system(&a);
         momentum(&mu, &vel)
     });
@@ -227,7 +248,7 @@ fn plain_system_functions() {
         let (mu, mut pos, mut vel) = system(&a);
         to_center_of_mass_frame(&mu, &mut pos, &mut vel).map(|()| (pos, vel))
     });
-    sweep("moment_of_inertia", GOOD, |a| {
+    sweep_on("moment_of_inertia", &on(&[&MU, &POS]), GOOD, |a| {
         let (mu, pos, _) = system(&a);
         moment_of_inertia(&mu, &pos)
     });
@@ -235,19 +256,19 @@ fn plain_system_functions() {
         let (mu, pos, vel) = system(&a);
         moment_of_inertia_rate(&mu, &pos, &vel)
     });
-    sweep("inertia_tensor", GOOD, |a| {
+    sweep_on("inertia_tensor", &on(&[&MU, &POS]), GOOD, |a| {
         let (mu, pos, _) = system(&a);
         inertia_tensor(&mu, &pos)
     });
-    sweep("closest_pair", GOOD, |a| {
+    sweep_on("closest_pair", &POS, GOOD, |a| {
         let (_, pos, _) = system(&a);
         closest_pair(&pos)
     });
-    sweep("min_free_fall_time", GOOD, |a| {
+    sweep_on("min_free_fall_time", &on(&[&MU, &POS]), GOOD, |a| {
         let (mu, pos, _) = system(&a);
         min_free_fall_time(&mu, &pos)
     });
-    sweep("min_crossing_time", GOOD, |a| {
+    sweep_on("min_crossing_time", &on(&[&POS, &VEL]), GOOD, |a| {
         let (_, pos, vel) = system(&a);
         min_crossing_time(&pos, &vel)
     });
@@ -269,12 +290,12 @@ fn plain_system_functions() {
         let (mut mu, mut pos, mut vel) = system(&a);
         to_henon_hm86(&mut mu, &mut pos, &mut vel).map(|u| format!("{u:?}{mu:?}{pos:?}{vel:?}"))
     });
-    sweep("to_physical", GOOD, |a| {
+    sweep_on("to_physical", &on(&[&POS, &VEL]), GOOD, |a| {
         let (_, mut pos, mut vel) = system(&a);
         let units = henon_units_hm86(1.0, 1.0, 1.0).unwrap();
         units.to_physical(&mut pos, &mut vel).map(|()| (pos, vel))
     });
-    sweep("from_physical", GOOD, |a| {
+    sweep_on("from_physical", &on(&[&POS, &VEL]), GOOD, |a| {
         let (_, mut pos, mut vel) = system(&a);
         let units = henon_units_hm86(1.0, 1.0, 1.0).unwrap();
         units.from_physical(&mut pos, &mut vel).map(|()| (pos, vel))
@@ -320,7 +341,7 @@ fn plain_integrators() {
         )
         .map(|()| (pos, vel))
     });
-    sweep("wisdom_holman", good2(0.0, 0.01), |a| {
+    sweep_on("wisdom_holman", &on(&[&MU, &POS, &VEL, &[15]]), good2(0.0, 0.01), |a| {
         let (mu, mut pos, mut vel) = system(&a);
         let mut acc = [[0.0; 3]; 2];
         let (mut jp, mut jv) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
@@ -353,7 +374,7 @@ fn plain_hybrid_integrators() {
         let shells = Shells {
             levels: 1,
             substeps: 2,
-            ratio: 2.0,
+            ratio: 0.5,
         };
         hybrid_dll98(&mu, &mut pos, &mut vel, &[a[14], a[14]], work, a[15], 2, shells)
             .map(|()| (pos, vel))
@@ -404,7 +425,7 @@ fn whole_numbers_at_the_limits() {
         let shells = Shells {
             levels,
             substeps: u8::MAX,
-            ratio: 2.0,
+            ratio: 0.5,
         };
         run("hybrid_dll98", &[], false, || {
             hybrid_dll98(&mu, &mut pos, &mut vel, &[0.5, 0.5], work, 0.0, 0, shells)
