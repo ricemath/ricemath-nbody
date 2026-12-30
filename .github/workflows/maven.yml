@@ -80,16 +80,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select the runner JDK
-        id: jdk
-        run: &select-jdk |
-          # Use a preinstalled JDK; no third-party installer or unpinned download.
-          variable="JAVA_HOME_25_${RUNNER_ARCH}"
-          selected="${!variable:-}"
-          test -n "$selected" || { echo "JDK 25 is missing: $variable" >&2; exit 1; }
-          if [[ "$RUNNER_OS" == Windows ]]; then selected=$(cygpath -u "$selected"); fi
-          echo "JAVA_HOME=$selected" >> "$GITHUB_ENV"
-          echo "$selected/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: native-*
@@ -131,8 +125,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select the runner JDK
-        run: *select-jdk
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: maven-jars
@@ -192,9 +188,11 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'publish={publish}\n')
           PY
-      - name: Select the runner JDK
-        if: steps.central.outputs.publish == 'true'
-        run: *select-jdk
+      - if: steps.central.outputs.publish == 'true'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.central.outputs.publish == 'true'
         with:
