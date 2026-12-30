@@ -2685,7 +2685,7 @@ public final class NBody {
 
     /**
      * Hill radius, with a standard deviation for each input.
-     * The value has the bits of the plain call {@link #hillRadius(double, double, double, double, double)}.
+     * The value has the bits of the plain call {@link #hillRadius(double, double, double, double)}.
      * @param a the input a, a measured number
      * @param e the input e, a measured number
      * @param muBody the input muBody, a measured number
@@ -2715,7 +2715,7 @@ public final class NBody {
 
     /**
      * Changeover weight, with a standard deviation for each input.
-     * The value has the bits of the plain call {@link #changeoverWeight(double, double, double)}.
+     * The value has the bits of the plain call {@link #changeoverWeight(double, double)}.
      * @param r the input r, a measured number
      * @param rCrit the input rCrit, a measured number
      * @return the uncertain result
@@ -2743,7 +2743,7 @@ public final class NBody {
 
     /**
      * Derivative of the changeover weight, with a standard deviation for each input.
-     * The value has the bits of the plain call {@link #changeoverWeightDerivative(double, double, double)}.
+     * The value has the bits of the plain call {@link #changeoverWeightDerivative(double, double)}.
      * @param r the input r, a measured number
      * @param rCrit the input rCrit, a measured number
      * @return the uncertain result
@@ -2771,7 +2771,7 @@ public final class NBody {
 
     /**
      * Mutual Hill radius, with a standard deviation for each input.
-     * The value has the bits of the plain call {@link #mutualHillRadius(double, double, double, double, double, double)}.
+     * The value has the bits of the plain call {@link #mutualHillRadius(double, double, double, double, double)}.
      * @param a1 the input a1, a measured number
      * @param a2 the input a2, a measured number
      * @param mu1 the input mu1, a measured number
