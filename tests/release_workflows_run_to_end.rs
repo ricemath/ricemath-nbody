@@ -25,7 +25,14 @@ fn read(name: &str) -> Result<Option<String>, std::io::Error> {
     }
 }
 
-const FILES: [&str; 6] = ["cpan.yml", "maven.yml", "release.yml", "npm.yml", "wheels.yml", "nuget.yml"];
+const FILES: [&str; 6] = [
+    "cpan.yml",
+    "maven.yml",
+    "release.yml",
+    "npm.yml",
+    "wheels.yml",
+    "nuget.yml",
+];
 
 /// The jobs of a workflow as (name, text): a job key has two spaces of indent.
 fn jobs(text: &str) -> Vec<(String, String)> {
@@ -62,7 +69,9 @@ fn undefined_lib_names(text: &str) -> Vec<String> {
             .find(|c: char| !(c.is_ascii_uppercase() || c == '_' || c.is_ascii_digit()))
             .unwrap_or(tail.len());
         let name = &tail[..len];
-        let defined = text.lines().any(|l| l.trim().starts_with(&format!("{name}:")));
+        let defined = text
+            .lines()
+            .any(|l| l.trim().starts_with(&format!("{name}:")));
         if !defined && !missing.contains(&name.to_string()) {
             missing.push(name.to_string());
         }
@@ -91,21 +100,34 @@ fn undefined_lib_name_is_named() {
 #[test]
 fn jobs_install_what_they_call() -> Check {
     for file in FILES {
-        let Some(text) = read(file)? else { return Ok(()) };
+        let Some(text) = read(file)? else {
+            return Ok(());
+        };
         for (job, body) in jobs(&text) {
             if let Some(at) = body.find("cpanm --notest") {
                 let before = &body[..at];
                 assert!(
-                    before.contains("install -y cpanminus") && before.contains("PERL5LIB=") && before.contains("GITHUB_ENV"),
+                    before.contains("install -y cpanminus")
+                        && before.contains("PERL5LIB=")
+                        && before.contains("GITHUB_ENV"),
                     "{file}: job {job} calls cpanm without an install step and PERL5LIB"
                 );
             }
             if let Some(at) = body.find("-m pytest") {
-                assert!(body[..at].contains("install") && body[..at].contains("pytest"), "{file}: job {job} runs pytest without install");
+                assert!(
+                    body[..at].contains("install") && body[..at].contains("pytest"),
+                    "{file}: job {job} runs pytest without install"
+                );
             }
-            let uses_java = ["javac ", "java --", "mvn "].iter().filter_map(|w| body.find(w)).min();
+            let uses_java = ["javac ", "java --", "mvn "]
+                .iter()
+                .filter_map(|w| body.find(w))
+                .min();
             if let Some(at) = uses_java {
-                assert!(body[..at].contains("actions/setup-java@"), "{file}: job {job} uses java without setup-java");
+                assert!(
+                    body[..at].contains("actions/setup-java@"),
+                    "{file}: job {job} uses java without setup-java"
+                );
             }
         }
     }
@@ -115,19 +137,28 @@ fn jobs_install_what_they_call() -> Check {
 #[test]
 fn maven_uses_only_the_setup_java_home() -> Check {
     if let Some(text) = read("maven.yml")? {
-        assert!(!text.contains("JAVA_HOME_"), "maven.yml still searches for a named JDK");
+        assert!(
+            !text.contains("JAVA_HOME_"),
+            "maven.yml still searches for a named JDK"
+        );
     }
     Ok(())
 }
 
 /// The `run:` text of the step that compares the tag with the tarball.
 fn tag_step(text: &str) -> String {
-    let start = text.find("      - name: Verify the tag version").expect("step present");
+    let start = text
+        .find("      - name: Verify the tag version")
+        .expect("step present");
     let tail = &text[start..];
     let run = tail.find("        run: |\n").expect("run text") + "        run: |\n".len();
     let body = &tail[run..];
     let end = body.find("        id: version").unwrap_or(body.len());
-    body[..end].lines().map(|l| l.strip_prefix("          ").unwrap_or(l)).collect::<Vec<_>>().join("\n")
+    body[..end]
+        .lines()
+        .map(|l| l.strip_prefix("          ").unwrap_or(l))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn run_tag(script: &str, tag: &str) -> Result<bool, Box<dyn core::error::Error>> {
@@ -148,7 +179,9 @@ fn run_tag(script: &str, tag: &str) -> Result<bool, Box<dyn core::error::Error>>
 
 #[test]
 fn cpan_tag_check_accepts_matching_tags_only() -> Check {
-    let Some(text) = read("cpan.yml")? else { return Ok(()) };
+    let Some(text) = read("cpan.yml")? else {
+        return Ok(());
+    };
     let script = tag_step(&text);
     assert!(run_tag(&script, "v0.2.0")?, "v0.2.0 must pass");
     assert!(run_tag(&script, "perl-v0.2.0")?, "perl-v0.2.0 must pass");
