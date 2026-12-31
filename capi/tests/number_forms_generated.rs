@@ -54,45 +54,34 @@ fn linear_closest_approach_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_linear_closest_approach_ratio(
-            [RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            }; 3]
-                .as_ptr()
-                .cast(),
-            v1.as_ptr().cast(),
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            RmRatio { num: 4, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_linear_closest_approach_ratio(
-            [RmRatio { num: 1, den: 0 }; 3].as_ptr().cast(),
-            v1.as_ptr().cast(),
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            RmRatio { num: 4, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_linear_closest_approach_ratio(
+                [invalid; 3].as_ptr().cast(),
+                v1.as_ptr().cast(),
+                r2.as_ptr().cast(),
+                v2.as_ptr().cast(),
+                RmRatio { num: 4, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -131,25 +120,28 @@ fn linear_closest_approach_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_linear_closest_approach_i64(
-            [9_007_199_254_740_993_i64; 3].as_ptr().cast(),
-            v1.as_ptr().cast(),
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            4_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_linear_closest_approach_i64(
+                [invalid; 3].as_ptr().cast(),
+                v1.as_ptr().cast(),
+                r2.as_ptr().cast(),
+                v2.as_ptr().cast(),
+                4_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -188,6 +180,7 @@ fn linear_closest_approach_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -249,45 +242,35 @@ fn merge_pair_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_merge_pair_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            r1.as_ptr().cast(),
-            v1.as_ptr().cast(),
-            RmRatio { num: 1, den: 1 },
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_merge_pair_ratio(
-            RmRatio { num: 1, den: 0 },
-            r1.as_ptr().cast(),
-            v1.as_ptr().cast(),
-            RmRatio { num: 1, den: 1 },
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_merge_pair_ratio(
+                invalid,
+                r1.as_ptr().cast(),
+                v1.as_ptr().cast(),
+                RmRatio { num: 1, den: 1 },
+                r2.as_ptr().cast(),
+                v2.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -328,26 +311,29 @@ fn merge_pair_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_merge_pair_i64(
-            9_007_199_254_740_993_i64,
-            r1.as_ptr().cast(),
-            v1.as_ptr().cast(),
-            1_i64,
-            r2.as_ptr().cast(),
-            v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_merge_pair_i64(
+                invalid,
+                r1.as_ptr().cast(),
+                v1.as_ptr().cast(),
+                1_i64,
+                r2.as_ptr().cast(),
+                v2.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -388,6 +374,7 @@ fn merge_pair_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -417,37 +404,31 @@ fn changeover_weight_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_ratio(
-            RmRatio { num: 1, den: 0 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_changeover_weight_ratio(
+                invalid,
+                RmRatio { num: 1, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -472,22 +453,25 @@ fn changeover_weight_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_i64(
-            9_007_199_254_740_993_i64,
-            1_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_changeover_weight_i64(
+                invalid,
+                1_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -512,6 +496,7 @@ fn changeover_weight_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -541,37 +526,31 @@ fn changeover_weight_derivative_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_derivative_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_derivative_ratio(
-            RmRatio { num: 1, den: 0 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_changeover_weight_derivative_ratio(
+                invalid,
+                RmRatio { num: 1, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -596,22 +575,25 @@ fn changeover_weight_derivative_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_changeover_weight_derivative_i64(
-            9_007_199_254_740_993_i64,
-            1_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_changeover_weight_derivative_i64(
+                invalid,
+                1_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -636,6 +618,7 @@ fn changeover_weight_derivative_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -671,43 +654,34 @@ fn mutual_hill_radius_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_mutual_hill_radius_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio { num: 1, den: 1 },
-            RmRatio { num: 0, den: 1 },
-            RmRatio { num: 0, den: 1 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_mutual_hill_radius_ratio(
-            RmRatio { num: 1, den: 0 },
-            RmRatio { num: 1, den: 1 },
-            RmRatio { num: 0, den: 1 },
-            RmRatio { num: 0, den: 1 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_mutual_hill_radius_ratio(
+                invalid,
+                RmRatio { num: 1, den: 1 },
+                RmRatio { num: 0, den: 1 },
+                RmRatio { num: 0, den: 1 },
+                RmRatio { num: 1, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -738,25 +712,28 @@ fn mutual_hill_radius_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_mutual_hill_radius_i64(
-            9_007_199_254_740_993_i64,
-            1_i64,
-            0_i64,
-            0_i64,
-            1_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_mutual_hill_radius_i64(
+                invalid,
+                1_i64,
+                0_i64,
+                0_i64,
+                1_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -787,6 +764,7 @@ fn mutual_hill_radius_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -832,41 +810,33 @@ fn kepler_drift_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_kepler_drift_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            pos.as_ptr().cast(),
-            vel.as_ptr().cast(),
-            RmRatio { num: 1, den: 10 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_kepler_drift_ratio(
-            RmRatio { num: 1, den: 0 },
-            pos.as_ptr().cast(),
-            vel.as_ptr().cast(),
-            RmRatio { num: 1, den: 10 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_kepler_drift_ratio(
+                invalid,
+                pos.as_ptr().cast(),
+                vel.as_ptr().cast(),
+                RmRatio { num: 1, den: 10 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -899,24 +869,27 @@ fn kepler_drift_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_kepler_drift_i64(
-            9_007_199_254_740_993_i64,
-            pos.as_ptr().cast(),
-            vel.as_ptr().cast(),
-            0_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_kepler_drift_i64(
+                invalid,
+                pos.as_ptr().cast(),
+                vel.as_ptr().cast(),
+                0_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -949,6 +922,7 @@ fn kepler_drift_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -982,41 +956,33 @@ fn hill_radius_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_hill_radius_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio { num: 1, den: 2 },
-            RmRatio { num: 3, den: 1 },
-            RmRatio { num: 1000, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_hill_radius_ratio(
-            RmRatio { num: 1, den: 0 },
-            RmRatio { num: 1, den: 2 },
-            RmRatio { num: 3, den: 1 },
-            RmRatio { num: 1000, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_hill_radius_ratio(
+                invalid,
+                RmRatio { num: 1, den: 2 },
+                RmRatio { num: 3, den: 1 },
+                RmRatio { num: 1000, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1045,24 +1011,27 @@ fn hill_radius_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_hill_radius_i64(
-            9_007_199_254_740_993_i64,
-            0_i64,
-            3_i64,
-            1000_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_hill_radius_i64(
+                invalid,
+                0_i64,
+                3_i64,
+                1000_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1091,6 +1060,7 @@ fn hill_radius_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -1134,39 +1104,32 @@ fn pair_semi_major_axis_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_semi_major_axis_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_semi_major_axis_ratio(
-            RmRatio { num: 1, den: 0 },
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_pair_semi_major_axis_ratio(
+                invalid,
+                dr.as_ptr().cast(),
+                dv.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1197,23 +1160,26 @@ fn pair_semi_major_axis_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_semi_major_axis_i64(
-            9_007_199_254_740_993_i64,
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_pair_semi_major_axis_i64(
+                invalid,
+                dr.as_ptr().cast(),
+                dv.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1244,6 +1210,7 @@ fn pair_semi_major_axis_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -1287,39 +1254,32 @@ fn pair_eccentricity_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_eccentricity_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_eccentricity_ratio(
-            RmRatio { num: 1, den: 0 },
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_pair_eccentricity_ratio(
+                invalid,
+                dr.as_ptr().cast(),
+                dv.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1350,23 +1310,26 @@ fn pair_eccentricity_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_pair_eccentricity_i64(
-            9_007_199_254_740_993_i64,
-            dr.as_ptr().cast(),
-            dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_pair_eccentricity_i64(
+                invalid,
+                dr.as_ptr().cast(),
+                dv.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1397,6 +1360,7 @@ fn pair_eccentricity_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -1428,39 +1392,32 @@ fn henon_units_hm86_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_henon_units_hm86_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio { num: 1, den: 1 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_henon_units_hm86_ratio(
-            RmRatio { num: 1, den: 0 },
-            RmRatio { num: 1, den: 1 },
-            RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_henon_units_hm86_ratio(
+                invalid,
+                RmRatio { num: 1, den: 1 },
+                RmRatio { num: 1, den: 1 },
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1487,23 +1444,26 @@ fn henon_units_hm86_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_henon_units_hm86_i64(
-            9_007_199_254_740_993_i64,
-            1_i64,
-            1_i64,
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_henon_units_hm86_i64(
+                invalid,
+                1_i64,
+                1_i64,
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1530,6 +1490,7 @@ fn henon_units_hm86_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);
@@ -1565,37 +1526,31 @@ fn scale_ratio_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_scale_ratio(
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            a.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
-    let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_scale_ratio(
-            RmRatio { num: 1, den: 0 },
-            a.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_scale_ratio(
+                invalid,
+                a.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1622,22 +1577,25 @@ fn scale_i64_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    // SAFETY: all pointers refer to valid local arrays.
-    let error = unsafe {
-        rm_nbody_scale_i64(
-            9_007_199_254_740_993_i64,
-            a.as_ptr().cast(),
-            actual.as_mut_ptr(),
-            core::ptr::null_mut(),
-        )
-    };
-    assert_ne!(error, 0);
-    assert_eq!(actual.map(f64::to_bits), saved);
+    for invalid in [9_007_199_254_740_993_i64] {
+        // SAFETY: all pointers refer to valid local arrays.
+        let error = unsafe {
+            rm_nbody_scale_i64(
+                invalid,
+                a.as_ptr().cast(),
+                actual.as_mut_ptr(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_ne!(error, 0);
+        assert_eq!(actual.map(f64::to_bits), saved);
+    }
 }
 
 #[test]
@@ -1664,6 +1622,7 @@ fn scale_f32_central_example() {
             core::ptr::null_mut(),
         )
     };
+    assert_eq!(code, 0);
     assert_eq!(code, plain);
     for (got, want) in actual.into_iter().zip(expected) {
         let got = f64::from(got);

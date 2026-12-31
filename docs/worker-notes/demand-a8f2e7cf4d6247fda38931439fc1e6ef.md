@@ -7,3 +7,4 @@ Generator now writes explicit exports and main-header ratio declarations. First 
 Generated bounded exports, central-example tests, C pages, and language exclusions. Checking coverage, compiler diagnostics, and strict lint now.
 Header generation and fixed-output casts corrected. Central examples now compile; strict Python lint reduced to eight findings.
 45 focused tests passed before broadening invalid-input checks to every new export. Added C# reader exclusions; running API, page, fixture, and lint checks.
+Python lint is clean. Generated edge checks reject precision loss and zero denominators across all 22 new exports. Final focused checks and release ABI build are running.

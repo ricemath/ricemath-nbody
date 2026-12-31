@@ -239,6 +239,36 @@ def example_values(values: list, form: str) -> tuple[list[str], list[str]]:
     return converted, [f"f64::from({v})" for v in converted]
 
 
+def negative_checks(
+    name: str, form: str, actual: list[str], inputs: list[tuple[str, str]]
+) -> list[str]:
+    """Exercise loss of integer precision and zero denominators without writing outputs."""
+    if form == "f32":
+        return []
+    invalids = (
+        ["9_007_199_254_740_993_i64"]
+        if form == "i64"
+        else [
+            "RmRatio { num: 9_007_199_254_740_993, den: 1 }",
+            "RmRatio { num: 1, den: 0 }",
+        ]
+    )
+    bad = actual.copy()
+    bad[0] = "[invalid; 3].as_ptr().cast()" if "*" in inputs[0][0] else "invalid"
+    return [
+        "    let saved = actual.map(f64::to_bits);",
+        f"    for invalid in [{', '.join(invalids)}] {{",
+        "        // SAFETY: all pointers refer to valid local arrays.",
+        (
+            f"        let error = unsafe {{ rm_nbody_{name}_{form}("
+            f"{', '.join(bad)}, actual.as_mut_ptr(), core::ptr::null_mut()) }};"
+        ),
+        "        assert_ne!(error, 0);",
+        "        assert_eq!(actual.map(f64::to_bits), saved);",
+        "    }",
+    ]
+
+
 def example_tests(
     rows: list[dict[str, str]], protos: dict[str, list[tuple[str, str]]]
 ) -> str:
@@ -292,11 +322,16 @@ def example_tests(
                 f"    let mut actual = [7.0_{typ}; {length}];",
                 f"    let mut expected = [7.0_f64; {length}];",
                 "    // SAFETY: fixed arrays have required counts; outputs do not overlap.",
-                f"    let code = unsafe {{ rm_nbody_{name}_{form}("
-                f"{', '.join(actual)}, actual.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
+                (
+                    f"    let code = unsafe {{ rm_nbody_{name}_{form}("
+                    f"{', '.join(actual)}, actual.as_mut_ptr().cast(), core::ptr::null_mut()) }};"
+                ),
                 "    // SAFETY: the local arrays meet the plain C call's pointer contract.",
-                f"    let plain = unsafe {{ rm_nbody_{name}("
-                f"{', '.join(plain)}, expected.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
+                (
+                    f"    let plain = unsafe {{ rm_nbody_{name}("
+                    f"{', '.join(plain)}, expected.as_mut_ptr().cast(), core::ptr::null_mut()) }};"
+                ),
+                "    assert_eq!(code, 0);",
                 "    assert_eq!(code, plain);",
                 "    for (got, want) in actual.into_iter().zip(expected) {",
             ]
@@ -309,30 +344,7 @@ def example_tests(
                 else ["        assert_eq!(got.to_bits(), want.to_bits());"]
             )
             lines += ["    }"]
-            if form != "f32":
-                invalids = (
-                    ["9_007_199_254_740_993_i64"]
-                    if form == "i64"
-                    else [
-                        "RmRatio { num: 9_007_199_254_740_993, den: 1 }",
-                        "RmRatio { num: 1, den: 0 }",
-                    ]
-                )
-                for invalid in invalids:
-                    bad = actual.copy()
-                    bad[0] = (
-                        f"[{invalid}; 3].as_ptr().cast()"
-                        if "*" in inputs[0][0]
-                        else invalid
-                    )
-                    lines += [
-                        "    let saved = actual.map(f64::to_bits);",
-                        "    // SAFETY: all pointers refer to valid local arrays.",
-                        f"    let error = unsafe {{ rm_nbody_{name}_{form}("
-                        f"{', '.join(bad)}, actual.as_mut_ptr(), core::ptr::null_mut()) }};",
-                        "    assert_ne!(error, 0);",
-                        "    assert_eq!(actual.map(f64::to_bits), saved);",
-                    ]
+            lines += negative_checks(name, form, actual, inputs)
             lines += ["}", ""]
     return "\n".join(lines)
 
