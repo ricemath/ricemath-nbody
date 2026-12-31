@@ -12,6 +12,12 @@ fn root() -> &'static Path {
 
 /// Returns the text of a file under the root, or None when its folder is not in this copy.
 fn read_if_folder(folder: &str, file: &str) -> Option<Result<String, String>> {
+    // The unpacked crate has no .git (the same guard as tests/parts.rs): it is not a full copy,
+    // so the folders are not checked there even when the crate file carries part of one.
+    if !root().join(".git").exists() {
+        println!("skip: this is an unpacked crate, not a full copy of the repository");
+        return None;
+    }
     let dir = root().join(folder);
     if !dir.is_dir() {
         println!("skip: {folder}/ is not in this copy of the repository");
