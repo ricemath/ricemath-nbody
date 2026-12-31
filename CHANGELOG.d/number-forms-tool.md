@@ -1,0 +1,1 @@
+- Number forms: added the check command and gate step for generated f32 and ratio forms.
