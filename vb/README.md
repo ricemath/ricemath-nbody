@@ -8,7 +8,11 @@ VBA in Office is not covered by this page. For Excel, use the [Excel page](../do
 
 ## Install
 
-The package is not on NuGet. Build it from the source. Use a copy of the repository. Build the C library and the assembly, and add a project reference to the assembly:
+```sh
+dotnet add package RiceMath.Nbody --version 0.1.2
+```
+
+If the registry does not have this version, build it from the source: use a copy of the repository, build the C library and the assembly, and add a project reference to the assembly:
 
 ```sh
 cargo build --release -p ricemath-nbody-capi
