@@ -2,3 +2,4 @@ Check existing C number forms against the task and central index.
 Add missing generated forms, focused tests, and cross-language exclusions if needed.
 Run focused checks only; full gate belongs to factory merge tests.
 Existing f32 exports found; ratio/i64 generator absent. Implement fixed-size conversions and document unbounded-array exclusions.
+- 2026-12-31T23:17:43Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: capi/tests/number_forms.rs, docs/worker-notes/demand-a8f2e7cf4d6247fda38931439fc1e6ef.md, tests/api_names.rs.
