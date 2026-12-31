@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+changeover_weight_batch	yes	native	-	rounded	yes		&[0.05, 2.0], &[1.0, 1.0], &mut out	?
+changeover_weight_derivative_batch	yes	native	-	rounded	yes		&[0.05], &[1.0], &mut out	?
+pair_semi_major_axis_batch	yes	native	-	rounded	yes		&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out	?
