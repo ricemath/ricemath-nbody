@@ -70,7 +70,7 @@ print(f"planet position = ({pos[1][0]:.6f}, {pos[1][1]:.6f}) L")
 ```
 
 ```text
-planet position = (0.540302, 0.841471) L
+planet position = (0.540246, 0.841428) L
 ```
 
 The position gives the body's location after the one unit of simulated time.

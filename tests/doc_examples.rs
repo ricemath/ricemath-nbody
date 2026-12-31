@@ -842,3 +842,70 @@ fn time_scales_hill_radius_and_virial_ratio_block_1() -> Result<(), Box<dyn core
     )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
+
+fn check_worked_example(heading: &str) {
+    let actual = PRINTED.take();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pages = root.join("docs/pages");
+    if !pages.is_dir() {
+        eprintln!("worked examples page folder is not in this crate package; skipped");
+        return;
+    }
+    let page = std::fs::read_to_string(pages.join("examples.md"))
+        .expect("worked examples page must be present");
+    let marker = format!("\n{heading}\n");
+    let section = page
+        .split_once(marker.as_str())
+        .map_or("", |(_, rest)| rest);
+    let section = section.split("\n## ").next().unwrap_or_default();
+    let output = section
+        .rsplit_once("```text\n")
+        .map_or("", |(_, rest)| rest)
+        .split_once("```")
+        .map_or("", |(text, _)| text);
+    assert!(!output.is_empty(), "printed result missing for {heading}");
+    assert_eq!(actual, output, "worked examples output of {heading}");
+}
+
+// Given the worked gravity example, when it runs, then its output matches the page.
+#[test]
+fn worked_example_gravity_and_energy() -> Result<(), ricemath_nbody::Error> {
+    use ricemath_nbody::{accelerations, energy};
+    let mu = [1.0_f64, 1e-3];
+    let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    let vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+    let mut acc = [[0.0; 3]; 2];
+    accelerations(&mu, &pos, 0.0, &mut acc)?;
+    println!("acceleration x = {:.6} L/t²", acc[1][0]);
+    println!("scaled energy = {:.6} L⁵/t⁴", energy(&mu, &pos, &vel, 0.0)?);
+    check_worked_example("## Find a body's pull and the system energy");
+    Ok(())
+}
+
+// Given the worked orbit example, when it runs, then its output matches the page.
+#[test]
+fn worked_example_leapfrog_orbit() -> Result<(), ricemath_nbody::Error> {
+    use ricemath_nbody::leapfrog_kdk;
+    let mu = [1.0_f64, 1e-3];
+    let mut pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    let mut vel = [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+    let mut acc = [[0.0; 3]; 2];
+    leapfrog_kdk(&mu, &mut pos, &mut vel, &mut acc, 0.0, 0.01, 100)?;
+    println!("planet position = ({:.6}, {:.6}) L", pos[1][0], pos[1][1]);
+    check_worked_example("## Advance an orbit for one time unit");
+    Ok(())
+}
+
+// Given the worked encounter example, when it runs, then its output matches the page.
+#[test]
+fn worked_example_close_pass() -> Result<(), ricemath_nbody::Error> {
+    use ricemath_nbody::linear_closest_approach;
+    let r1 = [0.0_f64, 0.0, 0.0];
+    let r2 = [2.0, 1.0, 0.0];
+    let v1 = [0.0, 0.0, 0.0];
+    let v2 = [-1.0, 0.0, 0.0];
+    let [time, distance] = linear_closest_approach(r1, v1, r2, v2, 4.0)?;
+    println!("closest pass = {:.6} s, distance = {:.6} m", time, distance);
+    check_worked_example("## Check a close pass");
+    Ok(())
+}
