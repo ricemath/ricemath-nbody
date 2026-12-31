@@ -59,7 +59,7 @@ check_tools() {
     done
   fi
   if command -v python3 >/dev/null 2>&1; then
-    for tool in pytest pip venv maturin; do
+    for tool in pytest pip venv; do
       if ! python3 -c "import $tool" >/dev/null 2>&1; then
         missing_tool "Python module $tool"
         missing=1

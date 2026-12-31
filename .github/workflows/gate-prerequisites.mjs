@@ -66,7 +66,7 @@ case "$1" in
 esac
 exit 0`;
       } else if (tool === 'python3' && ['pytest', 'pip', 'venv', 'maturin'].includes(options.missingModule)) {
-        body = 'exit 8';
+        body = `[[ "$*" != 'import ${options.missingModule}' && "$*" != '-c import ${options.missingModule}' ]]`;
       } else if (tool === 'Rscript' && ['testthat', 'codetools'].includes(options.missingModule)) {
         body = 'exit 8';
       } else if (tool === 'gprls' && options.missingModule === 'AUnit') {
@@ -115,9 +115,9 @@ for (const target of targets) {
 test('rustup listing failure is explicit', () => {
   assertFailure(runGate({ brokenRustup: true }), 'MISSING TOOL: Rust targets (rustup target list --installed failed)');
 });
-for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'pip', 'venv', 'maturin', 'testthat', 'codetools', 'AUnit', 'ffi']) {
+for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'pip', 'venv', 'testthat', 'codetools', 'AUnit', 'ffi']) {
   test(`missing module ${module} fails before cargo`, () => {
-    const language = { pytest: 'Python', pip: 'Python', venv: 'Python', maturin: 'Python', testthat: 'R', codetools: 'R', AUnit: 'Ada', ffi: 'PHP' }[module] ?? 'Perl';
+    const language = { pytest: 'Python', pip: 'Python', venv: 'Python', testthat: 'R', codetools: 'R', AUnit: 'Ada', ffi: 'PHP' }[module] ?? 'Perl';
     assertFailure(runGate({ missingModule: module }), `MISSING TOOL: ${language} module ${module}`);
   });
 }
@@ -199,14 +199,88 @@ test('Given the tool list, when compared, then every prerequisite has an absent-
   assert.deepEqual(list[1].replaceAll('\\', '').split(/\s+/).filter(Boolean).sort(), [...tools].sort());
 });
 
-test('Given missing maturin, when the source install check starts, then it fails before pip', () => {
-  const source = readFileSync(join(root, 'tools/python/sdist_install_check.sh'), 'utf8');
-  const start = source.indexOf('"$py" -c');
-  const block = source.slice(start, source.indexOf('\nsite=', start));
-  const result = spawnSync('/bin/bash', ['-euc', `py() { return 9; }; py=py; archives=(unused); ${block}`], {
-    encoding: 'utf8', timeout: 5000,
+test('Given the maturin executable without its Python module, when preflight runs, then builds can start', () => {
+  const result = runGate({ missingModule: 'maturin' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 73, result.stdout + result.stderr);
+  assert.match(result.stderr, /unexpected cargo invocation/);
+  assert.doesNotMatch(result.stderr, /MISSING TOOL/);
+});
+
+function runSourceInstall(options = {}) {
+  const temp = mkdtempSync(join(tmpdir(), 'nbody-source-install-'));
+  try {
+    const source = readFileSync(join(root, 'tools/python/sdist_install_check.sh'), 'utf8');
+    const start = source.indexOf('if "$py" -c');
+    assert.ok(start >= 0, 'source install supports an executable-only maturin');
+    const block = source.slice(start, source.indexOf('\nsite=', start));
+    mkdirSync(join(temp, 'bin'));
+    symlinkSync('/bin/mkdir', join(temp, 'bin/mkdir'));
+    const script = `
+py() {
+  if [[ "$1" == -c ]]; then return ${options.missingModule ? 1 : 0}; fi
+  printf 'pip: %s\\n' "$*"
+  return ${options.pipFails ? 7 : 0}
+}
+python3() {
+  printf 'extract: %s\\n' "$*"
+  mkdir "$tmp/src/pyrmathnbody-test"
+}
+${options.missingExecutable ? '' : `maturin() {
+  printf 'build cwd: %s\\n' "$PWD"
+  printf 'maturin: %s\\n' "$*"
+  return ${options.buildFails ? 8 : 0}
+}`}
+py=py
+archives=(source-package.tar.gz)
+${block}
+`;
+    return spawnSync('/bin/bash', ['-euc', script], {
+      env: { PATH: join(temp, 'bin'), tmp: temp },
+      encoding: 'utf8', timeout: 5000,
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+test('Given the maturin Python module, when installing the source package, then pip builds it', () => {
+  const result = runSourceInstall();
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /pip: -m pip install --quiet --no-deps --no-build-isolation source-package.tar.gz/);
+  assert.doesNotMatch(result.stdout, /extract:|maturin:/);
+});
+
+test('Given only the maturin executable, when installing the source package, then its unpacked sources build offline and install', () => {
+  const result = runSourceInstall({ missingModule: true });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /extract: .*source-package.tar.gz/);
+  assert.match(result.stdout, /build cwd: .*\/src\/pyrmathnbody-test/);
+  assert.match(result.stdout, /maturin: build --quiet --release --offline --out .*\/wheels/);
+  assert.match(result.stdout, /pip: -m pip install --quiet --no-deps --no-index --find-links .*\/wheels pyrmathnbody/);
+});
+
+test('Given neither maturin form, when installing the source package, then it fails before extraction or pip', () => {
+  const result = runSourceInstall({ missingModule: true, missingExecutable: true });
+  assertFailure(result, 'MISSING TOOL: maturin');
+  assert.doesNotMatch(result.stdout, /extract:|pip:/);
+});
+
+for (const missingModule of [false, true]) {
+  test(`Given pip fails with module absent=${missingModule}, when installing sources, then failure propagates`, () => {
+    const result = runSourceInstall({ missingModule, pipFails: true });
+    assert.ifError(result.error);
+    assert.equal(result.status, 7, result.stdout + result.stderr);
   });
-  assertFailure(result, 'MISSING TOOL: Python module maturin');
+}
+
+test('Given the executable build fails, when installing sources, then it stops before pip', () => {
+  const result = runSourceInstall({ missingModule: true, buildFails: true });
+  assert.ifError(result.error);
+  assert.equal(result.status, 8, result.stdout + result.stderr);
+  assert.doesNotMatch(result.stdout, /pip:/);
 });
 
 test('Given a missing linter, when need runs, then it fails and names the tool', () => {

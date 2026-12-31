@@ -14,8 +14,15 @@ unset RICEMATH_NBODY_LIB PYTHONPATH
 python3 -m venv --system-site-packages "$tmp/venv"
 py="$tmp/venv/bin/python"
 [ -x "$py" ] || py="$tmp/venv/Scripts/python.exe"
-"$py" -c 'import maturin' >/dev/null 2>&1 || { echo "MISSING TOOL: Python module maturin" >&2; exit 1; }
-"$py" -m pip install --quiet --no-deps --no-build-isolation "${archives[0]}"
+if "$py" -c 'import maturin' >/dev/null 2>&1; then
+  "$py" -m pip install --quiet --no-deps --no-build-isolation "${archives[0]}"
+else
+  command -v maturin >/dev/null 2>&1 || { echo "MISSING TOOL: maturin" >&2; exit 1; }
+  mkdir "$tmp/src"
+  python3 -I -c 'import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${archives[0]}" "$tmp/src"
+  (cd "$tmp/src"/pyrmathnbody-* && maturin build --quiet --release --offline --out "$tmp/wheels")
+  "$py" -m pip install --quiet --no-deps --no-index --find-links "$tmp/wheels" pyrmathnbody
+fi
 site=$("$py" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
 [ ! -e "$site/pyrmathnbody/_lib" ] || { echo "sdist check: _lib/ exists in the install" >&2; exit 1; }
 mkdir "$tmp/run"
