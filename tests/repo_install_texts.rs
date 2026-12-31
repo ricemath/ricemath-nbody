@@ -40,7 +40,13 @@ fn install_texts_check_passes_and_rejects_absence_text() {
         .expect("run check_install_texts.py on temp dir");
     let _ = fs::remove_dir_all(&tmp);
 
-    assert!(!bad.status.success(), "expected check to fail on NuGet absence text");
+    assert!(
+        !bad.status.success(),
+        "expected check to fail on NuGet absence text"
+    );
     let out = String::from_utf8_lossy(&bad.stdout);
-    assert!(out.contains("README.md"), "expected output to name README.md, got: {out}");
+    assert!(
+        out.contains("README.md"),
+        "expected output to name README.md, got: {out}"
+    );
 }
