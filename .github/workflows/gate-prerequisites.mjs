@@ -186,6 +186,32 @@ for (const [folder, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', '
   });
 }
 
+test('Given the tool list, when compared, then every prerequisite has an absent-PATH test', () => {
+  const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+  const list = gate.match(/^check_tools ([\s\S]*?)\n\n/m);
+  assert.ok(list);
+  assert.deepEqual(list[1].replaceAll('\\', '').split(/\s+/).filter(Boolean).sort(), [...tools].sort());
+});
+
+test('Given missing maturin, when the source install check starts, then it fails before pip', () => {
+  const source = readFileSync(join(root, 'tools/python/sdist_install_check.sh'), 'utf8');
+  const start = source.indexOf('"$py" -c');
+  const block = source.slice(start, source.indexOf('\nsite=', start));
+  const result = spawnSync('/bin/bash', ['-euc', `py() { return 9; }; py=py; archives=(unused); ${block}`], {
+    encoding: 'utf8', timeout: 5000,
+  });
+  assertFailure(result, 'MISSING TOOL: Python module maturin');
+});
+
+test('Given a missing linter, when need runs, then it fails and names the tool', () => {
+  const source = readFileSync(join(root, 'tools/lint.sh'), 'utf8');
+  const block = source.slice(source.indexOf('need() {'), source.indexOf('\nlint_capi()'));
+  const result = spawnSync('/bin/sh', ['-c', `${block}\nneed absent-linter-for-test`], {
+    env: { PATH: '' }, encoding: 'utf8', timeout: 5000,
+  });
+  assertFailure(result, 'MISSING TOOL: absent-linter-for-test');
+});
+
 function runReleaseCheck(change = () => {}) {
   const temp = mkdtempSync(join(tmpdir(), 'nbody-release-'));
   try {
