@@ -9,9 +9,9 @@ When the folder does not exist, --write creates it from the current sources.
 --exports compares the header with the names in the compiled C library.
 """
 
+import asyncio
 import re
 import shutil
-import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -174,7 +174,8 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
         now &= previous
     path.mkdir(parents=True, exist_ok=True)
     head = (
-        "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+        "# Functions of the C header that this language does not have yet. "
+        "Write them; add no line.\n"
     )
     for language in sorted({x for x, _ in previous | now}):
         before = {n for x, n in previous if x == language}
@@ -188,6 +189,24 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
             file.unlink()
 
 
+async def gap_git(git: str, root: Path, args: tuple[str, ...]) -> str:
+    """Run one bounded Git operation in the temporary self-test repository."""
+    process = await asyncio.create_subprocess_exec(
+        git,
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgsign=false",
+        *args,
+        cwd=root,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=5)
+    assert process.returncode == 0, stderr.decode()
+    return stdout.decode().strip()
+
+
 def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
     """Prove that independent language updates merge in a temporary repository."""
     git = shutil.which("git")
@@ -197,14 +216,7 @@ def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
 
     def run(*args: str) -> str:
         """Run Git only in the temporary test tree, without hooks or signing."""
-        return subprocess.run(
-            [git, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", *args],
-            cwd=root,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        ).stdout.strip()
+        return asyncio.run(gap_git(git, root, args))
 
     run("init", "--quiet")
     run("config", "user.name", "Test")
@@ -222,6 +234,35 @@ def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
     run("commit", "--quiet", "-m", "Complete Java function")
     run("merge", "--quiet", "--no-edit", "go")
     assert read_gaps(gaps) == lost - {("go", "shared"), ("java", "shared")}
+
+
+def gap_error_test(gaps: Path, lost: set[tuple[str, str]]) -> None:
+    """Reject unknown files, malformed function names, and the obsolete shared list."""
+    for filename, content in (
+        ("unknown.txt", "shared\n"),
+        ("go.csv", "shared\n"),
+        ("go.txt", "shared: java\n"),
+    ):
+        invalid = gaps / filename
+        invalid.write_text(content, encoding="utf-8")
+        message = ""
+        try:
+            read_gaps(gaps)
+        except ValueError as error:
+            message = str(error)
+        assert filename in message
+        invalid.unlink()
+    old = gaps.with_suffix(".txt")
+    old.write_text("shared: go java\n", encoding="utf-8")
+    for operation in (lambda: read_gaps(gaps), lambda: write_gaps(gaps, lost, [])):
+        message = ""
+        try:
+            operation()
+        except ValueError as error:
+            message = str(error)
+        assert "git rm tools/language_gaps.txt" in message
+        assert "python3 -I tools/check_language_functions.py --write" in message
+    old.unlink()
 
 
 def gap_self_test() -> None:
@@ -257,32 +298,7 @@ def gap_self_test() -> None:
         assert not list(gaps.iterdir())
         write_gaps(gaps, lost, [])
         assert not list(gaps.iterdir())  # An empty folder is still an existing list.
-        for filename, content in (
-            ("unknown.txt", "shared\n"),
-            ("go.csv", "shared\n"),
-            ("go.txt", "shared: java\n"),
-        ):
-            invalid = gaps / filename
-            invalid.write_text(content, encoding="utf-8")
-            try:
-                read_gaps(gaps)
-            except ValueError as error:
-                assert filename in str(error)
-            else:
-                raise AssertionError(filename)
-            invalid.unlink()
-        old = gaps.with_suffix(".txt")
-        old.write_text("shared: go java\n", encoding="utf-8")
-        for operation in (lambda: read_gaps(gaps), lambda: write_gaps(gaps, lost, [])):
-            try:
-                operation()
-            except ValueError as error:
-                assert "git rm tools/language_gaps.txt" in str(error)
-                assert "python3 -I tools/check_language_functions.py --write" in str(error)
-            else:
-                message = "legacy gap file accepted"
-                raise AssertionError(message)
-        old.unlink()
+        gap_error_test(gaps, lost)
         gaps.rmdir()
         write_gaps(gaps, lost, [("go", "other", "not exposed")])
         assert read_gaps(gaps) == lost - {("go", "other")}
