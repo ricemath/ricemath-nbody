@@ -1,0 +1,1 @@
+- COBOL page: `cobol/README.md` now has the release notes, the footer and the page mark, and `tools/check_pages.py` checks it like the pages of the other languages.

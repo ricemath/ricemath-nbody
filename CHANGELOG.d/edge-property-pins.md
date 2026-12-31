@@ -1,0 +1,1 @@
+- `libm` is pinned to `=0.2.16` in `Cargo.toml`; a test fails for another version. New tests: `tests/edge_inputs.rs` (special numbers and wrong lengths for each plain function), `tests/properties.rs` (laws with a fixed seed) and `tests/api_names.rs` (each plain function has a pin and an edge test). The edge test found no NaN result, panic or overflow NaN; no behaviour changed.
