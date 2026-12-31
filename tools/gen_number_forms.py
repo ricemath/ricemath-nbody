@@ -103,7 +103,7 @@ def kind_of(type_: str) -> str:
         return "real"
     if type_ == "&[f64]":
         return "list"
-    if type_ == "&mut [f64]":
+    if type_ in ("&mut [f64]", "&mut [Result<f64, Error>]"):
         return "out"
     if type_ in WHOLE:
         return "whole"
@@ -174,7 +174,9 @@ def example_of(f: Function, text: str) -> list[str] | None:
         items = items_of(arg) if p.kind == "list" else [arg]
         if p.kind in ("real", "list") and any(number(x) is None for x in items):
             return None
-        if p.kind == "out" and not re.fullmatch(r"&mut \[0\.0; \d+\]", arg):
+        if p.kind == "out" and not re.fullmatch(
+            r"&mut (?:\[0\.0; \d+\]|[a-z]\w*)", arg
+        ):
             return None
         if (
             p.kind in ("same", "whole", "other")
@@ -528,7 +530,11 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     lines = []
     for p, arg in zip(f.params, args, strict=True):
         if p.kind == "out":
-            size = arg.rsplit(";", 1)[-1].strip(" ]")
+            size = (
+                arg.rsplit(";", 1)[-1].strip(" ]")
+                if ";" in arg
+                else str(len(items_of(next(x for q, x in zip(f.params, args, strict=True) if q.kind == "list"))))
+            )
             names = f"(mut {p.name}_f64, mut {p.name}_f32)"
             value = "Ok(0.0)" if f.result.startswith("Result<Result<") else "0.0"
             lines += [
