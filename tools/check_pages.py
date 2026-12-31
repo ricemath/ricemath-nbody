@@ -69,7 +69,8 @@ def crate_functions(lib_text: str) -> list[str]:
     """Public function names that src/lib.rs re-exports."""
     names = []
     for m in re.finditer(r"^pub use (\w+)::(\{[^}]*\}|\w+);", lib_text, re.MULTILINE):
-        if m.group(1) in ("error", "float"):
+        # The number module re-exports input types, not callable functions.
+        if m.group(1) in ("error", "float", "number"):
             continue
         names += re.findall(r"\w+", m.group(2))
     return names
@@ -194,6 +195,7 @@ def run(root: Path) -> list:
 def self_test() -> None:
     """Check the checker."""
     funcs = ["rafter_length", "slope"]
+    assert crate_functions("pub use number::{ExactNumber, Fraction};\npub use gravity::{energy, accelerations};") == ["energy", "accelerations"]
     gf = "### rafter_length\n\n**In plain words:** Tells length.\n\n**Inputs:** x\n\n"
     gf += "### slope\n\n**In plain words:** Tells slope.\n"
     pw = plain_words(gf)
