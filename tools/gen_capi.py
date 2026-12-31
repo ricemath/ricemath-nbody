@@ -3,6 +3,7 @@
 import argparse
 import pathlib
 import re
+import runpy
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -95,6 +96,8 @@ def generate(text: str) -> str:
             number = text.count("\n", 0, event.start()) + 1
             msg = f"capi/src/lib.rs:{number}: {event[0]}: {error}"
             raise ValueError(msg) from error
+    forms = runpy.run_path(str(ROOT / "tools/gen_capi_number_forms.py"))["header_section"]
+    lines.append(forms(text).rstrip())
     return "\n".join([*lines, "#ifdef __cplusplus", "}", "#endif", "#endif", ""])
 
 

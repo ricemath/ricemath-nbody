@@ -183,6 +183,10 @@ int32_t rm_nbody_wisdom_holman_f32(const float *mu, size_t mu_len, float *pos, s
 /* leapfrog_kdk_compensated. */
 int32_t rm_nbody_leapfrog_kdk_compensated(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double *pos_c, size_t pos_c_len, double *vel_c, size_t vel_c_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_leapfrog_kdk_compensated_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *pos_c, size_t pos_c_len, float *vel_c, size_t vel_c_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
+/* @generated number forms; rounded results remain double. */
+typedef struct { int64_t num; int64_t den; } rm_ratio;
+int32_t rm_nbody_henon_units_hm86_ratio(rm_ratio total_mass, rm_ratio virial_radius, rm_ratio g, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_henon_units_hm86_i64(int64_t total_mass, int64_t virial_radius, int64_t g, double *out, rm_nbody_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
