@@ -52,4 +52,17 @@ pub fn hybrid_dll98_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn hybrid_c99_forms() {
+        assert_eq!(hybrid_c99_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1_i64], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, (1, 8), 2, 2, &mut [0.0; 64]), super::super::hybrid_c99(&[1.0], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1.0], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, 0.125, 2, 2));
+        let big = hybrid_c99_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1_i64], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, (1, 8), 2, 2, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
+
+    #[test]
+    fn hybrid_dll98_forms() {
+        assert_eq!(hybrid_dll98_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1_i64], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, (1, 8), 2, Shells { levels: 1, substeps: 2, ratio: 0.5 }, &mut [0.0; 64]), super::super::hybrid_dll98(&[1.0], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1.0], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, 0.125, 2, Shells { levels: 1, substeps: 2, ratio: 0.5 }));
+        let big = hybrid_dll98_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1_i64], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, (1, 8), 2, Shells { levels: 1, substeps: 2, ratio: 0.5 }, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
 }

@@ -40,6 +40,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn accelerations_forms() {
+        assert_eq!(accelerations_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, &mut [[0.0; 3]; 2], &mut [0.0; 64]), super::super::accelerations(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, &mut [[0.0; 3]; 2]));
+        let big = accelerations_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, &mut [[0.0; 3]; 2], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
+
+    #[test]
     fn energy_forms() {
         assert_eq!(energy_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0_i64, &mut [0.0; 64]), super::super::energy(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0.0));
         let big = energy_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0_i64, &mut [0.0; 64]);

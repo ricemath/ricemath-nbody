@@ -132,8 +132,8 @@ mod tests {
 
     #[test]
     fn to_center_of_mass_frame_forms() {
-        assert_eq!(to_center_of_mass_frame_ratio(&[1_i64], &mut pos, &mut vel, &mut [0.0; 64]), super::super::to_center_of_mass_frame(&[1.0], &mut pos, &mut vel));
-        let big = to_center_of_mass_frame_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut [0.0; 64]);
+        assert_eq!(to_center_of_mass_frame_ratio(&[1_i64], &mut [[2.0, 0.0, 0.0]], &mut [[1.0, 0.0, 0.0]], &mut [0.0; 64]), super::super::to_center_of_mass_frame(&[1.0], &mut [[2.0, 0.0, 0.0]], &mut [[1.0, 0.0, 0.0]]));
+        let big = to_center_of_mass_frame_ratio(&[9_007_199_254_740_993_i64], &mut [[2.0, 0.0, 0.0]], &mut [[1.0, 0.0, 0.0]], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
@@ -141,6 +141,13 @@ mod tests {
     fn moment_of_inertia_forms() {
         assert_eq!(moment_of_inertia_ratio(&[1_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &mut [0.0; 64]), super::super::moment_of_inertia(&[1.0, 1.0], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]));
         let big = moment_of_inertia_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
+
+    #[test]
+    fn moment_of_inertia_rate_forms() {
+        assert_eq!(moment_of_inertia_rate_ratio(&[1_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [0.0; 64]), super::super::moment_of_inertia_rate(&[1.0, 1.0], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2]));
+        let big = moment_of_inertia_rate_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 

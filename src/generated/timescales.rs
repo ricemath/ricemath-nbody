@@ -109,4 +109,25 @@ mod tests {
         let big = virial_ratio_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0_i64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
+
+    #[test]
+    fn pair_semi_major_axis_forms() {
+        assert_eq!(pair_semi_major_axis_ratio(1_i64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), super::super::pair_semi_major_axis(1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]));
+        let big = pair_semi_major_axis_ratio(9_007_199_254_740_993_i64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        assert_eq!(big.err(), Some(number::refused("mu_pair")));
+    }
+
+    #[test]
+    fn pair_eccentricity_forms() {
+        assert_eq!(pair_eccentricity_ratio(1_i64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), super::super::pair_eccentricity(1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]));
+        let big = pair_eccentricity_ratio(9_007_199_254_740_993_i64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        assert_eq!(big.err(), Some(number::refused("mu_pair")));
+    }
+
+    #[test]
+    fn min_pair_period_forms() {
+        assert_eq!(min_pair_period_ratio(&[1_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [0.0; 64]), super::super::min_pair_period(&[1.0, 1.0], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2]));
+        let big = min_pair_period_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
 }

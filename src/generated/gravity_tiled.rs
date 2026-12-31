@@ -24,4 +24,10 @@ pub fn accelerations_tiled_nhp07_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn accelerations_tiled_nhp07_forms() {
+        assert_eq!(accelerations_tiled_nhp07_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, 2, &mut [[0.0; 3]; 2], &mut [0.0; 64]), super::super::accelerations_tiled_nhp07(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, 2, &mut [[0.0; 3]; 2]));
+        let big = accelerations_tiled_nhp07_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, 2, &mut [[0.0; 3]; 2], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
 }

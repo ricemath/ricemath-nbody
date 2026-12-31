@@ -123,43 +123,43 @@ mod tests {
 
     #[test]
     fn yoshida6_forms() {
-        assert_eq!(yoshida6_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::yoshida6(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10));
-        let big = yoshida6_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(yoshida6_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::yoshida6(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = yoshida6_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn yoshida4_forms() {
-        assert_eq!(yoshida4_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::yoshida4(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10));
-        let big = yoshida4_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(yoshida4_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::yoshida4(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = yoshida4_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn triple_jump6_forms() {
-        assert_eq!(triple_jump6_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::triple_jump6(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10));
-        let big = triple_jump6_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(triple_jump6_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::triple_jump6(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = triple_jump6_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn triple_jump8_forms() {
-        assert_eq!(triple_jump8_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::triple_jump8(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10));
-        let big = triple_jump8_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(triple_jump8_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::triple_jump8(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = triple_jump8_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn suzuki4_forms() {
-        assert_eq!(suzuki4_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::suzuki4(&[1.0], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0.0, 0.125, 10));
-        let big = suzuki4_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(suzuki4_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::suzuki4(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = suzuki4_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn suzuki6_forms() {
-        assert_eq!(suzuki6_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0_i64, (1, 8), 10, &mut [0.0; 64]), super::super::suzuki6(&[1.0], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0.0, 0.125, 10));
-        let big = suzuki6_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0_i64, (1, 8), 10, &mut [0.0; 64]);
+        assert_eq!(suzuki6_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::suzuki6(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = suzuki6_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 }

@@ -26,4 +26,10 @@ pub fn accelerations_tree_bh86_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn accelerations_tree_bh86_forms() {
+        assert_eq!(accelerations_tree_bh86_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, 0_i64, TreeWork { nodes: &mut [crate::tree::TreeNode::EMPTY; 16], order: &mut [0; 2] }, &mut [[0.0; 3]; 2], &mut [0.0; 64]), super::super::accelerations_tree_bh86(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, 0.0, TreeWork { nodes: &mut [crate::tree::TreeNode::EMPTY; 16], order: &mut [0; 2] }, &mut [[0.0; 3]; 2]));
+        let big = accelerations_tree_bh86_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], 0_i64, 0_i64, TreeWork { nodes: &mut [crate::tree::TreeNode::EMPTY; 16], order: &mut [0; 2] }, &mut [[0.0; 3]; 2], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
 }

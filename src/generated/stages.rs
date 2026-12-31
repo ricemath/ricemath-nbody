@@ -33,15 +33,15 @@ mod tests {
 
     #[test]
     fn kick_forms() {
-        assert_eq!(kick_ratio(&mut vel, &[[2.0, 0.0, 0.0]], (1, 2)), Ok(super::super::kick(&mut vel, &[[2.0, 0.0, 0.0]], 0.5)));
-        let big = kick_ratio(&mut vel, &[[2.0, 0.0, 0.0]], 9_007_199_254_740_993_i64);
+        assert_eq!(kick_ratio(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], (1, 2)), Ok(super::super::kick(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5)));
+        let big = kick_ratio(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 9_007_199_254_740_993_i64);
         assert_eq!(big.err(), Some(number::refused("h")));
     }
 
     #[test]
     fn drift_forms() {
-        assert_eq!(drift_ratio(&mut pos, &[[2.0, 0.0, 0.0]], (1, 2)), Ok(super::super::drift(&mut pos, &[[2.0, 0.0, 0.0]], 0.5)));
-        let big = drift_ratio(&mut pos, &[[2.0, 0.0, 0.0]], 9_007_199_254_740_993_i64);
+        assert_eq!(drift_ratio(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], (1, 2)), Ok(super::super::drift(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5)));
+        let big = drift_ratio(&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 9_007_199_254_740_993_i64);
         assert_eq!(big.err(), Some(number::refused("h")));
     }
 }

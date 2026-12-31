@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-to_jacobi	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v	?
-from_jacobi	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v	?
-kepler_drift	yes	native	-	rounded	yes		1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.1	?
-wisdom_holman	yes	native	-	rounded	yes		&[1.0], &mut p, &mut v, &mut a, &mut jp, &mut jv, 0.5, 2	?
+to_jacobi	yes	native	-	rounded	yes		&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]	uncertain: to do
+from_jacobi	yes	native	-	rounded	yes		&[1.0, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]	uncertain: to do
+kepler_drift	yes	native	-	rounded	yes		1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.1	uncertain: to do
+wisdom_holman	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], &mut [[0.0; 3]], &mut [[0.0; 3]], 0.125, 2	uncertain: to do

@@ -77,15 +77,15 @@ mod tests {
 
     #[test]
     fn to_jacobi_forms() {
-        assert_eq!(to_jacobi_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v, &mut [0.0; 64]), super::super::to_jacobi(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v));
-        let big = to_jacobi_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v, &mut [0.0; 64]);
+        assert_eq!(to_jacobi_ratio(&[1_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [0.0; 64]), super::super::to_jacobi(&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]));
+        let big = to_jacobi_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn from_jacobi_forms() {
-        assert_eq!(from_jacobi_ratio(&[1_i64, 1_i64], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v, &mut [0.0; 64]), super::super::from_jacobi(&[1.0, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v));
-        let big = from_jacobi_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut p, &mut v, &mut [0.0; 64]);
+        assert_eq!(from_jacobi_ratio(&[1_i64, 1_i64], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [0.0; 64]), super::super::from_jacobi(&[1.0, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]));
+        let big = from_jacobi_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
@@ -98,8 +98,8 @@ mod tests {
 
     #[test]
     fn wisdom_holman_forms() {
-        assert_eq!(wisdom_holman_ratio(&[1_i64], &mut p, &mut v, &mut a, &mut jp, &mut jv, (1, 2), 2, &mut [0.0; 64]), super::super::wisdom_holman(&[1.0], &mut p, &mut v, &mut a, &mut jp, &mut jv, 0.5, 2));
-        let big = wisdom_holman_ratio(&[9_007_199_254_740_993_i64], &mut p, &mut v, &mut a, &mut jp, &mut jv, (1, 2), 2, &mut [0.0; 64]);
+        assert_eq!(wisdom_holman_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], &mut [[0.0; 3]], &mut [[0.0; 3]], (1, 8), 2, &mut [0.0; 64]), super::super::wisdom_holman(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], &mut [[0.0; 3]], &mut [[0.0; 3]], 0.125, 2));
+        let big = wisdom_holman_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], &mut [[0.0; 3]], &mut [[0.0; 3]], (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 }

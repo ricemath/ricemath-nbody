@@ -68,15 +68,22 @@ mod tests {
 
     #[test]
     fn leapfrog_kdk_forms() {
-        assert_eq!(leapfrog_kdk_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 2), 2, &mut [0.0; 64]), super::super::leapfrog_kdk(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2));
-        let big = leapfrog_kdk_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 2), 2, &mut [0.0; 64]);
+        assert_eq!(leapfrog_kdk_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::leapfrog_kdk(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = leapfrog_kdk_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 
     #[test]
     fn leapfrog_dkd_forms() {
-        assert_eq!(leapfrog_dkd_ratio(&[1_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 2), 2, &mut [0.0; 64]), super::super::leapfrog_dkd(&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2));
-        let big = leapfrog_dkd_ratio(&[9_007_199_254_740_993_i64], &mut pos, &mut vel, &mut acc, 0_i64, (1, 2), 2, &mut [0.0; 64]);
+        assert_eq!(leapfrog_dkd_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::leapfrog_dkd(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2));
+        let big = leapfrog_dkd_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0_i64, (1, 8), 2, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mu")));
+    }
+
+    #[test]
+    fn leapfrog_kdk_compensated_forms() {
+        assert_eq!(leapfrog_kdk_compensated_ratio(&[1_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], (&mut [[0.0; 3]], &mut [[0.0; 3]]), 0_i64, (1, 8), 2, &mut [0.0; 64]), super::super::leapfrog_kdk_compensated(&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], (&mut [[0.0; 3]], &mut [[0.0; 3]]), 0.0, 0.125, 2));
+        let big = leapfrog_kdk_compensated_ratio(&[9_007_199_254_740_993_i64], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], (&mut [[0.0; 3]], &mut [[0.0; 3]]), 0_i64, (1, 8), 2, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu")));
     }
 }
