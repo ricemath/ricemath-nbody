@@ -4,6 +4,7 @@ import argparse
 import csv
 import pathlib
 import re
+import runpy
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -160,6 +161,68 @@ def coverage(rows, protos):
     return "\n".join(lines) + "\n"
 
 
+
+def example_tests(rows, protos):
+    """Exercise each generated form with the central example and compare plain outputs."""
+    helpers = runpy.run_path(str(ROOT / "tools/gen_number_forms.py"))
+    split, number, items = (helpers[k] for k in ("split_top", "number", "items_of"))
+    lines = [BANNER.rstrip(), "//! Calls generated from the reviewed examples.",
+             "use ricemath_nbody_capi::*;", ""]
+    for row in rows:
+        if not eligible(row, protos):
+            continue
+        name = row["function"]
+        params = protos[name]
+        examples = split(row["example"])
+        inputs = [(t, p) for t, p in params if p not in ("out", "detail")]
+        if len(examples) != len(inputs):
+            raise ValueError(f"{name}: C input count differs from central example")
+        for form in ("ratio", "i64", "f32"):
+            column = {"ratio": "ratio", "i64": "integer", "f32": "f32"}[form]
+            if row[column] == "-":
+                continue
+            setup, actual, plain = [], [], []
+            for (t, p), example in zip(inputs, examples, strict=True):
+                values = items(example) if "*" in t else [example]
+                values = [number(v) for v in values]
+                if any(v is None for v in values):
+                    raise ValueError(f"{name}: nonnumeric example {example}")
+                if form == "i64":
+                    values = [int(v) for v in values]
+                    converted = [f"{v}_i64" for v in values]
+                    widened = [f"{v}.0_f64" for v in values]
+                elif form == "ratio":
+                    converted = [f"RmRatio {{ num: {v.numerator}, den: {v.denominator} }}" for v in values]
+                    widened = [f"{v.numerator}.0_f64 / {v.denominator}.0" for v in values]
+                else:
+                    converted = [f"({float(v)!r}_f32)" for v in values]
+                    widened = [f"f64::from({v})" for v in converted]
+                if "*" in t:
+                    setup += [f"    let {p} = [{', '.join(converted)}];",
+                              f"    let {p}_plain = [{', '.join(widened)}];"]
+                    actual.append(f"{p}.as_ptr().cast()")
+                    plain.append(f"{p}_plain.as_ptr().cast()")
+                else:
+                    actual.append(converted[0])
+                    plain.append(widened[0])
+            length = OUT_LEN.get(name, 1)
+            typ = "f32" if form == "f32" else "f64"
+            lines += ["#[test]", f"fn {name}_{form}_central_example() {{", *setup,
+                      f"    let mut actual = [7.0_{typ}; {length}];",
+                      f"    let mut expected = [7.0_f64; {length}];",
+                      "    // SAFETY: each fixed array has the required count and no output overlaps inputs.",
+                      f"    let code = unsafe {{ rm_nbody_{name}_{form}({', '.join(actual)}, actual.as_mut_ptr(), core::ptr::null_mut()) }};",
+                      "    // SAFETY: the local arrays meet the plain C call's pointer contract.",
+                      f"    let plain = unsafe {{ rm_nbody_{name}({', '.join(plain)}, expected.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
+                      "    assert_eq!(code, plain);",
+                      "    for (got, want) in actual.into_iter().zip(expected) {"]
+            lines += (["        let got = f64::from(got);",
+                       "        assert!((got - want).abs() <= 2e-5 * want.abs().max(1.0));"]
+                      if form == "f32" else ["        assert_eq!(got.to_bits(), want.to_bits());"])
+            lines += ["    }", "}", ""]
+    return "\n".join(lines)
+
+
 def main():
     """Write exports and evidence, or compare all generated text with --check."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -177,7 +240,8 @@ def main():
                 bodies.append(wrapper(row, protos[row["function"]], form))
     support = SUPPORT.replace("ExactNumber, Fraction", "ExactNumber")
     files = {ROOT / "capi/src/number_forms.rs": BANNER + support + "\n" + "\n".join(bodies),
-             ROOT / "docs/c-number-forms.md": coverage(rows, protos)}
+             ROOT / "docs/c-number-forms.md": coverage(rows, protos),
+             ROOT / "capi/tests/number_forms_generated.rs": example_tests(rows, protos)}
     for path, text in files.items():
         if path.suffix == ".rs":
             text = subprocess.run(["rustfmt", "--edition", "2024", "--emit", "stdout"],
@@ -187,6 +251,14 @@ def main():
                 raise SystemExit(f"stale: {path.relative_to(ROOT)}")
         else:
             path.write_text(text)
+    for row in rows:
+        name = row["function"]
+        if name not in protos:
+            continue
+        for form, column in (("f32", "f32"), ("ratio", "ratio"), ("i64", "integer")):
+            expected = row[column] != "-" and (form == "f32" or eligible(row, protos))
+            if expected and name + "_" + form not in protos:
+                raise SystemExit(f"C header lacks {name}_{form}")
     print("C number forms: generated exports and catalog coverage agree")
     return 0
 

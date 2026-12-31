@@ -397,11 +397,18 @@ def replace_table(page: str, table: str) -> str:
 def outputs() -> dict:
     """Return each output path and its new text."""
     types, funcs = parse_headers()
+    names = {f.name for f in funcs}
+    omitted = [f for f in funcs if any(f.name.endswith(s) and f.name.removesuffix(s) in names
+                                      for s in ("_ratio", "_i64"))]
+    declarations = make_declarations(types, funcs)
+    funcs = [f for f in funcs if f not in omitted]
     page_path = ROOT / "php/README.md"
     page = page_path.read_text()
     new_page = replace_table(page, make_table(funcs)) if BEGIN in page else page
     return {
-        ROOT / "php/src/declarations.h": make_declarations(types, funcs),
+        ROOT / "php/not-in-this-package.tsv": "# function\treason\n" + "".join(
+            f"{f.name}\tthe forms of this language come with its own task\n" for f in omitted),
+        ROOT / "php/src/declarations.h": declarations,
         ROOT / "php/src/NBody.php": make_class(funcs),
         page_path: new_page,
     }

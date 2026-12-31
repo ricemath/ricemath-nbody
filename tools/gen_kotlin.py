@@ -163,7 +163,10 @@ def missing_rows(methods: list[Method]) -> list[tuple[str, str]]:
     for name in header_names():
         if name in have:
             continue
-        if name.endswith(("_f32_u", "_f32_propagate")):
+        if any(name.endswith(s) and name.removesuffix(s) in header_names()
+               for s in ("_ratio", "_i64")):
+            reason = "the forms of this language come with its own task"
+        elif name.endswith(("_f32_u", "_f32_propagate")):
             reason = "the Java package has only the double form of the uncertain call"
         else:
             reason = "the Java package has no public method for this C function"

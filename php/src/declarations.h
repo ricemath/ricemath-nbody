@@ -11,6 +11,10 @@ typedef struct {
     char reason[128];
 } rm_nbody_error_detail;
 typedef struct {
+    int64_t num;
+    int64_t den;
+} rm_ratio;
+typedef struct {
     double value, std_dev;
 } rm_measured;
 typedef struct {
@@ -121,6 +125,8 @@ int32_t rm_nbody_wisdom_holman(const double *mu, size_t mu_len, double *pos, siz
 int32_t rm_nbody_wisdom_holman_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *jpos, size_t jpos_len, float *jvel, size_t jvel_len, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_leapfrog_kdk_compensated(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, double *acc, size_t acc_len, double *pos_c, size_t pos_c_len, double *vel_c, size_t vel_c_len, double softening, double dt, uint32_t steps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_leapfrog_kdk_compensated_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *pos_c, size_t pos_c_len, float *vel_c, size_t vel_c_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
+int32_t rm_nbody_henon_units_hm86_ratio(rm_ratio total_mass, rm_ratio virial_radius, rm_ratio g, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_henon_units_hm86_i64(int64_t total_mass, int64_t virial_radius, int64_t g, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_hybrid_c99(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, const double *r_crit, size_t r_crit_len, double *q, size_t q_len, double *v, size_t v_len, uint8_t *close, size_t close_len, double dt, uint32_t steps, uint32_t substeps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_hybrid_c99_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, const float *r_crit, size_t r_crit_len, float *q, size_t q_len, float *v, size_t v_len, uint8_t *close, size_t close_len, float dt, uint32_t steps, uint32_t substeps, rm_nbody_error_detail *detail);
 int32_t rm_nbody_hybrid_dll98(const double *mu, size_t mu_len, double *pos, size_t pos_len, double *vel, size_t vel_len, const double *r_crit, size_t r_crit_len, double *q, size_t q_len, double *v, size_t v_len, uint8_t *close, size_t close_len, double dt, uint32_t steps, uint8_t levels, uint8_t substeps, double ratio, rm_nbody_error_detail *detail);

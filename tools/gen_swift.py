@@ -166,7 +166,9 @@ def parse_headers() -> list[Proto]:
             body = match.group(3).strip()
             params = [] if body == "void" else [parse_param(p) for p in body.split(",")]
             protos.append(Proto(match.group(2), params))
-    return protos
+    names = {p.name for p in protos}
+    return [p for p in protos if not any(p.name.endswith(s) and p.name.removesuffix(s) in names
+                                        for s in ("_ratio", "_i64"))]
 
 
 @dataclass
@@ -1008,6 +1010,12 @@ def outputs() -> dict[Path, str]:
     protos = parse_headers()
     support = BANNER + SUPPORT
     return {
+        ROOT / "swift/not-in-this-package.tsv": "# function\treason\n" + "".join(
+            f"{name}\tthe forms of this language come with its own task\n"
+            for name in sorted(set(re.findall(r"\b(rm_nbody_\w+)\(",
+                "\n".join(p.read_text() for p in (ROOT / "capi/include").glob("*.h")))))
+            if any(name.endswith(s) and name.removesuffix(s) in {p.name for p in protos}
+                   for s in ("_ratio", "_i64"))),
         SRC / "Support.swift": support,
         SRC / "Core.swift": "\n".join(plain_functions(protos)),
         SRC / "Uncertain.swift": "\n".join(uncertain_functions(protos)),

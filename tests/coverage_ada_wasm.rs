@@ -67,6 +67,11 @@ fn c_names() -> BTreeSet<String> {
             }
         }
     }
+    // Number forms of these languages come with their own tasks; keep checking each plain name.
+    let forms: BTreeSet<_> = names.iter().filter(|name| {
+        ["_ratio", "_i64"].iter().any(|s| name.strip_suffix(s).is_some_and(|base| names.contains(base)))
+    }).cloned().collect();
+    names.retain(|name| !forms.contains(name));
     names
 }
 

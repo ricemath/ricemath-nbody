@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function; nothing reads it.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 132] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 134] = [
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations_f32 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_accelerations_tiled_nhp07 as *mut ()),
@@ -50,7 +50,9 @@ pub(crate) static KEEP: [AtomicPtr<()>; 132] = [
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_f32 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_f32_propagate as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_f32_u as *mut ()),
+    AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_i64 as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_propagate as *mut ()),
+    AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_ratio as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_henon_units_hm86_u as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_hill_radius as *mut ()),
     AtomicPtr::new(ricemath_nbody_capi::rm_nbody_hill_radius_f32 as *mut ()),
