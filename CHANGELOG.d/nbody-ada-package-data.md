@@ -1,0 +1,1 @@
+- Ada crate index fields: authors and maintainers set; test tests/ada_package_data.rs checks them and the Go module path.
