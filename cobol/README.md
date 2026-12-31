@@ -8,7 +8,7 @@ Plain calls are `rm_nbody_hill_radius` and the other functions of the C library.
 
 ## Functions checked against reference data
 
-COBOL has no wrapper layer: each C function is called with `CALL STATIC`, so the C name (`rm_nbody_` and the name) is the COBOL name. `tests/replaydata64.cob` calls these functions on the rows of `tests/data/` and `tests/fixtures/systems.tsv`, with the tolerance `k * eps * scale` of each row, and checks the error kind of the error rows: `suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time` (the result is the flag `present` and the time), `merge_pair` and `wisdom_holman`. `cobol/tools/make_data_replay.py` turns the files into the binary file `target/cobol/data64.dat`; it types no value.
+COBOL has no wrapper layer: each C function is called with `CALL STATIC`, so the C name (`rm_nbody_` and the name) is the COBOL name. `tests/replaydata64.cob` calls these functions on the rows of `tests/data/` and the table of reference systems, with the tolerance `k * eps * scale` of each row, and checks the error kind of the error rows: `suzuki4`, `suzuki6`, `kepler_drift`, `leapfrog_kdk_compensated`, `pair_semi_major_axis`, `pair_eccentricity`, `min_pair_period`, `moment_of_inertia`, `moment_of_inertia_rate`, `inertia_tensor`, `linear_collision_time` (the result is the flag `present` and the time), `merge_pair` and `wisdom_holman`. `cobol/tools/make_data_replay.py` turns the files into the binary file `target/cobol/data64.dat`; it types no value.
 
 A call with several results writes them to one array or to several fields, as in `tests/replaydata64.cob`: `kepler_drift` gives 6 values (position, then velocity), `inertia_tensor` 9 values and `merge_pair` 7 values (mu, position, velocity). Status 0 is success; any other status is `kind + 256 * (k + 1)`.
 
@@ -620,3 +620,14 @@ The copybook `copy/RMUNCERT.cpy` has one group of entries with names that end in
 ### How to read the note
 
 The note field (for example `RM-HILL-RADIUS-NOTE-U`) is 0 when there is nothing to report. A note is not a failure: the status is 0 and the result is complete. The kind is `MOD (note, 256)` (`RM-NOTE-NEAR-LIMIT` is 1: an input is within 2 standard deviations of its limit) and the input is `note / 256`, counted from 1. The call `rm_nbody_note_text` gives the text. A std_dev that is negative, infinite or NaN gives status 6 (`RM-BAD-STD-DEV`). Read the note after every call.
+
+## Release notes
+
+The COBOL binding calls the C library through the copybooks in `cobol/copy/`. The page shows the functions with an uncertainty and the checked functions.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
