@@ -1,0 +1,1 @@
+- New input types: integers of 32 and 64 bits, `Fraction` and pairs `(i64, i64)` are exact numbers (`ExactNumber`); an integer that `f64` cannot hold is refused, not rounded. No change in the results of the present functions.

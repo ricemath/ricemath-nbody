@@ -23,6 +23,8 @@
 //! results are the same bits on every platform, and on `ricemath-core` for shared measured and
 //! uncertain value types.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! ```
 //! use ricemath_nbody::{accelerations, energy};
 //! let mu = [1.0_f64, 1.0];
@@ -55,6 +57,7 @@
 
 mod error;
 mod float;
+mod number;
 
 #[cfg(feature = "simd")]
 #[cfg_attr(
@@ -84,6 +87,7 @@ pub mod vector;
 
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the functions of every module.
 pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6};
