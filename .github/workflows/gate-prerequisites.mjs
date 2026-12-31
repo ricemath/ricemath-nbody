@@ -82,7 +82,6 @@ exit 0`;
         HOME: temp,
         PATH: bin,
         BROKEN_RUSTUP: options.brokenRustup ? '1' : '',
-        ALLOW_COMPONENTS: options.allowComponents ? '1' : '',
         MISSING_COMPONENT: options.missingComponent ?? '',
         MISSING_MODULE: options.missingModule ?? '',
       },
@@ -125,12 +124,12 @@ for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'pip', 'venv', 'ma
 for (const component of ['fmt', 'clippy']) {
   test(`missing ${component} component fails explicitly`, () => {
     const name = component === 'fmt' ? 'rustfmt' : 'clippy';
-    assertFailure(runGate({ allowComponents: true, missingComponent: component }),
+    assertFailure(runGate({ missingComponent: component }),
       `MISSING TOOL: Rust component ${name}`);
   });
 }
 test('unpinned workflow action fails', () => {
-  assertFailure(runGate({ allowComponents: true, workflow: 'steps:\n  - uses: actions/checkout@v4\n' }),
+  assertFailure(runGate({ workflow: 'steps:\n  - uses: actions/checkout@v4\n' }),
     'workflow action must use a full commit hash and tag');
 });
 for (const [name, workflow] of [
@@ -139,7 +138,7 @@ for (const [name, workflow] of [
   ['pinned action subpath', 'steps:\n  - uses: owner/repo/path@0123456789ABCDEF0123456789ABCDEF01234567 # v1\n'],
 ]) {
   test(`${name} passes workflow check`, () => {
-    const result = runGate({ allowComponents: true, workflow });
+    const result = runGate({ workflow });
     assert.ifError(result.error);
     assert.equal(result.status, 73, result.stdout + result.stderr);
     assert.match(result.stdout, /workflow actions are pinned by full commit hash/);
@@ -161,6 +160,13 @@ test('Given several absent tools, when prerequisites run, then every missing too
   }
 });
 
+test('Given missing tools, targets and modules, when checked, then all failures are collected', () => {
+  const result = runGate({ missingTool: 'cc', missingTarget: targets[0], missingModule: 'FFI::Platypus', missingComponent: 'fmt', missingNodeModule: true });
+  for (const name of ['cc', `Rust target ${targets[0]}`, 'Perl module FFI::Platypus', 'Rust component rustfmt', 'Node module typescript-eslint']) {
+    assertFailure(result, `MISSING TOOL: ${name}`);
+  }
+});
+
 test('Given the gate scripts, when searched, then no missing tool is skipped', () => {
   for (const name of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
     assert.ok(!readFileSync(join(root, name), 'utf8').includes('SKIPPED'), name);
@@ -171,12 +177,12 @@ test('Given a missing Node module, when prerequisites run, then the gate fails',
   assertFailure(runGate({ missingNodeModule: true }), 'MISSING TOOL: Node module typescript-eslint');
 });
 
-for (const [folder, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet']]) {
+for (const [folder, tool, script = 'gate.sh'] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet'], ['csharp', 'dotnet', 'pack.sh']]) {
   test(`Given no ${tool}, when the ${folder} package gate runs, then it fails`, () => {
     const temp = mkdtempSync(join(tmpdir(), 'nbody-package-gate-'));
     try {
       symlinkSync('/usr/bin/dirname', join(temp, 'dirname'));
-      const result = spawnSync('/bin/bash', [join(root, folder, 'gate.sh')], {
+      const result = spawnSync('/bin/bash', [join(root, folder, script)], {
         env: { PATH: temp, HOME: temp }, encoding: 'utf8', timeout: 5000,
       });
       assertFailure(result, `MISSING TOOL: ${tool}`);
