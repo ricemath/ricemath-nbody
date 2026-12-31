@@ -177,10 +177,11 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
         "# Functions of the C header that this language does not have yet. "
         "Write them; add no line.\n"
     )
-    for language in sorted({x for x, _ in previous | now}):
+    languages = {file.stem for file in path.iterdir()} | {x for x, _ in now}
+    for language in sorted(languages):
         before = {n for x, n in previous if x == language}
         after = {n for x, n in now if x == language}
-        if before == after:
+        if before == after and after:
             continue
         file = path / f"{language}.txt"
         if after:
@@ -218,7 +219,7 @@ def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
         """Run Git only in the temporary test tree, without hooks or signing."""
         return asyncio.run(gap_git(git, root, args))
 
-    run("init", "--quiet")
+    run("init", "--quiet", "--initial-branch=initial")
     run("config", "user.name", "Test")
     run("config", "user.email", "test@example.invalid")
     run("add", ".")
@@ -290,6 +291,7 @@ def gap_self_test() -> None:
         write_gaps(gaps, lost | {("go", "new"), ("perl", "new")}, [])
         assert read_gaps(gaps) == lost - {("go", "shared")}
         assert go.stat().st_mtime_ns == go_time
+        assert "go: new is absent" in check(lost | {("go", "new")}, [], read_gaps(gaps))
         write_gaps(gaps, {("java", "shared")}, [])
         assert not go.exists()
         write_gaps(gaps, lost, [])
@@ -298,6 +300,9 @@ def gap_self_test() -> None:
         assert not list(gaps.iterdir())
         write_gaps(gaps, lost, [])
         assert not list(gaps.iterdir())  # An empty folder is still an existing list.
+        go.write_text("# No remaining functions\n", encoding="utf-8")
+        write_gaps(gaps, lost, [])
+        assert not go.exists()
         gap_error_test(gaps, lost)
         gaps.rmdir()
         write_gaps(gaps, lost, [("go", "other", "not exposed")])
