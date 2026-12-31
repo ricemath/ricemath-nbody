@@ -103,7 +103,7 @@ def kind_of(type_: str) -> str:
         return "real"
     if type_ == "&[f64]":
         return "list"
-    if type_ == "&mut [f64]":
+    if type_ in ("&mut [f64]", "&mut [Result<f64, Error>]"):
         return "out"
     if type_ in WHOLE:
         return "whole"
@@ -174,7 +174,9 @@ def example_of(f: Function, text: str) -> list[str] | None:
         items = items_of(arg) if p.kind == "list" else [arg]
         if p.kind in ("real", "list") and any(number(x) is None for x in items):
             return None
-        if p.kind == "out" and not re.fullmatch(r"&mut \[0\.0; \d+\]", arg):
+        if p.kind == "out" and not re.fullmatch(
+            r"&mut (?:\[0\.0; \d+\]|[a-z]\w*)", arg
+        ):
             return None
         if (
             p.kind in ("same", "whole", "other")
@@ -502,7 +504,11 @@ def ratio_test(f: Function, args: list[str], formula: str) -> list[str]:
         plain += ".unwrap()" * checked
         return [f"        number::agrees({call}, {plain});"]
     first = f.reals()[0].name
-    lines = [f"        assert_eq!({call}, {plain if checked else f'Ok({plain})'});"]
+    if any(p.kind == "out" and "Result<" in p.type for p in f.params):
+        expected = f"Ok({plain})"
+    else:
+        expected = plain if checked else f"Ok({plain})"
+    lines = [f"        assert_eq!({call}, {expected});"]
     big = call_args(f, args, "ratio", first)
     if BIG not in big:
         return lines
@@ -524,9 +530,25 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     lines = []
     for p, arg in zip(f.params, args, strict=True):
         if p.kind == "out":
-            size = arg.rsplit(";", 1)[-1].strip(" ]")
-            names = f"(mut {p.name}_f64, mut {p.name}_f32)"
-            lines += [f"        let {names} = ([0.0; {size}], [0.0; {size}]);"]
+            size = (
+                arg.rsplit(";", 1)[-1].strip(" ]")
+                if ";" in arg
+                else str(
+                    len(
+                        items_of(
+                            next(
+                                x
+                                for q, x in zip(f.params, args, strict=True)
+                                if q.kind == "list"
+                            )
+                        )
+                    )
+                )
+            )
+            value = "Ok(0.0)" if "Result<" in p.type else "0.0"
+            lines.append(f"        let mut {p.name}_f64 = [{value}; {size}];")
+            if row["f32"] == "rounded":
+                lines.append(f"        let mut {p.name}_f32 = [{value}; {size}];")
     if row["f32"] == "rounded":
         lines += f32_test(f, args)
     if row["ratio"] != "-":
@@ -634,9 +656,8 @@ def check(*, complete: bool) -> None:
                 bad += [f"{name}: {c[0]}: replace the `?`" for c in cells]
     lines = JOINED.read_text(encoding="utf-8").splitlines() if JOINED.is_file() else []
     names = {line.split("\t")[0] for line in lines[1:]}
-    if (complete or lines) and lines != joined(
-        [m for m in listed if complete or m in names]
-    ).splitlines():
+    ordered = [m for m in modules() if m in listed and (complete or m in names)]
+    if (complete or lines) and lines != joined(ordered).splitlines():
         bad.append("docs/number-forms.tsv: is old; run tools/gen_number_forms.py --join")
     if bad:
         sys.exit("\n".join(bad))

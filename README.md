@@ -1912,6 +1912,10 @@ Choose the type through inputs such as `1.0_f32` or `1.0_f64`.
 The Rust compiler picks the type from your inputs. All floating-point inputs of one call have the same type.
 The crate works with `no_std`. Without the default feature `std` it allocates nothing. With `std` (the default), each integrator copies the state once for each call; all other functions allocate nothing.
 
+For scalar numeric inputs, `name` takes `f64`; `name_f32` takes `f32` and rounds its result one time; `name_u` takes measured numbers; and `name_ratio` takes integers and exact ratios. A ratio result is exact when the listed formula uses only exact arithmetic and fits the supported range. A 64-bit integer that `f64` cannot hold is an error. The complete list is in `docs/number-forms.tsv`.
+
+For example, `hill_radius(2.0, 0.5, 3.0, 1000.0)` returns an `f64`; `hill_radius_f32(2.0, 0.5, 3.0, 1000.0)` returns an `f32`; `hill_radius_u(2.0, 0.5, 3.0, 1000.0)` returns the measured-number form; and `hill_radius_ratio(2, (1, 2), 3, 1000)` returns the exact ratio `Fraction(1, 2)`. See `docs/number-forms.tsv` for which forms each function provides.
+
 ## Accuracy
 
 - The [validation report](https://github.com/ricemath/ricemath-nbody/blob/main/docs/validation-report.json) has an entry for each function that has reference rows, in both types where the reference data has both. The test `tests/validation_report_coverage.rs` lists the functions that have no entry, each with its reason.
