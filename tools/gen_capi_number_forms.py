@@ -25,7 +25,7 @@ def prototypes(main=None):
     text = "\n".join(main if main is not None and p.name == "ricemath_nbody.h"
                      else p.read_text() for p in sorted((ROOT / "capi/include").glob("*.h")))
     return {name: [tuple(a.strip().rsplit(" ", 1)) for a in args.replace("*", "* ").split(",")]
-            for name, args in re.findall(r"^int32_t rm_nbody_(\w+)\((.*)\);$", text, re.M)}
+            for name, args in re.findall(r"^int32_t rm_nbody_(\w+)\((.*)\);$", text, re.MULTILINE)}
 
 
 def eligible(row, protos):
@@ -57,7 +57,7 @@ def header_section(main):
     return "\n".join(lines) + "\n"
 
 
-SUPPORT = '''//! Checked conversions for the generated C number forms.
+SUPPORT = """//! Checked conversions for the generated C number forms.
 use super::{Fault, RmNbodyErrorDetail, at, finish, nn, ov};
 use ricemath_nbody::{ExactNumber, Fraction};
 
@@ -98,7 +98,7 @@ fn vector<T: Copy>(values: [T; 3], convert: impl Fn(T) -> Result<f64, Fault>) ->
     let [x, y, z] = values;
     Ok([convert(x)?, convert(y)?, convert(z)?])
 }
-'''
+"""
 
 
 def wrapper(row, params, form):
@@ -119,7 +119,7 @@ def wrapper(row, params, form):
             conversions.append(f'        let {p} = {convert}({p}, {pos}, "{p}")?;')
         elif t == "const double *":
             conversions += ["        // SAFETY: the input points to three aligned values, checked non-null above.",
-                            f'        let {p}_values = unsafe {{ {p}.read() }};',
+                            f"        let {p}_values = unsafe {{ {p}.read() }};",
                             f'        let {p} = vector({p}_values, |x| {convert}(x, {pos}, "{p}"))?;']
             args[-1] = f"{p}.as_ptr().cast()"
     out_pos = next(i for i, (_, p) in enumerate(params) if p == "out")
@@ -130,7 +130,7 @@ def wrapper(row, params, form):
     return "\n".join([f"/// The `{form}` input form of [`super::rm_nbody_{row['function']}`].",
         "/// Rounded results use double; inputs that denote an inexact integer are rejected.",
         "///", "/// # Safety", "/// Pointers must be aligned and valid for the same counts as the plain call.",
-        '#[unsafe(no_mangle)]', f'pub unsafe extern "C" fn {name}(', *rust, ") -> i32 {",
+        "#[unsafe(no_mangle)]", f'pub unsafe extern "C" fn {name}(', *rust, ") -> i32 {",
         "    let checked = (|| {", *checks, *conversions,
         "        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.",
         f"        Ok(unsafe {{ super::rm_nbody_{row['function']}({', '.join(args)}) }})",
