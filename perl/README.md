@@ -7,7 +7,11 @@ The binding uses FFI::Platypus to call the ricemath C library.
 
 ## Install
 
-The module is not on CPAN yet, so `cpanm Math::RiceMath::Nbody` does not work today. To use it now, build it from the source. See [the install steps](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md#install).
+```sh
+cpanm Math::RiceMath::Nbody
+```
+
+If the registry does not have this version (0.1.2), build it from the source. See [the install steps](https://github.com/ricemath/ricemath-nbody/blob/main/docs/perl.md#install).
 
 ## Example
 
