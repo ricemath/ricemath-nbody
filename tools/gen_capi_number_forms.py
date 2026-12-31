@@ -4,7 +4,6 @@ import argparse
 import csv
 import pathlib
 import re
-import runpy
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -110,7 +109,7 @@ def wrapper(row, params, form):
         rust_type = {"double": typ, "const double *": f"*const [{typ}; 3]",
                      "double *": "*mut f64", "rm_nbody_error_detail *": "*mut RmNbodyErrorDetail"}[t]
         rust.append(f"    {p}: {rust_type},")
-        args.append(p)
+        args.append("out.cast()" if p == "out" else p)
         if p == "detail":
             continue
         if "*" in t:

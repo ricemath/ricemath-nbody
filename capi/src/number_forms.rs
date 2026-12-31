@@ -90,7 +90,7 @@ pub unsafe extern "C" fn rm_nbody_linear_closest_approach_ratio(
                 r2.as_ptr().cast(),
                 v2.as_ptr().cast(),
                 dt,
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -147,7 +147,7 @@ pub unsafe extern "C" fn rm_nbody_linear_closest_approach_i64(
                 r2.as_ptr().cast(),
                 v2.as_ptr().cast(),
                 dt,
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -207,7 +207,7 @@ pub unsafe extern "C" fn rm_nbody_merge_pair_ratio(
                 mu2,
                 r2.as_ptr().cast(),
                 v2.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -267,7 +267,7 @@ pub unsafe extern "C" fn rm_nbody_merge_pair_i64(
                 mu2,
                 r2.as_ptr().cast(),
                 v2.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -295,7 +295,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_ratio(
         let r = real(r, 0, "r")?;
         let r_crit = real(r_crit, 1, "r_crit")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out, detail) })
+        Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -320,7 +320,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_i64(
         let r = integer(r, 0, "r")?;
         let r_crit = integer(r_crit, 1, "r_crit")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out, detail) })
+        Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -345,7 +345,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_derivative_ratio(
         let r = real(r, 0, "r")?;
         let r_crit = real(r_crit, 1, "r_crit")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out, detail) })
+        Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -370,7 +370,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_derivative_i64(
         let r = integer(r, 0, "r")?;
         let r_crit = integer(r_crit, 1, "r_crit")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out, detail) })
+        Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -393,19 +393,18 @@ pub unsafe extern "C" fn rm_nbody_mutual_hill_radius_ratio(
     out: *mut f64,
     detail: *mut RmNbodyErrorDetail,
 ) -> i32 {
-    let checked =
-        (|| {
-            nn(out, 5, "out")?;
-            let a1 = real(a1, 0, "a1")?;
-            let a2 = real(a2, 1, "a2")?;
-            let mu1 = real(mu1, 2, "mu1")?;
-            let mu2 = real(mu2, 3, "mu2")?;
-            let mu_central = real(mu_central, 4, "mu_central")?;
-            // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-            Ok(unsafe {
-                super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out, detail)
-            })
-        })();
+    let checked = (|| {
+        nn(out, 5, "out")?;
+        let a1 = real(a1, 0, "a1")?;
+        let a2 = real(a2, 1, "a2")?;
+        let mu1 = real(mu1, 2, "mu1")?;
+        let mu2 = real(mu2, 3, "mu2")?;
+        let mu_central = real(mu_central, 4, "mu_central")?;
+        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        Ok(unsafe {
+            super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out.cast(), detail)
+        })
+    })();
     match checked {
         Ok(code) => code,
         Err(fault) => finish(Err(fault), detail),
@@ -427,19 +426,18 @@ pub unsafe extern "C" fn rm_nbody_mutual_hill_radius_i64(
     out: *mut f64,
     detail: *mut RmNbodyErrorDetail,
 ) -> i32 {
-    let checked =
-        (|| {
-            nn(out, 5, "out")?;
-            let a1 = integer(a1, 0, "a1")?;
-            let a2 = integer(a2, 1, "a2")?;
-            let mu1 = integer(mu1, 2, "mu1")?;
-            let mu2 = integer(mu2, 3, "mu2")?;
-            let mu_central = integer(mu_central, 4, "mu_central")?;
-            // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-            Ok(unsafe {
-                super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out, detail)
-            })
-        })();
+    let checked = (|| {
+        nn(out, 5, "out")?;
+        let a1 = integer(a1, 0, "a1")?;
+        let a2 = integer(a2, 1, "a2")?;
+        let mu1 = integer(mu1, 2, "mu1")?;
+        let mu2 = integer(mu2, 3, "mu2")?;
+        let mu_central = integer(mu_central, 4, "mu_central")?;
+        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        Ok(unsafe {
+            super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out.cast(), detail)
+        })
+    })();
     match checked {
         Ok(code) => code,
         Err(fault) => finish(Err(fault), detail),
@@ -481,7 +479,7 @@ pub unsafe extern "C" fn rm_nbody_kepler_drift_ratio(
                 pos.as_ptr().cast(),
                 vel.as_ptr().cast(),
                 dt,
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -527,7 +525,7 @@ pub unsafe extern "C" fn rm_nbody_kepler_drift_i64(
                 pos.as_ptr().cast(),
                 vel.as_ptr().cast(),
                 dt,
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -559,7 +557,7 @@ pub unsafe extern "C" fn rm_nbody_hill_radius_ratio(
         let mu_body = real(mu_body, 2, "mu_body")?;
         let mu_central = real(mu_central, 3, "mu_central")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out, detail) })
+        Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -588,7 +586,7 @@ pub unsafe extern "C" fn rm_nbody_hill_radius_i64(
         let mu_body = integer(mu_body, 2, "mu_body")?;
         let mu_central = integer(mu_central, 3, "mu_central")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out, detail) })
+        Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -628,7 +626,7 @@ pub unsafe extern "C" fn rm_nbody_pair_semi_major_axis_ratio(
                 mu_pair,
                 dr.as_ptr().cast(),
                 dv.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -671,7 +669,7 @@ pub unsafe extern "C" fn rm_nbody_pair_semi_major_axis_i64(
                 mu_pair,
                 dr.as_ptr().cast(),
                 dv.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -714,7 +712,7 @@ pub unsafe extern "C" fn rm_nbody_pair_eccentricity_ratio(
                 mu_pair,
                 dr.as_ptr().cast(),
                 dv.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -757,7 +755,7 @@ pub unsafe extern "C" fn rm_nbody_pair_eccentricity_i64(
                 mu_pair,
                 dr.as_ptr().cast(),
                 dv.as_ptr().cast(),
-                out,
+                out.cast(),
                 detail,
             )
         })
@@ -787,7 +785,9 @@ pub unsafe extern "C" fn rm_nbody_henon_units_hm86_ratio(
         let virial_radius = real(virial_radius, 1, "virial_radius")?;
         let g = real(g, 2, "g")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out, detail) })
+        Ok(unsafe {
+            super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out.cast(), detail)
+        })
     })();
     match checked {
         Ok(code) => code,
@@ -814,7 +814,9 @@ pub unsafe extern "C" fn rm_nbody_henon_units_hm86_i64(
         let virial_radius = integer(virial_radius, 1, "virial_radius")?;
         let g = integer(g, 2, "g")?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out, detail) })
+        Ok(unsafe {
+            super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out.cast(), detail)
+        })
     })();
     match checked {
         Ok(code) => code,
@@ -843,7 +845,7 @@ pub unsafe extern "C" fn rm_nbody_scale_ratio(
         let a_values = unsafe { a.read() };
         let a = vector(a_values, |x| real(x, 1, "a"))?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out, detail) })
+        Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,
@@ -872,7 +874,7 @@ pub unsafe extern "C" fn rm_nbody_scale_i64(
         let a_values = unsafe { a.read() };
         let a = vector(a_values, |x| integer(x, 1, "a"))?;
         // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
-        Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out, detail) })
+        Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out.cast(), detail) })
     })();
     match checked {
         Ok(code) => code,

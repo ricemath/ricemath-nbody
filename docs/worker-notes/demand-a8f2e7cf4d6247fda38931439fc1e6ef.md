@@ -3,3 +3,4 @@ Add missing generated forms, focused tests, and cross-language exclusions if nee
 Run focused checks only; full gate belongs to factory merge tests.
 Existing f32 exports found; ratio/i64 generator absent. Implement fixed-size conversions and document unbounded-array exclusions.
 - 2026-12-31T23:17:43Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: capi/tests/number_forms.rs, docs/worker-notes/demand-a8f2e7cf4d6247fda38931439fc1e6ef.md, tests/api_names.rs.
+Generator now writes explicit exports and main-header ratio declarations. First compile exposed fixed-array output pointer shapes; fixing casts and generating example tests.
