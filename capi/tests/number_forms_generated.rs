@@ -126,7 +126,7 @@ fn linear_closest_approach_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_linear_closest_approach_i64(
@@ -317,7 +317,7 @@ fn merge_pair_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_merge_pair_i64(
@@ -459,7 +459,7 @@ fn changeover_weight_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_changeover_weight_i64(
@@ -581,7 +581,7 @@ fn changeover_weight_derivative_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_changeover_weight_derivative_i64(
@@ -718,7 +718,7 @@ fn mutual_hill_radius_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_mutual_hill_radius_i64(
@@ -875,7 +875,7 @@ fn kepler_drift_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_kepler_drift_i64(
@@ -1017,7 +1017,7 @@ fn hill_radius_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_hill_radius_i64(
@@ -1166,7 +1166,7 @@ fn pair_semi_major_axis_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_pair_semi_major_axis_i64(
@@ -1316,7 +1316,7 @@ fn pair_eccentricity_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_pair_eccentricity_i64(
@@ -1450,7 +1450,7 @@ fn henon_units_hm86_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_henon_units_hm86_i64(
@@ -1583,7 +1583,7 @@ fn scale_i64_central_example() {
         assert_eq!(got.to_bits(), want.to_bits());
     }
     let saved = actual.map(f64::to_bits);
-    for invalid in [9_007_199_254_740_993_i64] {
+    for invalid in [9_007_199_254_740_993_i64, -9_007_199_254_740_993_i64] {
         // SAFETY: all pointers refer to valid local arrays.
         let error = unsafe {
             rm_nbody_scale_i64(
