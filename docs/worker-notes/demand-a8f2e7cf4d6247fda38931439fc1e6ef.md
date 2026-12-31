@@ -5,3 +5,4 @@ Existing f32 exports found; ratio/i64 generator absent. Implement fixed-size con
 - 2026-12-31T23:17:43Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: capi/tests/number_forms.rs, docs/worker-notes/demand-a8f2e7cf4d6247fda38931439fc1e6ef.md, tests/api_names.rs.
 Generator now writes explicit exports and main-header ratio declarations. First compile exposed fixed-array output pointer shapes; fixing casts and generating example tests.
 Generated bounded exports, central-example tests, C pages, and language exclusions. Checking coverage, compiler diagnostics, and strict lint now.
+Header generation and fixed-output casts corrected. Central examples now compile; strict Python lint reduced to eight findings.
