@@ -204,6 +204,8 @@ def failing_cases() -> tuple[str, ...]:
         "0.1; // cited:",
         "0.1; // exact-ok:",
         "// cited-begin:",
+        "// cited:",
+        "// exact-ok:",
         "// cited-begin: source\n0.1\n// cited-end\n0.1",
         "0.1; // note: cited: x",
         "// exact-ok-begin:",
