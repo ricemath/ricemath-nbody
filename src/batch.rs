@@ -226,8 +226,3 @@ pub fn pair_semi_major_axis_batch<T: Float>(
     );
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/batch.rs"]
-mod forms;
-pub use forms::*;
