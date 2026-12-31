@@ -504,7 +504,7 @@ def ratio_test(f: Function, args: list[str], formula: str) -> list[str]:
         plain += ".unwrap()" * checked
         return [f"        number::agrees({call}, {plain});"]
     first = f.reals()[0].name
-    if f.result.startswith("Result<Result<"):
+    if any(p.kind == "out" and "Result<" in p.type for p in f.params):
         expected = f"Ok({plain})"
     else:
         expected = plain if checked else f"Ok({plain})"
@@ -535,11 +535,10 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
                 if ";" in arg
                 else str(len(items_of(next(x for q, x in zip(f.params, args, strict=True) if q.kind == "list"))))
             )
-            names = f"(mut {p.name}_f64, mut {p.name}_f32)"
-            value = "Ok(0.0)" if f.result.startswith("Result<Result<") else "0.0"
-            lines += [
-                f"        let {names} = ([{value}; {size}], [{value}; {size}]);"
-            ]
+            value = "Ok(0.0)" if "Result<" in p.type else "0.0"
+            lines.append(f"        let mut {p.name}_f64 = [{value}; {size}];")
+            if row["f32"] == "rounded":
+                lines.append(f"        let mut {p.name}_f32 = [{value}; {size}];")
     if row["f32"] == "rounded":
         lines += f32_test(f, args)
     if row["ratio"] != "-":

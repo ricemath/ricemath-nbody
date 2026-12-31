@@ -58,20 +58,20 @@ mod tests {
 
     #[test]
     fn changeover_weight_batch_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(changeover_weight_batch_ratio(&[(1, 20), (2, 1)], &[1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]), super::super::changeover_weight_batch(&[0.05, 2.0], &[1.0, 1.0], &mut out_f64));
+        let mut out_f64 = [Ok(0.0); 2];
+        assert_eq!(changeover_weight_batch_ratio(&[(1, 20), (2, 1)], &[1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]), Ok(super::super::changeover_weight_batch(&[0.05, 2.0], &[1.0, 1.0], &mut out_f64)));
     }
 
     #[test]
     fn changeover_weight_derivative_batch_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
-        assert_eq!(changeover_weight_derivative_batch_ratio(&[(1, 20)], &[1_i64], &mut out_f64, &mut [0.0; 64]), super::super::changeover_weight_derivative_batch(&[0.05], &[1.0], &mut out_f64));
+        let mut out_f64 = [Ok(0.0); 1];
+        assert_eq!(changeover_weight_derivative_batch_ratio(&[(1, 20)], &[1_i64], &mut out_f64, &mut [0.0; 64]), Ok(super::super::changeover_weight_derivative_batch(&[0.05], &[1.0], &mut out_f64)));
     }
 
     #[test]
     fn pair_semi_major_axis_batch_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
-        assert_eq!(pair_semi_major_axis_batch_ratio(&[1_i64], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out_f64, &mut [0.0; 64]), super::super::pair_semi_major_axis_batch(&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out_f64));
+        let mut out_f64 = [Ok(0.0); 1];
+        assert_eq!(pair_semi_major_axis_batch_ratio(&[1_i64], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out_f64, &mut [0.0; 64]), Ok(super::super::pair_semi_major_axis_batch(&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out_f64)));
         let big = pair_semi_major_axis_batch_ratio(&[9_007_199_254_740_993_i64], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("mu_pair")));
     }
