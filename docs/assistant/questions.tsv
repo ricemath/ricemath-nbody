@@ -1,0 +1,44 @@
+How hard does gravity pull on each body?	accelerations
+What is the total motion plus gravitational potential of my system?	energy
+What is the total push of all bodies in each direction?	momentum
+How much does the whole system spin about the origin?	angular_momentum
+Where is the balance point of my bodies and how fast is it moving?	center_of_mass
+How do I shift all bodies so their balance point is still at the origin?	to_center_of_mass_frame
+How spread out is the mass around its balance point?	moment_of_inertia
+How quickly is the mass cloud expanding or contracting?	moment_of_inertia_rate
+What three by three matrix describes the shape of my mass cloud?	inertia_tensor
+How can I advance bodies using kicks around a position drift?	leapfrog_kdk
+How can I advance bodies using drifts around a velocity kick?	leapfrog_dkd
+How can I reduce rounding loss over very many orbit steps?	leapfrog_kdk_compensated
+How do I advance orbits at fourth order with three force calculations?	yoshida4
+How do I advance orbits at sixth order with seven force calculations?	yoshida6
+How do I advance orbits at sixth order with nine force calculations?	triple_jump6
+How do I advance orbits at eighth order?	triple_jump8
+How do I advance orbits at fourth order with five force calculations?	suzuki4
+How do I advance orbits at sixth order with 25 force calculations?	suzuki6
+How can I express each body relative to the balance point of the preceding bodies?	to_jacobi
+How can I restore ordinary body positions from hierarchical coordinates?	from_jacobi
+Where will an isolated pair of bodies be after some time?	kepler_drift
+How can I advance light planets around a heavy star with large time steps?	wisdom_holman
+Which two bodies are nearest to each other?	closest_pair
+When will two straight paths pass nearest and how far apart will they be?	linear_closest_approach
+When will two balls moving straight first touch?	linear_collision_time
+How do I join colliding bodies while keeping their total mass and push?	merge_pair
+What smooth fraction of a force belongs to the distant interaction?	changeover_weight
+How fast does the smooth force split change with separation?	changeover_weight_derivative
+How close can two planets get before their mutual pull matters more than the star?	mutual_hill_radius
+What is the shortest time for a pair to fall together under gravity?	min_free_fall_time
+What is the shortest separation divided by relative speed among the pairs?	min_crossing_time
+How far does a moon hold on to nearby objects at its nearest point to the planet?	hill_radius
+Is my initial system in dynamical balance?	virial_ratio
+How large is the orbit of a pair given their relative position and speed?	pair_semi_major_axis
+How stretched is the orbit of these two bodies?	pair_eccentricity
+How long is the fastest bound orbit in my system?	min_pair_period
+How do I sum two three component vectors?	add
+How do I find the difference of two three component vectors?	sub
+How do I multiply every component of a vector by one number?	scale
+What is the scalar product of two three component vectors?	dot
+How do I get a vector perpendicular to two given vectors?	cross
+What is the length of this three component vector?	norm
+How do I update velocities using known accelerations over a short time?	kick
+How do I move positions along their current velocities without gravity?	drift
