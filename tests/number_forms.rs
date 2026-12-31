@@ -69,7 +69,7 @@ fn exact_mass_ratios_preserve_acceleration_and_integrator_output_bits() {
     let (mut expected, mut actual) = ([[0.0; 3]; 2], [[0.0; 3]; 2]);
     accelerations(&[0.5, 1.0], &pos, 0.25, &mut expected).unwrap();
     accelerations_ratio(
-        &[(1_i32, 2_i32), (1, 1)],
+        &[(1_i64, 2_i64), (1, 1)],
         &pos,
         (1_i64, 4_i64),
         &mut actual,
@@ -97,7 +97,7 @@ fn exact_mass_ratios_preserve_acceleration_and_integrator_output_bits() {
         &mut ratio_vel,
         &mut actual,
         0_i32,
-        (1_i32, 8_i32),
+        (1_i64, 8_i64),
         2,
         &mut [0.0; 2],
     )
@@ -117,11 +117,11 @@ fn exact_mass_ratios_preserve_acceleration_and_integrator_output_bits() {
 #[test]
 fn scalar_ratios_round_once_and_invalid_exact_inputs_fail() {
     // Given fractional and integer inputs, when converted, then results agree or name the input.
-    let plain = hill_radius(2.0, 1.0 / 3.0, 3.0, 1_000.0).unwrap();
+    let plain = hill_radius(2.0_f64, 1.0 / 3.0, 3.0, 1_000.0).unwrap();
     let ratio = hill_radius_ratio(2_i32, (1_i64, 3_i64), 3_i64, 1_000_i32).unwrap();
     assert_eq!(ratio.to_bits(), plain.to_bits());
     for result in [
-        hill_radius_ratio(2_i32, (1_i32, 0_i32), 3_i32, 1_000_i32),
+        hill_radius_ratio(2_i32, (1_i64, 0_i64), 3_i32, 1_000_i32),
         hill_radius_ratio(2_i64, 9_007_199_254_740_993_i64, 3_i64, 1_000_i64),
     ] {
         assert!(matches!(result, Err(Error::InvalidInput { name: "e", .. })));
