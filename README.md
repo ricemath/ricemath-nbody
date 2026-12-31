@@ -52,6 +52,8 @@ Each result has the same bits as the scalar function for that element.
 The feature permits unsafe intrinsics only in the SIMD kernels.
 See the [measurements and repeat commands](docs/benchmarks.md) for the measured speeds.
 
+Worked examples: [see common calculations](docs/pages/examples.md).
+
 - Versions: the crate is at version 0.1.2 on crates.io. It needs Rust 1.85 or newer (edition 2024).
 - Platforms: the code does not depend on a platform. It gives the same bits on every platform that Rust supports, with or without `std`.
 - The Rust crate has two dependencies: `libm` for elementary and transcendental functions, and
