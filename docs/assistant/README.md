@@ -4,7 +4,9 @@
 The `_f32` variants are listed as forms. `questions.tsv` exercises all groups and all base functions.
 The facts come from [the function pages](../pages/functions.md), [the Python API](../python.md),
 [the method notes](../methods/), `spec/`, and the function register in `docs/bibliography/`.
-`definition` and `derivation` retain that register's distinction without claiming an unread source.
+`definition` and `derivation` retain that register's distinction. The `yoshida6`
+constants cite its `yoshida1990` work key; the register marks that citation as `read: none`
+with a missing locator. The catalog does not claim that the paper was read.
 
 Units use any consistent length `L` and time `T`. Mass inputs are gravitational parameters
 `mu = G m`. Totals described as multiplied by `G` must be divided by `G` to obtain ordinary
