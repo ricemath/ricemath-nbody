@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-kick	yes	native	-	rounded	yes		&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5	uncertain: to do
-drift	yes	native	-	rounded	yes		&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5	uncertain: to do
+kick	yes	native	-	-	-		&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5	uncertain: to do; ratio and integer: generated unit result fails clippy::unit_arg
+drift	yes	native	-	-	-		&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5	uncertain: to do; ratio and integer: generated unit result fails clippy::unit_arg
