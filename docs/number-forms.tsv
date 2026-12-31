@@ -1,8 +1,8 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
-batch/kernel	batch_kernel	-	-	-	-	-			no real number
 batch	changeover_weight_batch	yes	native	-	rounded	yes		&[0.05, 2.0], &[1.0, 1.0], &mut out	batch lanes return per-lane Result values
 batch	changeover_weight_derivative_batch	yes	native	-	rounded	yes		&[0.05], &[1.0], &mut out	batch lanes return per-lane Result values
 batch	pair_semi_major_axis_batch	yes	native	-	rounded	yes		&[1.0], &[[1.0, 0.0, 0.0]], &[[0.0, 1.0, 0.0]], &mut out	batch lanes return per-lane Result values
+batch/kernel	batch_kernel	-	-	-	-	-			no real number
 composition	yoshida6	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
 composition	yoshida4	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
 composition	triple_jump6	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
