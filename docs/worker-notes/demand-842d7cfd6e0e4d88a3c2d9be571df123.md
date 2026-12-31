@@ -4,3 +4,4 @@ I will validate the checker with its self-test, scoped run, and the existing Ruf
 The full gate is reserved for the factory, as required by this session.
 The initial rounded-third test failed against a stub as required; the lexical checker and required memory cases are now written, and focused validation has started.
 Focused self-tests and Ruff pass. The scope matches the required baseline: 22 passing files, with 49/10/1/2 refused literals in composition/encounter_u/jacobi/uncertain. Gate integration and documentation are written; next I will verify CLI errors and changed paths.
+The scoped checker, memory tests, Ruff, shell syntax, gate-step execution, and lint-standard checks pass. In-memory CLI runs verify exit 1 and the exact file/line/literal diagnostic, exit 0 for a fraction, and exit 1 for a missing scoped file without changing source.
