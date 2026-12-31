@@ -550,6 +550,11 @@ pub fn wisdom_holman<T: Float>(
     from_jacobi(mu, jpos, jvel, pos, vel).map_err(inner_error)
 }
 
+#[rustfmt::skip]
+#[path = "generated/jacobi.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     use super::{stumpff, universal_anomaly};

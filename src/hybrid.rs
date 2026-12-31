@@ -516,3 +516,8 @@ pub fn hybrid_dll98<T: Float>(
         p.step_dll98(dt, 0, shells)
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/hybrid.rs"]
+mod forms;
+pub use forms::*;

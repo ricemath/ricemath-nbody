@@ -84,3 +84,8 @@ pub fn accelerations_tiled_nhp07<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/gravity_tiled.rs"]
+mod forms;
+pub use forms::*;

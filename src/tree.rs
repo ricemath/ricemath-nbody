@@ -272,3 +272,8 @@ pub fn accelerations_tree_bh86<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/tree.rs"]
+mod forms;
+pub use forms::*;

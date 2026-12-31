@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+add	yes	native	-	-	-			?
+sub	yes	native	-	-	-			?
+scale	yes	native	-	rounded	yes		2.0, [1.0_f64, 2.0, 3.0]	?
+dot	yes	native	-	-	-			?
+cross	yes	native	-	-	-			?
+norm	yes	native	-	-	-			?

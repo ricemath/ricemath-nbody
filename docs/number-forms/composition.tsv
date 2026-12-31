@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+yoshida6	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10	?
+yoshida4	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10	?
+triple_jump6	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10	?
+triple_jump8	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.125, 10	?
+suzuki4	yes	native	-	rounded	yes		&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0.0, 0.125, 10	?
+suzuki6	yes	native	-	rounded	yes		&[1.0_f64], &mut [[0.0; 3]], &mut [[1.0; 3]], &mut [[0.0; 3]], 0.0, 0.125, 10	?

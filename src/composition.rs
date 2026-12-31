@@ -617,3 +617,8 @@ pub fn suzuki6<T: Float>(
 ) -> Result<(), Error> {
     compose(mu, pos, vel, acc, softening, dt, steps, &S6)
 }
+
+#[rustfmt::skip]
+#[path = "generated/composition.rs"]
+mod forms;
+pub use forms::*;

@@ -319,6 +319,11 @@ pub fn norm<T: Float>(a: [T; 3]) -> T {
     dot(a, a).sqrt()
 }
 
+#[rustfmt::skip]
+#[path = "generated/vector.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{add, cross, dot, norm, scale, sub};

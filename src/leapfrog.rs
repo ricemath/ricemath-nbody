@@ -420,3 +420,8 @@ fn compensated_update<T: Float>(
         }
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/leapfrog.rs"]
+mod forms;
+pub use forms::*;

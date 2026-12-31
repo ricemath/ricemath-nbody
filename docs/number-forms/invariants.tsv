@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+momentum	yes	native	-	rounded	yes		&[2.0_f64], &[[1.0, -2.0, 0.5]]	?
+angular_momentum	yes	native	-	rounded	yes		&[2.0_f64], &[[1.0, 0.0, 0.0]], &[[0.0, 3.0, 0.0]]	?
+center_of_mass	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[[0.0, 0.0, 0.0], [2.0, 4.0, 6.0]], &[[1.0, 0.0, 0.0]; 2]	?
+to_center_of_mass_frame	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel	?
+moment_of_inertia	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]	?
+moment_of_inertia_rate	yes	native	-	rounded	yes		?	?
+inertia_tensor	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]	?

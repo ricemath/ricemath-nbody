@@ -121,6 +121,11 @@ pub fn drift<T: Float>(pos: &mut [[T; 3]], vel: &[[T; 3]], h: T) {
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/stages.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{drift, kick};

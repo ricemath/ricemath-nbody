@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+leapfrog_kdk	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2	?
+leapfrog_dkd	yes	native	-	rounded	yes		&[1.0], &mut pos, &mut vel, &mut acc, 0.0, 0.5, 2	?
+leapfrog_kdk_compensated	yes	native	-	rounded	yes		?	?

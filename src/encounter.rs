@@ -665,3 +665,8 @@ fn finite_value<T: Float>(value: T) -> Result<T, Error> {
     }
 }
 include!("encounter_u.rs");
+
+#[rustfmt::skip]
+#[path = "generated/encounter.rs"]
+mod forms;
+pub use forms::*;

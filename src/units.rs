@@ -246,3 +246,8 @@ impl<T: Float> UnitSystem<T> {
     }
 }
 include!("units_u.rs");
+
+#[rustfmt::skip]
+#[path = "generated/units.rs"]
+mod forms;
+pub use forms::*;
