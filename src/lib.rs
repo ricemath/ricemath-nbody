@@ -90,21 +90,36 @@ pub use float::Float;
 pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the functions of every module.
-pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6};
+pub use composition::{
+    suzuki4, suzuki4_ratio, suzuki6, suzuki6_ratio, triple_jump6, triple_jump6_ratio, triple_jump8,
+    triple_jump8_ratio, yoshida4, yoshida4_ratio, yoshida6, yoshida6_ratio,
+};
 pub use encounter::{
-    changeover_weight, changeover_weight_derivative, closest_pair, linear_closest_approach,
-    linear_collision_time, merge_pair, mutual_hill_radius,
+    changeover_weight, changeover_weight_derivative, changeover_weight_derivative_ratio,
+    changeover_weight_ratio, closest_pair, linear_closest_approach, linear_closest_approach_ratio,
+    linear_collision_time, linear_collision_time_ratio, merge_pair, merge_pair_ratio,
+    mutual_hill_radius, mutual_hill_radius_ratio,
 };
-pub use gravity::{accelerations, energy};
+pub use gravity::{accelerations, accelerations_ratio, energy, energy_ratio};
 pub use invariants::{
-    angular_momentum, center_of_mass, inertia_tensor, moment_of_inertia, moment_of_inertia_rate,
-    momentum, to_center_of_mass_frame,
+    angular_momentum, angular_momentum_ratio, center_of_mass, center_of_mass_ratio, inertia_tensor,
+    inertia_tensor_ratio, moment_of_inertia, moment_of_inertia_rate, moment_of_inertia_rate_ratio,
+    moment_of_inertia_ratio, momentum, momentum_ratio, to_center_of_mass_frame,
+    to_center_of_mass_frame_ratio,
 };
-pub use jacobi::{from_jacobi, kepler_drift, to_jacobi, wisdom_holman};
-pub use leapfrog::{leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated};
+pub use jacobi::{
+    from_jacobi, from_jacobi_ratio, kepler_drift, kepler_drift_ratio, to_jacobi, to_jacobi_ratio,
+    wisdom_holman, wisdom_holman_ratio,
+};
+pub use leapfrog::{
+    leapfrog_dkd, leapfrog_dkd_ratio, leapfrog_kdk, leapfrog_kdk_compensated,
+    leapfrog_kdk_compensated_ratio, leapfrog_kdk_ratio,
+};
 pub use timescales::{
-    hill_radius, min_crossing_time, min_free_fall_time, min_pair_period, pair_eccentricity,
-    pair_semi_major_axis, virial_ratio,
+    hill_radius, hill_radius_ratio, min_crossing_time, min_free_fall_time,
+    min_free_fall_time_ratio, min_pair_period, min_pair_period_ratio, pair_eccentricity,
+    pair_eccentricity_ratio, pair_semi_major_axis, pair_semi_major_axis_ratio, virial_ratio,
+    virial_ratio_ratio,
 };
 
 /// The crate version, from `Cargo.toml`.

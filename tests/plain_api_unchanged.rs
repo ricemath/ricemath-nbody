@@ -84,7 +84,11 @@ fn source_records(dir: &Path, records: &mut Records) -> TestResult {
     for entry in fs::read_dir(dir)? {
         let path = entry?.path();
         if path.is_dir() {
-            if path.file_name().is_some_and(|name| name != "simd") {
+            // Generated forms follow the signatures of their plain functions.
+            if path
+                .file_name()
+                .is_some_and(|name| name != "simd" && name != "generated")
+            {
                 source_records(&path, records)?;
             }
         } else if path.extension().is_some_and(|extension| extension == "rs") {
