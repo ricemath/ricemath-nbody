@@ -8,7 +8,15 @@ The Perl module `Math::RiceMath::Nbody` has 44 functions. Each one has a double 
 
 ## Install
 
-Until then, build it from the source. Use a copy of this repository. Build the C library, set `PERL5LIB` to the `perl/lib` folder, and set `RICEMATH_NBODY_LIB` to the C library file:
+Install `Math::RiceMath::Nbody` (version 0.1.2) with `cpanm`:
+
+```sh
+cpanm Math::RiceMath::Nbody
+```
+
+`cpanm` installs the C library through the runtime dependency `Alien::RiceMath`, along with the Perl module.
+
+If the registry does not have this version, build it from the source. Use a copy of this repository. Build the C library, set `PERL5LIB` to the `perl/lib` folder, and set `RICEMATH_NBODY_LIB` to the C library file:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-nbody.git
@@ -21,16 +29,8 @@ perl perl/examples/example.pl
 
 On macOS the file is `libricemath_nbody_capi.dylib`. Prebuilt libraries are available from [the releases page](https://github.com/ricemath/ricemath-nbody/releases).
 
-When the package is on CPAN, this command installs it:
-
-```sh
-cpanm Math::RiceMath::Nbody
-```
-
-`cpanm` then installs the C library through the runtime dependency `Alien::RiceMath`, along with the Perl module.
-
 - Perl version: 5.20 or newer.
-- Dependencies: Alien::RiceMath and FFI::Platypus 2.00 or newer. `cpanm` installs them when the package is on CPAN.
+- Dependencies: Alien::RiceMath and FFI::Platypus 2.00 or newer. `cpanm` installs them.
 - Platforms: Linux (`libricemath_nbody_capi.so`) and macOS (`libricemath_nbody_capi.dylib`).
 - The loader checks `RICEMATH_NBODY_LIB`, Alien::RiceMath, the installed share directory, FFI::CheckLib, system directories, then `target/release/` of the checkout. The Alien step accepts only this module's platform library filenames.
 - To install the module itself, run `perl Makefile.PL`, `make` and `make install` in the `perl/` folder. These commands do not install prerequisites; use `cpanm` to install the C library through Alien::RiceMath, or set `RICEMATH_NBODY_LIB` to an existing library.
@@ -1951,7 +1951,7 @@ The tests compare each result with reference values that high-precision tools ma
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Perl module is in this repository. It is not on CPAN. It has all 44 functions, in `f64` and `f32`. New plain-language text for every function.
+- **0.1.2:** The Perl module `Math::RiceMath::Nbody` has all 44 functions, in `f64` and `f32`. New plain-language text for every function.
 - **0.1.1 (2026-12-08):** The library version is 0.1.1. The Rust crate `ricemath-nbody` has this version on crates.io. Fixes to the package files and to the documentation.
 - **0.1.0 (2026-12-08):** First version of the library, with these functions: `accelerations`, `energy`, `momentum`, `angular_momentum`, `center_of_mass`, `to_center_of_mass_frame`, `leapfrog_kdk`, `leapfrog_dkd`, `yoshida4`, `triple_jump6`, `triple_jump8`, `to_jacobi`, `from_jacobi`, `closest_pair`, `linear_closest_approach`, `min_free_fall_time`, `min_crossing_time`, `hill_radius`, `virial_ratio`, in `f32` and `f64`.
 
