@@ -533,7 +533,17 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
             size = (
                 arg.rsplit(";", 1)[-1].strip(" ]")
                 if ";" in arg
-                else str(len(items_of(next(x for q, x in zip(f.params, args, strict=True) if q.kind == "list"))))
+                else str(
+                    len(
+                        items_of(
+                            next(
+                                x
+                                for q, x in zip(f.params, args, strict=True)
+                                if q.kind == "list"
+                            )
+                        )
+                    )
+                )
             )
             value = "Ok(0.0)" if "Result<" in p.type else "0.0"
             lines.append(f"        let mut {p.name}_f64 = [{value}; {size}];")
