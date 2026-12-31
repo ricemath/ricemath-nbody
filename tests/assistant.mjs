@@ -78,3 +78,35 @@ print('installed resource and examples pass')
   assert.equal(output.trim(), 'installed resource and examples pass');
   assert.equal(data.functions.length, 44);
 });
+
+test('invalid metadata, empty searches and exported forms are checked', () => {
+  assert.equal(run(`
+import copy
+import json
+from pathlib import Path
+import pyrmathnbody as nb
+from tools.check_assistant import check, public, search
+source = json.loads(Path('docs/assistant/functions.json').read_text())
+questions = [x.split('\\t') for x in Path('docs/assistant/questions.tsv').read_text().splitlines()]
+functions = public(nb)
+assert 'import_module' not in functions
+assert not any(n.endswith('_f32') for n in functions)
+assert search(source['functions'], '') == []
+assert search(source['functions'], 'zzz') == []
+cases = [
+    ('summary', 'x' * 101, 'summary'),
+    ('other_names', [], '2 to 8 other names'),
+    ('group', 'missing', 'no group'),
+    ('inputs', [], 'the inputs are'),
+    ('outputs', [], 'each input and output'),
+]
+for field, value, message in cases:
+    data = copy.deepcopy(source)
+    data['functions'][0][field] = value
+    assert any(message in e for e in check(data, questions, functions)), field
+wrong = copy.deepcopy(source)
+wrong['functions'].append(wrong['functions'][0])
+assert any('not sorted' in e for e in check(wrong, questions, functions))
+print('negative cases pass')
+`).trim(), 'negative cases pass');
+});
