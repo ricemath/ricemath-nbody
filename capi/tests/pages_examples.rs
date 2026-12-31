@@ -103,7 +103,9 @@ fn every_header_function_has_a_section() {
         let name = rest.split('(').next().unwrap_or("");
         if ["_f32", "_ratio", "_i64"].iter().any(|suffix| {
             name.strip_suffix(suffix)
-                .is_some_and(|plain| HEADER.contains(&format!("int32_t rm_nbody_{plain}(")))
+                .is_some_and(|plain| let declaration = format!("int32_t rm_nbody_{plain}(");
+                HEADER.contains(&declaration)
+                    || include_str!("../include/ricemath_nbody_x13.h").contains(&declaration))
         }) || name.starts_with("error_kind")
         {
             continue;

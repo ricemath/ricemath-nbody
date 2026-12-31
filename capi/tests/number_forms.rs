@@ -91,7 +91,7 @@ fn signed_and_reduced_ratios_agree_with_plain_results() {
     for (num, den, value) in [
         (-1, -2, 0.5_f64),
         (9_007_199_254_740_993, 3, 3_002_399_751_580_331.0),
-        (i64::MIN, -1, 9_223_372_036_854_775_808.0),
+        (i64::MIN, -1, f64::from_bits((1023 + 63) << 52)),
         (0, i64::MIN, 0.0),
     ] {
         let (mut actual, mut expected) = (0.0_f64, 0.0_f64);

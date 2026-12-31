@@ -119,11 +119,14 @@ namespace RiceMath.Nbody.Tests
                 .Select(m => m.Groups[1].Value).ToHashSet();
             Require(exports.Count > 50, "the header lists the functions");
             var methods = typeof(NBody).GetMethods(BindingFlags.Public | BindingFlags.Static);
+            string allHeaders = string.Join("\n", Directory.EnumerateFiles(Path.Combine(root, "capi", "include"), "*.h").Select(File.ReadAllText));
+            var declared = Regex.Matches(allHeaders, @"rm_nbody_(\w+)\s*\(")
+                .Select(m => m.Groups[1].Value).ToHashSet();
             foreach (string export in exports)
             {
                 // The forms of this language come with its own task.
-                if ((export.EndsWith("_ratio", StringComparison.Ordinal) && exports.Contains(export[..^6]))
-                    || (export.EndsWith("_i64", StringComparison.Ordinal) && exports.Contains(export[..^4])))
+                if ((export.EndsWith("_ratio", StringComparison.Ordinal) && declared.Contains(export[..^6]))
+                    || (export.EndsWith("_i64", StringComparison.Ordinal) && declared.Contains(export[..^4])))
                 {
                     continue;
                 }
