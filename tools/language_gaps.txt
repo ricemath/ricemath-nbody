@@ -1,0 +1,83 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+accelerations_f32: ada cobol excel excel-xll fortran matlab r wasm
+accelerations_tiled_nhp07_f32: ada cobol excel excel-xll fortran go r wasm
+accelerations_tree_bh86_f32: ada cobol excel excel-xll fortran go r wasm
+add_f32: ada cobol excel excel-xll fortran go matlab r wasm
+angular_momentum_f32: ada cobol excel excel-xll fortran matlab r wasm
+c99: go
+c99_f32: ada cobol excel excel-xll fortran go r wasm
+center_of_mass_f32: ada cobol excel excel-xll fortran matlab r wasm
+changeover_weight_derivative_f32: ada cobol excel excel-xll fortran matlab r wasm
+changeover_weight_derivative_f32_propagate: cobol csharp excel excel-xll fortran go java matlab perl r wasm
+changeover_weight_derivative_f32_u: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+changeover_weight_derivative_propagate: cobol excel excel-xll perl r
+changeover_weight_derivative_u: ada cobol csharp java matlab perl r wasm
+changeover_weight_f32: ada cobol excel excel-xll fortran matlab r wasm
+changeover_weight_f32_propagate: cobol csharp excel excel-xll fortran go java matlab perl r wasm
+changeover_weight_f32_u: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+changeover_weight_propagate: cobol excel excel-xll perl r
+changeover_weight_u: ada cobol csharp java matlab perl r wasm
+closest_pair_f32: ada cobol excel excel-xll fortran matlab r wasm
+cross: cobol fortran
+cross_f32: ada cobol excel excel-xll fortran go matlab r wasm
+dll98: go
+dll98_f32: ada cobol excel excel-xll fortran go r wasm
+dot_f32: ada cobol excel excel-xll fortran go matlab r wasm
+drift_f32: ada cobol excel excel-xll fortran matlab r wasm
+energy_f32: ada cobol excel excel-xll fortran matlab r wasm
+from_jacobi_f32: ada cobol excel excel-xll fortran matlab r wasm
+from_physical_f32: ada cobol excel excel-xll fortran go r wasm
+henon_units_hm86: excel excel-xll
+henon_units_hm86_f32: ada cobol excel excel-xll fortran go r wasm
+henon_units_hm86_f32_propagate: cobol csharp excel excel-xll fortran go java matlab perl r wasm
+henon_units_hm86_f32_u: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+henon_units_hm86_propagate: cobol csharp excel excel-xll perl r
+henon_units_hm86_u: ada cobol csharp excel excel-xll java matlab perl r wasm
+hill_radius_f32: ada cobol excel excel-xll fortran matlab r wasm
+hill_radius_f32_propagate: cobol csharp excel excel-xll fortran go java matlab perl r wasm
+hill_radius_f32_u: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+hill_radius_propagate: excel excel-xll perl r
+hill_radius_u: ada cobol csharp java matlab perl r wasm
+inertia_tensor_f32: ada cobol excel excel-xll fortran matlab r wasm
+kepler_drift_f32: ada cobol excel excel-xll fortran matlab r wasm
+kick_f32: ada cobol excel excel-xll fortran go matlab r wasm
+leapfrog_dkd_f32: ada cobol excel excel-xll fortran matlab r wasm
+leapfrog_kdk_compensated_f32: ada cobol excel excel-xll fortran matlab r wasm
+leapfrog_kdk_f32: ada cobol excel excel-xll fortran matlab r wasm
+linear_closest_approach_f32: ada cobol excel excel-xll fortran matlab r wasm
+linear_collision_time_f32: ada cobol excel excel-xll fortran matlab r wasm
+merge_pair_f32: ada cobol excel excel-xll fortran matlab r wasm
+min_crossing_time_f32: ada cobol excel excel-xll fortran matlab r wasm
+min_free_fall_time_f32: ada cobol excel excel-xll fortran matlab r wasm
+min_pair_period_f32: ada cobol excel excel-xll fortran matlab r wasm
+moment_of_inertia_f32: ada cobol excel excel-xll fortran matlab r wasm
+moment_of_inertia_rate_f32: ada cobol excel excel-xll fortran matlab r wasm
+momentum_f32: ada cobol excel excel-xll fortran matlab r wasm
+mutual_hill_radius_f32: ada cobol excel excel-xll fortran matlab r wasm
+mutual_hill_radius_f32_propagate: cobol csharp excel excel-xll fortran go java matlab perl r wasm
+mutual_hill_radius_f32_u: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+mutual_hill_radius_propagate: cobol excel excel-xll perl r
+mutual_hill_radius_u: ada cobol csharp java matlab perl r wasm
+norm_f32: ada cobol excel excel-xll fortran go matlab r
+pair_eccentricity_f32: ada cobol excel excel-xll fortran matlab r wasm
+pair_semi_major_axis_f32: ada cobol excel excel-xll fortran matlab r wasm
+scale: fortran
+scale_f32: ada cobol excel excel-xll fortran go matlab r wasm
+sub_f32: ada cobol excel excel-xll fortran go matlab r wasm
+suzuki4_f32: ada cobol excel excel-xll fortran matlab r wasm
+suzuki6_f32: ada cobol excel excel-xll fortran matlab r wasm
+to_center_of_mass_frame_f32: ada cobol excel excel-xll fortran matlab r wasm
+to_henon_hm86_f32: ada cobol excel excel-xll fortran go r wasm
+to_jacobi_f32: ada cobol excel excel-xll fortran matlab r wasm
+to_physical_f32: ada cobol excel excel-xll fortran go r wasm
+tree_node_align: ada cobol excel go perl wasm
+tree_node_align_f32: ada cobol excel excel-xll fortran go perl r wasm
+tree_node_size: ada cobol excel go wasm
+tree_node_size_f32: ada cobol excel excel-xll fortran go perl r wasm
+triple_jump6_f32: ada cobol excel excel-xll fortran matlab r wasm
+triple_jump8_f32: ada cobol excel excel-xll fortran matlab r wasm
+version: cobol excel-xll
+virial_ratio_f32: ada cobol excel excel-xll fortran matlab r wasm
+wisdom_holman_f32: ada cobol excel excel-xll fortran matlab r wasm
+yoshida4_f32: ada cobol excel excel-xll fortran matlab r wasm
+yoshida6_f32: ada cobol excel excel-xll fortran go matlab r wasm
