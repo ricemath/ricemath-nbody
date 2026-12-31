@@ -13,3 +13,4 @@ Swift and Kotlin coverage pass. C# coverage found the Henon plain name lives in 
 Final fixes: extension-header base lookup in documentation tests, and exact bit construction for 2^63 test input. Re-running workspace lint, no_std lint, and focused suites.
 Final language checks passed: Swift coverage, Kotlin coverage, C# suite, PHP coverage/page, and all header-reading generators. The optional no-default-features all-targets check exposes an existing missing Vec import in CAPI unit tests; verifying the no_std library separately without changing that unrelated test.
 All implementation and tests written. Full gate intentionally deferred to factory under session rules; final focused verification recorded in the response.
+Finished: generated exports, docs, and cross-language exclusions complete; workspace/default-feature lint, no_std library lint, generators, and focused tests verified. Full gate is reserved for factory merge tests.
