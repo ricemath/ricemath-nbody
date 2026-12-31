@@ -6,3 +6,4 @@ Existing f32 exports found; ratio/i64 generator absent. Implement fixed-size con
 Generator now writes explicit exports and main-header ratio declarations. First compile exposed fixed-array output pointer shapes; fixing casts and generating example tests.
 Generated bounded exports, central-example tests, C pages, and language exclusions. Checking coverage, compiler diagnostics, and strict lint now.
 Header generation and fixed-output casts corrected. Central examples now compile; strict Python lint reduced to eight findings.
+45 focused tests passed before broadening invalid-input checks to every new export. Added C# reader exclusions; running API, page, fixture, and lint checks.

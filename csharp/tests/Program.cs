@@ -121,6 +121,13 @@ namespace RiceMath.Nbody.Tests
             var methods = typeof(NBody).GetMethods(BindingFlags.Public | BindingFlags.Static);
             foreach (string export in exports)
             {
+                // The forms of this language come with its own task.
+                if ((export.EndsWith("_ratio", StringComparison.Ordinal) && exports.Contains(export[..^6]))
+                    || (export.EndsWith("_i64", StringComparison.Ordinal) && exports.Contains(export[..^4])))
+                {
+                    continue;
+                }
+
                 bool single = export.EndsWith("_f32", StringComparison.Ordinal);
                 string bare = single ? export[..^4] : export;
                 if (Excluded.Contains(bare))

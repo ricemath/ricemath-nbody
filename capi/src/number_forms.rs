@@ -69,20 +69,20 @@ pub unsafe extern "C" fn rm_nbody_linear_closest_approach_ratio(
         ov(out, 2, v1, 1, 5, "out")?;
         ov(out, 2, r2, 1, 5, "out")?;
         ov(out, 2, v2, 1, 5, "out")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r1_values = unsafe { r1.read() };
-        let r1 = vector(r1_values, |x| real(x, 0, "r1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v1_values = unsafe { v1.read() };
-        let v1 = vector(v1_values, |x| real(x, 1, "v1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r2_values = unsafe { r2.read() };
-        let r2 = vector(r2_values, |x| real(x, 2, "r2"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v2_values = unsafe { v2.read() };
-        let v2 = vector(v2_values, |x| real(x, 3, "v2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r1.read() };
+        let r1 = vector(values, |x| real(x, 0, "r1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v1.read() };
+        let v1 = vector(values, |x| real(x, 1, "v1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r2.read() };
+        let r2 = vector(values, |x| real(x, 2, "r2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v2.read() };
+        let v2 = vector(values, |x| real(x, 3, "v2"))?;
         let dt = real(dt, 4, "dt")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_linear_closest_approach(
                 r1.as_ptr().cast(),
@@ -126,20 +126,20 @@ pub unsafe extern "C" fn rm_nbody_linear_closest_approach_i64(
         ov(out, 2, v1, 1, 5, "out")?;
         ov(out, 2, r2, 1, 5, "out")?;
         ov(out, 2, v2, 1, 5, "out")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r1_values = unsafe { r1.read() };
-        let r1 = vector(r1_values, |x| integer(x, 0, "r1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v1_values = unsafe { v1.read() };
-        let v1 = vector(v1_values, |x| integer(x, 1, "v1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r2_values = unsafe { r2.read() };
-        let r2 = vector(r2_values, |x| integer(x, 2, "r2"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v2_values = unsafe { v2.read() };
-        let v2 = vector(v2_values, |x| integer(x, 3, "v2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r1.read() };
+        let r1 = vector(values, |x| integer(x, 0, "r1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v1.read() };
+        let v1 = vector(values, |x| integer(x, 1, "v1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r2.read() };
+        let r2 = vector(values, |x| integer(x, 2, "r2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v2.read() };
+        let v2 = vector(values, |x| integer(x, 3, "v2"))?;
         let dt = integer(dt, 4, "dt")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_linear_closest_approach(
                 r1.as_ptr().cast(),
@@ -185,20 +185,20 @@ pub unsafe extern "C" fn rm_nbody_merge_pair_ratio(
         ov(out, 7, r2, 1, 6, "out")?;
         ov(out, 7, v2, 1, 6, "out")?;
         let mu1 = real(mu1, 0, "mu1")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r1_values = unsafe { r1.read() };
-        let r1 = vector(r1_values, |x| real(x, 1, "r1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v1_values = unsafe { v1.read() };
-        let v1 = vector(v1_values, |x| real(x, 2, "v1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r1.read() };
+        let r1 = vector(values, |x| real(x, 1, "r1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v1.read() };
+        let v1 = vector(values, |x| real(x, 2, "v1"))?;
         let mu2 = real(mu2, 3, "mu2")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r2_values = unsafe { r2.read() };
-        let r2 = vector(r2_values, |x| real(x, 4, "r2"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v2_values = unsafe { v2.read() };
-        let v2 = vector(v2_values, |x| real(x, 5, "v2"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r2.read() };
+        let r2 = vector(values, |x| real(x, 4, "r2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v2.read() };
+        let v2 = vector(values, |x| real(x, 5, "v2"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_merge_pair(
                 mu1,
@@ -245,20 +245,20 @@ pub unsafe extern "C" fn rm_nbody_merge_pair_i64(
         ov(out, 7, r2, 1, 6, "out")?;
         ov(out, 7, v2, 1, 6, "out")?;
         let mu1 = integer(mu1, 0, "mu1")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r1_values = unsafe { r1.read() };
-        let r1 = vector(r1_values, |x| integer(x, 1, "r1"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v1_values = unsafe { v1.read() };
-        let v1 = vector(v1_values, |x| integer(x, 2, "v1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r1.read() };
+        let r1 = vector(values, |x| integer(x, 1, "r1"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v1.read() };
+        let v1 = vector(values, |x| integer(x, 2, "v1"))?;
         let mu2 = integer(mu2, 3, "mu2")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let r2_values = unsafe { r2.read() };
-        let r2 = vector(r2_values, |x| integer(x, 4, "r2"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let v2_values = unsafe { v2.read() };
-        let v2 = vector(v2_values, |x| integer(x, 5, "v2"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { r2.read() };
+        let r2 = vector(values, |x| integer(x, 4, "r2"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { v2.read() };
+        let v2 = vector(values, |x| integer(x, 5, "v2"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_merge_pair(
                 mu1,
@@ -294,7 +294,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_ratio(
         nn(out, 2, "out")?;
         let r = real(r, 0, "r")?;
         let r_crit = real(r_crit, 1, "r_crit")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out.cast(), detail) })
     })();
     match checked {
@@ -319,7 +319,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_i64(
         nn(out, 2, "out")?;
         let r = integer(r, 0, "r")?;
         let r_crit = integer(r_crit, 1, "r_crit")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_changeover_weight(r, r_crit, out.cast(), detail) })
     })();
     match checked {
@@ -344,7 +344,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_derivative_ratio(
         nn(out, 2, "out")?;
         let r = real(r, 0, "r")?;
         let r_crit = real(r_crit, 1, "r_crit")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out.cast(), detail) })
     })();
     match checked {
@@ -369,7 +369,7 @@ pub unsafe extern "C" fn rm_nbody_changeover_weight_derivative_i64(
         nn(out, 2, "out")?;
         let r = integer(r, 0, "r")?;
         let r_crit = integer(r_crit, 1, "r_crit")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_changeover_weight_derivative(r, r_crit, out.cast(), detail) })
     })();
     match checked {
@@ -400,7 +400,7 @@ pub unsafe extern "C" fn rm_nbody_mutual_hill_radius_ratio(
         let mu1 = real(mu1, 2, "mu1")?;
         let mu2 = real(mu2, 3, "mu2")?;
         let mu_central = real(mu_central, 4, "mu_central")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out.cast(), detail)
         })
@@ -433,7 +433,7 @@ pub unsafe extern "C" fn rm_nbody_mutual_hill_radius_i64(
         let mu1 = integer(mu1, 2, "mu1")?;
         let mu2 = integer(mu2, 3, "mu2")?;
         let mu_central = integer(mu_central, 4, "mu_central")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_mutual_hill_radius(a1, a2, mu1, mu2, mu_central, out.cast(), detail)
         })
@@ -465,14 +465,14 @@ pub unsafe extern "C" fn rm_nbody_kepler_drift_ratio(
         ov(out, 6, pos, 1, 4, "out")?;
         ov(out, 6, vel, 1, 4, "out")?;
         let gm = real(gm, 0, "gm")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let pos_values = unsafe { pos.read() };
-        let pos = vector(pos_values, |x| real(x, 1, "pos"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let vel_values = unsafe { vel.read() };
-        let vel = vector(vel_values, |x| real(x, 2, "vel"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { pos.read() };
+        let pos = vector(values, |x| real(x, 1, "pos"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { vel.read() };
+        let vel = vector(values, |x| real(x, 2, "vel"))?;
         let dt = real(dt, 3, "dt")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_kepler_drift(
                 gm,
@@ -511,14 +511,14 @@ pub unsafe extern "C" fn rm_nbody_kepler_drift_i64(
         ov(out, 6, pos, 1, 4, "out")?;
         ov(out, 6, vel, 1, 4, "out")?;
         let gm = integer(gm, 0, "gm")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let pos_values = unsafe { pos.read() };
-        let pos = vector(pos_values, |x| integer(x, 1, "pos"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let vel_values = unsafe { vel.read() };
-        let vel = vector(vel_values, |x| integer(x, 2, "vel"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { pos.read() };
+        let pos = vector(values, |x| integer(x, 1, "pos"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { vel.read() };
+        let vel = vector(values, |x| integer(x, 2, "vel"))?;
         let dt = integer(dt, 3, "dt")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_kepler_drift(
                 gm,
@@ -556,7 +556,7 @@ pub unsafe extern "C" fn rm_nbody_hill_radius_ratio(
         let e = real(e, 1, "e")?;
         let mu_body = real(mu_body, 2, "mu_body")?;
         let mu_central = real(mu_central, 3, "mu_central")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out.cast(), detail) })
     })();
     match checked {
@@ -585,7 +585,7 @@ pub unsafe extern "C" fn rm_nbody_hill_radius_i64(
         let e = integer(e, 1, "e")?;
         let mu_body = integer(mu_body, 2, "mu_body")?;
         let mu_central = integer(mu_central, 3, "mu_central")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_hill_radius(a, e, mu_body, mu_central, out.cast(), detail) })
     })();
     match checked {
@@ -614,13 +614,13 @@ pub unsafe extern "C" fn rm_nbody_pair_semi_major_axis_ratio(
         ov(out, 1, dr, 1, 3, "out")?;
         ov(out, 1, dv, 1, 3, "out")?;
         let mu_pair = real(mu_pair, 0, "mu_pair")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dr_values = unsafe { dr.read() };
-        let dr = vector(dr_values, |x| real(x, 1, "dr"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dv_values = unsafe { dv.read() };
-        let dv = vector(dv_values, |x| real(x, 2, "dv"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dr.read() };
+        let dr = vector(values, |x| real(x, 1, "dr"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dv.read() };
+        let dv = vector(values, |x| real(x, 2, "dv"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_pair_semi_major_axis(
                 mu_pair,
@@ -657,13 +657,13 @@ pub unsafe extern "C" fn rm_nbody_pair_semi_major_axis_i64(
         ov(out, 1, dr, 1, 3, "out")?;
         ov(out, 1, dv, 1, 3, "out")?;
         let mu_pair = integer(mu_pair, 0, "mu_pair")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dr_values = unsafe { dr.read() };
-        let dr = vector(dr_values, |x| integer(x, 1, "dr"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dv_values = unsafe { dv.read() };
-        let dv = vector(dv_values, |x| integer(x, 2, "dv"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dr.read() };
+        let dr = vector(values, |x| integer(x, 1, "dr"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dv.read() };
+        let dv = vector(values, |x| integer(x, 2, "dv"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_pair_semi_major_axis(
                 mu_pair,
@@ -700,13 +700,13 @@ pub unsafe extern "C" fn rm_nbody_pair_eccentricity_ratio(
         ov(out, 1, dr, 1, 3, "out")?;
         ov(out, 1, dv, 1, 3, "out")?;
         let mu_pair = real(mu_pair, 0, "mu_pair")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dr_values = unsafe { dr.read() };
-        let dr = vector(dr_values, |x| real(x, 1, "dr"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dv_values = unsafe { dv.read() };
-        let dv = vector(dv_values, |x| real(x, 2, "dv"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dr.read() };
+        let dr = vector(values, |x| real(x, 1, "dr"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dv.read() };
+        let dv = vector(values, |x| real(x, 2, "dv"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_pair_eccentricity(
                 mu_pair,
@@ -743,13 +743,13 @@ pub unsafe extern "C" fn rm_nbody_pair_eccentricity_i64(
         ov(out, 1, dr, 1, 3, "out")?;
         ov(out, 1, dv, 1, 3, "out")?;
         let mu_pair = integer(mu_pair, 0, "mu_pair")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dr_values = unsafe { dr.read() };
-        let dr = vector(dr_values, |x| integer(x, 1, "dr"))?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let dv_values = unsafe { dv.read() };
-        let dv = vector(dv_values, |x| integer(x, 2, "dv"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dr.read() };
+        let dr = vector(values, |x| integer(x, 1, "dr"))?;
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { dv.read() };
+        let dv = vector(values, |x| integer(x, 2, "dv"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_pair_eccentricity(
                 mu_pair,
@@ -784,7 +784,7 @@ pub unsafe extern "C" fn rm_nbody_henon_units_hm86_ratio(
         let total_mass = real(total_mass, 0, "total_mass")?;
         let virial_radius = real(virial_radius, 1, "virial_radius")?;
         let g = real(g, 2, "g")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out.cast(), detail)
         })
@@ -813,7 +813,7 @@ pub unsafe extern "C" fn rm_nbody_henon_units_hm86_i64(
         let total_mass = integer(total_mass, 0, "total_mass")?;
         let virial_radius = integer(virial_radius, 1, "virial_radius")?;
         let g = integer(g, 2, "g")?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe {
             super::rm_nbody_henon_units_hm86(total_mass, virial_radius, g, out.cast(), detail)
         })
@@ -841,10 +841,10 @@ pub unsafe extern "C" fn rm_nbody_scale_ratio(
         nn(out, 2, "out")?;
         ov(out, 3, a, 1, 2, "out")?;
         let s = real(s, 0, "s")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let a_values = unsafe { a.read() };
-        let a = vector(a_values, |x| real(x, 1, "a"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { a.read() };
+        let a = vector(values, |x| real(x, 1, "a"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out.cast(), detail) })
     })();
     match checked {
@@ -870,10 +870,10 @@ pub unsafe extern "C" fn rm_nbody_scale_i64(
         nn(out, 2, "out")?;
         ov(out, 3, a, 1, 2, "out")?;
         let s = integer(s, 0, "s")?;
-        // SAFETY: the input points to three aligned values, checked non-null above.
-        let a_values = unsafe { a.read() };
-        let a = vector(a_values, |x| integer(x, 1, "a"))?;
-        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.
+        // SAFETY: input points to three aligned values; null was checked.
+        let values = unsafe { a.read() };
+        let a = vector(values, |x| integer(x, 1, "a"))?;
+        // SAFETY: pointers were checked; fixed input arrays are local.
         Ok(unsafe { super::rm_nbody_scale(s, a.as_ptr().cast(), out.cast(), detail) })
     })();
     match checked {

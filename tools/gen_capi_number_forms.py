@@ -5,7 +5,6 @@ import csv
 import pathlib
 import re
 import runpy
-import shutil
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -122,7 +121,10 @@ fn integer(value: i64, position: i32, field: &'static str) -> Result<f64, Fault>
     real(RmRatio { num: value, den: 1 }, position, field)
 }
 
-fn vector<T: Copy>(values: [T; 3], convert: impl Fn(T) -> Result<f64, Fault>) -> Result<[f64; 3], Fault> {
+fn vector<T: Copy>(
+    values: [T; 3],
+    convert: impl Fn(T) -> Result<f64, Fault>,
+) -> Result<[f64; 3], Fault> {
     let [x, y, z] = values;
     Ok([convert(x)?, convert(y)?, convert(z)?])
 }
@@ -151,9 +153,9 @@ def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> st
             conversions.append(f'        let {p} = {convert}({p}, {pos}, "{p}")?;')
         elif t == "const double *":
             conversions += [
-                "        // SAFETY: the input points to three aligned values, checked non-null above.",
-                f"        let {p}_values = unsafe {{ {p}.read() }};",
-                f'        let {p} = vector({p}_values, |x| {convert}(x, {pos}, "{p}"))?;',
+                "        // SAFETY: input points to three aligned values; null was checked.",
+                f"        let values = unsafe {{ {p}.read() }};",
+                f'        let {p} = vector(values, |x| {convert}(x, {pos}, "{p}"))?;',
             ]
             args[-1] = f"{p}.as_ptr().cast()"
     out_pos = next(i for i, (_, p) in enumerate(params) if p == "out")
@@ -175,7 +177,7 @@ def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> st
             "    let checked = (|| {",
             *checks,
             *conversions,
-            "        // SAFETY: null and overlap checks precede conversion; fixed input arrays are local.",
+            "        // SAFETY: pointers were checked; fixed input arrays are local.",
             f"        Ok(unsafe {{ super::rm_nbody_{row['function']}({', '.join(args)}) }})",
             "    })();",
             "    match checked {",
@@ -207,7 +209,8 @@ def coverage(
             "fixed inputs convert on the stack"
             if available
             else (
-                "body arrays need unbounded conversion storage; the present C call has no conversion workspace"
+                "body arrays need unbounded conversion storage; "
+                "the present C call has no conversion workspace"
                 if bound
                 else "the present C binding has no plain call"
             )
@@ -273,10 +276,10 @@ def example_tests(
                 if "*" in t:
                     setup += [
                         f"    let {p} = [{', '.join(converted)}];",
-                        f"    let {p}_plain = [{', '.join(widened)}];",
+                        f"    let reference_{len(setup)} = [{', '.join(widened)}];",
                     ]
                     actual.append(f"{p}.as_ptr().cast()")
-                    plain.append(f"{p}_plain.as_ptr().cast()")
+                    plain.append(f"reference_{len(setup) - 2}.as_ptr().cast()")
                 else:
                     actual.append(converted[0])
                     plain.append(widened[0])
@@ -288,10 +291,12 @@ def example_tests(
                 *setup,
                 f"    let mut actual = [7.0_{typ}; {length}];",
                 f"    let mut expected = [7.0_f64; {length}];",
-                "    // SAFETY: each fixed array has the required count and no output overlaps inputs.",
-                f"    let code = unsafe {{ rm_nbody_{name}_{form}({', '.join(actual)}, actual.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
+                "    // SAFETY: fixed arrays have required counts; outputs do not overlap.",
+                f"    let code = unsafe {{ rm_nbody_{name}_{form}("
+                f"{', '.join(actual)}, actual.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
                 "    // SAFETY: the local arrays meet the plain C call's pointer contract.",
-                f"    let plain = unsafe {{ rm_nbody_{name}({', '.join(plain)}, expected.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
+                f"    let plain = unsafe {{ rm_nbody_{name}("
+                f"{', '.join(plain)}, expected.as_mut_ptr().cast(), core::ptr::null_mut()) }};",
                 "    assert_eq!(code, plain);",
                 "    for (got, want) in actual.into_iter().zip(expected) {",
             ]
@@ -303,7 +308,32 @@ def example_tests(
                 if form == "f32"
                 else ["        assert_eq!(got.to_bits(), want.to_bits());"]
             )
-            lines += ["    }", "}", ""]
+            lines += ["    }"]
+            if form != "f32":
+                invalids = (
+                    ["9_007_199_254_740_993_i64"]
+                    if form == "i64"
+                    else [
+                        "RmRatio { num: 9_007_199_254_740_993, den: 1 }",
+                        "RmRatio { num: 1, den: 0 }",
+                    ]
+                )
+                for invalid in invalids:
+                    bad = actual.copy()
+                    bad[0] = (
+                        f"[{invalid}; 3].as_ptr().cast()"
+                        if "*" in inputs[0][0]
+                        else invalid
+                    )
+                    lines += [
+                        "    let saved = actual.map(f64::to_bits);",
+                        "    // SAFETY: all pointers refer to valid local arrays.",
+                        f"    let error = unsafe {{ rm_nbody_{name}_{form}("
+                        f"{', '.join(bad)}, actual.as_mut_ptr(), core::ptr::null_mut()) }};",
+                        "    assert_ne!(error, 0);",
+                        "    assert_eq!(actual.map(f64::to_bits), saved);",
+                    ]
+            lines += ["}", ""]
     return "\n".join(lines)
 
 
@@ -349,7 +379,8 @@ def main() -> int:
         if path.suffix == ".rs":
             text = subprocess.run(
                 [
-                    shutil.which("rustfmt") or "rustfmt",
+                    "/usr/bin/env",
+                    "rustfmt",
                     "--edition",
                     "2024",
                     "--emit",
