@@ -1,0 +1,1 @@
+- Add generated integer and ratio entry points and reviewed number-form lists for composition, encounter, gravity, gravity_tiled, hybrid, invariants, jacobi, leapfrog, stages, timescales, tree, units and vector; preserve native f32 forms and plain function results. Record unsupported vector conversions and stage ratio forms in their lists.

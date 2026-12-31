@@ -67,12 +67,18 @@ def norm(name: str) -> str:
 
 def crate_functions(lib_text: str) -> list[str]:
     """Public function names that src/lib.rs re-exports."""
+    # Generated forms follow their plain functions in each language.
+    generated = {
+        name
+        for path in (ROOT / "src/generated").glob("*.rs")
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+    }
     names = []
     for m in re.finditer(r"^pub use (\w+)::(\{[^}]*\}|\w+);", lib_text, re.MULTILINE):
         # The number module re-exports input types, not callable functions.
         if m.group(1) in ("error", "float", "number"):
             continue
-        names += re.findall(r"\w+", m.group(2))
+        names += [name for name in re.findall(r"\w+", m.group(2)) if name not in generated]
     return names
 
 

@@ -583,3 +583,8 @@ fn pair_radius<T: Float>(dr: [T; 3]) -> Result<T, Error> {
     }
 }
 include!("timescales_u.rs");
+
+#[rustfmt::skip]
+#[path = "generated/timescales.rs"]
+mod forms;
+pub use forms::*;

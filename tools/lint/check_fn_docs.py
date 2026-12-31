@@ -145,6 +145,9 @@ def main() -> int:
     """Check every crate source and return a failing status for missing sections."""
     faults: list[str] = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
+        # Generated forms inherit documentation from their plain functions.
+        if path.parent == ROOT / "src/generated":
+            continue
         relative = path.relative_to(ROOT).as_posix()
         faults.extend(check_source(relative, path.read_text(encoding="utf-8")))
     if faults:

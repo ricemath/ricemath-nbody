@@ -239,6 +239,11 @@ pub fn energy<T: Float>(
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/gravity.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{accelerations, energy};
