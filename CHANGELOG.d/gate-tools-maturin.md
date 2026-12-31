@@ -1,0 +1,1 @@
+- The gate requires the maturin executable without requiring its Python module; source-package installation builds offline from the extracted archive when the module is absent.
