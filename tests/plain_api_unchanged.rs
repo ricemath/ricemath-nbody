@@ -318,6 +318,19 @@ fn pinned_signatures_and_result_bits() -> TestResult {
 }
 
 #[test]
+fn libm_version_is_exact() -> TestResult {
+    // Given Cargo.toml, when the line of libm is read, then the version is exactly 0.2.16.
+    let manifest = fs::read_to_string(root().join("Cargo.toml"))?;
+    let line = manifest
+        .lines()
+        .find(|line| line.starts_with("libm"))
+        .ok_or("no libm line")?;
+    assert!(line.contains("\"=0.2.16\""), "libm is not pinned: {line}");
+    assert!(!line.contains("force-soft-floats"), "{line}");
+    Ok(())
+}
+
+#[test]
 fn changes_and_removals_name_the_function_but_additions_pass() -> TestResult {
     // Given changed or missing signatures and bits, when checked, then each failure names its function.
     let baseline = current_records()?;
