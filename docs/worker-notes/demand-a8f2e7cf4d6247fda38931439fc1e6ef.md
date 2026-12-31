@@ -8,3 +8,4 @@ Generated bounded exports, central-example tests, C pages, and language exclusio
 Header generation and fixed-output casts corrected. Central examples now compile; strict Python lint reduced to eight findings.
 45 focused tests passed before broadening invalid-input checks to every new export. Added C# reader exclusions; running API, page, fixture, and lint checks.
 Python lint is clean. Generated edge checks reject precision loss and zero denominators across all 22 new exports. Final focused checks and release ABI build are running.
+Kotlin coverage passed; C clippy clean and 62 focused tests passed before adding signed-ratio and pointer-validation edge tests. Final lint and ABI checks next.

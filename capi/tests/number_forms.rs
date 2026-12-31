@@ -84,3 +84,66 @@ fn single_precision_reports_values_outside_its_range() {
     assert_ne!(code, 0);
     assert_eq!(single.to_bits(), 7.0_f32.to_bits());
 }
+
+#[test]
+fn signed_and_reduced_ratios_agree_with_plain_results() {
+    use ricemath_nbody_capi::{rm_nbody_changeover_weight, rm_nbody_changeover_weight_ratio};
+    for (num, den, value) in [
+        (-1, -2, 0.5_f64),
+        (9_007_199_254_740_993, 3, 3_002_399_751_580_331.0),
+        (i64::MIN, -1, 9_223_372_036_854_775_808.0),
+        (0, i64::MIN, 0.0),
+    ] {
+        let (mut actual, mut expected) = (0.0_f64, 0.0_f64);
+        // SAFETY: the scalar output is writable and detail may be null.
+        let code = unsafe {
+            rm_nbody_changeover_weight_ratio(
+                RmRatio { num, den },
+                RmRatio { num: 1, den: 1 },
+                &raw mut actual,
+                core::ptr::null_mut(),
+            )
+        };
+        // SAFETY: the scalar output is writable and detail may be null.
+        let plain = unsafe {
+            rm_nbody_changeover_weight(value, 1.0, &raw mut expected, core::ptr::null_mut())
+        };
+        assert_eq!(code, 0);
+        assert_eq!(plain, 0);
+        assert_eq!(actual.to_bits(), expected.to_bits());
+    }
+}
+
+#[test]
+fn vector_forms_check_null_and_overlap_before_reading_inputs() {
+    use ricemath_nbody_capi::{
+        RM_NBODY_INVALID_INPUT, RM_NBODY_NULL_POINTER, rm_nbody_error_kind, rm_nbody_scale_ratio,
+    };
+    let values = [RmRatio { num: 1, den: 1 }; 3];
+    let mut out = [7.0_f64; 3];
+    // SAFETY: null is rejected before dereference; the output has three writable doubles.
+    let code = unsafe {
+        rm_nbody_scale_ratio(
+            RmRatio { num: 2, den: 1 },
+            core::ptr::null(),
+            out.as_mut_ptr(),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(rm_nbody_error_kind(code), RM_NBODY_NULL_POINTER);
+    assert_eq!(out.map(f64::to_bits), [7.0_f64.to_bits(); 3]);
+    let mut values = values;
+    let input = &raw const values;
+    let overlapping = values.as_mut_ptr().cast::<f64>();
+    // SAFETY: valid storage is deliberately overlapped; the wrapper rejects it before access.
+    let code = unsafe {
+        rm_nbody_scale_ratio(
+            RmRatio { num: 2, den: 1 },
+            input,
+            overlapping,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(rm_nbody_error_kind(code), RM_NBODY_INVALID_INPUT);
+    assert!(values.iter().all(|x| x.num == 1 && x.den == 1));
+}
