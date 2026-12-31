@@ -53,7 +53,12 @@ def words(value: object) -> list[str]:
 
 def public(package: ModuleType) -> dict[str, Function]:
     """Return the plain public functions of the Python package."""
-    every = {n: f for n, f in vars(package).items() if inspect.isfunction(f) and n[0] != "_"}
+    # __all__ excludes imported helpers; the wheel exports compiled builtins too.
+    every = {
+        n: getattr(package, n)
+        for n in package.__all__
+        if inspect.isroutine(getattr(package, n)) and not n.startswith("_")
+    }
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
     return {n: f for n, f in every.items() if bases[n] not in every}
 
@@ -90,8 +95,12 @@ def same(a: object, b: object) -> bool:
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
     kinds = typing.get_type_hints(function)
-    arguments = entry["example"]["arguments"]
-    return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
+    arguments = copy.deepcopy(entry["example"]["arguments"])
+    result = function(**{k: build(kinds.get(k), v) for k, v in arguments.items()})
+    # These Python calls return None and put their results in caller-owned arrays.
+    if result is None:
+        return {part["name"]: simple(arguments[part["name"]]) for part in entry["outputs"]}
+    return simple(result)
 
 
 def search(entries: list[Entry], question: str) -> list[str]:
@@ -190,7 +199,16 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        # One entry per line keeps both copies within the task's added-line budget.
+        text = (
+            '{\n "library": '
+            + json.dumps(data["library"])
+            + ',\n "groups": '
+            + json.dumps(data["groups"], ensure_ascii=False)
+            + ',\n "functions": [\n'
+            + ",\n".join("  " + json.dumps(e, ensure_ascii=False) for e in data["functions"])
+            + "\n ]\n}\n"
+        )
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
