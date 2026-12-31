@@ -1,0 +1,1 @@
+- Add generated C ratio and int64 input forms for bounded calls, checked integer conversion, catalog coverage, and cross-language exclusions.

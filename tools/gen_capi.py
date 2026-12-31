@@ -97,7 +97,7 @@ def generate(text: str) -> str:
             msg = f"capi/src/lib.rs:{number}: {event[0]}: {error}"
             raise ValueError(msg) from error
     forms = runpy.run_path(str(ROOT / "tools/gen_capi_number_forms.py"))["header_section"]
-    lines.append(forms(text).rstrip())
+    lines.append(forms("\n".join(lines)).rstrip())
     return "\n".join([*lines, "#ifdef __cplusplus", "}", "#endif", "#endif", ""])
 
 

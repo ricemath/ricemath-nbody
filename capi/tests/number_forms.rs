@@ -12,3 +12,27 @@ fn rounded_forms_refuse_integer_precision_loss_and_zero_denominator() {
     }
     assert_eq!(out.to_bits(), 7.0_f64.to_bits());
 }
+
+#[test]
+fn every_catalog_form_has_a_c_call_or_a_documented_reason() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let status = std::process::Command::new("python3")
+        .args(["-I", "tools/gen_capi_number_forms.py", "--check"])
+        .current_dir(root).status().unwrap();
+    assert!(status.success());
+}
+
+#[test]
+fn single_precision_reports_values_outside_its_range() {
+    use ricemath_nbody_capi::{rm_nbody_hill_radius, rm_nbody_hill_radius_f32};
+    let mut wide = 0.0_f64;
+    let mut single = 7.0_f32;
+    // SAFETY: wide and single are aligned writable outputs; details may be null.
+    let code = unsafe { rm_nbody_hill_radius(f64::from(f32::MAX), 0.0, 24.0, 1.0, &raw mut wide, core::ptr::null_mut()) };
+    assert_eq!(code, 0);
+    assert!(wide > f64::from(f32::MAX));
+    // SAFETY: single is one aligned writable float; detail may be null.
+    let code = unsafe { rm_nbody_hill_radius_f32(f32::MAX, 0.0, 24.0, 1.0, &raw mut single, core::ptr::null_mut()) };
+    assert_ne!(code, 0);
+    assert_eq!(single.to_bits(), 7.0_f32.to_bits());
+}

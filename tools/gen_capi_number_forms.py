@@ -169,7 +169,7 @@ def example_tests(rows, protos):
     lines = [BANNER.rstrip(), "//! Calls generated from the reviewed examples.",
              "use ricemath_nbody_capi::*;", ""]
     for row in rows:
-        if not eligible(row, protos):
+        if not eligible(row, protos) or not row["example"]:
             continue
         name = row["function"]
         params = protos[name]

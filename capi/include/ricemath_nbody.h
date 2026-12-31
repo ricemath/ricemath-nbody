@@ -185,8 +185,28 @@ int32_t rm_nbody_leapfrog_kdk_compensated(const double *mu, size_t mu_len, doubl
 int32_t rm_nbody_leapfrog_kdk_compensated_f32(const float *mu, size_t mu_len, float *pos, size_t pos_len, float *vel, size_t vel_len, float *acc, size_t acc_len, float *pos_c, size_t pos_c_len, float *vel_c, size_t vel_c_len, float softening, float dt, uint32_t steps, rm_nbody_error_detail *detail);
 /* @generated number forms; rounded results remain double. */
 typedef struct { int64_t num; int64_t den; } rm_ratio;
+int32_t rm_nbody_linear_closest_approach_ratio(const rm_ratio *r1, const rm_ratio *v1, const rm_ratio *r2, const rm_ratio *v2, rm_ratio dt, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_linear_closest_approach_i64(const int64_t *r1, const int64_t *v1, const int64_t *r2, const int64_t *v2, int64_t dt, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_merge_pair_ratio(rm_ratio mu1, const rm_ratio *r1, const rm_ratio *v1, rm_ratio mu2, const rm_ratio *r2, const rm_ratio *v2, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_merge_pair_i64(int64_t mu1, const int64_t *r1, const int64_t *v1, int64_t mu2, const int64_t *r2, const int64_t *v2, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_ratio(rm_ratio r, rm_ratio r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_i64(int64_t r, int64_t r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_derivative_ratio(rm_ratio r, rm_ratio r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_changeover_weight_derivative_i64(int64_t r, int64_t r_crit, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_mutual_hill_radius_ratio(rm_ratio a1, rm_ratio a2, rm_ratio mu1, rm_ratio mu2, rm_ratio mu_central, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_mutual_hill_radius_i64(int64_t a1, int64_t a2, int64_t mu1, int64_t mu2, int64_t mu_central, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_kepler_drift_ratio(rm_ratio gm, const rm_ratio *pos, const rm_ratio *vel, rm_ratio dt, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_kepler_drift_i64(int64_t gm, const int64_t *pos, const int64_t *vel, int64_t dt, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_hill_radius_ratio(rm_ratio a, rm_ratio e, rm_ratio mu_body, rm_ratio mu_central, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_hill_radius_i64(int64_t a, int64_t e, int64_t mu_body, int64_t mu_central, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_semi_major_axis_ratio(rm_ratio mu_pair, const rm_ratio *dr, const rm_ratio *dv, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_semi_major_axis_i64(int64_t mu_pair, const int64_t *dr, const int64_t *dv, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_eccentricity_ratio(rm_ratio mu_pair, const rm_ratio *dr, const rm_ratio *dv, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_pair_eccentricity_i64(int64_t mu_pair, const int64_t *dr, const int64_t *dv, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_henon_units_hm86_ratio(rm_ratio total_mass, rm_ratio virial_radius, rm_ratio g, double *out, rm_nbody_error_detail *detail);
 int32_t rm_nbody_henon_units_hm86_i64(int64_t total_mass, int64_t virial_radius, int64_t g, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_scale_ratio(rm_ratio s, const rm_ratio *a, double *out, rm_nbody_error_detail *detail);
+int32_t rm_nbody_scale_i64(int64_t s, const int64_t *a, double *out, rm_nbody_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
