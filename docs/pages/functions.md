@@ -49,6 +49,8 @@ assert_eq!(acc[1], [-0.25, 0.0, 0.0]);         // pull of 1 / 2², toward the he
 
 The Fortran module has every function on this page as `rm_<name>` (for example `rm_suzuki4`), with the arguments in the same order and a last argument `status`. The [Fortran page](https://github.com/ricemath/ricemath-nbody/blob/main/fortran/README.md) gives the units, the errors and an example with its output for each of them.
 
+For scalar numeric inputs, `name` takes `f64`; `name_f32` takes `f32` and rounds its result one time; `name_u` takes measured numbers; and `name_ratio` takes integers and exact ratios. A ratio result is exact when its listed formula uses only exact arithmetic and fits the supported range. A 64-bit integer that `f64` cannot hold is an error. For example, `hill_radius(2.0, 0.5, 3.0, 1000.0)` returns an `f64`, `hill_radius_f32(2.0, 0.5, 3.0, 1000.0)` returns an `f32`, `hill_radius_u(2.0, 0.5, 3.0, 1000.0)` returns the measured-number form, and `hill_radius_ratio(2, (1, 2), 3, 1000)` returns the exact ratio `Fraction(1, 2)`. The full list of available forms is `docs/number-forms.tsv`.
+
 ## Words to know
 
 - **Body**: one object in the system, such as a star or a planet.

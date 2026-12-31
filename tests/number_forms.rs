@@ -1,8 +1,8 @@
 //! Given/When/Then checks of the reviewed number forms and unchanged numerical results.
 
 use ricemath_nbody::{
-    Error, accelerations, accelerations_ratio, hill_radius, hill_radius_ratio, leapfrog_kdk,
-    leapfrog_kdk_ratio,
+    Error, ExactNumber, Fraction, accelerations, accelerations_ratio, hill_radius,
+    hill_radius_ratio, leapfrog_kdk, leapfrog_kdk_ratio,
 };
 use std::fs;
 use std::path::Path;
@@ -131,4 +131,20 @@ fn scalar_ratios_round_once_and_invalid_exact_inputs_fail() {
     let result = accelerations_ratio(&[1_i32], &pos, 0_i32, &mut acc, &mut []);
     assert!(result.is_err());
     assert_eq!(acc.map(|v| v.map(f64::to_bits)), [[7.0_f64.to_bits(); 3]]);
+}
+
+#[test]
+fn exact_number_conversion_rejects_unrepresentable_integers() {
+    // Given integer inputs, when converted to f64, then only exactly representable values succeed.
+    let limit = 9_007_199_254_740_992_i64;
+    assert_eq!(limit.to_f64(), Some(9_007_199_254_740_992.0));
+    assert_eq!(9_007_199_254_740_993_i64.to_f64(), None);
+    assert_eq!(u64::MAX.to_f64(), None);
+    assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
+    assert_eq!(7_u32.to_f64(), Some(7.0));
+    assert_eq!(
+        (1, 3).to_f64(),
+        Fraction::new(1, 3).and_then(Fraction::to_float)
+    );
+    assert_eq!((1, 0).to_f64(), None);
 }
