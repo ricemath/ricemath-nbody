@@ -17,6 +17,7 @@ py="$tmp/venv/bin/python"
 if "$py" -c 'import maturin' >/dev/null 2>&1; then
   "$py" -m pip install --quiet --no-deps --no-build-isolation "${archives[0]}"
 else
+  command -v maturin >/dev/null 2>&1 || { echo "MISSING TOOL: maturin" >&2; exit 1; }
   mkdir "$tmp/src"
   python3 -I -c 'import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${archives[0]}" "$tmp/src"
   (cd "$tmp/src"/pyrmathnbody-* && maturin build --quiet --release --offline --out "$tmp/wheels")
