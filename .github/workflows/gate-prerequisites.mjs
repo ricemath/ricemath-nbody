@@ -408,7 +408,7 @@ test('Given a secrets reference, when checked, then the release check fails', ()
 });
 
 test('Given the check job running the gate, when checked, then the release check fails', () => {
-  const bad = releaseText.replace('      - run: cargo fetch --locked\n', '      - run: tools/gate.sh\n');
+  const bad = releaseText.replace('      - run: cargo test --workspace --locked --release\n', '      - run: tools/gate.sh\n');
   assert.notEqual(bad, releaseText);
   assert.notDeepEqual(releaseProblems(bad), []);
 });
