@@ -86,8 +86,8 @@ pub mod units;
 pub mod vector;
 
 pub use error::Error;
-pub use number::{ExactNumber, Fraction};
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the functions of every module.
 pub use composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6};
