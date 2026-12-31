@@ -30,4 +30,4 @@ cp tools/lint.sh "$LT/repo/tools/lint.sh"
   if out=$(run); then echo "lint test: a missing tool must fail"; exit 1; fi
   case $out in *"required tool gfortran"*) ;; *) echo "lint test: the missing tool must be named"; exit 1 ;; esac
 )
-sh tools/lint.sh --list
+sh tools/lint.sh --all
