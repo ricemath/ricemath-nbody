@@ -3155,8 +3155,8 @@ calls take and return `float`. For example,
 real scalar inputs and pointers to three ratios for fixed input vectors.
 The present catalog labels these forms rounded: a fraction is rounded once to
 `double`, and the result stays `double`, as in the plain call. For example,
-`rm_nbody_changeover_weight_ratio((rm_ratio){1, 2}, (rm_ratio){1, 1}, &out, NULL)`
-writes the same double as `rm_nbody_changeover_weight(0.5, 1.0, &out, NULL)`.
+`rm_nbody_changeover_weight_ratio((rm_ratio){1, 2}, (rm_ratio){1, 2}, &out, NULL)`
+writes `1.0`, as does `rm_nbody_changeover_weight(0.5, 0.5, &out, NULL)`.
 There is no exact-result formula in the present catalog; such a formula requires
 an `rm_ratio` result and a checked error when that result does not fit.
 

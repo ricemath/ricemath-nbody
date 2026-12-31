@@ -38,7 +38,7 @@ fn linear_closest_approach_ratio_central_example() {
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
             RmRatio { num: 4, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -80,7 +80,7 @@ fn linear_closest_approach_i64_central_example() {
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
             4_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -104,30 +104,14 @@ fn linear_closest_approach_i64_central_example() {
 
 #[test]
 fn linear_closest_approach_f32_central_example() {
-    let r1 = [(0.0_f32), (0.0_f32), (0.0_f32)];
-    let r1_plain = [
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let v1 = [(0.0_f32), (0.0_f32), (0.0_f32)];
-    let v1_plain = [
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let r2 = [(2.0_f32), (1.0_f32), (0.0_f32)];
-    let r2_plain = [
-        f64::from((2.0_f32)),
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let v2 = [(-1.0_f32), (0.0_f32), (0.0_f32)];
-    let v2_plain = [
-        f64::from((-1.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
+    let r1 = [0.0_f32, 0.0_f32, 0.0_f32];
+    let r1_plain = [f64::from(0.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let v1 = [0.0_f32, 0.0_f32, 0.0_f32];
+    let v1_plain = [f64::from(0.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let r2 = [2.0_f32, 1.0_f32, 0.0_f32];
+    let r2_plain = [f64::from(2.0_f32), f64::from(1.0_f32), f64::from(0.0_f32)];
+    let v2 = [-1.0_f32, 0.0_f32, 0.0_f32];
+    let v2_plain = [f64::from(-1.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
     let mut actual = [7.0_f32; 2];
     let mut expected = [7.0_f64; 2];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
@@ -137,8 +121,8 @@ fn linear_closest_approach_f32_central_example() {
             v1.as_ptr().cast(),
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
-            (4.0_f32),
-            actual.as_mut_ptr(),
+            4.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -149,7 +133,7 @@ fn linear_closest_approach_f32_central_example() {
             v1_plain.as_ptr().cast(),
             r2_plain.as_ptr().cast(),
             v2_plain.as_ptr().cast(),
-            f64::from((4.0_f32)),
+            f64::from(4.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -198,7 +182,7 @@ fn merge_pair_ratio_central_example() {
             RmRatio { num: 1, den: 1 },
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -242,7 +226,7 @@ fn merge_pair_i64_central_example() {
             1_i64,
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -267,52 +251,36 @@ fn merge_pair_i64_central_example() {
 
 #[test]
 fn merge_pair_f32_central_example() {
-    let r1 = [(0.0_f32), (0.0_f32), (0.0_f32)];
-    let r1_plain = [
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let v1 = [(0.0_f32), (0.0_f32), (0.0_f32)];
-    let v1_plain = [
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let r2 = [(2.0_f32), (0.0_f32), (0.0_f32)];
-    let r2_plain = [
-        f64::from((2.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let v2 = [(0.0_f32), (0.0_f32), (0.0_f32)];
-    let v2_plain = [
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
+    let r1 = [0.0_f32, 0.0_f32, 0.0_f32];
+    let r1_plain = [f64::from(0.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let v1 = [0.0_f32, 0.0_f32, 0.0_f32];
+    let v1_plain = [f64::from(0.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let r2 = [2.0_f32, 0.0_f32, 0.0_f32];
+    let r2_plain = [f64::from(2.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let v2 = [0.0_f32, 0.0_f32, 0.0_f32];
+    let v2_plain = [f64::from(0.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
     let mut actual = [7.0_f32; 7];
     let mut expected = [7.0_f64; 7];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_merge_pair_f32(
-            (1.0_f32),
+            1.0_f32,
             r1.as_ptr().cast(),
             v1.as_ptr().cast(),
-            (1.0_f32),
+            1.0_f32,
             r2.as_ptr().cast(),
             v2.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_merge_pair(
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
             r1_plain.as_ptr().cast(),
             v1_plain.as_ptr().cast(),
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
             r2_plain.as_ptr().cast(),
             v2_plain.as_ptr().cast(),
             expected.as_mut_ptr().cast(),
@@ -335,7 +303,7 @@ fn changeover_weight_ratio_central_example() {
         rm_nbody_changeover_weight_ratio(
             RmRatio { num: 1, den: 1 },
             RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -360,7 +328,12 @@ fn changeover_weight_i64_central_example() {
     let mut expected = [7.0_f64; 1];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
-        rm_nbody_changeover_weight_i64(1_i64, 1_i64, actual.as_mut_ptr(), core::ptr::null_mut())
+        rm_nbody_changeover_weight_i64(
+            1_i64,
+            1_i64,
+            actual.as_mut_ptr().cast(),
+            core::ptr::null_mut(),
+        )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
@@ -384,17 +357,17 @@ fn changeover_weight_f32_central_example() {
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_changeover_weight_f32(
-            (1.0_f32),
-            (1.0_f32),
-            actual.as_mut_ptr(),
+            1.0_f32,
+            1.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_changeover_weight(
-            f64::from((1.0_f32)),
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
+            f64::from(1.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -415,7 +388,7 @@ fn changeover_weight_derivative_ratio_central_example() {
         rm_nbody_changeover_weight_derivative_ratio(
             RmRatio { num: 1, den: 20 },
             RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -443,7 +416,7 @@ fn changeover_weight_derivative_i64_central_example() {
         rm_nbody_changeover_weight_derivative_i64(
             0_i64,
             1_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -469,17 +442,17 @@ fn changeover_weight_derivative_f32_central_example() {
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_changeover_weight_derivative_f32(
-            (0.05_f32),
-            (1.0_f32),
-            actual.as_mut_ptr(),
+            0.05_f32,
+            1.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_changeover_weight_derivative(
-            f64::from((0.05_f32)),
-            f64::from((1.0_f32)),
+            f64::from(0.05_f32),
+            f64::from(1.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -503,7 +476,7 @@ fn mutual_hill_radius_ratio_central_example() {
             RmRatio { num: 0, den: 1 },
             RmRatio { num: 0, den: 1 },
             RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -537,7 +510,7 @@ fn mutual_hill_radius_i64_central_example() {
             0_i64,
             0_i64,
             1_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -566,23 +539,23 @@ fn mutual_hill_radius_f32_central_example() {
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_mutual_hill_radius_f32(
-            (1.0_f32),
-            (1.0_f32),
-            (0.0_f32),
-            (0.0_f32),
-            (1.0_f32),
-            actual.as_mut_ptr(),
+            1.0_f32,
+            1.0_f32,
+            0.0_f32,
+            0.0_f32,
+            1.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_mutual_hill_radius(
-            f64::from((1.0_f32)),
-            f64::from((1.0_f32)),
-            f64::from((0.0_f32)),
-            f64::from((0.0_f32)),
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
+            f64::from(1.0_f32),
+            f64::from(0.0_f32),
+            f64::from(0.0_f32),
+            f64::from(1.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -617,7 +590,7 @@ fn kepler_drift_ratio_central_example() {
             pos.as_ptr().cast(),
             vel.as_ptr().cast(),
             RmRatio { num: 1, den: 10 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -653,7 +626,7 @@ fn kepler_drift_i64_central_example() {
             pos.as_ptr().cast(),
             vel.as_ptr().cast(),
             0_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -676,38 +649,30 @@ fn kepler_drift_i64_central_example() {
 
 #[test]
 fn kepler_drift_f32_central_example() {
-    let pos = [(1.0_f32), (0.0_f32), (0.0_f32)];
-    let pos_plain = [
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let vel = [(0.0_f32), (1.0_f32), (0.0_f32)];
-    let vel_plain = [
-        f64::from((0.0_f32)),
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-    ];
+    let pos = [1.0_f32, 0.0_f32, 0.0_f32];
+    let pos_plain = [f64::from(1.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let vel = [0.0_f32, 1.0_f32, 0.0_f32];
+    let vel_plain = [f64::from(0.0_f32), f64::from(1.0_f32), f64::from(0.0_f32)];
     let mut actual = [7.0_f32; 6];
     let mut expected = [7.0_f64; 6];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_kepler_drift_f32(
-            (1.0_f32),
+            1.0_f32,
             pos.as_ptr().cast(),
             vel.as_ptr().cast(),
-            (0.1_f32),
-            actual.as_mut_ptr(),
+            0.1_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_kepler_drift(
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
             pos_plain.as_ptr().cast(),
             vel_plain.as_ptr().cast(),
-            f64::from((0.1_f32)),
+            f64::from(0.1_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -730,7 +695,7 @@ fn hill_radius_ratio_central_example() {
             RmRatio { num: 1, den: 2 },
             RmRatio { num: 3, den: 1 },
             RmRatio { num: 1000, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -762,7 +727,7 @@ fn hill_radius_i64_central_example() {
             0_i64,
             3_i64,
             1000_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -790,21 +755,21 @@ fn hill_radius_f32_central_example() {
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_hill_radius_f32(
-            (2.0_f32),
-            (0.5_f32),
-            (3.0_f32),
-            (1000.0_f32),
-            actual.as_mut_ptr(),
+            2.0_f32,
+            0.5_f32,
+            3.0_f32,
+            1000.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_hill_radius(
-            f64::from((2.0_f32)),
-            f64::from((0.5_f32)),
-            f64::from((3.0_f32)),
-            f64::from((1000.0_f32)),
+            f64::from(2.0_f32),
+            f64::from(0.5_f32),
+            f64::from(3.0_f32),
+            f64::from(1000.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -838,7 +803,7 @@ fn pair_semi_major_axis_ratio_central_example() {
             RmRatio { num: 1, den: 1 },
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -872,7 +837,7 @@ fn pair_semi_major_axis_i64_central_example() {
             1_i64,
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -894,34 +859,26 @@ fn pair_semi_major_axis_i64_central_example() {
 
 #[test]
 fn pair_semi_major_axis_f32_central_example() {
-    let dr = [(1.0_f32), (0.0_f32), (0.0_f32)];
-    let dr_plain = [
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let dv = [(0.0_f32), (1.0_f32), (0.0_f32)];
-    let dv_plain = [
-        f64::from((0.0_f32)),
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-    ];
+    let dr = [1.0_f32, 0.0_f32, 0.0_f32];
+    let dr_plain = [f64::from(1.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let dv = [0.0_f32, 1.0_f32, 0.0_f32];
+    let dv_plain = [f64::from(0.0_f32), f64::from(1.0_f32), f64::from(0.0_f32)];
     let mut actual = [7.0_f32; 1];
     let mut expected = [7.0_f64; 1];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_pair_semi_major_axis_f32(
-            (1.0_f32),
+            1.0_f32,
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_pair_semi_major_axis(
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
             dr_plain.as_ptr().cast(),
             dv_plain.as_ptr().cast(),
             expected.as_mut_ptr().cast(),
@@ -957,7 +914,7 @@ fn pair_eccentricity_ratio_central_example() {
             RmRatio { num: 1, den: 1 },
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -991,7 +948,7 @@ fn pair_eccentricity_i64_central_example() {
             1_i64,
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -1013,34 +970,26 @@ fn pair_eccentricity_i64_central_example() {
 
 #[test]
 fn pair_eccentricity_f32_central_example() {
-    let dr = [(1.0_f32), (0.0_f32), (0.0_f32)];
-    let dr_plain = [
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-        f64::from((0.0_f32)),
-    ];
-    let dv = [(0.0_f32), (1.0_f32), (0.0_f32)];
-    let dv_plain = [
-        f64::from((0.0_f32)),
-        f64::from((1.0_f32)),
-        f64::from((0.0_f32)),
-    ];
+    let dr = [1.0_f32, 0.0_f32, 0.0_f32];
+    let dr_plain = [f64::from(1.0_f32), f64::from(0.0_f32), f64::from(0.0_f32)];
+    let dv = [0.0_f32, 1.0_f32, 0.0_f32];
+    let dv_plain = [f64::from(0.0_f32), f64::from(1.0_f32), f64::from(0.0_f32)];
     let mut actual = [7.0_f32; 1];
     let mut expected = [7.0_f64; 1];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_pair_eccentricity_f32(
-            (1.0_f32),
+            1.0_f32,
             dr.as_ptr().cast(),
             dv.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_pair_eccentricity(
-            f64::from((1.0_f32)),
+            f64::from(1.0_f32),
             dr_plain.as_ptr().cast(),
             dv_plain.as_ptr().cast(),
             expected.as_mut_ptr().cast(),
@@ -1064,7 +1013,7 @@ fn henon_units_hm86_ratio_central_example() {
             RmRatio { num: 4, den: 1 },
             RmRatio { num: 1, den: 1 },
             RmRatio { num: 1, den: 1 },
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -1094,7 +1043,7 @@ fn henon_units_hm86_i64_central_example() {
             4_i64,
             1_i64,
             1_i64,
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -1121,19 +1070,19 @@ fn henon_units_hm86_f32_central_example() {
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_henon_units_hm86_f32(
-            (4.0_f32),
-            (1.0_f32),
-            (1.0_f32),
-            actual.as_mut_ptr(),
+            4.0_f32,
+            1.0_f32,
+            1.0_f32,
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_henon_units_hm86(
-            f64::from((4.0_f32)),
-            f64::from((1.0_f32)),
-            f64::from((1.0_f32)),
+            f64::from(4.0_f32),
+            f64::from(1.0_f32),
+            f64::from(1.0_f32),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
@@ -1160,7 +1109,7 @@ fn scale_ratio_central_example() {
         rm_nbody_scale_ratio(
             RmRatio { num: 2, den: 1 },
             a.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -1190,7 +1139,7 @@ fn scale_i64_central_example() {
         rm_nbody_scale_i64(
             2_i64,
             a.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
@@ -1211,27 +1160,23 @@ fn scale_i64_central_example() {
 
 #[test]
 fn scale_f32_central_example() {
-    let a = [(1.0_f32), (2.0_f32), (3.0_f32)];
-    let a_plain = [
-        f64::from((1.0_f32)),
-        f64::from((2.0_f32)),
-        f64::from((3.0_f32)),
-    ];
+    let a = [1.0_f32, 2.0_f32, 3.0_f32];
+    let a_plain = [f64::from(1.0_f32), f64::from(2.0_f32), f64::from(3.0_f32)];
     let mut actual = [7.0_f32; 3];
     let mut expected = [7.0_f64; 3];
     // SAFETY: each fixed array has the required count and no output overlaps inputs.
     let code = unsafe {
         rm_nbody_scale_f32(
-            (2.0_f32),
+            2.0_f32,
             a.as_ptr().cast(),
-            actual.as_mut_ptr(),
+            actual.as_mut_ptr().cast(),
             core::ptr::null_mut(),
         )
     };
     // SAFETY: the local arrays meet the plain C call's pointer contract.
     let plain = unsafe {
         rm_nbody_scale(
-            f64::from((2.0_f32)),
+            f64::from(2.0_f32),
             a_plain.as_ptr().cast(),
             expected.as_mut_ptr().cast(),
             core::ptr::null_mut(),

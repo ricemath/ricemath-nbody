@@ -87,7 +87,9 @@ def inputs(params: Params) -> Params:
 def classify(name: str, protos: dict[str, Params]) -> tuple[str | None, str]:
     """Classify scalars, fixed vectors and flat body slices from the header."""
     params = protos[name]
-    if any(name.endswith(s) and name.removesuffix(s) in protos for s in ("_ratio", "_i64")):
+    if any(
+        name.endswith(s) and name.removesuffix(s) in protos for s in ("_ratio", "_i64")
+    ):
         return None, "the forms of this language come with its own task"
     if not params or params[-1] != DETAIL:
         return None, "no detail argument"
