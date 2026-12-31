@@ -91,6 +91,9 @@ def decimals(code: str) -> list[str]:
     result: list[str] = []
     pos, previous = 0, ""
     while pos < len(code):
+        if code.startswith("..", pos):
+            pos, previous = pos + 2, ".."
+            continue
         number = (INTEGER if previous == "." else NUMBER).match(code, pos)
         identifier = IDENTIFIER.match(code, pos)
         if number:
@@ -149,11 +152,11 @@ def check_text(text: str, path: str) -> list[str]:
         marked, error = comment_mark(comments.get(line, ""), active)
         if error:
             errors.append(f"{path}:{line}: {error}")
-        for token in decimals(content):
-            if not (marked or active or is_exact(token)):
-                errors.append(
-                    f"{path}:{line}: literal {token} is not exact; use a fraction or mark"
-                )
+        errors.extend(
+            f"{path}:{line}: literal {token} is not exact; use a fraction or mark"
+            for token in decimals(content)
+            if not (marked or active or is_exact(token))
+        )
     return errors
 
 
@@ -192,6 +195,8 @@ def failing_cases() -> tuple[str, ...]:
         "3.1_41",
         "1_000.1",
         "1.1e0",
+        "1..0.1",
+        "1..=0.1",
         "0.1; // cited:",
         "0.1; // exact-ok:",
         "// cited-begin:",
