@@ -14,8 +14,14 @@ const tools = [
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'pyright', 'python3', 'R', 'Rscript', 'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'ruff', 'rustup', 'staticcheck', 'tsc',
   'gfortran', 'fpm', 'javac', 'java', 'dotnet',
+  'gprbuild', 'gprls', 'gnatformat', 'gnatcheck', 'gnatprove', 'cobc',
+  'maturin', 'kotlinc', 'php', 'swift', 'wine', 'x86_64-w64-mingw32-gcc',
+  'eslint', 'prettier', 'gofmt', 'rustc', 'ld', 'as', 'ar',
+  'bash', 'sh', 'git', 'dirname', 'basename', 'cat', 'mkdir', 'mktemp', 'find',
+  'sort', 'grep', 'sed', 'awk', 'diff', 'cp', 'mv', 'rm', 'ln', 'chmod',
+  'env', 'cut', 'tail', 'tee', 'touch', 'uname', 'readlink', 'tar', 'gzip', 'make', 'pkg-config',
 ];
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu'];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu', 'x86_64-pc-windows-gnu'];
 
 function runGate(options = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'nbody-gate-'));
@@ -29,13 +35,17 @@ function runGate(options = {}) {
       writeFileSync(join(workflows, 'ci.yml'), options.workflow);
     }
     copyFileSync(join(root, 'tools/gate.sh'), join(temp, 'tools/gate.sh'));
-    symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+    mkdirSync(join(temp, '.local/share/ricemath-js-tools/node_modules/typescript-eslint'), { recursive: true });
     for (const tool of tools) {
-      if (tool === options.missingTool) continue;
+      if (tool === options.missingTool || options.missingTools?.includes(tool)) continue;
       let body = 'exit 0';
+      if (tool === 'dirname') {
+        symlinkSync('/usr/bin/dirname', join(bin, tool));
+        continue;
+      }
       if (tool === 'cargo') {
         body = `
-if [[ "\${ALLOW_COMPONENTS:-}" == 1 && "$2" == --version ]]; then
+if [[ "$2" == --version ]]; then
   if [[ "$1" == "\${MISSING_COMPONENT:-}" ]]; then exit 8; fi
   exit 0
 fi
@@ -54,6 +64,12 @@ case "$1" in
 esac
 exit 0`;
       } else if (tool === 'python3' && options.missingModule === 'pytest') {
+        body = 'exit 8';
+      } else if (tool === 'Rscript' && options.missingModule === 'testthat') {
+        body = 'exit 8';
+      } else if (tool === 'gprls' && options.missingModule === 'AUnit') {
+        body = 'exit 8';
+      } else if (tool === 'php' && options.missingModule === 'ffi') {
         body = 'exit 8';
       }
       writeFileSync(join(bin, tool), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
@@ -79,36 +95,36 @@ exit 0`;
 function assertFailure(result, message) {
   assert.ifError(result.error);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
+  assert.ok(result.stderr.includes(message), result.stderr);
   assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN/);
   assert.doesNotMatch(result.stdout + result.stderr, /unexpected cargo invocation/);
 }
 
 for (const tool of tools) {
   test(`missing tool ${tool} fails before cargo`, () => {
-    assertFailure(runGate({ missingTool: tool }), `required tool ${tool} is not installed`);
+    assertFailure(runGate({ missingTool: tool }), `MISSING TOOL: ${tool}`);
   });
 }
 for (const target of targets) {
   test(`missing target ${target} fails before cargo`, () => {
     assertFailure(runGate({ missingTarget: target }),
-      `required Rust target ${target} is not installed (rustup target add ${target})`);
+      `MISSING TOOL: Rust target ${target}`);
   });
 }
 test('rustup listing failure is explicit', () => {
-  assertFailure(runGate({ brokenRustup: true }), 'cannot list installed Rust targets');
+  assertFailure(runGate({ brokenRustup: true }), 'MISSING TOOL: Rust targets (rustup target list --installed failed)');
 });
-for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest']) {
+for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'testthat', 'AUnit', 'ffi']) {
   test(`missing module ${module} fails before cargo`, () => {
-    const language = module === 'pytest' ? 'Python' : 'Perl';
-    assertFailure(runGate({ missingModule: module }), `required ${language} module ${module} is missing`);
+    const language = { pytest: 'Python', testthat: 'R', AUnit: 'Ada', ffi: 'PHP' }[module] ?? 'Perl';
+    assertFailure(runGate({ missingModule: module }), `MISSING TOOL: ${language} module ${module}`);
   });
 }
 for (const component of ['fmt', 'clippy']) {
   test(`missing ${component} component fails explicitly`, () => {
     const name = component === 'fmt' ? 'rustfmt' : 'clippy';
     assertFailure(runGate({ allowComponents: true, missingComponent: component }),
-      `required Rust component ${name} is not installed`);
+      `MISSING TOOL: Rust component ${name}`);
   });
 }
 test('unpinned workflow action fails', () => {
@@ -135,53 +151,17 @@ test('the complete gate parses as Bash', () => {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
-test('only repository-file and optional XLL skip paths remain', () => {
-  const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-  const [required, xll] = gate.split('XLL_CC=x86_64-w64-mingw32-gcc');
-  assert.ok(xll, 'optional XLL gate steps exist');
-  assert.doesNotMatch(required, /\bhave_go\b|\bhave(?:[ \t]+(?:["$]|[a-z])|[ \t]*\(\))|command -v cc|rustup target list.*grep/);
-  const skips = gate.split('\n').filter((line) => line.includes('SKIPPED:'));
-  assert.deepEqual(skips, [
-    'if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"',
-    'else echo "SKIPPED: gprbuild is missing"; fi',
-    'else echo "SKIPPED: gnatformat is missing"; fi',
-    'else echo "SKIPPED: gnatcheck is missing"; fi',
-    'else echo "SKIPPED: gnatprove is missing"; fi',
-    'else echo "SKIPPED: gprbuild with AUnit is missing"; fi',
-    'else echo "SKIPPED: cobc is missing"; fi',
-    '  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL requires $XLL_CC"; return 1; fi',
-    '  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL requires Rust target $XLL_TARGET"; return 1; fi',
-    '  else echo "SKIPPED: XLL clang-tidy is missing"; fi',
-    '  else echo "SKIPPED: XLL cppcheck is missing"; fi',
-    '  else echo "SKIPPED: XLL wine is missing"; fi',
-  ]);
-  for (const missing of ['compiler', 'target', 'wine']) {
-    // The package gates after the XLL steps have their own checks; stop before them.
-    const xllOnly = xll.slice(0, xll.indexOf('# A step of a task is a file of its own')) + "printf '\\nGATE GREEN\\n'\n";
-    const block = missing === 'wine'
-      ? xllOnly.slice(xllOnly.indexOf('step "XLL: UDF harness under wine"'))
-      : 'XLL_CC=x86_64-w64-mingw32-gcc' + xllOnly;
-    const setup = `
-step() { printf '\n== %s\n' "$*"; }
-command() {
-  if [[ "$*" == '-v x86_64-w64-mingw32-gcc' ]]; then
-    [[ "$MISSING_XLL" != compiler ]]; return
-  fi
-  if [[ "$*" == '-v wine' ]]; then return 1; fi
-  builtin command "$@"
-}
-rustup() { :; }
-xll_ready() { return 0; }
-J='-j 2'
-XLL_T0=$SECONDS
-`;
-    const result = spawnSync('/bin/bash', ['-euc', setup + block], {
-      cwd: root, env: { ...process.env, MISSING_XLL: missing }, encoding: 'utf8', timeout: 5000,
-    });
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(result.stdout.match(/SKIPPED: XLL/g)?.length, missing === 'wine' ? 1 : 4);
-    assert.match(result.stdout, /GATE GREEN\n$/);
+test('Given several absent tools, when prerequisites run, then every missing tool is named', () => {
+  const result = runGate({ missingTools: ['cc', 'rustup', 'perl', 'python3', 'Rscript'] });
+  assertFailure(result, 'MISSING TOOL: cc');
+  for (const name of ['rustup', 'perl', 'python3', 'Rscript']) {
+    assert.ok(result.stderr.includes(`MISSING TOOL: ${name}`), result.stderr);
+  }
+});
+
+test('Given the gate scripts, when searched, then no missing tool is skipped', () => {
+  for (const name of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
+    assert.doesNotMatch(readFileSync(join(root, name), 'utf8'), /SKIPPED/);
   }
 });
 
