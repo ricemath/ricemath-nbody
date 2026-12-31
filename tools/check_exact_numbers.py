@@ -1,4 +1,4 @@
-# Exact numbers use integer fractions; cited marks measurements, exact-ok marks limits or tables.
+# Exact fractions/dyadics; cited: measurements; exact-ok: limits/tables; -begin:/-end blocks.
 """Check Rust decimal literals without rounding their decimal values."""
 
 from __future__ import annotations
@@ -86,10 +86,10 @@ def scrub(text: str) -> tuple[str, dict[int, str]]:
     return "".join(pieces), comments
 
 
-def decimals(code: str) -> list[str]:
+def decimals(code: str, previous: str) -> tuple[list[str], str]:
     """Return decimal number tokens, excluding integers, bases and tuple indices."""
     result: list[str] = []
-    pos, previous = 0, ""
+    pos = 0
     while pos < len(code):
         if code.startswith("..", pos):
             pos, previous = pos + 2, ".."
@@ -108,7 +108,7 @@ def decimals(code: str) -> list[str]:
             if not char.isspace():
                 previous = char
             pos += 1
-    return result
+    return result, previous
 
 
 def is_decimal(token: str) -> bool:
@@ -146,15 +146,17 @@ def check_text(text: str, path: str) -> list[str]:
     code, comments = scrub(text)
     errors: list[str] = []
     active: set[str] = set()
+    previous = ""
     for line, content in enumerate(code.splitlines(), 1):
         if content.strip() == "#[cfg(test)]":
             break
         marked, error = comment_mark(comments.get(line, ""), active)
         if error:
             errors.append(f"{path}:{line}: {error}")
+        tokens, previous = decimals(content, previous)
         errors.extend(
             f"{path}:{line}: literal {token} is not exact; use a fraction or mark"
-            for token in decimals(content)
+            for token in tokens
             if not (marked or active or is_exact(token))
         )
     return errors
@@ -171,6 +173,7 @@ def passing_cases() -> tuple[str, ...]:
         "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
         "7 + 0xFF + 0b1 + 0o7 + 1_000",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
+        "pair.\n0.1; pair /* gap */ . 1.0",
         '"0.1"; // 0.1\n/* 0.1 /* 0.1 */ 0.1 */ r#"0.3"#',
         "3f64 + 2_f32 + 1_000.5",
         "#[cfg(test)]\n0.3",
@@ -196,6 +199,7 @@ def failing_cases() -> tuple[str, ...]:
         "1_000.1",
         "1.1e0",
         "1..0.1",
+        "1..\n0.1",
         "1..=0.1",
         "0.1; // cited:",
         "0.1; // exact-ok:",
