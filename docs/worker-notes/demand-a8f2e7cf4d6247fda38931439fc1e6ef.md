@@ -10,3 +10,4 @@ Header generation and fixed-output casts corrected. Central examples now compile
 Python lint is clean. Generated edge checks reject precision loss and zero denominators across all 22 new exports. Final focused checks and release ABI build are running.
 Kotlin coverage passed; C clippy clean and 62 focused tests passed before adding signed-ratio and pointer-validation edge tests. Final lint and ABI checks next.
 Swift and Kotlin coverage pass. C# coverage found the Henon plain name lives in the extension header; fixed its base-name lookup across all headers. PHP page needs the explicit local-library override.
+Final fixes: extension-header base lookup in documentation tests, and exact bit construction for 2^63 test input. Re-running workspace lint, no_std lint, and focused suites.
