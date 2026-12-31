@@ -195,7 +195,9 @@ def run(root: Path) -> list:
 def self_test() -> None:
     """Check the checker."""
     funcs = ["rafter_length", "slope"]
-    assert crate_functions("pub use number::{ExactNumber, Fraction};\npub use gravity::{energy, accelerations};") == ["energy", "accelerations"]
+    exports = "pub use number::{ExactNumber, Fraction};\n"
+    exports += "pub use gravity::{energy, accelerations};"
+    assert crate_functions(exports) == ["energy", "accelerations"]
     gf = "### rafter_length\n\n**In plain words:** Tells length.\n\n**Inputs:** x\n\n"
     gf += "### slope\n\n**In plain words:** Tells slope.\n"
     pw = plain_words(gf)
