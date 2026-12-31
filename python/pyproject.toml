@@ -47,3 +47,6 @@ manifest-path = "pyo3/Cargo.toml"
 bindings = "pyo3"
 module-name = "pyrmathnbody._native_pyo3"
 python-source = "."
+
+# Assistant metadata is a package resource read with importlib.resources.
+include = [{ path = "pyrmathnbody/assistant.json", format = "wheel" }]
