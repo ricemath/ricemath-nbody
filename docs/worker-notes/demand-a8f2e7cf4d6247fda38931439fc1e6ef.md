@@ -11,3 +11,5 @@ Python lint is clean. Generated edge checks reject precision loss and zero denom
 Kotlin coverage passed; C clippy clean and 62 focused tests passed before adding signed-ratio and pointer-validation edge tests. Final lint and ABI checks next.
 Swift and Kotlin coverage pass. C# coverage found the Henon plain name lives in the extension header; fixed its base-name lookup across all headers. PHP page needs the explicit local-library override.
 Final fixes: extension-header base lookup in documentation tests, and exact bit construction for 2^63 test input. Re-running workspace lint, no_std lint, and focused suites.
+Final language checks passed: Swift coverage, Kotlin coverage, C# suite, PHP coverage/page, and all header-reading generators. The optional no-default-features all-targets check exposes an existing missing Vec import in CAPI unit tests; verifying the no_std library separately without changing that unrelated test.
+All implementation and tests written. Full gate intentionally deferred to factory under session rules; final focused verification recorded in the response.
