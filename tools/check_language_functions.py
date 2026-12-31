@@ -9,10 +9,13 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 """
 
 import re
+import shutil
+import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
@@ -153,8 +156,112 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
     path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
 
 
+def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
+    """Prove that independent language updates merge in a temporary repository."""
+    git = shutil.which("git")
+    if git is None:
+        print("self-test: gap merge skipped: git is absent")
+        return
+
+    def run(*args: str) -> str:
+        """Run Git only in the temporary test tree, without hooks or signing."""
+        return subprocess.run(
+            [git, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", *args],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.strip()
+
+    run("init", "--quiet")
+    run("config", "user.name", "Test")
+    run("config", "user.email", "test@example.invalid")
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Initial gaps")
+    base = run("rev-parse", "HEAD")
+    run("checkout", "--quiet", "-b", "go")
+    write_gaps(gaps, lost - {("go", "shared")}, [])
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Complete Go function")
+    run("checkout", "--quiet", "-b", "java", base)
+    write_gaps(gaps, lost - {("java", "shared")}, [])
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Complete Java function")
+    run("merge", "--quiet", "--no-edit", "go")
+    assert read_gaps(gaps) == lost - {("go", "shared"), ("java", "shared")}
+
+
+def gap_self_test() -> None:
+    """Check separate files, monotone updates, strict errors and independent merges."""
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        gaps = root / "tools/language_gaps"
+        lost = {("go", "shared"), ("go", "other"), ("java", "shared")}
+        write_gaps(gaps, lost, [])
+        assert {p.name for p in gaps.iterdir()} == {"go.txt", "java.txt"}
+        assert read_gaps(gaps) == lost
+        go, java = gaps / "go.txt", gaps / "java.txt"
+        assert go.read_text(encoding="utf-8") == (
+            "# Functions of the C header that this language does not have yet. "
+            "Write them; add no line.\nother\nshared\n"
+        )
+        java_bytes, java_time = java.read_bytes(), java.stat().st_mtime_ns
+        errors = check(lost - {("go", "shared")}, [], read_gaps(gaps))
+        assert errors == ["go: shared is there: run --write"]
+        write_gaps(gaps, lost - {("go", "shared")}, [])
+        assert read_gaps(gaps) == lost - {("go", "shared")}
+        assert java.read_bytes() == java_bytes
+        assert java.stat().st_mtime_ns == java_time
+        go_time = go.stat().st_mtime_ns
+        write_gaps(gaps, lost | {("go", "new"), ("perl", "new")}, [])
+        assert read_gaps(gaps) == lost - {("go", "shared")}
+        assert go.stat().st_mtime_ns == go_time
+        write_gaps(gaps, {("java", "shared")}, [])
+        assert not go.exists()
+        write_gaps(gaps, lost, [])
+        assert not go.exists()  # A removed file must not be recreated.
+        write_gaps(gaps, set(), [])
+        assert not list(gaps.iterdir())
+        write_gaps(gaps, lost, [])
+        assert not list(gaps.iterdir())  # An empty folder is still an existing list.
+        for filename, content in (
+            ("unknown.txt", "shared\n"),
+            ("go.csv", "shared\n"),
+            ("go.txt", "shared: java\n"),
+        ):
+            invalid = gaps / filename
+            invalid.write_text(content, encoding="utf-8")
+            try:
+                read_gaps(gaps)
+            except ValueError as error:
+                assert filename in str(error)
+            else:
+                raise AssertionError(filename)
+            invalid.unlink()
+        old = gaps.with_suffix(".txt")
+        old.write_text("shared: go java\n", encoding="utf-8")
+        for operation in (lambda: read_gaps(gaps), lambda: write_gaps(gaps, lost, [])):
+            try:
+                operation()
+            except ValueError as error:
+                assert "git rm tools/language_gaps.txt" in str(error)
+                assert "python3 -I tools/check_language_functions.py --write" in str(error)
+            else:
+                raise AssertionError("legacy gap file accepted")
+        old.unlink()
+        gaps.rmdir()
+        write_gaps(gaps, lost, [("go", "other", "not exposed")])
+        assert read_gaps(gaps) == lost - {("go", "other")}
+        write_gaps(gaps, set(), [])
+        gaps.rmdir()
+        write_gaps(gaps, lost, [])
+        gap_merge_test(root, gaps, lost)
+
+
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     """Take one function away from each language; the check must name it."""
+    gap_self_test()
     out = []
     for language, there in have.items():
         name = next((n for n in all_names if spellings(n) & there), None)
