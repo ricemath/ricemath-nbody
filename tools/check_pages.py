@@ -39,7 +39,7 @@ BANNED = (
 PAGES = (
     "README.md|python/README.md|wasm/js/README.md|go/README.md|r/README.md|fortran/README.md"
     "|java/README.md|csharp/README.md|kotlin/README.md|php/README.md|swift/README.md|vb/README.md"
-    "|docs/*.md|docs/pages/*.md"
+    "|cobol/README.md|docs/*.md|docs/pages/*.md"
     "|docs/guide/numbers-with-an-uncertainty.md"
 ).split(SEP)
 OWN = (

@@ -620,3 +620,14 @@ The copybook `copy/RMUNCERT.cpy` has one group of entries with names that end in
 ### How to read the note
 
 The note field (for example `RM-HILL-RADIUS-NOTE-U`) is 0 when there is nothing to report. A note is not a failure: the status is 0 and the result is complete. The kind is `MOD (note, 256)` (`RM-NOTE-NEAR-LIMIT` is 1: an input is within 2 standard deviations of its limit) and the input is `note / 256`, counted from 1. The call `rm_nbody_note_text` gives the text. A std_dev that is negative, infinite or NaN gives status 6 (`RM-BAD-STD-DEV`). Read the note after every call.
+
+## Release notes
+
+The COBOL binding calls the C library through the copybooks in `cobol/copy/`. The page shows the functions with an uncertainty and the checked functions.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
