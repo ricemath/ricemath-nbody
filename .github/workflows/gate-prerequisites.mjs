@@ -35,7 +35,9 @@ function runGate(options = {}) {
       writeFileSync(join(workflows, 'ci.yml'), options.workflow);
     }
     copyFileSync(join(root, 'tools/gate.sh'), join(temp, 'tools/gate.sh'));
-    mkdirSync(join(temp, '.local/share/ricemath-js-tools/node_modules/typescript-eslint'), { recursive: true });
+    if (!options.missingNodeModule) {
+      mkdirSync(join(temp, '.local/share/ricemath-js-tools/node_modules/typescript-eslint'), { recursive: true });
+    }
     for (const tool of tools) {
       if (tool === options.missingTool || options.missingTools?.includes(tool)) continue;
       let body = 'exit 0';
@@ -63,9 +65,9 @@ case "$1" in
   -MTest2::V0) [[ "\${MISSING_MODULE:-}" == Test2::V0 ]] && exit 8 ;;
 esac
 exit 0`;
-      } else if (tool === 'python3' && options.missingModule === 'pytest') {
+      } else if (tool === 'python3' && ['pytest', 'pip', 'venv', 'maturin'].includes(options.missingModule)) {
         body = 'exit 8';
-      } else if (tool === 'Rscript' && options.missingModule === 'testthat') {
+      } else if (tool === 'Rscript' && ['testthat', 'codetools'].includes(options.missingModule)) {
         body = 'exit 8';
       } else if (tool === 'gprls' && options.missingModule === 'AUnit') {
         body = 'exit 8';
@@ -114,9 +116,9 @@ for (const target of targets) {
 test('rustup listing failure is explicit', () => {
   assertFailure(runGate({ brokenRustup: true }), 'MISSING TOOL: Rust targets (rustup target list --installed failed)');
 });
-for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'testthat', 'AUnit', 'ffi']) {
+for (const module of ['FFI::Platypus', 'Test2::V0', 'pytest', 'pip', 'venv', 'maturin', 'testthat', 'codetools', 'AUnit', 'ffi']) {
   test(`missing module ${module} fails before cargo`, () => {
-    const language = { pytest: 'Python', testthat: 'R', AUnit: 'Ada', ffi: 'PHP' }[module] ?? 'Perl';
+    const language = { pytest: 'Python', pip: 'Python', venv: 'Python', maturin: 'Python', testthat: 'R', codetools: 'R', AUnit: 'Ada', ffi: 'PHP' }[module] ?? 'Perl';
     assertFailure(runGate({ missingModule: module }), `MISSING TOOL: ${language} module ${module}`);
   });
 }
@@ -161,9 +163,28 @@ test('Given several absent tools, when prerequisites run, then every missing too
 
 test('Given the gate scripts, when searched, then no missing tool is skipped', () => {
   for (const name of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
-    assert.doesNotMatch(readFileSync(join(root, name), 'utf8'), /SKIPPED/);
+    assert.ok(!readFileSync(join(root, name), 'utf8').includes('SKIPPED'), name);
   }
 });
+
+test('Given a missing Node module, when prerequisites run, then the gate fails', () => {
+  assertFailure(runGate({ missingNodeModule: true }), 'MISSING TOOL: Node module typescript-eslint');
+});
+
+for (const [folder, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet']]) {
+  test(`Given no ${tool}, when the ${folder} package gate runs, then it fails`, () => {
+    const temp = mkdtempSync(join(tmpdir(), 'nbody-package-gate-'));
+    try {
+      symlinkSync('/usr/bin/dirname', join(temp, 'dirname'));
+      const result = spawnSync('/bin/bash', [join(root, folder, 'gate.sh')], {
+        env: { PATH: temp, HOME: temp }, encoding: 'utf8', timeout: 5000,
+      });
+      assertFailure(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+}
 
 function runReleaseCheck(change = () => {}) {
   const temp = mkdtempSync(join(tmpdir(), 'nbody-release-'));

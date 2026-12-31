@@ -8,7 +8,7 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/g
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
 export RICEMATH_REPO_TESTS=1
-cd "$(dirname "$0")/.."
+cd "${0%/*}/.."
 # All prerequisite checks finish before a build or a scoped review starts.
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$JS_TOOLS/node_modules/.bin:$PATH"
@@ -59,7 +59,7 @@ check_tools() {
     done
   fi
   if command -v python3 >/dev/null 2>&1; then
-    for tool in pytest pip venv; do
+    for tool in pytest pip venv maturin; do
       if ! python3 -c "import $tool" >/dev/null 2>&1; then
         missing_tool "Python module $tool"
         missing=1

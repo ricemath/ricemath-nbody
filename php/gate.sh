@@ -6,7 +6,7 @@ here="${BASH_SOURCE[0]%/*}"
 cd "$here/.."
 
 php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo "PHP: version $(php -r 'echo PHP_VERSION;') is older than 8.2" >&2; exit 1; }
-php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "PHP: the extension ffi is not loaded" >&2; exit 1; }
+php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "MISSING TOOL: PHP module ffi" >&2; exit 1; }
 
 echo "== PHP: build the C library"
 cargo build --release --offline --locked -p ricemath-nbody-capi
