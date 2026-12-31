@@ -1,0 +1,16 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+changeover_weight_derivative_f32_propagate
+changeover_weight_derivative_f32_u
+changeover_weight_derivative_u
+changeover_weight_f32_propagate
+changeover_weight_f32_u
+changeover_weight_u
+henon_units_hm86_f32_propagate
+henon_units_hm86_f32_u
+henon_units_hm86_u
+hill_radius_f32_propagate
+hill_radius_f32_u
+hill_radius_u
+mutual_hill_radius_f32_propagate
+mutual_hill_radius_f32_u
+mutual_hill_radius_u

@@ -3,20 +3,24 @@
 Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
-tools/language_gaps.txt has the functions that are not written yet: `function: language language`.
-This list only becomes shorter: --write takes lines away, and makes the file when there is none.
+tools/language_gaps/LANGUAGE.txt lists the functions that LANGUAGE has not written yet.
+Each list only becomes shorter: --write changes only lists that shrink and removes empty files.
+When the folder does not exist, --write creates it from the current sources.
 --exports compares the header with the names in the compiled C library.
 """
 
+import asyncio
 import re
+import shutil
 import sys
 from collections import Counter
 from fnmatch import fnmatch
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
-GAPS = "tools/language_gaps.txt"
+GAPS = "tools/language_gaps"
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -133,28 +137,185 @@ def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]
 
 
 def read_gaps(path: Path) -> set[tuple[str, str]]:
-    """Return the list of functions that are not written yet."""
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    lines = [x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")]
-    return {(x, name) for name, where in lines for x in where.split()}
+    """Read the language files, rejecting legacy lists and unknown file names."""
+    if path.with_suffix(".txt").exists():
+        message = (
+            "tools/language_gaps.txt is obsolete: take the version of the base; "
+            "when the base has no old file, run `git rm tools/language_gaps.txt`, "
+            "then run `python3 -I tools/check_language_functions.py --write`"
+        )
+        raise ValueError(message)
+    if not path.exists():
+        return set()
+    if not path.is_dir():
+        message = f"{path}: expected a folder of language gap files"
+        raise ValueError(message)
+    gaps: set[tuple[str, str]] = set()
+    for file in sorted(path.iterdir()):
+        language = file.stem
+        if file.suffix != ".txt" or language not in LANGUAGES or not file.is_file():
+            message = f"{file}: unknown language gap file; expected LANGUAGE.txt from LANGUAGES"
+            raise ValueError(message)
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            if not re.fullmatch(r"[A-Za-z0-9_]+", line):
+                message = f"{file}: invalid function name: {line}"
+                raise ValueError(message)
+            gaps.add((language, line))
+    return gaps
 
 
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
-    """Write the gap list; a list that exists only becomes shorter."""
+    """Change only language lists that shrink; create lists only on initialization."""
+    previous = read_gaps(path)
     now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
-    if path.is_file():
-        now &= read_gaps(path)
-    lines = [
-        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}" for n in sorted({n for _, n in now})
-    ]
+    if path.exists():
+        now &= previous
+    path.mkdir(parents=True, exist_ok=True)
     head = (
-        "# Functions of the C header that a language does not have yet. Write them; add no line.\n"
+        "# Functions of the C header that this language does not have yet. "
+        "Write them; add no line.\n"
     )
-    path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
+    languages = {file.stem for file in path.iterdir()} | {x for x, _ in now}
+    for language in sorted(languages):
+        before = {n for x, n in previous if x == language}
+        after = {n for x, n in now if x == language}
+        if before == after and after:
+            continue
+        file = path / f"{language}.txt"
+        if after:
+            file.write_text(head + "".join(n + "\n" for n in sorted(after)), encoding="utf-8")
+        else:
+            file.unlink()
+
+
+async def gap_git(git: str, root: Path, args: tuple[str, ...]) -> str:
+    """Run one bounded Git operation in the temporary self-test repository."""
+    process = await asyncio.create_subprocess_exec(
+        git,
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgsign=false",
+        *args,
+        cwd=root,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=5)
+    assert process.returncode == 0, stderr.decode()
+    return stdout.decode().strip()
+
+
+def gap_merge_test(root: Path, gaps: Path, lost: set[tuple[str, str]]) -> None:
+    """Prove that independent language updates merge in a temporary repository."""
+    git = shutil.which("git")
+    if git is None:
+        print("self-test: gap merge skipped: git is absent")
+        return
+
+    def run(*args: str) -> str:
+        """Run Git only in the temporary test tree, without hooks or signing."""
+        return asyncio.run(gap_git(git, root, args))
+
+    run("init", "--quiet", "--initial-branch=initial")
+    run("config", "user.name", "Test")
+    run("config", "user.email", "test@example.invalid")
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Initial gaps")
+    base = run("rev-parse", "HEAD")
+    run("checkout", "--quiet", "-b", "go")
+    write_gaps(gaps, lost - {("go", "shared")}, [])
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Complete Go function")
+    run("checkout", "--quiet", "-b", "java", base)
+    write_gaps(gaps, lost - {("java", "shared")}, [])
+    run("add", ".")
+    run("commit", "--quiet", "-m", "Complete Java function")
+    run("merge", "--quiet", "--no-edit", "go")
+    assert read_gaps(gaps) == lost - {("go", "shared"), ("java", "shared")}
+
+
+def gap_error_test(gaps: Path, lost: set[tuple[str, str]]) -> None:
+    """Reject unknown files, malformed function names, and the obsolete shared list."""
+    for filename, content in (
+        ("unknown.txt", "shared\n"),
+        ("go.csv", "shared\n"),
+        ("go.txt", "shared: java\n"),
+    ):
+        invalid = gaps / filename
+        invalid.write_text(content, encoding="utf-8")
+        message = ""
+        try:
+            read_gaps(gaps)
+        except ValueError as error:
+            message = str(error)
+        assert filename in message
+        invalid.unlink()
+    old = gaps.with_suffix(".txt")
+    old.write_text("shared: go java\n", encoding="utf-8")
+    for operation in (lambda: read_gaps(gaps), lambda: write_gaps(gaps, lost, [])):
+        message = ""
+        try:
+            operation()
+        except ValueError as error:
+            message = str(error)
+        assert "git rm tools/language_gaps.txt" in message
+        assert "python3 -I tools/check_language_functions.py --write" in message
+    old.unlink()
+
+
+def gap_self_test() -> None:
+    """Check separate files, monotone updates, strict errors and independent merges."""
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        gaps = root / "tools/language_gaps"
+        lost = {("go", "shared"), ("go", "other"), ("java", "shared")}
+        write_gaps(gaps, lost, [])
+        assert {p.name for p in gaps.iterdir()} == {"go.txt", "java.txt"}
+        assert read_gaps(gaps) == lost
+        go, java = gaps / "go.txt", gaps / "java.txt"
+        assert go.read_text(encoding="utf-8") == (
+            "# Functions of the C header that this language does not have yet. "
+            "Write them; add no line.\nother\nshared\n"
+        )
+        java_bytes, java_time = java.read_bytes(), java.stat().st_mtime_ns
+        errors = check(lost - {("go", "shared")}, [], read_gaps(gaps))
+        assert errors == ["go: shared is there: run --write"]
+        write_gaps(gaps, lost - {("go", "shared")}, [])
+        assert read_gaps(gaps) == lost - {("go", "shared")}
+        assert java.read_bytes() == java_bytes
+        assert java.stat().st_mtime_ns == java_time
+        go_time = go.stat().st_mtime_ns
+        write_gaps(gaps, lost | {("go", "new"), ("perl", "new")}, [])
+        assert read_gaps(gaps) == lost - {("go", "shared")}
+        assert go.stat().st_mtime_ns == go_time
+        assert "go: new is absent" in check(lost | {("go", "new")}, [], read_gaps(gaps))
+        write_gaps(gaps, {("java", "shared")}, [])
+        assert not go.exists()
+        write_gaps(gaps, lost, [])
+        assert not go.exists()  # A removed file must not be recreated.
+        write_gaps(gaps, set(), [])
+        assert not list(gaps.iterdir())
+        write_gaps(gaps, lost, [])
+        assert not list(gaps.iterdir())  # An empty folder is still an existing list.
+        go.write_text("# No remaining functions\n", encoding="utf-8")
+        write_gaps(gaps, lost, [])
+        assert not go.exists()
+        gap_error_test(gaps, lost)
+        gaps.rmdir()
+        write_gaps(gaps, lost, [("go", "other", "not exposed")])
+        assert read_gaps(gaps) == lost - {("go", "other")}
+        write_gaps(gaps, set(), [])
+        gaps.rmdir()
+        write_gaps(gaps, lost, [])
+        gap_merge_test(root, gaps, lost)
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     """Take one function away from each language; the check must name it."""
+    gap_self_test()
     out = []
     for language, there in have.items():
         name = next((n for n in all_names if spellings(n) & there), None)
@@ -227,4 +388,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as error:
+        sys.exit(str(error))

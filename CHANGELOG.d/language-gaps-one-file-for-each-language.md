@@ -1,0 +1,1 @@
+- Store unfinished C header functions in `tools/language_gaps/LANGUAGE.txt` so independent language updates merge without a shared-line conflict. Keep gap updates removal-only, reject obsolete lists and unknown language files, and test independent Git merges.
