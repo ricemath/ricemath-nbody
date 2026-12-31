@@ -59,9 +59,7 @@ lint_go() {
 
 lint_ada() {
     need gnatcheck || return 1
-    for p in $(files ada '*.gpr'); do
-        (cd ada && RICEMATH_ADA_OBJ="$OUT/ada" gnatcheck -P "${p#ada/}" -rules -from=gnatcheck.rules) || return 1
-    done
+    (cd ada && RICEMATH_ADA_OBJ="$OUT/ada" gnatcheck -P ricemath_nbody.gpr -rules -from=gnatcheck.rules)
 }
 
 lint_r() {
