@@ -26,7 +26,7 @@ fn each_list_has_forms_or_reasons_without_placeholders() {
             let cells: Vec<_> = line.split('\t').collect();
             assert_eq!(cells.len(), 9, "{}: {line}", path.display());
             assert!(!cells.contains(&"?"), "{}: {line}", path.display());
-            assert!(!cells[0].is_empty());
+            assert_ne!(cells[0], "");
             if cells[1..6].contains(&"-") {
                 assert!(!cells[8].is_empty(), "{}: {line}", path.display());
             }
