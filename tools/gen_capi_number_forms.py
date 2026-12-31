@@ -16,7 +16,6 @@ OUT_LEN = {
     "scale": 3,
     "henon_units_hm86": 3,
 }
-REASON = "the forms of this language come with its own task"
 
 
 def catalog() -> list[dict[str, str]]:
