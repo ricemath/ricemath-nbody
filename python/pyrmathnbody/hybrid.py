@@ -8,9 +8,13 @@
 
 from . import BACKEND
 from ._hybrid import c99, c99_f32, dll98, dll98_f32
+from ._number_dispatch import _install
+from ._number_forms import HYBRID_FORMS
 
 __all__ = ["c99", "c99_f32", "dll98", "dll98_f32"]
 
 # The compiled module replaces the ctypes functions, which also give the static signatures.
 if BACKEND.__name__.endswith("._native_pyo3"):
     globals().update({name: getattr(BACKEND.hybrid, name) for name in __all__})
+
+globals().update(_install({name: globals()[name] for name in __all__}, HYBRID_FORMS))

@@ -13,7 +13,7 @@ import pyrmathnbody as nb
 import pytest
 from pyrmathnbody import _functions
 from pyrmathnbody._functions import SHAPES
-from pyrmathnbody._number_forms import FORMS
+from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS
 
 
 def test_given_large_integer_when_rounded_then_error() -> None:
@@ -97,6 +97,9 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
     for row in _catalogue():
         name = row["function"]
         if row["f64"] == "-":
+            continue
+        if name.startswith("hybrid_"):
+            assert name.removeprefix("hybrid_") in HYBRID_FORMS
             continue
         if name not in FORMS:
             assert f"| `{name}` |" in page, name

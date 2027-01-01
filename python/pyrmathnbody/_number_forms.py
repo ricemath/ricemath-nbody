@@ -224,3 +224,16 @@ FORMS = {
         True,
     ),
 }
+
+HYBRID_FORMS = {
+    "c99": (
+        "mu:m pos:w vel:w r_crit:m work:work dt:s steps:i substeps:i",
+        True,
+        True,
+    ),
+    "dll98": (
+        "mu:m pos:w vel:w r_crit:m work:work dt:s steps:i shells:shells",
+        True,
+        True,
+    ),
+}

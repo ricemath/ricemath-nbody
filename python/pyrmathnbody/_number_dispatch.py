@@ -65,6 +65,26 @@ def _convert(value: object, *, narrow: bool) -> object:
     return _real(value, narrow=narrow)
 
 
+def _parts(value: object, kind: str) -> object:
+    """Exclude Boolean hybrid flags and integer shell controls from real inputs."""
+    parts: Any = value
+    if kind == "work":
+        return parts[:2]
+    if kind == "shells":
+        return parts[2:]
+    return value
+
+
+def _convert_field(value: object, kind: str, *, narrow: bool) -> object:
+    """Preserve the packed shape of hybrid work and shell arguments."""
+    parts: Any = value
+    if kind == "work":
+        return (*_convert(parts[:2], narrow=narrow), parts[2])
+    if kind == "shells":
+        return (*parts[:2], _real(parts[2], narrow=narrow))
+    return _convert(value, narrow=narrow)
+
+
 def _copyback(original: object, converted: object) -> None:
     """Write nested work tuples through their mutable component arrays."""
     target: Any = original
@@ -93,7 +113,9 @@ def _wrap(
         real_fields = [
             (key, kind) for key, kind in fields if key in bound.arguments and kind != "i"
         ]
-        leaves = [x for key, _ in real_fields for x in _leaves(bound.arguments[key])]
+        leaves = [
+            x for key, kind in real_fields for x in _leaves(_parts(bound.arguments[key], kind))
+        ]
         narrow = force_f32 or (bool(leaves) and all(_is_float32(x) for x in leaves))
         # Validate every leaf, including booleans nested in an output/work container.
         for x in leaves:
@@ -105,10 +127,13 @@ def _wrap(
         changed = []
         for key, kind in real_fields:
             original = bound.arguments[key]
-            needs = any(isinstance(x, int | Fraction) or _is_float32(x) for x in _leaves(original))
+            needs = any(
+                isinstance(x, int | Fraction) or _is_float32(x)
+                for x in _leaves(_parts(original, kind))
+            )
             if needs:
-                bound.arguments[key] = _convert(original, narrow=narrow)
-                if kind == "w":
+                bound.arguments[key] = _convert_field(original, kind, narrow=narrow)
+                if kind in {"w", "work"}:
                     changed.append((original, key))
         try:
             return (single if narrow else plain)(*bound.args, **bound.kwargs)
