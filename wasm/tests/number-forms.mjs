@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load, NbodyError } from "../js/nbody.js";
 
-const module = await load(await readFile(process.argv[2] ?? "target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
+const module = await load(await readFile(process.env.NBODY_WASM ?? process.argv[2] ?? "target/wasm32-unknown-unknown/release/ricemath_nbody_wasm.wasm"));
 
 test("rounded ratios reject 2^53 + 1, zero denominators and integers outside i64", () => {
   for (const value of [2n ** 53n + 1n, {num: 1n, den: 0n}, 2n ** 63n, -(2n ** 63n) - 1n]) {
