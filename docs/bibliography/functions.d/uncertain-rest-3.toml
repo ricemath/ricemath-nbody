@@ -1,0 +1,25 @@
+["add_u"]
+kind = "same-as"
+of = "add"
+note = "Independent first-order analytic propagation of measured vector components."
+
+["sub_u"]
+kind = "same-as"
+of = "sub"
+note = "Independent first-order analytic propagation of measured vector components."
+
+["dot_u"]
+kind = "same-as"
+of = "dot"
+note = "Independent first-order analytic propagation of measured vector components."
+
+["cross_u"]
+kind = "same-as"
+of = "cross"
+note = "Independent first-order analytic propagation of measured vector components."
+
+["norm_u"]
+kind = "same-as"
+of = "norm"
+note = "Independent first-order analytic propagation of measured vector components."
+

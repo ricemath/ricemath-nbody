@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-add	yes	native	-	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
-sub	yes	native	-	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
+add	yes	native	yes	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
+sub	yes	native	yes	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
 scale	yes	native	yes	rounded	yes		2.0, [1.0_f64, 2.0, 3.0]	all listed forms available
-dot	yes	native	-	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
-cross	yes	native	-	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
-norm	yes	native	-	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
+dot	yes	native	yes	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
+cross	yes	native	yes	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters
+norm	yes	native	yes	-	-			ratio and integer: the generator does not convert vector or mutable slice parameters

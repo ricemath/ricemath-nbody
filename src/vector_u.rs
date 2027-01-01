@@ -112,6 +112,7 @@ fn vector_uncertain<T: Float, const N: usize, const M: usize>(
 /// correlations are not returned. Large uncertainties can require caller Monte Carlo.
 ///
 /// # References
+///
 /// Same as `add`; see its sources.
 pub fn add_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
@@ -156,6 +157,7 @@ pub fn add_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// correlations are not returned. Large uncertainties can require caller Monte Carlo.
 ///
 /// # References
+///
 /// Same as `sub`; see its sources.
 pub fn sub_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
@@ -200,6 +202,7 @@ pub fn sub_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// correlations are not returned. Large uncertainties can require caller Monte Carlo.
 ///
 /// # References
+///
 /// Same as `dot`; see its sources.
 pub fn dot_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
     let [a0, a1, a2] = a;
@@ -245,6 +248,7 @@ pub fn dot_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<Uncer
 /// correlations are not returned. Large uncertainties can require caller Monte Carlo.
 ///
 /// # References
+///
 /// Same as `cross`; see its sources.
 pub fn cross_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
@@ -291,6 +295,7 @@ pub fn cross_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Un
 /// correlations are not returned. Large uncertainties can require caller Monte Carlo.
 ///
 /// # References
+///
 /// Same as `norm`; see its sources.
 pub fn norm_u<T: Float>(a: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
     let [x, y, z] = a.map(|v| v.value().to_f64());

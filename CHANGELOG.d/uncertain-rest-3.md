@@ -1,0 +1,1 @@
+- Added measured vector forms `add_u`, `sub_u`, `dot_u`, `cross_u` and `norm_u` with analytic standard deviations; documented list and state reasons for the remaining selected forms.
