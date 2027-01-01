@@ -3531,6 +3531,17 @@ mod r5 {
                 );
                 let w = changeover_weight_u(r_meas, crit_meas).unwrap();
                 let d = changeover_weight_derivative_u(r_meas, crit_meas).unwrap();
+                let values = [r, T::from_f64(rc)];
+                let sds = [T::from_f64(1e-3); 2];
+                for p in [
+                    changeover_weight_propagate(values, sds, None).unwrap(),
+                    ricemath_nbody::encounter::changeover_weight_derivative_propagate(
+                        values, sds, None,
+                    ).unwrap(),
+                ] {
+                    assert!(p.gradient.iter().all(|g| g.to_f64().to_bits() == 0.0_f64.to_bits()));
+                    assert_eq!(p.output.std_dev.to_f64().to_bits(), 0.0_f64.to_bits());
+                }
                 if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
                 {
                     bad.push(format!(
@@ -3838,5 +3849,124 @@ mod r5 {
         let a = ricemath_nbody::batch::batch_kernel();
         assert_ne!(a, "");
         assert_eq!(a, ricemath_nbody::batch::batch_kernel());
+    }
+}
+
+/// Additional boundary probes for findings that the independent report left unmeasured.
+mod open_findings {
+    use super::*;
+    use ricemath_nbody::encounter::{
+        changeover_weight_derivative_propagate, changeover_weight_derivative_u,
+        changeover_weight_propagate, changeover_weight_u,
+    };
+    use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
+    use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
+    use ricemath_nbody::uncertain::{Measured, Uncertain, UncertainError};
+
+    fn field_limits<T: Float>() {
+        let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for mass in [T::ONE, tiny, T::MAX] {
+            for n in [0, 1, 2] {
+                let mu = vec![mass; n];
+                let pos = vec![[T::ZERO; 3]; n];
+                for soft in [T::ZERO, T::ONE] {
+                    let mut tiled = vec![[T::ZERO; 3]; n];
+                    let mut tree = tiled.clone();
+                    let mut nodes = vec![TreeNode::EMPTY; 80];
+                    let mut order = vec![0; n];
+                    let a = accelerations_tiled_nhp07(&mu, &pos, soft, 4, &mut tiled);
+                    let b = accelerations_tree_bh86(
+                        &mu, &pos, soft, T::HALF,
+                        TreeWork { nodes: &mut nodes, order: &mut order }, &mut tree,
+                    );
+                    for (result, output) in [(a, tiled), (b, tree)] {
+                        if n == 0 {
+                            assert!(matches!(result, Err(Error::InvalidInput { name: "mu", .. })));
+                        } else if n == 2 && soft.to_f64().to_bits() == 0.0_f64.to_bits() {
+                            assert!(matches!(result, Err(Error::NoValue { .. })));
+                        } else {
+                            result.unwrap();
+                            assert!(output.iter().flatten().all(|x| x.to_f64().to_bits() == 0.0_f64.to_bits()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_23_d3_24_field_limits_both_types() {
+        field_limits::<f32>();
+        field_limits::<f64>();
+    }
+
+    fn finite_uncertainty<T: Float>(r: Result<Uncertain<T>, UncertainError>) {
+        if let Ok(u) = r {
+            assert!(u.value.is_finite());
+            assert!(u.std_dev.is_finite());
+        }
+    }
+
+    fn uncertainty_limits<T: Float>() {
+        let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for value in [tiny, T::MAX] {
+            for sd in [T::ZERO, tiny, T::MAX] {
+                for values in [[value, T::ONE], [T::ONE, value]] {
+                    let a = Measured::new(values[0], sd).unwrap();
+                    let b = Measured::new(values[1], sd).unwrap();
+                    finite_uncertainty(changeover_weight_u(a, b));
+                    finite_uncertainty(changeover_weight_derivative_u(a, b));
+                    for result in [
+                        changeover_weight_propagate(values, [sd; 2], None),
+                        changeover_weight_derivative_propagate(values, [sd; 2], None),
+                    ] {
+                        if let Ok(p) = result {
+                            assert!(p.gradient.iter().all(|g| g.is_finite()));
+                            finite_uncertainty(Ok(p.output));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_27_d3_28_changeover_extremes_both_types() {
+        uncertainty_limits::<f32>();
+        uncertainty_limits::<f64>();
+    }
+
+    fn batch_monotonicity<T: Float>() {
+        use ricemath_nbody::batch::{changeover_weight_batch, changeover_weight_derivative_batch};
+        let radii: Vec<T> = (0..=120_u16).map(|i| T::from(i) / T::from(100)).collect();
+        let rc = vec![T::ONE; radii.len()];
+        let mut weights = vec![Ok(T::ZERO); radii.len()];
+        let mut derivs = weights.clone();
+        changeover_weight_batch(&radii, &rc, &mut weights).unwrap();
+        changeover_weight_derivative_batch(&radii, &rc, &mut derivs).unwrap();
+        let values: Vec<f64> = weights.iter().map(|w| w.unwrap().to_f64()).collect();
+        assert!(values.iter().all(|&w| (0.0..=1.0).contains(&w)));
+        assert!(values.windows(2).all(|w| w[0] <= w[1]));
+        // In the interior, h=0.01 gives O(h^2) truncation. Exclude the seams
+        // where the relative error is ill-conditioned as the derivative vanishes.
+        for i in 20..90 {
+            let fd = (values[i + 1] - values[i - 1]) / 0.02;
+            let d = derivs[i].unwrap().to_f64();
+            assert!((d - fd).abs() <= 5e-3 * d.abs(), "{i}: {d} {fd}");
+        }
+    }
+
+    #[test]
+    fn d4_25_batch_monotonicity_and_derivative_both_types() {
+        batch_monotonicity::<f32>();
+        batch_monotonicity::<f64>();
     }
 }
