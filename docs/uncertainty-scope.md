@@ -29,6 +29,9 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `encounter_u::changeover_weight_derivative_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `encounter_u::changeover_weight_propagate` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `encounter_u::changeover_weight_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `encounter_u::linear_closest_approach_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `encounter_u::linear_collision_time_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `encounter_u::merge_pair_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `encounter_u::mutual_hill_radius_propagate` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `encounter_u::mutual_hill_radius_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `float::Float::abs` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
@@ -71,10 +74,16 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `invariants::moment_of_inertia_rate` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::momentum` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `invariants::to_center_of_mass_frame` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `invariants_u::angular_momentum_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `invariants_u::center_of_mass_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `invariants_u::moment_of_inertia_rate_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `invariants_u::moment_of_inertia_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `invariants_u::momentum_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `jacobi::from_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `jacobi::kepler_drift` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `jacobi::to_jacobi` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `jacobi::wisdom_holman` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
+| `jacobi_u::kepler_drift_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `leapfrog::leapfrog_dkd` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `leapfrog::leapfrog_kdk` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `leapfrog::leapfrog_kdk_compensated` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
@@ -89,6 +98,8 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `timescales::virial_ratio` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `timescales_u::hill_radius_propagate` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `timescales_u::hill_radius_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `timescales_u::pair_eccentricity_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `timescales_u::pair_semi_major_axis_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `tree::accelerations_tree_bh86` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `units::UnitSystem::from_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
 | `units::UnitSystem::to_physical` | Not in scope | Takes arrays or slices; system, vector or workspace interface |
@@ -102,6 +113,12 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `vector::norm` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::scale` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::sub` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector_u::add_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::cross_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::dot_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::norm_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::scale_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::sub_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 
 ## Seams and one-sided slopes
 
