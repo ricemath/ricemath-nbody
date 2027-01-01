@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-leapfrog_kdk	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
-leapfrog_dkd	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
-leapfrog_kdk_compensated	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], (&mut [[0.0; 3]], &mut [[0.0; 3]]), 0.0, 0.125, 2	uncertain: to do
+leapfrog_kdk	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: a state where one number for each element without the correlations is misleading
+leapfrog_dkd	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: a state where one number for each element without the correlations is misleading
+leapfrog_kdk_compensated	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], (&mut [[0.0; 3]], &mut [[0.0; 3]]), 0.0, 0.125, 2	uncertain: a state where one number for each element without the correlations is misleading
