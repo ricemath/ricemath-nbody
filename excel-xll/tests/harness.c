@@ -85,6 +85,8 @@ static const char *uncertain_type(const char *name) {
 /* Registration types of the tree, tiled, unit and hybrid forms: no fixture rows, checked in check_x13. */
 static const char *x13_type(const char *name) {
     if (strcmp(name, "accelerations_tiled_nhp07") == 0 || strcmp(name, "accelerations_tree_bh86") == 0) { return "QQQBB$"; }
+    if (strcmp(name, "henon_units_hm86") == 0) { return "QBBB$"; }
+    if (strcmp(name, "version") == 0) { return "Q$"; }
     if (strcmp(name, "to_henon_hm86") == 0) { return "QQQQ$"; }
     if (strcmp(name, "to_physical") == 0 || strcmp(name, "from_physical") == 0) { return "QBBBQQ$"; }
     if (strcmp(name, "hybrid_c99") == 0) { return "QQQQQBBB$"; }
@@ -459,6 +461,31 @@ static void check_lifecycle(HMODULE library) {
     entry.raw = GetProcAddress(library, "xlAutoClose"); CHECK(entry.raw != NULL);
     if (entry.raw != NULL) { CHECK(entry.lifecycle() == 1); }
 }
+static void check_last_functions(HMODULE library, const char *fixtures) {
+    union { FARPROC raw; XLOPER12 *(WINAPI *henon)(double, double, double); XLOPER12 *(WINAPI *version)(void); } e;
+    e.raw = GetProcAddress(library, "xll_version"); CHECK(e.raw != NULL);
+    if (e.raw != NULL) {
+        XLOPER12 *r = e.version(); const char *v = rm_nbody_version();
+        CHECK(r != NULL && r->xltype == xltypeStr);
+        if (r != NULL && r->xltype == xltypeStr) {
+            CHECK((size_t)r->val.str[0] == strlen(v));
+            for (size_t i = 0; i < strlen(v); ++i) { CHECK(r->val.str[i + 1] == (unsigned char)v[i]); }
+        }
+    }
+    e.raw = GetProcAddress(library, "xll_henon_units_hm86"); CHECK(e.raw != NULL);
+    if (e.raw == NULL) { return; }
+    char path[1100]; (void)snprintf(path, sizeof(path), "%s/../data/uncertain_reference.tsv", fixtures);
+    FILE *file = fopen(path, "r"); CHECK(file != NULL); if (file == NULL) { return; }
+    char line[2048]; unsigned rows = 0;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        char *f[7]; if (unc_split(line, f) != 7 || strcmp(f[0], "henon_units_hm86") != 0) { continue; }
+        double v[5] = {0}; CHECK(unc_list(f[2], v) == 3);
+        double want[3] = {v[1], v[0], strtod(f[4], NULL)};
+        check_result(e.henon(v[0], v[1], v[2]), want, 3); ++rows;
+    }
+    (void)fclose(file); CHECK(rows == 2);
+    XLOPER12 *r = e.henon(0, 1, 1); CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
+}
 int main(int argc, char **argv) {
     WCHAR path[1024];
     if (argc < 3 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -479,7 +506,7 @@ int main(int argc, char **argv) {
     }
     entry.raw = GetProcAddress(library, "xlAutoOpen"); CHECK(entry.raw != NULL);
     if (entry.raw == NULL) { return 1; }
-    CHECK(entry.lifecycle() == 1); CHECK(registrations == 55); CHECK(frees == 1);
+    CHECK(entry.lifecycle() == 1); CHECK(registrations == 57); CHECK(frees == 1);
     for (size_t i = 0; i < 6; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = input[i]; other[i].xltype = xltypeNum; other[i].val.num = rhs[i]; }
     a.xltype = xltypeMulti; a.val.array.lparray = cells; a.val.array.rows = 2; a.val.array.columns = 3;
     b = a; b.val.array.lparray = other;
@@ -493,9 +520,10 @@ int main(int argc, char **argv) {
     CHECK(docs_check(library));
     check_uncertain(library, argc > 3 ? argv[3] : "../../tests/fixtures");
     check_x13(library);
+    check_last_functions(library, argc > 3 ? argv[3] : "../../tests/fixtures");
     CHECK(coerces > 0); CHECK(frees > coerces);
     check_lifecycle(library);
     CHECK(FreeLibrary(library) != 0);
-    printf("XLL harness: %u failures, 55 UDFs checked\n", failures);
+    printf("XLL harness: %u failures, 57 UDFs checked\n", failures);
     return failures == 0 ? 0 : 1;
 }
