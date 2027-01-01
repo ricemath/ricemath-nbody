@@ -101,13 +101,13 @@ fn coordinate_errors_follow_each_analytic_partial_derivative() {
         let l = (j + 2) % 3;
         let mut pvar = 0.0;
         let mut hvar = 0.0;
-        let mut crvar = 0.0;
-        let mut cvvar = 0.0;
+        let mut position_variance = 0.0;
+        let mut velocity_variance = 0.0;
         for i in 0..2 {
             let mass2 = mw[i] * mw[i];
             pvar += mass2 * vel[i][j].std_dev().powi(2);
-            crvar += mass2 * pos[i][j].std_dev().powi(2) / 25.0;
-            cvvar += mass2 * vel[i][j].std_dev().powi(2) / 25.0;
+            position_variance += mass2 * pos[i][j].std_dev().powi(2) / 25.0;
+            velocity_variance += mass2 * vel[i][j].std_dev().powi(2) / 25.0;
             hvar += mass2
                 * (vw[i][l].powi(2) * pos[i][k].std_dev().powi(2)
                     + vw[i][k].powi(2) * pos[i][l].std_dev().powi(2)
@@ -121,8 +121,8 @@ fn coordinate_errors_follow_each_analytic_partial_derivative() {
         }
         near(p[j].std_dev, pvar.sqrt());
         near(h[j].std_dev, hvar.sqrt());
-        near(c[0][j].std_dev, crvar.sqrt());
-        near(c[1][j].std_dev, cvvar.sqrt());
+        near(c[0][j].std_dev, position_variance.sqrt());
+        near(c[1][j].std_dev, velocity_variance.sqrt());
     }
     near(inertia.std_dev, ivar.sqrt());
     near(rate.std_dev, rvar.sqrt());

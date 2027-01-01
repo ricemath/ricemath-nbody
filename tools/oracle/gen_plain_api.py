@@ -29,6 +29,11 @@ DOMAINS = {
 
 def scope_reason(name: str, signature: str) -> tuple[str, str]:
     """Classify each public function from its input shape and role."""
+    if name.endswith(("_u", "_propagate")) or name.startswith("uncertain::"):
+        return (
+            "Not in scope",
+            "Uncertain form or type helper; the plain function defines its domain",
+        )
     if name in DOMAINS:
         return "In scope", DOMAINS[name]
     if name.startswith(("float::", "vector::")):
