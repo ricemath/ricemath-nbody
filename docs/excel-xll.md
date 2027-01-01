@@ -62,6 +62,8 @@ Scalar results occupy one cell. All other results are a single horizontal row, f
 | `NBODY.LEAPFROG_KDK_COMPENSATED` | mu (L^3/t^2); pos (L); vel (L/t); acc (L/t^2); pos_c (L); vel_c (L/t); softening (L); dt (t); steps (integer) | `rm_nbody_leapfrog_kdk_compensated` |
 | `NBODY.ACCELERATIONS_TILED_NHP07` | mu (L^3/t^2); pos (L); softening (L); tile (integer, at least 1) | `rm_nbody_accelerations_tiled_nhp07` |
 | `NBODY.ACCELERATIONS_TREE_BH86` | mu (L^3/t^2); pos (L); softening (L); theta (dimensionless) | `rm_nbody_accelerations_tree_bh86` |
+| `NBODY.HENON_UNITS_HM86` | total_mass (M); virial_radius (L); g (L³/(M t²)); returns length, mass, time | `rm_nbody_henon_units_hm86` |
+| `NBODY.VERSION` | No arguments; returns the linked core version as text | `rm_nbody_version` |
 | `NBODY.TO_HENON_HM86` | mu (L^3/t^2); pos (L); vel (L/t) | `rm_nbody_to_henon_hm86` |
 | `NBODY.TO_PHYSICAL` | length (L); mass (M); time (t); pos (system units); vel (system units) | `rm_nbody_to_physical` |
 | `NBODY.FROM_PHYSICAL` | length (L); mass (M); time (t); pos (L); vel (L/t) | `rm_nbody_from_physical` |
@@ -131,7 +133,7 @@ A cell holds one number, so the same name cannot give a value and a standard dev
 | `NBODY.MUTUAL_HILL_RADIUS_U` | a1; a2; mu1; mu2; mu_central; one std_dev for each, same order | `rm_nbody_mutual_hill_radius_u` |
 | `NBODY.HILL_RADIUS_U` | a; e; mu_body; mu_central; one std_dev for each, same order | `rm_nbody_hill_radius_u` |
 
-The value cell has the same bits as the plain result. A function is in scope when [uncertainty-scope.md](https://github.com/ricemath/ricemath-nbody/blob/main/docs/uncertainty-scope.md) says so and Excel has the plain function today; `henon_units_hm86` has no Excel function and is listed on the main Excel page.
+The value cell has the same bits as the plain result. A function is in scope when [uncertainty-scope.md](https://github.com/ricemath/ricemath-nbody/blob/main/docs/uncertainty-scope.md) says so and Excel has the plain function today; the Henon uncertainty calls return three measured records, outside the scalar spreadsheet uncertainty contract (see [language coverage](language-coverage.md)).
 
 ## The declarations
 

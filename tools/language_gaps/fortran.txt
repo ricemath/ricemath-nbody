@@ -13,7 +13,6 @@ changeover_weight_f32
 changeover_weight_f32_propagate
 changeover_weight_f32_u
 closest_pair_f32
-cross
 cross_f32
 dll98_f32
 dot_f32
@@ -48,7 +47,6 @@ mutual_hill_radius_f32_u
 norm_f32
 pair_eccentricity_f32
 pair_semi_major_axis_f32
-scale
 scale_f32
 sub_f32
 suzuki4_f32

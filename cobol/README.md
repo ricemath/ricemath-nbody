@@ -631,3 +631,27 @@ The COBOL binding calls the C library through the copybooks in `cobol/copy/`. Th
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### cross
+
+`COPY RMUTILITY` supplies two three-double vectors and an output vector.
+**Call:** `CALL STATIC "rm_nbody_cross" USING BY REFERENCE RM-VECTOR-A RM-VECTOR-B RM-VECTOR-OUT RM-DETAIL RETURNING RM-UTILITY-ST`.
+The result is the cross product, with units equal to the product of the input units.
+The call follows C vector arithmetic without input range checks. `tests/utility.cob` replays positions and forces from `tests/data/tree.tsv`.
+
+### tree_node_size
+
+**Call:** `CALL STATIC "rm_nbody_tree_node_size" RETURNING RM-TREE-NODE-SIZE`.
+The unsigned native-size result is the size in bytes of an opaque C tree node.
+
+### tree_node_align
+
+**Call:** `CALL STATIC "rm_nbody_tree_node_align" RETURNING RM-TREE-NODE-ALIGN`.
+The unsigned native-size result is the required alignment in bytes of opaque C tree storage.
+Use aligned storage; an ordinary COBOL byte array does not guarantee this alignment.
+
+### version
+
+**Call:** `CALL STATIC "rm_nbody_version" RETURNING RM-VERSION-POINTER`.
+The result points to a static, zero-terminated version string. The caller must not free it.
+`RMUTILITY.cpy` declares the pointer and the two geometry results for the 64-bit C ABI.
