@@ -23,8 +23,6 @@ The command only takes lines away that the sources prove.
 | excel | tree_node_size | WebAssembly owns the opaque tree workspace; a worksheet has no addressable node allocation. |
 | excel-xll | henon_units_hm86_propagate | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records and their gradients. |
 | excel-xll | henon_units_hm86_u | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records. |
-| wasm | *_ratio | the forms of this language come with its own task |
-| wasm | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |

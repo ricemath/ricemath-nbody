@@ -31,12 +31,24 @@ same(jsValues, new Set(Object.keys(imported)), "value exports of nbody.js agains
 const dtsValues = declared(types, /^export\s+declare\s+(?:const|let|var|function|class)\s+(\w+)/gm);
 same(jsValues, dtsValues, "value exports of nbody.js (left) against nbody.d.ts (right)");
 
-const body = types.match(/^export interface Functions \{\n([\s\S]*?)\n\}/m);
+const body = types.match(/^export interface Functions extends FunctionsNumberForms \{\n([\s\S]*?)\n\}/m);
 if (!body) problems.push("nbody.d.ts has no interface Functions");
-const members = declared(body?.[1] ?? "", /^\s+(\w+)\(/gm);
+const forms = types.match(/^export interface FunctionsNumberForms \{\n([\s\S]*?)\n\}/m);
+const members = declared((body?.[1] ?? "") + "\n" + (forms?.[1] ?? ""), /^\s+(\w+)\(/gm);
 const m = await imported.load(await readFile(wasmPath));
 same(members, new Set(Object.keys(m.f64)), "Functions (left) against Object.keys(f64) (right)");
 same(members, new Set(Object.keys(m.f32)), "Functions (left) against Object.keys(f32) (right)");
+
+// Nested namespaces have the same declaration/runtime contract as the plain functions.
+for (const [type, group] of [["HybridFunctions", "hybrid"], ["TreeFunctions", "tree"], ["UnitFunctions", "units"]]) {
+  const declaration = types.match(new RegExp(`^export interface ${type} extends ${type}NumberForms \\{\\n([\\s\\S]*?)\\n\\}`, "m"));
+  const generated = types.match(new RegExp(`^export interface ${type}NumberForms \\{\\n([\\s\\S]*?)\\n\\}`, "m"));
+  if (!declaration || !generated) problems.push(`missing interface ${type}`);
+  const expected = declared((declaration?.[1] ?? "") + "\n" + (generated?.[1] ?? ""), /^\s+(\w+)\(/gm);
+  for (const precision of ["f64", "f32"]) {
+    same(expected, new Set(Object.keys(m[group][precision])), `${type} against ${group}.${precision}`);
+  }
+}
 
 // The package is published as @ricemath/nbody (wasm/tests/package.mjs checks the tarball).
 if ("private" in pkg) problems.push("package.json has a private key");
