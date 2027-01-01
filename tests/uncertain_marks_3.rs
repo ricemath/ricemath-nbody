@@ -3,7 +3,8 @@
 
 #[test]
 fn named_functions_have_resolved_uncertainty_marks() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("Cargo manifest directory");
+    let root = std::path::Path::new(&manifest_dir);
     let folder = root.join("docs/number-forms");
     if !folder.is_dir() {
         eprintln!("number-form lists are absent from this unpacked package");
