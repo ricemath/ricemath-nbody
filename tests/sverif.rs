@@ -3965,6 +3965,81 @@ mod open_findings {
         uncertainty_limits::<f64>();
     }
 
+    fn other_uncertainty_limits<T: Float>() {
+        use ricemath_nbody::encounter::{mutual_hill_radius_propagate, mutual_hill_radius_u};
+        use ricemath_nbody::timescales::{hill_radius_propagate, hill_radius_u};
+        use ricemath_nbody::units::{henon_units_hm86_propagate, henon_units_hm86_u};
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for sd in [T::ZERO, tiny, T::MAX] {
+            for value in [tiny, T::MAX] {
+                let m = |v| Measured::new(v, sd).unwrap();
+                for i in 0..4 {
+                    let mut v = [T::ONE, T::HALF, T::ONE, T::ONE];
+                    v[i] = value;
+                    finite_uncertainty(hill_radius_u(m(v[0]), m(v[1]), m(v[2]), m(v[3])));
+                    if let Ok(p) = hill_radius_propagate(v, [sd; 4], None) {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
+                    }
+                }
+                for i in 0..5 {
+                    let mut v = [T::ONE; 5];
+                    v[i] = value;
+                    finite_uncertainty(mutual_hill_radius_u(
+                        m(v[0]),
+                        m(v[1]),
+                        m(v[2]),
+                        m(v[3]),
+                        m(v[4]),
+                    ));
+                    if let Ok(p) = mutual_hill_radius_propagate(v, [sd; 5], None) {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
+                    }
+                }
+            }
+            for value in [
+                T::ZERO,
+                -T::ONE,
+                T::from_f64(f64::NAN),
+                T::from_f64(f64::INFINITY),
+                tiny,
+                T::MAX,
+            ] {
+                for i in 0..3 {
+                    let mut v = [T::ONE; 3];
+                    v[i] = value;
+                    let m = |v| Measured::new(v, sd).unwrap();
+                    for units in [
+                        henon_units_hm86_u(m(v[0]), m(v[1]), m(v[2])),
+                        henon_units_hm86_propagate(v, [sd; 3], None),
+                    ] {
+                        if value <= T::ZERO || !value.is_finite() {
+                            assert!(matches!(
+                                units,
+                                Err(UncertainError::Plain(Error::InvalidInput { .. }))
+                            ));
+                        } else if let Ok(u) = units {
+                            for field in [u.mass, u.length, u.time].into_iter().flatten() {
+                                finite_uncertainty(Ok(field));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_28_d3_30_hill_and_henon_uncertainty_extremes_both_types() {
+        other_uncertainty_limits::<f32>();
+        other_uncertainty_limits::<f64>();
+    }
+
     fn batch_monotonicity<T: Float>() {
         use ricemath_nbody::batch::{changeover_weight_batch, changeover_weight_derivative_batch};
         let radii: Vec<T> = (0..=120_u16).map(|i| T::from(i) / T::from(100)).collect();
