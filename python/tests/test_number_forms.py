@@ -11,9 +11,10 @@ from pathlib import Path
 import numpy as np
 import pyrmathnbody as nb
 import pytest
-from pyrmathnbody import _functions, _hybrid, _x13, hybrid, x13
+from pyrmathnbody import _functions, _hybrid, hybrid, x13
 from pyrmathnbody._functions import SHAPES
 from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS, X13_FORMS
+from pyrmathnbody._x13 import _F32, _F64
 
 
 def test_given_large_integer_when_rounded_then_error() -> None:
@@ -268,7 +269,7 @@ def test_given_extension_example_when_called_then_matches_plain(name: str, form:
         else:
             actual.append(_map(value, convert))
             expected.append(_map(value, float))
-    native = (_x13._F32 if form == "f32" else _x13._F64)[name]
+    native = (_F32 if form == "f32" else _F64)[name]
     assert getattr(x13, name)(*actual) == native(*expected)
     for i, (_, kind) in enumerate(fields):
         if kind == "w":
