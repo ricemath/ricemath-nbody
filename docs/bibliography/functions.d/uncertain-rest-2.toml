@@ -1,0 +1,25 @@
+["momentum_u"]
+kind = "same-as"
+of = "momentum"
+note = "Independent first-order analytic propagation; caller-owned nominal work slices."
+
+["angular_momentum_u"]
+kind = "same-as"
+of = "angular_momentum"
+note = "Independent first-order analytic propagation; caller-owned nominal work slices."
+
+["center_of_mass_u"]
+kind = "same-as"
+of = "center_of_mass"
+note = "Independent first-order analytic propagation; caller-owned nominal work slices."
+
+["moment_of_inertia_u"]
+kind = "same-as"
+of = "moment_of_inertia"
+note = "Independent first-order analytic propagation; caller-owned nominal work slices."
+
+["moment_of_inertia_rate_u"]
+kind = "same-as"
+of = "moment_of_inertia_rate"
+note = "Independent first-order analytic propagation; caller-owned nominal work slices."
+
