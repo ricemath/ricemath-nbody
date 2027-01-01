@@ -1869,6 +1869,27 @@ println!("{} +/- {}", measured.value, measured.std_dev);
 
 Read [Numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
 
+## Fixed-field uncertainty forms in Rust
+
+Each form takes independent `Measured<T>` fields and returns the plain value with a standard deviation in the same units. The nominal bits are unchanged.
+
+| Form | Result fields and units |
+|---|---|
+| `encounter::linear_closest_approach_u` | time then distance; units follow `linear_closest_approach` |
+| `encounter::linear_collision_time_u` | the contact time, or None when the nominal call reports no contact; units follow `linear_collision_time` |
+| `encounter::merge_pair_u` | mass parameter, position xyz, velocity xyz; units follow `merge_pair` |
+| `jacobi::kepler_drift_u` | position xyz then velocity xyz; units follow `kepler_drift` |
+| `timescales::pair_semi_major_axis_u` | semi-major axis; units follow `pair_semi_major_axis` |
+| `timescales::pair_eccentricity_u` | eccentricity; units follow `pair_eccentricity` |
+| `vector::scale_u` | vector xyz; units follow `scale` |
+| `invariants::momentum_u` | Marginal standard deviations; units follow `momentum` |
+| `invariants::angular_momentum_u` | Marginal standard deviations; units follow `angular_momentum` |
+| `invariants::center_of_mass_u` | Marginal standard deviations; units follow `center_of_mass` |
+| `invariants::moment_of_inertia_u` | Marginal standard deviations; units follow `moment_of_inertia` |
+| `invariants::moment_of_inertia_rate_u` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
+
+Precision: `scale_u` and the invariant forms use analytic derivatives; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Errors
 
 `Error` is non-exhaustive. It implements `Display` and `core::error::Error`.

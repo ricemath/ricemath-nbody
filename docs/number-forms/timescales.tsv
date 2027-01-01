@@ -2,7 +2,7 @@ function	f64	f32	uncertain	ratio	integer	formula	example	reason
 min_free_fall_time	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[0.0; 3], [2.0, 0.0, 0.0]]	uncertain: to do
 min_crossing_time	yes	native	-	-	-		&[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3], [1.0, 0.0, 0.0]]	uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 hill_radius	yes	native	yes	rounded	yes		2.0_f64, 0.5, 3.0, 1e3	all listed forms available
-virial_ratio	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0	uncertain: to do
-pair_semi_major_axis	yes	native	-	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
-pair_eccentricity	yes	native	-	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
+virial_ratio	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0	uncertain: list input, use Monte Carlo of the caller
+pair_semi_major_axis	yes	native	yes	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	all listed forms available
+pair_eccentricity	yes	native	yes	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	all listed forms available
 min_pair_period	yes	native	-	rounded	yes		&[1.0, 1.0], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2]	uncertain: to do

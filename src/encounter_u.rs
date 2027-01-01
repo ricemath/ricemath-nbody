@@ -157,6 +157,10 @@ fn changeover_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `changeover_weight`; see its sources.
 pub fn changeover_weight_u<T: Float>(
     r: Measured<T>,
     r_crit: Measured<T>,
@@ -202,6 +206,10 @@ pub fn changeover_weight_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `changeover_weight`; see its sources.
 pub fn changeover_weight_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -249,6 +257,10 @@ pub fn changeover_weight_propagate<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `changeover_weight_derivative`; see its sources.
 pub fn changeover_weight_derivative_u<T: Float>(
     r: Measured<T>,
     r_crit: Measured<T>,
@@ -291,6 +303,10 @@ pub fn changeover_weight_derivative_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `changeover_weight_derivative`; see its sources.
 pub fn changeover_weight_derivative_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -381,6 +397,10 @@ fn mutual_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `mutual_hill_radius`; see its sources.
 pub fn mutual_hill_radius_u<T: Float>(
     a1: Measured<T>,
     a2: Measured<T>,
@@ -430,6 +450,10 @@ pub fn mutual_hill_radius_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `mutual_hill_radius`; see its sources.
 pub fn mutual_hill_radius_propagate<T: Float>(
     values: [T; 5],
     std_devs: [T; 5],
@@ -438,4 +462,300 @@ pub fn mutual_hill_radius_propagate<T: Float>(
     let u = check_sds(&std_devs, &MUTUAL_NAMES)?;
     let c = check_corr(correlation)?;
     mutual_core(values, u, c, true)
+}
+
+/// Gives [`linear_closest_approach`] with first-order independent standard deviations.
+///
+/// # Usage
+/// Supply measured components in the plain argument order. Outputs: time, then distance.
+/// Exact components are not varied. Nominal results retain the plain bits.
+/// # Errors
+/// Returns the plain error, or an unavailable error for a nonfinite or inconsistent slope.
+/// # Examples
+/// ```
+/// use ricemath_nbody::{encounter::linear_closest_approach_u, uncertain::Measured};
+/// let z = [Measured::exact(0.0_f64); 3];
+/// let r = [Measured::exact(3.0), Measured::new(2.0, 0.01).unwrap(), Measured::exact(0.0)];
+/// let v = [-1.0, 0.0, 0.0].map(Measured::exact);
+/// let result = linear_closest_approach_u(z, z, r, v, Measured::exact(5.0)).unwrap();
+/// assert!(result[1].std_dev > 0.0);
+/// ```
+/// # See also
+/// [`linear_closest_approach`] is the plain form.
+/// # Units
+/// Values and standard deviations use the units of the corresponding plain fields.
+/// # Domain
+/// The nominal domain is that of the plain call; standard deviations are finite and nonnegative.
+/// # Float types
+/// `f32` and `f64`. Slopes use `f64` and standard deviations round once.
+///
+/// Precision: central differences must agree from both sides and at two step widths.
+/// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `linear_closest_approach`; see its sources.
+pub fn linear_closest_approach_u<T: Float>(
+    r1: [Measured<T>; 3],
+    v1: [Measured<T>; 3],
+    r2: [Measured<T>; 3],
+    v2: [Measured<T>; 3],
+    dt: Measured<T>,
+) -> Result<[Uncertain<T>; 2], UncertainError> {
+    let plain = linear_closest_approach(
+        r1.map(|v| v.value()),
+        v1.map(|v| v.value()),
+        r2.map(|v| v.value()),
+        v2.map(|v| v.value()),
+        dt.value(),
+    )?;
+    let value = plain;
+    let [r10, r11, r12] = r1;
+    let [v10, v11, v12] = v1;
+    let [r20, r21, r22] = r2;
+    let [v20, v21, v22] = v2;
+    let result = crate::numeric_slope::outputs(
+        value,
+        [
+            r10, r11, r12, v10, v11, v12, r20, r21, r22, v20, v21, v22, dt,
+        ],
+        [
+            "r1[0]", "r1[1]", "r1[2]", "v1[0]", "v1[1]", "v1[2]", "r2[0]", "r2[1]", "r2[2]",
+            "v2[0]", "v2[1]", "v2[2]", "dt",
+        ],
+        |x| {
+            let [
+                r10,
+                r11,
+                r12,
+                v10,
+                v11,
+                v12,
+                r20,
+                r21,
+                r22,
+                v20,
+                v21,
+                v22,
+                dt,
+            ] = *x;
+            let result = linear_closest_approach(
+                [r10, r11, r12],
+                [v10, v11, v12],
+                [r20, r21, r22],
+                [v20, v21, v22],
+                dt,
+            )
+            .ok()?;
+            Some(result)
+        },
+    )?;
+    Ok(result)
+}
+
+/// Gives [`linear_collision_time`] with first-order independent standard deviations.
+///
+/// # Usage
+/// Supply measured components in the plain argument order. Outputs: the contact time; no contact returns `None`.
+/// Exact components are not varied. Nominal results retain the plain bits.
+/// # Errors
+/// Returns the plain error, or an unavailable error for a nonfinite or inconsistent slope.
+/// # Examples
+/// ```
+/// use ricemath_nbody::{encounter::linear_collision_time_u, uncertain::Measured};
+/// let z = [Measured::exact(0.0_f64); 3];
+/// let r = [3.0, 0.0, 0.0].map(Measured::exact);
+/// let v = [-1.0, 0.0, 0.0].map(Measured::exact);
+/// let result = linear_collision_time_u(z, z, r, v, Measured::new(1.0, 0.01).unwrap(), Measured::exact(5.0)).unwrap().unwrap();
+/// assert!(result.std_dev > 0.0);
+/// ```
+/// # See also
+/// [`linear_collision_time`] is the plain form.
+/// # Units
+/// Values and standard deviations use the units of the corresponding plain fields.
+/// # Domain
+/// The nominal domain is that of the plain call; standard deviations are finite and nonnegative.
+/// # Float types
+/// `f32` and `f64`. Slopes use `f64` and standard deviations round once.
+///
+/// Precision: central differences must agree from both sides and at two step widths.
+/// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `linear_collision_time`; see its sources.
+pub fn linear_collision_time_u<T: Float>(
+    r1: [Measured<T>; 3],
+    v1: [Measured<T>; 3],
+    r2: [Measured<T>; 3],
+    v2: [Measured<T>; 3],
+    radius_sum: Measured<T>,
+    dt: Measured<T>,
+) -> Result<Option<Uncertain<T>>, UncertainError> {
+    let plain = linear_collision_time(
+        r1.map(|v| v.value()),
+        v1.map(|v| v.value()),
+        r2.map(|v| v.value()),
+        v2.map(|v| v.value()),
+        radius_sum.value(),
+        dt.value(),
+    )?;
+    let Some(plain) = plain else {
+        return Ok(None);
+    };
+    let value = [plain];
+    let [r10, r11, r12] = r1;
+    let [v10, v11, v12] = v1;
+    let [r20, r21, r22] = r2;
+    let [v20, v21, v22] = v2;
+    let result = crate::numeric_slope::outputs(
+        value,
+        [
+            r10, r11, r12, v10, v11, v12, r20, r21, r22, v20, v21, v22, radius_sum, dt,
+        ],
+        [
+            "r1[0]",
+            "r1[1]",
+            "r1[2]",
+            "v1[0]",
+            "v1[1]",
+            "v1[2]",
+            "r2[0]",
+            "r2[1]",
+            "r2[2]",
+            "v2[0]",
+            "v2[1]",
+            "v2[2]",
+            "radius_sum",
+            "dt",
+        ],
+        |x| {
+            let [
+                r10,
+                r11,
+                r12,
+                v10,
+                v11,
+                v12,
+                r20,
+                r21,
+                r22,
+                v20,
+                v21,
+                v22,
+                radius_sum,
+                dt,
+            ] = *x;
+            let result = linear_collision_time(
+                [r10, r11, r12],
+                [v10, v11, v12],
+                [r20, r21, r22],
+                [v20, v21, v22],
+                radius_sum,
+                dt,
+            )
+            .ok()?;
+            result.map(|v| [v])
+        },
+    )?;
+    let [result] = result;
+    Ok(Some(result))
+}
+
+/// Gives [`merge_pair`] with first-order independent standard deviations.
+///
+/// # Usage
+/// Supply measured components in the plain argument order. Outputs: mass parameter, position xyz, then velocity xyz.
+/// Exact components are not varied. Nominal results retain the plain bits.
+/// # Errors
+/// Returns the plain error, or an unavailable error for a nonfinite or inconsistent slope.
+/// # Examples
+/// ```
+/// use ricemath_nbody::{encounter::merge_pair_u, uncertain::Measured};
+/// let z = [Measured::exact(0.0_f64); 3];
+/// let r = [Measured::new(2.0, 0.01).unwrap(), Measured::exact(0.0), Measured::exact(0.0)];
+/// let result = merge_pair_u(Measured::exact(1.0), r, z, Measured::exact(2.0), z, z).unwrap();
+/// assert!(result[1].std_dev > 0.0);
+/// ```
+/// # See also
+/// [`merge_pair`] is the plain form.
+/// # Units
+/// Values and standard deviations use the units of the corresponding plain fields.
+/// # Domain
+/// The nominal domain is that of the plain call; standard deviations are finite and nonnegative.
+/// # Float types
+/// `f32` and `f64`. Slopes use `f64` and standard deviations round once.
+///
+/// Precision: central differences must agree from both sides and at two step widths.
+/// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `merge_pair`; see its sources.
+pub fn merge_pair_u<T: Float>(
+    mu1: Measured<T>,
+    r1: [Measured<T>; 3],
+    v1: [Measured<T>; 3],
+    mu2: Measured<T>,
+    r2: [Measured<T>; 3],
+    v2: [Measured<T>; 3],
+) -> Result<[Uncertain<T>; 7], UncertainError> {
+    let plain = merge_pair(
+        mu1.value(),
+        r1.map(|v| v.value()),
+        v1.map(|v| v.value()),
+        mu2.value(),
+        r2.map(|v| v.value()),
+        v2.map(|v| v.value()),
+    )?;
+    let (mu, r, v) = plain;
+    let [rx, ry, rz] = r;
+    let [vx, vy, vz] = v;
+    let value = [mu, rx, ry, rz, vx, vy, vz];
+    let [r10, r11, r12] = r1;
+    let [v10, v11, v12] = v1;
+    let [r20, r21, r22] = r2;
+    let [v20, v21, v22] = v2;
+    let result = crate::numeric_slope::outputs(
+        value,
+        [
+            mu1, r10, r11, r12, v10, v11, v12, mu2, r20, r21, r22, v20, v21, v22,
+        ],
+        [
+            "mu1", "r1[0]", "r1[1]", "r1[2]", "v1[0]", "v1[1]", "v1[2]", "mu2", "r2[0]", "r2[1]",
+            "r2[2]", "v2[0]", "v2[1]", "v2[2]",
+        ],
+        |x| {
+            let [
+                mu1,
+                r10,
+                r11,
+                r12,
+                v10,
+                v11,
+                v12,
+                mu2,
+                r20,
+                r21,
+                r22,
+                v20,
+                v21,
+                v22,
+            ] = *x;
+            let result = merge_pair(
+                mu1,
+                [r10, r11, r12],
+                [v10, v11, v12],
+                mu2,
+                [r20, r21, r22],
+                [v20, v21, v22],
+            )
+            .ok()?;
+            let (mu, r, v) = result;
+            let [rx, ry, rz] = r;
+            let [vx, vy, vz] = v;
+            Some([mu, rx, ry, rz, vx, vy, vz])
+        },
+    )?;
+    Ok(result)
 }

@@ -1,0 +1,1 @@
+- Add Rust independent uncertainty forms for linear closest approach, collision time, pair merging, Kepler drift, pair orbital elements and vector scaling; record caller Monte Carlo reasons for energy and virial ratio.

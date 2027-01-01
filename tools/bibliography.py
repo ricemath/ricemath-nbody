@@ -42,7 +42,8 @@ HEAD = "# References"
 def public_functions(root: Path) -> dict[str, tuple[str, int]]:
     """Return qualified name -> (source file, line index) of each public function."""
     found: dict[str, tuple[str, int]] = {}
-    for stem in FILES:
+    stems = FILES + [p.stem for p in sorted((root / "src").glob("*_u.rs"))]
+    for stem in stems:
         rel = f"src/{stem}.rs"
         lines = (root / rel).read_text(encoding="utf-8").splitlines()
         owner = None

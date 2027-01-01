@@ -1,0 +1,1 @@
+- Generate the JavaScript F32 and Ratio forms and their TypeScript declarations from the number-forms register; check coverage, examples and conversion errors without changing the plain API.

@@ -3197,6 +3197,23 @@ The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricema
 
 To report a fault or ask a question, open an issue: https://github.com/ricemath/ricemath-nbody/issues
 
+## Forms with uncertainty that are not in this language yet
+
+| Rust name | Reason |
+|---|---|
+| `linear_closest_approach_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `linear_collision_time_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `merge_pair_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `kepler_drift_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `angular_momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `center_of_mass_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `moment_of_inertia_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `moment_of_inertia_rate_u` | not exported, the C form comes with its own task; this binding uses the C API |
+
 ## Technical notes
 
 For a microcontroller with the Rust target installed, build a `no_std` static library:

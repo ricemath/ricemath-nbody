@@ -1210,3 +1210,24 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 The functions `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `to_henon_hm86`, `to_physical`, `from_physical`, `hybrid_c99` and `hybrid_dll98` (and `henon_units_hm86` in R) now exist in R, C#, the Excel add-in and the Excel XLL, with the same units and errors as the C library. Example: `to_physical` with length 2, mass 1, time 4, position (1, 0, 0) and velocity (1, 0, 0) gives position x = 2 and velocity x = 0.5.
 
 In Ada, `hill_radius` is `Hill_Radius` in the package `Timescales`, with an overload for numbers with an uncertainty. In JavaScript, `accelerations_tiled_nhp07`, `accelerations_tree_bh86`, `henon_units_hm86` and `to_henon_hm86` are `tree.f64.accelerationsTiled`, `tree.f64.accelerationsBarnesHut`, `units.f64.henon` and `units.f64.toHenon`.
+
+## Fixed-field uncertainty forms in Rust
+
+Each form takes independent `Measured<T>` fields and returns the plain value with a standard deviation in the same units. The nominal bits are unchanged.
+
+| Form | Result fields and units |
+|---|---|
+| `encounter::linear_closest_approach_u` | time then distance; units follow `linear_closest_approach` |
+| `encounter::linear_collision_time_u` | the contact time, or None when the nominal call reports no contact; units follow `linear_collision_time` |
+| `encounter::merge_pair_u` | mass parameter, position xyz, velocity xyz; units follow `merge_pair` |
+| `jacobi::kepler_drift_u` | position xyz then velocity xyz; units follow `kepler_drift` |
+| `timescales::pair_semi_major_axis_u` | semi-major axis; units follow `pair_semi_major_axis` |
+| `timescales::pair_eccentricity_u` | eccentricity; units follow `pair_eccentricity` |
+| `vector::scale_u` | vector xyz; units follow `scale` |
+| `invariants::momentum_u` | Marginal standard deviations; units follow `momentum` |
+| `invariants::angular_momentum_u` | Marginal standard deviations; units follow `angular_momentum` |
+| `invariants::center_of_mass_u` | Marginal standard deviations; units follow `center_of_mass` |
+| `invariants::moment_of_inertia_u` | Marginal standard deviations; units follow `moment_of_inertia` |
+| `invariants::moment_of_inertia_rate_u` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
+
+Precision: `scale_u` and the invariant forms use analytic derivatives; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](../guide/numbers-with-an-uncertainty.md).

@@ -324,6 +324,8 @@ pub fn norm<T: Float>(a: [T; 3]) -> T {
 mod forms;
 pub use forms::*;
 
+include!("vector_u.rs");
+
 #[cfg(test)]
 mod tests {
     use super::{add, cross, dot, norm, scale, sub};

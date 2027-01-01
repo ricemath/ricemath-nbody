@@ -1780,6 +1780,23 @@ The second program of the quick start shows both tests.
 
 The tests compare each result with reference values that high-precision tools made: mpmath at 60 digits, and numpy and scipy in double precision. Each test row accepts an error of `k * eps * scale`: `eps` is the smallest step of the number type, `scale` is the size of the values in that row, and `k` is a factor for that row. The report counts the error in units of `eps * scale`. The largest error in the Rust validation report is 4.607e6 for `triple_jump8` in double precision (`f64`) and 4.707e5 for `triple_jump8` in single precision (`f32`). Both belong to the high-order steps, which can lose digits in sensitive systems. The checks measure agreement with the stated formulas. They do not measure long-run energy conservation or speed. A Go result can differ from the Rust result in the last bits, because the `math` functions of Go are not the libm algorithms. The Go tests hold every result within the tolerance of each row, the same bounds as the Rust tests.
 
+## Forms with uncertainty that are not in this language yet
+
+| Rust name | Reason |
+|---|---|
+| `linear_closest_approach_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `linear_collision_time_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `merge_pair_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `kepler_drift_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `angular_momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `center_of_mass_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `moment_of_inertia_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `moment_of_inertia_rate_u` | not exported, the C form comes with its own task; this binding uses the C API |
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-nbody/blob/main/CHANGELOG.md).
@@ -1854,4 +1871,5 @@ MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-A
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
 

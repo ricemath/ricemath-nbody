@@ -1,0 +1,1 @@
+- Add analytic independent uncertainty forms for momentum, angular momentum, center of mass, moment of inertia and its rate; resolve all remaining 18 uncertainty marks.
