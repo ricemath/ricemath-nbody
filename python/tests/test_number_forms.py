@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pyrmathnbody as nb
 import pytest
-from pyrmathnbody import _functions
+from pyrmathnbody import _functions, _hybrid, hybrid
 from pyrmathnbody._functions import SHAPES
 from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS
 
@@ -172,3 +172,59 @@ def test_given_mixed_numbers_when_called_then_checked_double() -> None:
         nb.changeover_weight(2**53 + 1, 1.0)
     assert nb.scale(2, [Fraction(1, 2), 1.0, 2]) == [1.0, 2.0, 4.0]
     assert nb.changeover_weight(Fraction(2**54, 2), 1.0) == 1.0
+
+
+@pytest.mark.parametrize("method", ["c99", "dll98"])
+@pytest.mark.parametrize("form", ["plain", "integer", "ratio", "f32"])
+def test_given_hybrid_example_when_called_then_controls_and_outputs_preserved(
+    method: str, form: str
+) -> None:
+    """The catalogue's one-body example keeps integer controls and Boolean work flags."""
+    convert = {"plain": float, "integer": int, "ratio": Fraction, "f32": np.float32}[form]
+    # Real inputs are the one-body example of docs/number-forms.tsv; these are not fixtures.
+    supplied = [
+        _map(value, convert)
+        for value in (
+            [1.0],
+            [[0.0] * 3],
+            [[0.0] * 3],
+            [1.0],
+        )
+    ]
+    work = (_map([[0.0] * 3], convert), _map([[0.0] * 3], convert), [False])
+    dt = np.float32(0.125) if form == "f32" else Fraction(1, 8) if form == "ratio" else 0.125
+    last = 2 if method == "c99" else (1, 2, convert(0.5) if form != "integer" else 0.5)
+    args = [*supplied, work, dt, 2, last]
+    expected = [_map(value, float) for value in supplied]
+    expected_work = ([[0.0] * 3], [[0.0] * 3], [False])
+    expected_last = 2 if method == "c99" else (1, 2, 0.5)
+    native = getattr(_hybrid, method + ("_f32" if form == "f32" else ""))
+    native(*expected, expected_work, 0.125, 2, expected_last)
+    assert getattr(hybrid, method)(*args) is None
+    assert args[1:3] == expected[1:3]
+    assert work == expected_work
+
+
+def test_given_integer_work_tuple_when_integrated_then_copyback() -> None:
+    """A compensated integrator writes through the tuple into both correction arrays."""
+    corr = ([[0, 0, 0]], [[0, 0, 0]])
+    pos, vel, acc = [[0, 0, 0]], [[1, 0, 0]], [[0, 0, 0]]
+    nb.leapfrog_kdk_compensated([1], pos, vel, acc, corr, 0, Fraction(1, 8), 2)
+    assert pos == [[0.25, 0.0, 0.0]]
+    assert corr == ([[0.0] * 3], [[0.0] * 3])
+    with pytest.raises(ValueError, match="exactly"):
+        nb.scale(1.0, [2**53 + 1, 0, 0])
+    assert nb.scale(Fraction(1, -2), [2, 0, 0]) == [-1.0, 0.0, 0.0]
+
+
+def test_given_generator_when_checked_then_no_drift() -> None:
+    """The gate checks the generated wrappers and explanations with the standard library."""
+    root = Path(__file__).resolve().parents[2]
+    run = subprocess.run(
+        [sys.executable, "-I", "tools/gen_python_number_forms.py", "--check"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
