@@ -10,14 +10,14 @@ composition	triple_jump8	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut
 composition	suzuki4	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
 composition	suzuki6	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
 encounter	closest_pair	yes	native	-	-	-		&[[0.0; 3], [2.0, 0.0, 0.0]]	uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
-encounter	linear_closest_approach	yes	native	-	rounded	yes		[0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0	uncertain: to do
-encounter	linear_collision_time	yes	native	-	rounded	yes		[0.0_f64; 3], [0.0; 3], [3.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 4.0	uncertain: to do
-encounter	merge_pair	yes	native	-	rounded	yes		1.0_f64, [0.0; 3], [0.0; 3], 1.0, [2.0, 0.0, 0.0], [0.0; 3]	uncertain: to do
+encounter	linear_closest_approach	yes	native	yes	rounded	yes		[0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0	uncertain: to do
+encounter	linear_collision_time	yes	native	yes	rounded	yes		[0.0_f64; 3], [0.0; 3], [3.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 4.0	uncertain: to do
+encounter	merge_pair	yes	native	yes	rounded	yes		1.0_f64, [0.0; 3], [0.0; 3], 1.0, [2.0, 0.0, 0.0], [0.0; 3]	uncertain: to do
 encounter	changeover_weight	yes	native	yes	rounded	yes		1.0_f64, 1.0	all listed forms available
 encounter	changeover_weight_derivative	yes	native	yes	rounded	yes		0.05_f64, 1.0	all listed forms available
 encounter	mutual_hill_radius	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.0, 0.0, 1.0	all listed forms available
 gravity	accelerations	yes	native	-	rounded	yes		&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, &mut [[0.0; 3]; 2]	uncertain: to do
-gravity	energy	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0.0	uncertain: to do
+gravity	energy	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], 0.0	uncertain: list input, use Monte Carlo of the caller
 gravity_tiled	accelerations_tiled_nhp07	yes	native	-	rounded	yes		&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, 2, &mut [[0.0; 3]; 2]	uncertain: to do
 hybrid	hybrid_c99	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1.0], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, 0.125, 2, 2	uncertain: to do
 hybrid	hybrid_dll98	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[0.0; 3]], &[1.0], HybridWork { q: &mut [[0.0; 3]], v: &mut [[0.0; 3]], close: &mut [false] }, 0.125, 2, Shells { levels: 1, substeps: 2, ratio: 0.5 }	uncertain: to do
@@ -30,7 +30,7 @@ invariants	moment_of_inertia_rate	yes	native	-	rounded	yes		&[1.0, 1.0], &[[-1.0
 invariants	inertia_tensor	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]	uncertain: to do
 jacobi	to_jacobi	yes	native	-	rounded	yes		&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]	uncertain: to do
 jacobi	from_jacobi	yes	native	-	rounded	yes		&[1.0, 1.0], &[[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], &[[0.0; 3]; 2], &mut [[0.0; 3]; 2], &mut [[0.0; 3]; 2]	uncertain: to do
-jacobi	kepler_drift	yes	native	-	rounded	yes		1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.1	uncertain: to do
+jacobi	kepler_drift	yes	native	yes	rounded	yes		1.0_f64, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.1	uncertain: to do
 jacobi	wisdom_holman	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], &mut [[0.0; 3]], &mut [[0.0; 3]], 0.125, 2	uncertain: to do
 leapfrog	leapfrog_kdk	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
 leapfrog	leapfrog_dkd	yes	native	-	rounded	yes		&[1.0], &mut [[0.0; 3]], &mut [[1.0, 0.0, 0.0]], &mut [[0.0; 3]], 0.0, 0.125, 2	uncertain: to do
@@ -40,16 +40,16 @@ stages	drift	yes	native	-	-	-		&mut [[0.0; 3]], &[[2.0, 0.0, 0.0]], 0.5	uncertai
 timescales	min_free_fall_time	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[0.0; 3], [2.0, 0.0, 0.0]]	uncertain: to do
 timescales	min_crossing_time	yes	native	-	-	-		&[[0.0; 3], [2.0, 0.0, 0.0]], &[[0.0; 3], [1.0, 0.0, 0.0]]	uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 timescales	hill_radius	yes	native	yes	rounded	yes		2.0_f64, 0.5, 3.0, 1e3	all listed forms available
-timescales	virial_ratio	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0	uncertain: to do
-timescales	pair_semi_major_axis	yes	native	-	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
-timescales	pair_eccentricity	yes	native	-	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
+timescales	virial_ratio	yes	native	-	rounded	yes		&[1.0_f64; 2], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]], 0.0	uncertain: list input, use Monte Carlo of the caller
+timescales	pair_semi_major_axis	yes	native	yes	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
+timescales	pair_eccentricity	yes	native	yes	rounded	yes		1.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]	uncertain: to do
 timescales	min_pair_period	yes	native	-	rounded	yes		&[1.0, 1.0], &[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &[[0.0; 3]; 2]	uncertain: to do
 tree	accelerations_tree_bh86	yes	native	-	rounded	yes		&[1.0, 1.0], &[[0.0; 3], [2.0, 0.0, 0.0]], 0.0, 0.0, TreeWork { nodes: &mut [crate::tree::TreeNode::EMPTY; 16], order: &mut [0; 2] }, &mut [[0.0; 3]; 2]	uncertain: to do
 units	henon_units_hm86	yes	native	yes	rounded	yes		4.0_f64, 1.0, 1.0	all listed forms available
 units	to_henon_hm86	yes	native	-	-	-		&mut [1.0, 1.0], &mut [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], &mut [[0.0; 3]; 2]	uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 vector	add	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 vector	sub	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
-vector	scale	yes	native	-	rounded	yes		2.0, [1.0_f64, 2.0, 3.0]	uncertain: to do
+vector	scale	yes	native	yes	rounded	yes		2.0, [1.0_f64, 2.0, 3.0]	uncertain: to do
 vector	dot	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 vector	cross	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
 vector	norm	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters

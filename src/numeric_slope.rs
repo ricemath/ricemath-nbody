@@ -92,10 +92,17 @@ pub(crate) fn std_devs<const N: usize, const M: usize>(
         }
         let outside = |v: f64| f(&with_input(x, i, v)).is_none();
         if warning.is_none() && (outside(xi - 2.0 * ui) || outside(xi + 2.0 * ui)) {
-            warning = Some(Warning { kind: WarningKind::NearLimit, input: name });
+            warning = Some(Warning {
+                kind: WarningKind::NearLimit,
+                input: name,
+            });
         }
     }
-    if out.iter().all(|s| s.is_finite()) { Ok((out, warning)) } else { Err(NO_SLOPE) }
+    if out.iter().all(|s| s.is_finite()) {
+        Ok((out, warning))
+    } else {
+        Err(NO_SLOPE)
+    }
 }
 
 /// Retain the nominal result and round standard deviations to the caller's float type.
@@ -108,10 +115,16 @@ pub(crate) fn outputs<T: Float, const N: usize, const M: usize>(
     let x = inputs.map(|v| v.value().to_f64());
     let u = inputs.map(|v| v.std_dev().to_f64());
     let (sds, warning) = std_devs(f, &names, &x, &u)?;
-    let mut result = value.map(|v| Uncertain { value: v, std_dev: T::ZERO, warning });
+    let mut result = value.map(|v| Uncertain {
+        value: v,
+        std_dev: T::ZERO,
+        warning,
+    });
     for (out, sd) in result.iter_mut().zip(sds) {
         out.std_dev = T::from_f64(sd);
-        if !out.std_dev.is_finite() { return Err(NO_SLOPE); }
+        if !out.std_dev.is_finite() {
+            return Err(NO_SLOPE);
+        }
     }
     Ok(result)
 }
@@ -124,12 +137,18 @@ mod tests {
     #[test]
     fn smooth_functions_have_the_analytic_slope() {
         let near = |a: Option<f64>, b: f64| {
-            assert!((a.unwrap() - b).abs() <= 1e-8 * b.abs().max(1.0), "{a:?} {b}");
+            assert!(
+                (a.unwrap() - b).abs() <= 1e-8 * b.abs().max(1.0),
+                "{a:?} {b}"
+            );
         };
         near(slope(&|x| Some(libm::sin(x)), 1.2, 0.01), libm::cos(1.2));
         near(slope(&|x| Some(x * x), 0.0, 0.5), 0.0);
         near(slope(&|x| Some(libm::exp(x)), 5.0, 1e-9), libm::exp(5.0));
-        near(slope(&|x| (x >= 0.0).then(|| libm::pow(x, 1.5)), 4.0, 9.0), 3.0);
+        near(
+            slope(&|x| (x >= 0.0).then(|| libm::pow(x, 1.5)), 4.0, 9.0),
+            3.0,
+        );
         near(slope(&|x: f64| Some((x - 1.0).abs()), 1.0001, 0.1), 1.0);
     }
 
@@ -144,8 +163,21 @@ mod tests {
     #[test]
     fn a_corner_a_step_and_an_infinite_slope_have_no_result() {
         assert_eq!(slope(&|x: f64| Some(x.abs()), 0.0, 0.1), None);
-        assert_eq!(slope(&|x: f64| Some(if x < 1.0 { x } else { 1.01 * x - 0.01 }), 1.0, 0.1), None);
-        assert_eq!(slope(&|x: f64| Some(if x < 3.0 { 0.0 } else { 1.0 }), 3.0, 0.1), None);
-        assert_eq!(slope(&|x| (x >= 0.0).then(|| libm::sqrt(x)), 0.0, 0.1), None);
+        assert_eq!(
+            slope(
+                &|x: f64| Some(if x < 1.0 { x } else { 1.01 * x - 0.01 }),
+                1.0,
+                0.1
+            ),
+            None
+        );
+        assert_eq!(
+            slope(&|x: f64| Some(if x < 3.0 { 0.0 } else { 1.0 }), 3.0, 0.1),
+            None
+        );
+        assert_eq!(
+            slope(&|x| (x >= 0.0).then(|| libm::sqrt(x)), 0.0, 0.1),
+            None
+        );
     }
 }
