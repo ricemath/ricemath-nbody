@@ -237,3 +237,26 @@ HYBRID_FORMS = {
         True,
     ),
 }
+
+X13_FORMS = {
+    "tiled_nhp07": (
+        "mu:m pos:v softening:s tile:i acc:w",
+        True,
+        True,
+    ),
+    "tree_bh86": (
+        "mu:m pos:v params:tree order:i acc:w",
+        True,
+        True,
+    ),
+    "henon_units_hm86": (
+        "total_mass:s virial_radius:s g:s",
+        True,
+        True,
+    ),
+    "to_henon_hm86": (
+        "mu:w pos:w vel:w",
+        True,
+        False,
+    ),
+}

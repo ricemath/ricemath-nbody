@@ -68,7 +68,7 @@ def _convert(value: object, *, narrow: bool) -> object:
 def _parts(value: object, kind: str) -> object:
     """Exclude Boolean hybrid flags and integer shell controls from real inputs."""
     parts: Any = value
-    if kind == "work":
+    if kind in {"work", "tree"}:
         return parts[:2]
     if kind == "shells":
         return parts[2:]
@@ -82,6 +82,8 @@ def _convert_field(value: object, kind: str, *, narrow: bool) -> object:
         return (*_convert(parts[:2], narrow=narrow), parts[2])
     if kind == "shells":
         return (*parts[:2], _real(parts[2], narrow=narrow))
+    if kind == "tree":
+        return (*_convert(parts[:2], narrow=narrow), parts[2])
     return _convert(value, narrow=narrow)
 
 
@@ -106,6 +108,10 @@ def _wrap(
 ) -> Callable[..., Any]:
     """Preserve the signature, output buffers, errors and plain floating-point path."""
     signature = inspect.signature(plain)
+    if all(p.kind == inspect.Parameter.VAR_POSITIONAL for p in signature.parameters.values()):
+        signature = inspect.Signature(
+            [inspect.Parameter(name, inspect.Parameter.POSITIONAL_ONLY) for name, _ in fields]
+        )
 
     @functools.wraps(plain)
     def call(*args: object, **kwargs: object) -> object:

@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 import pyrmathnbody as nb
 import pytest
-from pyrmathnbody import _functions, _hybrid, hybrid
+from pyrmathnbody import _functions, _hybrid, _x13, hybrid, x13
 from pyrmathnbody._functions import SHAPES
-from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS
+from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS, X13_FORMS
 
 
 def test_given_large_integer_when_rounded_then_error() -> None:
@@ -100,6 +100,15 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
             continue
         if name.startswith("hybrid_"):
             assert name.removeprefix("hybrid_") in HYBRID_FORMS
+            continue
+        extension = {
+            "accelerations_tiled_nhp07": "tiled_nhp07",
+            "accelerations_tree_bh86": "tree_bh86",
+            "henon_units_hm86": "henon_units_hm86",
+            "to_henon_hm86": "to_henon_hm86",
+        }
+        if name in extension:
+            assert extension[name] in X13_FORMS
             continue
         if name not in FORMS:
             assert f"| `{name}` |" in page, name
@@ -228,3 +237,39 @@ def test_given_generator_when_checked_then_no_drift() -> None:
         check=False,
     )
     assert run.returncode == 0, run.stderr
+
+
+@pytest.mark.parametrize("form", ["plain", "integer", "ratio", "f32"])
+@pytest.mark.parametrize("name", list(X13_FORMS))
+def test_given_extension_example_when_called_then_matches_plain(name: str, form: str) -> None:
+    """The present x13 binding carries forms while integer tree controls remain integers."""
+    shape, _, ratio = X13_FORMS[name]
+    if form in {"integer", "ratio"} and not ratio:
+        return
+    convert = {"plain": float, "integer": int, "ratio": Fraction, "f32": np.float32}[form]
+    rows = {r["function"]: r for r in _catalogue()}
+    base = {"tiled_nhp07": "accelerations_tiled_nhp07", "tree_bh86": "accelerations_tree_bh86"}.get(
+        name, name
+    )
+    if name == "tree_bh86":
+        # The catalogue supplies 16 empty tree nodes and an order buffer for two bodies.
+        raw = [[1.0, 1.0], [[0.0] * 3, [2.0, 0.0, 0.0]], (0.0, 0.0, 16), [0, 0], [[0.0] * 3] * 2]
+    else:
+        raw = [_example(part) for part in _split(rows[base]["example"])]
+    fields = [part.split(":") for part in shape.split()]
+    actual, expected = [], []
+    for value, (_, kind) in zip(raw, fields, strict=True):
+        if kind == "i":
+            actual.append(copy.deepcopy(value))
+            expected.append(copy.deepcopy(value))
+        elif kind == "tree":
+            actual.append((*_map(value[:2], convert), value[2]))
+            expected.append((*_map(value[:2], float), value[2]))
+        else:
+            actual.append(_map(value, convert))
+            expected.append(_map(value, float))
+    native = (_x13._F32 if form == "f32" else _x13._F64)[name]
+    assert getattr(x13, name)(*actual) == native(*expected)
+    for i, (_, kind) in enumerate(fields):
+        if kind == "w":
+            assert actual[i] == expected[i]

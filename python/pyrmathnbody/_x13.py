@@ -11,8 +11,9 @@ writable list of `n` ints, `acc` holds one three-value row per body and is updat
 
 import ctypes as ct
 from collections.abc import Callable, MutableSequence, Sequence
+from fractions import Fraction
 from functools import partial
-from typing import Any, cast
+from typing import Any, SupportsFloat, cast
 
 from ._functions import (
     ErrorDetail,
@@ -24,20 +25,23 @@ from ._functions import (
     _array,
 )
 from ._native import LIB, declare
+from ._number_dispatch import _install
+from ._number_forms import X13_FORMS
 
-Rows = MutableSequence[Sequence[float]]
+_Real = float | int | Fraction | SupportsFloat
+Rows = MutableSequence[Sequence[_Real]]
 Scalar = type[ct.c_double] | type[ct.c_float]
 _ERRORS = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
 
 
 # Signatures of the C wrappers. Each is a plain callable type, so no method body is needed.
-_Tiled = Callable[[Sequence[float], Rows, float, int, Rows], None]
+_Tiled = Callable[[Sequence[_Real], Rows, _Real, int, Rows], None]
 _Tree = Callable[
-    [Sequence[float], Rows, tuple[float, float, int], MutableSequence[int], Rows], None
+    [Sequence[_Real], Rows, tuple[_Real, _Real, int], MutableSequence[int], Rows], None
 ]
-_HenonUnits = Callable[[float, float, float], tuple[float, float, float]]
-_ToHenon = Callable[[MutableSequence[float], Rows, Rows], tuple[float, float, float]]
-_Convert = Callable[[Sequence[float], Rows, Rows], None]
+_HenonUnits = Callable[[_Real, _Real, _Real], tuple[_Real, _Real, _Real]]
+_ToHenon = Callable[[MutableSequence[_Real], Rows, Rows], tuple[_Real, _Real, _Real]]
+_Convert = Callable[[Sequence[_Real], Rows, Rows], None]
 
 
 def _size(value: object, name: str) -> int:
@@ -190,3 +194,7 @@ to_physical: _Convert = _F64["to_physical"]
 to_physical_f32: _Convert = _F32["to_physical"]
 from_physical: _Convert = _F64["from_physical"]
 from_physical_f32: _Convert = _F32["from_physical"]
+
+_originals = {name: globals()[name] for name in X13_FORMS}
+_originals.update({name + "_f32": globals()[name + "_f32"] for name in X13_FORMS})
+globals().update(_install(_originals, X13_FORMS))
