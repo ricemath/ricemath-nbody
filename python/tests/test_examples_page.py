@@ -51,6 +51,17 @@ def test_python_blocks_match_worked_examples_page(tmp_path: Path) -> None:
         for code in python_blocks:
             try:
                 actual = run_code(code, tmp_path)
-            except Exception as error:
+            except (
+                ArithmeticError,
+                AssertionError,
+                ImportError,
+                LookupError,
+                NameError,
+                OSError,
+                RuntimeError,
+                SyntaxError,
+                TypeError,
+                ValueError,
+            ) as error:
                 pytest.fail(f"{label}: Python block failed: {error}", pytrace=False)
             assert actual == results[0], f"{label}: printed text differs from the result block"
