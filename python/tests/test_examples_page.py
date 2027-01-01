@@ -6,6 +6,8 @@ import re
 import runpy
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 PAGE = DOCS / "pages" / "examples.md"
@@ -46,8 +48,9 @@ def test_python_blocks_match_worked_examples_page(tmp_path: Path) -> None:
         assert python_blocks, f"{label}: example has no Python block"
         results = [code for kind, code in blocks if kind == "text"]
         assert results, f"{label}: example has no result block"
-        try:
-            actual = run_code(python_blocks[0], tmp_path)
-        except Exception as error:
-            raise AssertionError(f"{label}: Python block failed: {error}") from error
-        assert actual == results[0], f"{label}: printed text differs from the result block"
+        for code in python_blocks:
+            try:
+                actual = run_code(code, tmp_path)
+            except Exception as error:
+                pytest.fail(f"{label}: Python block failed: {error}", pytrace=False)
+            assert actual == results[0], f"{label}: printed text differs from the result block"
