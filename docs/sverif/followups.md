@@ -51,6 +51,25 @@ Continuation boundary: complete F3 by adding the remaining both-type boundary/pr
 
 Validation of this continuation: focused Rust integration tests (76 enabled SVERIF tests, five hybrid tests, four unit tests), clippy with warnings denied, formatting, bibliography and fixture-integrity checks. The original f32 order-ratio test remains ignored; no tolerance was relaxed. The full gate is reserved for the factory under the session instruction and has not been claimed green here.
 
+## Retained type-check findings
+
+**repaired**: the scalar arguments of `tools/oracle/gen_hybrid_split.py` and
+`tools/sverif/split_routes.py` now declare the arithmetic operators they require
+through a structural `Scalar` protocol. Matrix arguments declare the mpmath matrix
+base type, imported only for type checking; the cross product also accepts lists.
+Mpmath creates scalar arithmetic methods at runtime, so its public constructor
+aliases cannot serve as static type declarations here. No arithmetic expression,
+precision, reference row, tolerance or lint rule changed.
+
+Proof: `pyright tools/oracle/gen_hybrid_split.py tools/sverif/split_routes.py`
+reproduced all 23 operator/index errors before this repair and now reports zero
+errors and warnings. The focused `ruff check --config tools/lint/ruff-baseline.toml`
+for those files passes. `python3 -I tools/sverif/fresh_points.py --compare-os`
+passes for all 35 families. The hybrid generator reproduces all ten stored data
+rows, excluding its environment-version header. `cargo test --offline --locked
+-j 2 --test sverif` passes 76 tests, with the previously documented D4.8 probe
+still ignored. The complete gate is reserved for factory verification.
+
 ---
 
 KEY_TAIL: SVERIF-FIX-R5-1-CHANGEOVER-U-CLAMPED-GRAD

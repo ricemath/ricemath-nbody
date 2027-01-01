@@ -32,6 +32,10 @@ class Scalar(Protocol):
         """Add this value to a scalar."""
         ...
 
+    def __sub__(self, other: object) -> "Scalar":
+        """Subtract a scalar from this value."""
+        ...
+
 
 def ellipse(gm: Scalar, p: list, v: list, dt: Scalar) -> tuple[list, list]:
     """Propagate a general elliptic state by its eccentric anomaly at 60 digits."""
