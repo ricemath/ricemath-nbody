@@ -1772,11 +1772,44 @@ These classes exist:
 
 ## Number types
 
-- Arguments are Python floats and integers. Results are Python floats, lists and tuples.
-- `Masses` is a sequence of floats: `Sequence[float]`.
-- `Vectors` is a sequence of three-value sequences: `Sequence[Sequence[float]]`.
-- `Work` is a list of three-value lists that a function can write into: `MutableSequence[list[float]]`.
-- A name with `_f32` does its sums in 32-bit floats (about 7 digits). A name without it uses 64-bit floats (about 15 digits).
+Keep the same function name. Python `float` arguments use double precision and keep the same
+results as before. If all real inputs are `numpy.float32`, the call uses single precision.
+The package does not import NumPy; import it yourself when you need these scalars.
+The explicit `_f32` names still accept ordinary numbers. A finite input above the single
+precision range raises `ValueError` instead of becoming infinity.
+
+An `int` or `fractions.Fraction` selects the ratio input form where the table below permits it.
+A `float` beside it selects double precision, with the same checks on each integer.
+Integers must fit exactly in a Python float: `2**53 + 1` raises `ValueError`.
+Ratios with a zero denominator raise `ZeroDivisionError` when you construct the `Fraction`.
+`bool` is refused, including inside real-valued lists. Step counts remain integer controls.
+The current ratio forms return rounded floating-point results; none promises an exact result.
+An exact result, when present in the number-form list, uses `fractions.Fraction`.
+
+```python
+from fractions import Fraction
+import pyrmathnbody as nb
+
+print(nb.scale(2.0, [1.0, 2.0, 3.0]))
+print(nb.scale(2, [1, 2, 3]))
+print(nb.scale(Fraction(1, 2), [Fraction(1), Fraction(2), Fraction(3)]))
+print(nb.scale_f32(2.0, [1.0, 2.0, 3.0]))
+```
+
+```text
+[2.0, 4.0, 6.0]
+[2.0, 4.0, 6.0]
+[0.5, 1.0, 1.5]
+[2.0, 4.0, 6.0]
+```
+
+With NumPy already imported, `nb.scale(numpy.float32(2), numpy.array([1, 2, 3],
+dtype=numpy.float32))` also gives `[2.0, 4.0, 6.0]` through single precision.
+Lists of numbers are converted by Python before the call; the compiled library receives
+its usual buffers. Functions that update lists still write their results into those lists.
+
+<!-- number-forms-exclusions:start -->
+<!-- number-forms-exclusions:end -->
 
 ## Accuracy
 

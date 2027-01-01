@@ -5,11 +5,10 @@ import csv
 import subprocess
 import sys
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 
 import numpy
-from fractions import Fraction
-
 import pyrmathnbody as nb
 import pytest
 from pyrmathnbody import _functions
@@ -41,8 +40,14 @@ def test_given_fractions_when_rounded_then_plain_result() -> None:
 def test_given_plain_import_when_loaded_then_no_numpy_import() -> None:
     """The package must not load the optional numpy dependency."""
     run = subprocess.run(
-        [sys.executable, "-c", "import sys; import pyrmathnbody; assert 'numpy' not in sys.modules"],
-        capture_output=True, text=True, check=False,
+        [
+            sys.executable,
+            "-c",
+            "import sys; import pyrmathnbody; assert 'numpy' not in sys.modules",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert run.returncode == 0, run.stderr
 
@@ -107,8 +112,9 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
 
 
 @pytest.mark.parametrize("form", ["plain", "integer", "ratio", "f32"])
-@pytest.mark.parametrize("row", [r for r in _catalogue() if r["function"] in SHAPES],
-                         ids=lambda r: r["function"])
+@pytest.mark.parametrize(
+    "row", [r for r in _catalogue() if r["function"] in SHAPES], ids=lambda r: r["function"]
+)
 def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form: str) -> None:
     """All available forms execute the listed example, including in-place outputs."""
     name = row["function"]
@@ -122,10 +128,16 @@ def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form:
     fields = [part.split(":") for part in SHAPES[name][0].split()]
     if name == "leapfrog_kdk_compensated":
         fields[4:6] = [["corr", "w"]]
-    convert = {"plain": float, "integer": lambda x: int(x) if float(x).is_integer() else float(x),
-               "ratio": lambda x: Fraction(str(x)), "f32": numpy.float32}[form]
-    supplied = [_map(value, convert) if kind != "i" else value
-                for value, (_, kind) in zip(raw, fields, strict=True)]
+    convert = {
+        "plain": float,
+        "integer": lambda x: int(x) if float(x).is_integer() else float(x),
+        "ratio": lambda x: Fraction(str(x)),
+        "f32": numpy.float32,
+    }[form]
+    supplied = [
+        _map(value, convert) if kind != "i" else value
+        for value, (_, kind) in zip(raw, fields, strict=True)
+    ]
     expected_args = copy.deepcopy(supplied)
     for i, (_, kind) in enumerate(fields):
         if kind != "i":
@@ -142,7 +154,9 @@ def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form:
 def test_given_numpy_scalars_when_called_then_single_precision() -> None:
     """Numpy float32 dispatch matches the explicit native f32 path, also with keywords."""
     r, limit = numpy.float32(0.2), numpy.float32(1)
-    assert nb.changeover_weight(r=r, r_crit=limit) == nb.changeover_weight_f32(float(r), float(limit))
+    assert nb.changeover_weight(r=r, r_crit=limit) == nb.changeover_weight_f32(
+        float(r), float(limit)
+    )
     vectors = numpy.array([[1.0, 2.0, 3.0]], dtype=numpy.float32)
     assert nb.momentum(numpy.array([2.0], dtype=numpy.float32), vectors) == [2.0, 4.0, 6.0]
     with pytest.raises(ValueError, match="range of f32"):

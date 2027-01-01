@@ -45,6 +45,41 @@ def generated() -> str:
     return "".join(lines)
 
 
+def page() -> str:
+    """Keep form exclusions on the user page in step with the catalogue."""
+    with (ROOT / "docs/number-forms.tsv").open() as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    bound = shapes()
+    excluded = ", ".join(
+        f"`{r['function']}`" for r in rows if r["function"] in bound and r["ratio"] == "-"
+    )
+    body = [
+        "No ratio or integer form: " + excluded + ". These forms are absent from the central "
+        "number-form list. Use float inputs for them.\n\n",
+        "The following interfaces keep their present forms because their inputs have a "
+        "different layout from the numeric sequence binding.\n\n",
+        "| Function | Form limit and reason |\n| --- | --- |\n",
+    ]
+    reasons = {
+        "batch": "No forms: the Python binding has no per-lane Result output buffers.",
+        "tree": "No forms: the Python binding has no caller-owned tree node work buffer.",
+        "gravity_tiled": "No forms: the Python binding has no tiled work interface.",
+        "units": "No forms: the Python binding has no units or mass-rescaling interface.",
+        "hybrid": "Explicit f32 only, in hybrid.c99 and hybrid.dll98: the packed work tuple "
+        "contains Boolean flags and the shell tuple mixes real numbers with integer controls.",
+    }
+    for row in rows:
+        if row["f64"] != "-" and row["function"] not in bound:
+            body.append(f"| `{row['function']}` | {reasons[row['module']]} |\n")
+    path = ROOT / "python/README.md"
+    text = path.read_text()
+    start = "<!-- number-forms-exclusions:start -->"
+    end = "<!-- number-forms-exclusions:end -->"
+    before, rest = text.split(start)
+    _, after = rest.split(end)
+    return before + start + "\n\n" + "".join(body) + "\n" + end + after
+
+
 def main() -> None:
     """Write generated files or reject drift in the gate."""
     parser = argparse.ArgumentParser(description=__doc__)
