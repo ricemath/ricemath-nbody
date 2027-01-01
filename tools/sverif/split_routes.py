@@ -5,13 +5,17 @@ Kepler motion uses an eccentric-anomaly orbital basis rather than universal vari
 These verification routes cover bound, noncircular elliptic suborbits only.
 """
 
-from typing import Any
+from typing import TYPE_CHECKING
 
 import mpmath as mp
 
+if TYPE_CHECKING:
+    from mpmath.matrices.matrices import _matrix
 
-def ellipse(gm: Any, p: list, v: list, dt: Any) -> tuple[list, list]:
+
+def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
     """Propagate a general elliptic state by its eccentric anomaly at 60 digits."""
+    gm, dt = mp.mpf(gm), mp.mpf(dt)
     p, v = mp.matrix(p), mp.matrix(v)
     radius = mp.norm(p)
     alpha = 2 / radius - mp.fdot(v, v) / gm
@@ -34,8 +38,9 @@ def ellipse(gm: Any, p: list, v: list, dt: Any) -> tuple[list, list]:
     return list(q), list(w)
 
 
-def wisdom_holman(mu: list, pos: list, vel: list, dt: Any, steps: int) -> list:
-    """Route S: Any Jacobi transforms, full force sums, eccentric-anomaly drifts."""
+def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> list:
+    """Route S: object Jacobi transforms, full force sums, eccentric-anomaly drifts."""
+    dt = mp.mpf(dt)
     n = len(mu)
     matrix = mp.matrix(n)
     total = sum(mu)
@@ -65,8 +70,9 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: Any, steps: int) -> list:
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
 
 
-def _kick(transform: tuple, q: Any, w: Any, half: Any) -> None:
+def _kick(transform: tuple, q: "_matrix", w: "_matrix", half: object) -> None:
     """Use a full directed force sum followed by the Jacobi matrix."""
+    half = mp.mpf(half)
     mu, matrix, inverse, gm = transform
     n = len(mu)
     p, force = inverse * q, mp.matrix(n, 3)
@@ -84,7 +90,7 @@ def _kick(transform: tuple, q: Any, w: Any, half: Any) -> None:
             w[i, c] += half * (ja[i, c] + gm[i] * q[i, c] / r**3)
 
 
-def _cross(a: Any, b: Any) -> Any:
+def _cross(a: "_matrix | list", b: "_matrix | list") -> "_matrix":
     """Oriented orbital basis without division by sin or cos of the initial anomaly."""
     return mp.matrix([a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2],
                       a[0]*b[1]-a[1]*b[0]])
