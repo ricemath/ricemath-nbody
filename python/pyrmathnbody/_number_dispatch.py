@@ -154,7 +154,7 @@ def _install(
     functions: dict[str, Callable[..., Any]], forms: dict[str, tuple[str, bool, bool]]
 ) -> dict[str, Callable[..., Any]]:
     """Generate type-dispatch functions over the chosen backend from catalogue shapes."""
-    result = dict(functions)
+    result = functions.copy()
     for name, (shape, f32, ratio) in forms.items():
         fields = tuple((name, kind) for name, kind in (field.split(":") for field in shape.split()))
         plain = functions[name]

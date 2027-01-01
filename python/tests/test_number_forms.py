@@ -2,6 +2,7 @@
 
 import copy
 import csv
+import operator
 import subprocess
 import sys
 from collections.abc import Callable
@@ -140,7 +141,7 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
 
 @pytest.mark.parametrize("form", ["plain", "integer", "ratio", "f32"])
 @pytest.mark.parametrize(
-    "row", [r for r in _catalogue() if r["function"] in SHAPES], ids=lambda r: r["function"]
+    "row", [r for r in _catalogue() if r["function"] in SHAPES], ids=operator.itemgetter("function")
 )
 def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form: str) -> None:
     """All available forms execute the listed example, including in-place outputs."""
