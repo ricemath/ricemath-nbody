@@ -16,7 +16,7 @@ def test_given_large_integer_when_rounded_then_error() -> None:
 def test_given_boolean_when_real_then_refused() -> None:
     """Python bool is not an accepted real input, including inside vectors."""
     with pytest.raises(TypeError, match="bool"):
-        nb.changeover_weight(True, 1.0)
+        nb.changeover_weight(r=True, r_crit=1.0)
     with pytest.raises(TypeError, match="bool"):
         nb.scale(1.0, [True, 0.0, 0.0])
 

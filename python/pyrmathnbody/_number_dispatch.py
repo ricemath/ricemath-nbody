@@ -9,22 +9,31 @@ from fractions import Fraction
 from typing import Any
 
 
-def _leaves(value: Any) -> Iterator[Any]:
+def _sequence(value: object) -> bool:
+    """Recognize lists, buffers and already imported numpy arrays."""
+    numpy = sys.modules.get("numpy")
+    return (isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray)) or (
+        numpy is not None and isinstance(value, numpy.ndarray) and value.ndim > 0
+    )
+
+
+def _leaves(value: object) -> Iterator[Any]:
     """Walk numeric sequences without treating byte buffers as nested sequences."""
-    if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
-        for item in value:
+    if _sequence(value):
+        items: Any = value
+        for item in items:
             yield from _leaves(item)
     else:
         yield value
 
 
-def _is_float32(value: Any) -> bool:
+def _is_float32(value: object) -> bool:
     """Recognize numpy scalars only when numpy has already been imported."""
     numpy = sys.modules.get("numpy")
     return numpy is not None and isinstance(value, numpy.float32)
 
 
-def _real(value: Any, *, narrow: bool) -> Any:
+def _real(value: object, *, narrow: bool) -> object:
     """Reject booleans and lossy integers before any native conversion."""
     if isinstance(value, bool):
         msg = "bool is not a real argument"
@@ -37,18 +46,22 @@ def _real(value: Any, *, narrow: bool) -> Any:
         value = rounded
     if _is_float32(value):
         value = float(value)
-    if narrow and isinstance(value, float) and math.isfinite(value) and abs(value) > float.fromhex(
-        "0x1.fffffep+127"
+    if (
+        narrow
+        and isinstance(value, float)
+        and math.isfinite(value)
+        and abs(value) > float.fromhex("0x1.fffffep+127")
     ):
         msg = "real argument is above the range of f32"
         raise ValueError(msg)
     return value
 
 
-def _convert(value: Any, *, narrow: bool) -> Any:
+def _convert(value: object, *, narrow: bool) -> object:
     """Convert only Python containers; plain buffers keep their current layout."""
-    if isinstance(value, list | tuple):
-        return [_convert(item, narrow=narrow) for item in value]
+    if _sequence(value):
+        items: Any = value
+        return [_convert(item, narrow=narrow) for item in items]
     return _real(value, narrow=narrow)
 
 
@@ -64,11 +77,13 @@ def _wrap(
     signature = inspect.signature(plain)
 
     @functools.wraps(plain)
-    def call(*args: Any, **kwargs: Any) -> Any:
+    def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
-        real_fields = [(key, kind) for key, kind in fields if key in bound.arguments and kind != "i"]
+        real_fields = [
+            (key, kind) for key, kind in fields if key in bound.arguments and kind != "i"
+        ]
         leaves = [x for key, _ in real_fields for x in _leaves(bound.arguments[key])]
-        narrow = force_f32 or bool(leaves) and all(_is_float32(x) for x in leaves)
+        narrow = force_f32 or (bool(leaves) and all(_is_float32(x) for x in leaves))
         # Validate every leaf, including booleans nested in an output/work container.
         for x in leaves:
             _real(x, narrow=narrow)

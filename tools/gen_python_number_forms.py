@@ -3,6 +3,8 @@
 import argparse
 import ast
 import csv
+import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,9 +18,8 @@ def shapes() -> dict:
     return next(
         ast.literal_eval(node.value)
         for node in tree.body
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "SHAPES" for target in node.targets
-        )
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "SHAPES" for target in node.targets)
     )
 
 
@@ -26,24 +27,33 @@ def generated() -> str:
     """Emit registrations only for forms present in the reviewed list."""
     with (ROOT / "docs/number-forms.tsv").open() as stream:
         rows = {r["function"]: r for r in csv.DictReader(stream, delimiter="\t")}
-    lines = [BANNER, '"""Catalogue-driven registrations for the existing Python bindings."""\n',
-             "from ._number_dispatch import _wrap\n\n", "FORMS = {\n"]
+    lines = [
+        BANNER,
+        '"""Catalogue-driven registrations for the existing Python bindings."""\n',
+        "from collections.abc import Callable\nfrom typing import Any\n\nfrom ._number_dispatch import _wrap\n\n",
+        "FORMS = {\n",
+    ]
     for name, (shape, _) in shapes().items():
         row = rows[name]
         fields = tuple(tuple(field.split(":")) for field in shape.split())
         if name == "leapfrog_kdk_compensated":
             fields = (*fields[:4], ("corr", "w"), *fields[6:])
-        lines.append(f"    {name!r}: ({fields!r}, {row['f32'] != '-'!r}, {row['ratio'] != '-'!r}),\n")
-    lines += ["}\n\n", "def _install(functions):\n",
-              '    """Return generated type-dispatch calls over the chosen backend."""\n',
-              "    result = dict(functions)\n",
-              "    for name, (fields, f32, ratio) in FORMS.items():\n",
-              "        plain = functions[name]\n",
-              "        single = functions[name + '_f32'] if f32 else plain\n",
-              "        result[name] = _wrap(plain, single, fields, ratio=ratio)\n",
-              "        if f32:\n",
-              "            result[name + '_f32'] = _wrap(single, single, fields, ratio=ratio, force_f32=True)\n",
-              "    return result\n"]
+        lines.append(
+            f"    {name!r}: ({fields!r}, {row['f32'] != '-'!r}, {row['ratio'] != '-'!r}),\n"
+        )
+    lines += [
+        "}\n\n",
+        "def _install(functions: dict[str, Callable[..., Any]]) -> dict[str, Callable[..., Any]]:\n",
+        '    """Return generated type-dispatch calls over the chosen backend."""\n',
+        "    result = dict(functions)\n",
+        "    for name, (fields, f32, ratio) in FORMS.items():\n",
+        "        plain = functions[name]\n",
+        "        single = functions[name + '_f32'] if f32 else plain\n",
+        "        result[name] = _wrap(plain, single, fields, ratio=ratio)\n",
+        "        if f32:\n",
+        "            result[name + '_f32'] = _wrap(single, single, fields, ratio=ratio, force_f32=True)\n",
+        "    return result\n",
+    ]
     return "".join(lines)
 
 
@@ -53,16 +63,28 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    import subprocess
 
     text = subprocess.run(
-        ["ruff", "format", "--config", "tools/lint/ruff.toml", "--stdin-filename", "_number_forms.py"],
-        input=generated(), text=True, capture_output=True, check=True, cwd=ROOT,
+        [
+            shutil.which("ruff") or "/usr/bin/ruff",
+            "format",
+            "--config",
+            "tools/lint/ruff.toml",
+            "--stdin-filename",
+            "_number_forms.py",
+        ],
+        input=generated(),
+        text=True,
+        capture_output=True,
+        check=True,
+        cwd=ROOT,
     ).stdout
     path = PACKAGE / "_number_forms.py"
     if args.check:
         if not path.exists() or path.read_text() != text:
-            parser.exit(1, "Python number forms are stale: run tools/gen_python_number_forms.py --write\n")
+            parser.exit(
+                1, "Python number forms are stale: run tools/gen_python_number_forms.py --write\n"
+            )
     else:
         path.write_text(text)
 
