@@ -1809,6 +1809,23 @@ Lists of numbers are converted by Python before the call; the compiled library r
 its usual buffers. Functions that update lists still write their results into those lists.
 
 <!-- number-forms-exclusions:start -->
+
+No ratio or integer form: `closest_pair`, `kick`, `drift`, `min_crossing_time`, `add`, `sub`, `dot`, `cross`, `norm`. These forms are absent from the central number-form list. Use float inputs for them.
+
+The following interfaces keep their present forms because their inputs have a different layout from the numeric sequence binding.
+
+| Function | Form limit and reason |
+| --- | --- |
+| `changeover_weight_batch` | No forms: the Python binding has no per-lane Result output buffers. |
+| `changeover_weight_derivative_batch` | No forms: the Python binding has no per-lane Result output buffers. |
+| `pair_semi_major_axis_batch` | No forms: the Python binding has no per-lane Result output buffers. |
+| `accelerations_tiled_nhp07` | No forms: the Python binding has no tiled work interface. |
+| `hybrid_c99` | Explicit f32 only, in hybrid.c99 and hybrid.dll98: the packed work tuple contains Boolean flags and the shell tuple mixes real numbers with integer controls. |
+| `hybrid_dll98` | Explicit f32 only, in hybrid.c99 and hybrid.dll98: the packed work tuple contains Boolean flags and the shell tuple mixes real numbers with integer controls. |
+| `accelerations_tree_bh86` | No forms: the Python binding has no caller-owned tree node work buffer. |
+| `henon_units_hm86` | No forms: the Python binding has no units or mass-rescaling interface. |
+| `to_henon_hm86` | No forms: the Python binding has no units or mass-rescaling interface. |
+
 <!-- number-forms-exclusions:end -->
 
 ## Accuracy

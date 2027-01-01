@@ -8,7 +8,7 @@ from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
-import numpy
+import numpy as np
 import pyrmathnbody as nb
 import pytest
 from pyrmathnbody import _functions
@@ -132,7 +132,7 @@ def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form:
         "plain": float,
         "integer": lambda x: int(x) if float(x).is_integer() else float(x),
         "ratio": lambda x: Fraction(str(x)),
-        "f32": numpy.float32,
+        "f32": np.float32,
     }[form]
     supplied = [
         _map(value, convert) if kind != "i" else value
@@ -153,12 +153,12 @@ def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form:
 
 def test_given_numpy_scalars_when_called_then_single_precision() -> None:
     """Numpy float32 dispatch matches the explicit native f32 path, also with keywords."""
-    r, limit = numpy.float32(0.2), numpy.float32(1)
+    r, limit = np.float32(0.2), np.float32(1)
     assert nb.changeover_weight(r=r, r_crit=limit) == nb.changeover_weight_f32(
         float(r), float(limit)
     )
-    vectors = numpy.array([[1.0, 2.0, 3.0]], dtype=numpy.float32)
-    assert nb.momentum(numpy.array([2.0], dtype=numpy.float32), vectors) == [2.0, 4.0, 6.0]
+    vectors = np.array([[1.0, 2.0, 3.0]], dtype=np.float32)
+    assert nb.momentum(np.array([2.0], dtype=np.float32), vectors) == [2.0, 4.0, 6.0]
     with pytest.raises(ValueError, match="range of f32"):
         nb.changeover_weight_f32(1e40, 1.0)
 

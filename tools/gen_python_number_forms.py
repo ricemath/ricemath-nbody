@@ -30,7 +30,8 @@ def generated() -> str:
         '\n"""Catalogue-driven registrations for the existing Python bindings."""\n\n',
         "FORMS = {\n",
     ]
-    for name, (shape, _) in shapes().items():
+    for name, (binding_shape, _) in shapes().items():
+        shape = binding_shape
         row = rows[name]
         if name == "leapfrog_kdk_compensated":
             shape = "mu:m pos:w vel:w acc:w corr:w softening:s dt:s steps:i"
@@ -56,8 +57,10 @@ def page() -> str:
     body = [
         "No ratio or integer form: " + excluded + ". These forms are absent from the central "
         "number-form list. Use float inputs for them.\n\n",
-        "The following interfaces keep their present forms because their inputs have a "
-        "different layout from the numeric sequence binding.\n\n",
+        (
+            "The following interfaces keep their present forms because their inputs have a "
+            "different layout from the numeric sequence binding.\n\n"
+        ),
         "| Function | Form limit and reason |\n| --- | --- |\n",
     ]
     reasons = {
@@ -68,9 +71,11 @@ def page() -> str:
         "hybrid": "Explicit f32 only, in hybrid.c99 and hybrid.dll98: the packed work tuple "
         "contains Boolean flags and the shell tuple mixes real numbers with integer controls.",
     }
-    for row in rows:
-        if row["f64"] != "-" and row["function"] not in bound:
-            body.append(f"| `{row['function']}` | {reasons[row['module']]} |\n")
+    body.extend(
+        f"| `{row['function']}` | {reasons[row['module']]} |\n"
+        for row in rows
+        if row["f64"] != "-" and row["function"] not in bound
+    )
     path = ROOT / "python/README.md"
     text = path.read_text()
     start = "<!-- number-forms-exclusions:start -->"
@@ -86,15 +91,15 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    text = generated()
-    path = PACKAGE / "_number_forms.py"
-    if args.check:
-        if not path.exists() or path.read_text() != text:
-            parser.exit(
-                1, "Python number forms are stale: run gen_python_number_forms.py --write\n"
-            )
-    else:
-        path.write_text(text)
+    outputs = {PACKAGE / "_number_forms.py": generated(), ROOT / "python/README.md": page()}
+    for path, text in outputs.items():
+        if args.check:
+            if not path.exists() or path.read_text() != text:
+                parser.exit(
+                    1, "Python number forms are stale: run gen_python_number_forms.py --write\n"
+                )
+        else:
+            path.write_text(text)
 
 
 if __name__ == "__main__":
