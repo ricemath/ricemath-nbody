@@ -1283,16 +1283,12 @@ def compare_os() -> None:
         cells = line.split("\t")
         groups.setdefault((cells[0], cells[1], cells[2]), []).append(cells)
     worst: dict[str, float] = {}
-    no_s: dict[str, str] = {}
     for (fn, ty, text), cells in groups.items():
-        if fn in no_s:
-            continue
         for a, b, s in _row_pairs(o, (fn, ty, text), cells):
             worst[fn] = max(worst.get(fn, 0.0), _ratio(o, a, b, s))
+    assert set(worst) == {key[0] for key in groups}, "every fresh family needs route S"
     for fn in sorted(worst):
         sys.stdout.write(f"{fn}\tmax |O-S|/(1e-30 scale) = {worst[fn]:.3e}\n")
-    for fn, why in no_s.items():
-        sys.stdout.write(f"{fn}\tnot compared: {why}\n")
     top = max(worst.values())
     sys.stdout.write(f"families {len(worst)} compared; overall max {top:.3e}\n")
     if top > 1:

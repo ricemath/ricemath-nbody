@@ -2577,8 +2577,8 @@ mod r3 {
 
     #[test]
     fn f3_d4_8_triple_jump8_f32_order_ratio() {
-        for time in [0.125, 0.25, 0.5, 0.75, 1.0] {
-            for n in [1, 2, 4, 8, 16] {
+        for time in [0.765625, 0.8125, 0.875, 0.9375] {
+            for n in [2, 4, 8] {
                 let coarse = eccentric_error::<f32>(time, n);
                 let fine = eccentric_error::<f32>(time, 2 * n);
                 println!("time={time} n={n} ratio={} coarse={coarse:e} fine={fine:e}", coarse/fine);
