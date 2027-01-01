@@ -1818,15 +1818,7 @@ nb.hill_radius(U(1.0, 0.01), U(0.1, 0.01), 1e-3, 1.0)  # U(value, std_dev): unce
 The value of the uncertain result has the bits of the plain result. Within 2 standard deviations of
 a limit the call gives the result and a `pyrmathnbody.NearLimitWarning` that names the input.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
-
-
-<!-- user-page -->
-
-## Forms with uncertainty that are not in this language yet
+### Forms with uncertainty that are not in this language yet
 
 | Rust name | Reason |
 |---|---|
@@ -1837,3 +1829,11 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 | `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
+
+
+<!-- user-page -->
