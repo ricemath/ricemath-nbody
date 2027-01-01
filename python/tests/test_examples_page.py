@@ -1,26 +1,15 @@
 """Run and verify the Python blocks in the worked examples page."""
 
-import contextlib
-import io
 import re
-import runpy
 from pathlib import Path
+
+from test_readme import run_code
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 PAGE = DOCS / "pages" / "examples.md"
 HEADING = re.compile(r"(?m)^## (.+)$")
 FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
-
-
-def run_code(code: str, tmp_path: Path) -> str:
-    """Run one page example in its own file and return its printed text."""
-    script = tmp_path / "worked_example.py"
-    script.write_text(code, encoding="utf-8")
-    output = io.StringIO()
-    with contextlib.redirect_stdout(output):
-        runpy.run_path(str(script))
-    return output.getvalue()
 
 
 def test_python_blocks_match_worked_examples_page(tmp_path: Path) -> None:
