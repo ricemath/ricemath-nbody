@@ -57,6 +57,15 @@ TOGETHER = re.compile(
     r"\b(every|each|all) (language )?bindings?\b|uncertainty guide: every example"
 )
 NEUTRAL = ("CHANGELOG.d/", "PROVENANCE.d/", "CHANGELOG.md", "docs/language-coverage.md")
+# Marks in the set of kept languages: CORE = the Rust steps run; TEXT = only the checks of the
+# whole repository run.
+CORE_MARK = "@core"
+TEXT_MARK = "@text"
+# Folders of tests/ that only the Rust steps and the repository checks read.
+RUST_TESTS = {"common", "data", "features", "fixtures", "sverif", "tool_present", "c-archives"}
+# Words in the file names of tools/gate.d, tools/language_gaps and tools/lint for a language.
+ALIASES = {"ruff": "python"}
+TEXT_FILES = ("AGENTS.md", "README.md")
 STEP = re.compile(r'^step "([^"]*)"')
 PATH = re.compile(r"^(export )?PATH=", re.MULTILINE)
 SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
@@ -67,6 +76,18 @@ def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
         return ""
+    if name.startswith("tests/"):
+        return tests_owner(name)
+    if name.startswith(("tools/gate.d/", "tools/language_gaps/", "tools/lint/")):
+        return part_owner(name)
+    is_text = name in TEXT_FILES or (name.startswith("docs/") and name.endswith(".md"))
+    if is_text and not read_by_language_step(name):
+        return TEXT_MARK
+    return language_owner(name)
+
+
+def language_owner(name: str) -> str | None:
+    """Return the language whose folder or stem a file belongs to, or None."""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -77,12 +98,42 @@ def owner(name: str) -> str | None:
     return None
 
 
+def tests_owner(name: str) -> str | None:
+    """Return the owner of a file of tests/: a language folder, the Rust steps, or None."""
+    parts = name.split("/")
+    for lang, (_, folders, _) in LANGUAGES.items():
+        if f"{parts[1]}/" in folders:
+            return lang
+    if (len(parts) == 2 and parts[1].endswith(".rs")) or parts[1] in RUST_TESTS:
+        return CORE_MARK
+    return None
+
+
+def part_owner(name: str) -> str | None:
+    """Return the language of a gate part, gap list or lint file; None if no or many."""
+    base = name.rsplit("/", maxsplit=1)[-1]
+    found = {lang for lang, (_, _, stems) in LANGUAGES.items() if base.split(".")[0] in stems}
+    if not found:
+        tokens = re.split(r"[-_.\d]+", base)
+        found = {ALIASES[t] for t in tokens if t in ALIASES}
+        found |= {lang for lang, (_, _, stems) in LANGUAGES.items() for t in tokens if t in stems}
+    return found.pop() if len(found) == 1 else None
+
+
+def read_by_language_step(name: str) -> bool:
+    """Tell whether a step of one language, or a gate part, names the page or its folder."""
+    names = [name] + ([name.rsplit("/", 1)[0] + "/"] if name.count("/") > 1 else [])
+    texts = [body for title, body in sections(GATE.read_text()) if language(title)]
+    texts += [p.read_text() for p in sorted((ROOT / "tools/gate.d").glob("*")) if p.is_file()]
+    return any(n in body for n in names for body in texts)
+
+
 def kept(changed: list[str]) -> set[str] | None:
     """Return the languages whose steps run, or None for the whole gate."""
     owners = [owner(name) for name in changed]
     if None in owners or not any(owners):
         return None
-    langs = {str(x) for x in owners if x}
+    langs = {str(x) for x in owners if x and x != TEXT_MARK}
     langs |= {lang for lang, uses in NEEDS.items() if langs & set(uses)}
     for _ in NEEDS:
         langs |= {use for lang in langs for use in NEEDS.get(lang, ())}
@@ -163,7 +214,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or CORE.match(title) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and CORE_MARK not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -216,6 +271,19 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["tests/leapfrog.rs"], {CORE_MARK}),
+            (["tests/leapfrog.rs", "perl/a.pm"], {CORE_MARK, "perl"}),
+            (["src/lib.rs", "tests/leapfrog.rs"], None),
+            (["capi/a.rs", "tests/leapfrog.rs"], None),
+            (["tests/assistant.mjs"], None),
+            (["tools/language_gaps/perl.txt"], {"perl"}),
+            (["tools/language_gaps/excel-xll.txt"], {"xll", "excel", "wasm"}),
+            (["tools/lint/ruff.toml"], {"python"}),
+            (["tools/lint/clippy.toml"], None),
+            (["tools/gate.d/12-number-forms.sh"], None),
+            (["AGENTS.md"], set()),
+            (["docs/guide/index.md"], set()),
+            (["AGENTS.md", "perl/a.pm"], {"perl"}),
         )
         if kept(files) != want
     ]
@@ -227,6 +295,15 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    for files, core in ((["tests/leapfrog.rs"], True), (["AGENTS.md"], False)):
+        langs = kept(files) or set()
+        short, left_out = shorten(text, langs)
+        if any(language(t) for t in left_out if not language(t)) or not left_out:
+            errors.append(f"{files}: no step is left out")
+        if any(CORE.match(t) for t in left_out) == core:
+            errors.append(f"{files}: wrong choice for the Rust steps")
+        if any(language(t) in langs for t in left_out):
+            errors.append(f"{files}: a step of a kept language is left out")
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
 
