@@ -5,7 +5,7 @@ Kepler motion uses an eccentric-anomaly orbital basis rather than universal vari
 These verification routes cover bound, noncircular elliptic suborbits only.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 import mpmath as mp
 
@@ -13,9 +13,28 @@ if TYPE_CHECKING:
     from mpmath.matrices.matrices import _matrix
 
 
-def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
+class Scalar(Protocol):
+    """Arithmetic needed from mpmath scalars, whose operators are made at runtime."""
+
+    def __truediv__(self, other: object) -> "Scalar":
+        """Divide by a scalar."""
+        ...
+
+    def __rtruediv__(self, other: object) -> "Scalar":
+        """Divide a scalar by this value."""
+        ...
+
+    def __mul__(self, other: object) -> "Scalar":
+        """Multiply by a scalar."""
+        ...
+
+    def __radd__(self, other: object) -> "Scalar":
+        """Add this value to a scalar."""
+        ...
+
+
+def ellipse(gm: Scalar, p: list, v: list, dt: Scalar) -> tuple[list, list]:
     """Propagate a general elliptic state by its eccentric anomaly at 60 digits."""
-    gm, dt = mp.mpf(gm), mp.mpf(dt)
     p, v = mp.matrix(p), mp.matrix(v)
     radius = mp.norm(p)
     alpha = 2 / radius - mp.fdot(v, v) / gm
@@ -38,9 +57,8 @@ def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
     return list(q), list(w)
 
 
-def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> list:
-    """Route S: object Jacobi transforms, full force sums, eccentric-anomaly drifts."""
-    dt = mp.mpf(dt)
+def wisdom_holman(mu: list, pos: list, vel: list, dt: Scalar, steps: int) -> list:
+    """Route S: matrix Jacobi transforms, full force sums, eccentric-anomaly drifts."""
     n = len(mu)
     matrix = mp.matrix(n)
     total = sum(mu)
@@ -70,9 +88,8 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> lis
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
 
 
-def _kick(transform: tuple, q: "_matrix", w: "_matrix", half: object) -> None:
+def _kick(transform: tuple, q: "_matrix", w: "_matrix", half: Scalar) -> None:
     """Use a full directed force sum followed by the Jacobi matrix."""
-    half = mp.mpf(half)
     mu, matrix, inverse, gm = transform
     n = len(mu)
     p, force = inverse * q, mp.matrix(n, 3)
