@@ -19,6 +19,5 @@ mutual_hill_radius_f32_propagate
 mutual_hill_radius_f32_u
 mutual_hill_radius_propagate
 mutual_hill_radius_u
-tree_node_align
 tree_node_align_f32
 tree_node_size_f32
