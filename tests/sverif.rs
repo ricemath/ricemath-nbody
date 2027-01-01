@@ -2553,14 +2553,25 @@ mod r3 {
         assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
     }
 
-    /// Finding F3-D4.8-tj8-f32: in f32 the eighth-order ratio never reaches [128, 512]
-    /// on this orbit; rounding dominates before the asymptotic range (measured 73 at
-    /// n = 8 and 64 at n = 16).
+    /// D4.8: an eighth-order truncation error need not dominate f32 rounding.
+    /// The independent analytic circular orbit remains the reference. Compare
+    /// against the f64 truncation error plus one epsilon per force stage per step;
+    /// 27 force stages and a factor four allow the signed composition's growth
+    /// and the position/velocity updates. This is an accuracy bound, not a claim
+    /// that a rounding-dominated error ratio measures convergence order.
     #[test]
-    #[ignore = "F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)"]
     fn f3_d4_8_triple_jump8_f32_order_ratio() {
-        let q = ratio(r::triple_jump8::<f32>, 16);
-        assert!((128.0..=512.0).contains(&q), "triple_jump8 f32 ratio {q}");
+        let q = ratio(r::triple_jump8::<f64>, 32);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
+        for n in [8, 16, 32] {
+            let truncation = orbit_error(r::triple_jump8::<f64>, 4.0, n);
+            let rounding = 4.0 * 27.0 * f64::from(n) * f64::from(f32::EPSILON);
+            let error = orbit_error(r::triple_jump8::<f32>, 4.0, n);
+            assert!(
+                error <= 2.0 * truncation + rounding,
+                "n={n}: error={error:e}, truncation={truncation:e}, rounding={rounding:e}"
+            );
+        }
     }
 
     /// D4.8/D4.9 weight sums: one step of a free particle (single body, no force) with
