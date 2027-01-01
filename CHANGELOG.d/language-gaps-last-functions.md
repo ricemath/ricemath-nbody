@@ -1,1 +1,2 @@
 - Complete the remaining Ada, COBOL, Excel, XLL and Fortran coverage entries with bindings or technical exclusions.
+- Fix Excel replay coverage for the Henon unit constructor, which has its own reference-data replay.
