@@ -139,3 +139,8 @@ test("ratio conversion reduces before rounding and rounds nonintegral values onc
   assert.deepEqual(module.f64.scaleRatio({num: 1n, den: 3n}, [1n, 0n, 0n]),
     module.f64.scale(1 / 3, [1, 0, 0]));
 });
+
+test("F32 rejects overflowing results and keeps a subnormal result", () => {
+  assert.throws(() => module.f64.scaleF32(2 ** 127, [2, 0, 0]), NbodyError);
+  assert.deepEqual(module.f64.scaleF32(2 ** -149, [1, 0, 0]), [2 ** -149, 0, 0]);
+});
