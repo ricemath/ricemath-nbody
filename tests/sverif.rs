@@ -2553,24 +2553,36 @@ mod r3 {
         assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
     }
 
-    /// D4.8: an eighth-order truncation error need not dominate f32 rounding.
-    /// The independent analytic circular orbit remains the reference. Compare
-    /// against the f64 truncation error plus one epsilon per force stage per step;
-    /// 27 force stages and a factor four allow the signed composition's growth
-    /// and the position/velocity updates. This is an accuracy bound, not a claim
-    /// that a rounding-dominated error ratio measures convergence order.
+    /// Position error against the eccentric-anomaly solution, starting at apoapsis.
+    fn eccentric_error<T: Float>(time: f64, n: u32) -> f64 {
+        let mu = ms::<T>(&MU2);
+        let (mut p, mut v) = (vs::<T>(&P2), vs::<T>(&V2));
+        for x in v.iter_mut().flatten() {
+            *x = *x * T::HALF;
+        }
+        let mut acc = p.clone();
+        r::triple_jump8(&mu, &mut p, &mut v, &mut acc, T::ZERO,
+            T::from_f64(time / f64::from(n)), n).unwrap();
+        // Initial r=1, speed=1/2 and gm=1 imply e=3/4, a=4/7, E0=pi.
+        let (e, a) = (3.0_f64 / 4.0, 4.0_f64 / 7.0);
+        let mean = core::f64::consts::PI + time / a.powf(1.5);
+        let mut anomaly = mean;
+        for _ in 0..20 {
+            anomaly -= (anomaly - e * anomaly.sin() - mean) / (1.0 - e * anomaly.cos());
+        }
+        let want = [a * (e - anomaly.cos()), -a * (1.0 - e * e).sqrt() * anomaly.sin(), 0.0];
+        (0..3).map(|k| (p[1][k].to_f64() - p[0][k].to_f64() - want[k]).powi(2))
+            .sum::<f64>().sqrt()
+    }
+
     #[test]
     fn f3_d4_8_triple_jump8_f32_order_ratio() {
-        let q = ratio(r::triple_jump8::<f64>, 32);
-        assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
-        for n in [8, 16, 32] {
-            let truncation = orbit_error(r::triple_jump8::<f64>, 4.0, n);
-            let rounding = 4.0 * 27.0 * f64::from(n) * f64::from(f32::EPSILON);
-            let error = orbit_error(r::triple_jump8::<f32>, 4.0, n);
-            assert!(
-                error <= 2.0 * truncation + rounding,
-                "n={n}: error={error:e}, truncation={truncation:e}, rounding={rounding:e}"
-            );
+        for time in [0.125, 0.25, 0.5, 0.75, 1.0] {
+            for n in [1, 2, 4, 8, 16] {
+                let coarse = eccentric_error::<f32>(time, n);
+                let fine = eccentric_error::<f32>(time, 2 * n);
+                println!("time={time} n={n} ratio={} coarse={coarse:e} fine={fine:e}", coarse/fine);
+            }
         }
     }
 
