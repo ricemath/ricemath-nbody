@@ -1230,4 +1230,4 @@ Each form takes independent `Measured<T>` fields and returns the plain value wit
 | `invariants::moment_of_inertia_u` | Marginal standard deviations; units follow `moment_of_inertia` |
 | `invariants::moment_of_inertia_rate_u` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
 
-Precision: the analytic product rule is used for `scale_u`; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](../guide/numbers-with-an-uncertainty.md).
+Precision: `scale_u` and the invariant forms use analytic derivatives; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](../guide/numbers-with-an-uncertainty.md).
