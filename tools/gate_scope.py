@@ -80,9 +80,9 @@ def owner(name: str) -> str | None:
         return tests_owner(name)
     if name.startswith(("tools/gate.d/", "tools/language_gaps/", "tools/lint/")):
         return part_owner(name)
-    if name in TEXT_FILES or (name.startswith("docs/") and name.endswith(".md")):
-        if not read_by_language_step(name):
-            return TEXT_MARK
+    is_text = name in TEXT_FILES or (name.startswith("docs/") and name.endswith(".md"))
+    if is_text and not read_by_language_step(name):
+        return TEXT_MARK
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
