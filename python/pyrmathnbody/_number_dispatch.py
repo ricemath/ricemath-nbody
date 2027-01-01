@@ -106,3 +106,18 @@ def _wrap(
                 original[:] = bound.arguments[key]
 
     return call
+
+
+def _install(
+    functions: dict[str, Callable[..., Any]], forms: dict[str, tuple[str, bool, bool]]
+) -> dict[str, Callable[..., Any]]:
+    """Generate type-dispatch functions over the chosen backend from catalogue shapes."""
+    result = dict(functions)
+    for name, (shape, f32, ratio) in forms.items():
+        fields = tuple(tuple(field.split(":")) for field in shape.split())
+        plain = functions[name]
+        single = functions[name + "_f32"] if f32 else plain
+        result[name] = _wrap(plain, single, fields, ratio=ratio)
+        if f32:
+            result[name + "_f32"] = _wrap(single, single, fields, ratio=ratio, force_f32=True)
+    return result
