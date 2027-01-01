@@ -1,7 +1,10 @@
 //! Fixed-seed laws for compositions, tiled gravity, hybrid integration, stages, timescales and trees.
 #![cfg(test)]
 
-use ricemath_nbody::composition::{suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6};
+use ricemath_nbody::Error;
+use ricemath_nbody::composition::{
+    suzuki4, suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6,
+};
 use ricemath_nbody::gravity::accelerations;
 use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
 use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
@@ -11,7 +14,6 @@ use ricemath_nbody::timescales::{
     pair_semi_major_axis,
 };
 use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
-use ricemath_nbody::Error;
 
 const CASES: u32 = 2000;
 const MODULES: [&str; 6] = [
@@ -43,7 +45,7 @@ impl Random {
     }
 
     fn vector(&mut self, size: f64) -> [f64; 3] {
-        std::array::from_fn(|_| self.number(-size, size))
+        core::array::from_fn(|_| self.number(-size, size))
     }
 }
 
@@ -131,7 +133,9 @@ fn composition_forward_then_backward_returns_the_state() {
         let steps = u32::from(random.count(1, 3));
         let softening = random.number(0.125, 1.0);
         for (name, integrate) in COMPOSITIONS {
-            let context = format!("seed=101 case={case} {name} {s:?} dt={dt} steps={steps} softening={softening}");
+            let context = format!(
+                "seed=101 case={case} {name} {s:?} dt={dt} steps={steps} softening={softening}"
+            );
             let (mut p, mut v) = (s.pos.clone(), s.vel.clone());
             let mut a = vec![[0.0; 3]; s.mu.len()];
             for h in [dt, -dt] {
@@ -168,8 +172,11 @@ fn gravity_tiled_agrees_with_direct_gravity_and_scales_with_mass() {
         let doubled: Vec<_> = s.mu.iter().map(|m| 2.0 * m).collect();
         accelerations_tiled_nhp07(&doubled, &s.pos, softening, tile, &mut scaled)
             .unwrap_or_else(|e| panic!("{context}: {e}"));
-        let bound = 32.0 * f64::EPSILON * f64::from(u16::try_from(s.mu.len()).unwrap())
-            * s.mu.iter().sum::<f64>() / (softening * softening);
+        let bound = 32.0
+            * f64::EPSILON
+            * f64::from(u16::try_from(s.mu.len()).unwrap())
+            * s.mu.iter().sum::<f64>()
+            / (softening * softening);
         close_vectors(&tiled, &direct, bound, &context);
         // Power-of-two mass scaling is exact: all intermediate values stay normal.
         for (a, b) in scaled.iter().flatten().zip(tiled.iter().flatten()) {
@@ -198,5 +205,189 @@ fn stages_kick_and_drift_have_inverse_signed_steps() {
         kick(&mut v, &rate, -h);
         close_vectors(&p, &start, 8.0 * f64::EPSILON, &context);
         close_vectors(&v, &start, 8.0 * f64::EPSILON, &context);
+    }
+}
+
+// Tolerance source: docs/methods/hybrid.md democratic coordinates and radial
+// force splitting. Spatial inversion negates all vectors while every distance,
+// dot product, encounter decision and scalar Kepler solve stays identical.
+// Sign changes are exact in f64, so this symmetry needs zero tolerance (signed
+// zeros are compared numerically). Positive radii exercise both encounters and
+// Kepler paths; random integer substep counts and levels remain small.
+#[test]
+fn hybrid_spatial_inversion_negates_the_evolved_state() {
+    let mut random = Random(104);
+    for case in 0..CASES {
+        let mut s = system(&mut random, 2);
+        s.mu[0] = random.number(64.0, 128.0);
+        let rc: Vec<_> = s.mu.iter().map(|_| random.number(0.125, 16.0)).collect();
+        let dt = random.number(-0.001, 0.001);
+        let steps = u32::from(random.count(1, 3));
+        let substeps = u8::try_from(random.count(1, 3)).unwrap();
+        let shells = Shells {
+            levels: u8::try_from(random.count(0, 2)).unwrap(),
+            substeps,
+            ratio: random.number(0.25, 0.75),
+        };
+        for nested in [false, true] {
+            let context = format!(
+                "seed=104 case={case} {s:?} rc={rc:?} dt={dt} steps={steps} substeps={substeps} shells={shells:?} nested={nested}"
+            );
+            let mut results = Vec::new();
+            for sign in [1.0, -1.0] {
+                let mut p: Vec<_> = s.pos.iter().map(|p| p.map(|x| sign * x)).collect();
+                let mut v: Vec<_> = s.vel.iter().map(|v| v.map(|x| sign * x)).collect();
+                let n = s.mu.len();
+                let (mut q, mut w, mut flags) =
+                    (vec![[0.0; 3]; n], vec![[0.0; 3]; n], vec![false; n]);
+                let work = HybridWork {
+                    q: &mut q,
+                    v: &mut w,
+                    close: &mut flags,
+                };
+                let result = if nested {
+                    hybrid_dll98(&s.mu, &mut p, &mut v, &rc, work, dt, steps, shells)
+                } else {
+                    hybrid_c99(
+                        &s.mu,
+                        &mut p,
+                        &mut v,
+                        &rc,
+                        work,
+                        dt,
+                        steps,
+                        u32::from(substeps),
+                    )
+                };
+                result.unwrap_or_else(|e| panic!("{context}: {e}"));
+                results.push((p, v));
+            }
+            let [(p, v), (rp, rv)] = results.as_slice() else {
+                panic!("{context}: missing result");
+            };
+            for (got, original) in rp
+                .iter()
+                .chain(rv)
+                .flatten()
+                .zip(p.iter().chain(v).flatten())
+            {
+                close(*got, -*original, 0.0, &context);
+            }
+        }
+    }
+}
+
+// Tolerance source: spec/timescales.yaml route P and the definitions in
+// docs/methods/timescales.md: lengths x4 give fall times x8, crossing times x4
+// at fixed velocity, and Hill radii x4. Eight eps is the documented Hill-radius
+// example's bound; binary length scaling is exact for the other two formulas.
+#[test]
+fn timescales_length_scaling_respects_their_dimensions() {
+    let mut random = Random(105);
+    for case in 0..CASES {
+        let s = system(&mut random, 2);
+        let scaled: Vec<_> = s.pos.iter().map(|p| p.map(|x| 4.0 * x)).collect();
+        let a = random.number(0.125, 16.0);
+        let e = random.number(0.0, 0.999);
+        let body = random.number(0.0, 2.0);
+        let central = random.number(1.0, 128.0);
+        let context =
+            format!("seed=105 case={case} {s:?} a={a} e={e} body={body} central={central}");
+        let fall = min_free_fall_time(&s.mu, &s.pos).unwrap_or_else(|e| panic!("{context}: {e}"));
+        let fall4 = min_free_fall_time(&s.mu, &scaled).unwrap_or_else(|e| panic!("{context}: {e}"));
+        close(fall4, 8.0 * fall, 0.0, &context);
+        let crossing =
+            min_crossing_time(&s.pos, &s.vel).unwrap_or_else(|e| panic!("{context}: {e}"));
+        let crossing4 =
+            min_crossing_time(&scaled, &s.vel).unwrap_or_else(|e| panic!("{context}: {e}"));
+        close(crossing4, 4.0 * crossing, 0.0, &context);
+        let hill = hill_radius(a, e, body, central).unwrap_or_else(|e| panic!("{context}: {e}"));
+        let hill4 =
+            hill_radius(4.0 * a, e, body, central).unwrap_or_else(|e| panic!("{context}: {e}"));
+        close(
+            hill4,
+            4.0 * hill,
+            8.0 * f64::EPSILON * hill4.abs(),
+            &context,
+        );
+    }
+}
+
+// Tolerance source: docs/methods/timescales.md gives r_p=a(1-e),
+// h^2=mu*a*(1-e^2), and period=2*pi*a*sqrt(a/mu). src/timescales.rs
+// specifies EPSILON-scale errors. For e in [1/8,3/4) the energy subtraction
+// has condition number <=7; 32 eps covers the <=20 operations plus that
+// subtraction, and 64 eps covers the period's additional sqrt/products.
+#[test]
+fn timescales_pericentre_recovers_the_orbit_and_its_period() {
+    let mut random = Random(106);
+    for case in 0..CASES {
+        let a = random.number(0.5, 8.0);
+        let e = random.number(0.125, 0.75);
+        let mu = random.number(0.25, 4.0);
+        let r = [a * (1.0 - e), 0.0, 0.0];
+        let v = [0.0, libm::sqrt(mu * (1.0 + e) / (a * (1.0 - e))), 0.0];
+        let context = format!("seed=106 case={case} a={a} e={e} mu={mu} r={r:?} v={v:?}");
+        let axis = pair_semi_major_axis(mu, r, v).unwrap_or_else(|e| panic!("{context}: {e}"));
+        let ecc = pair_eccentricity(mu, r, v).unwrap_or_else(|e| panic!("{context}: {e}"));
+        close(axis, a, 32.0 * f64::EPSILON * a, &context);
+        close(ecc, e, 32.0 * f64::EPSILON, &context);
+        let period = min_pair_period(&[mu, 0.0], &[[0.0; 3], r], &[[0.0; 3], v])
+            .unwrap_or_else(|e| panic!("{context}: {e}"));
+        let expected = 2.0 * core::f64::consts::PI * a * libm::sqrt(a / mu);
+        close(period, expected, 64.0 * f64::EPSILON * expected, &context);
+    }
+}
+
+// Tolerance source: docs/methods/tree.md states theta=0 opens every cell and
+// is the direct sum apart from summation order. As for tiled gravity, 32 eps
+// per source times sum(mu)/softening^2 bounds rounding without cancellation
+// assumptions. At positive theta only mass scaling is checked: doubling mu
+// preserves cell centers/opening decisions exactly, so acceleration doubles
+// exactly; no unproven bound on the monopole approximation is assumed.
+#[test]
+fn tree_zero_opening_angle_is_direct_and_mass_scaling_is_linear() {
+    let mut random = Random(107);
+    for case in 0..CASES {
+        let s = system(&mut random, 1);
+        let n = s.mu.len();
+        let softening = random.number(0.125, 1.0);
+        let theta = random.number(0.25, 1.5);
+        let context = format!("seed=107 case={case} {s:?} softening={softening} theta={theta}");
+        let mut direct = vec![[0.0; 3]; n];
+        accelerations(&s.mu, &s.pos, softening, &mut direct)
+            .unwrap_or_else(|e| panic!("{context}: {e}"));
+        let doubled: Vec<_> = s.mu.iter().map(|m| 2.0 * m).collect();
+        for angle in [0.0, theta] {
+            let mut results = Vec::new();
+            for mass in [&s.mu, &doubled] {
+                // Separated bodies need at most 8n nodes (TreeWork contract),
+                // plus spare nodes for subdivisions close to cell boundaries.
+                let mut nodes = vec![TreeNode::EMPTY; 8 * n + 64];
+                let mut order = vec![0; n];
+                let mut acc = vec![[0.0; 3]; n];
+                let work = TreeWork {
+                    nodes: &mut nodes,
+                    order: &mut order,
+                };
+                accelerations_tree_bh86(mass, &s.pos, softening, angle, work, &mut acc)
+                    .unwrap_or_else(|e| panic!("{context} angle={angle}: {e}"));
+                results.push(acc);
+            }
+            let [acc, twice] = results.as_slice() else {
+                panic!("{context}: missing result");
+            };
+            if angle.to_bits() == 0.0_f64.to_bits() {
+                let bound = 32.0
+                    * f64::EPSILON
+                    * f64::from(u16::try_from(n).unwrap())
+                    * s.mu.iter().sum::<f64>()
+                    / (softening * softening);
+                close_vectors(acc, &direct, bound, &context);
+            }
+            for (a, b) in twice.iter().flatten().zip(acc.iter().flatten()) {
+                close(*a, 2.0 * b, 0.0, &context);
+            }
+        }
     }
 }
