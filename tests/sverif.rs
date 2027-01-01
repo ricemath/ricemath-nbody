@@ -3450,9 +3450,6 @@ mod r5 {
         let ud =
             |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
         for (x, outs) in groups_added(ty, "changeover_weight_u") {
-            if x[0] < 0.1 * x[1] {
-                continue; // below the ramp start: finding F9, see the ignored test
-            }
             let u = changeover_weight_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
             check_u(&mut bad, "changeover_weight_u", ud(u), &outs, eps);
             let vals = [T::from_f64(x[0]), T::from_f64(x[1])];
@@ -3477,9 +3474,6 @@ mod r5 {
             }
         }
         for (x, outs) in groups_added(ty, "changeover_weight_derivative_u") {
-            if x[0] < 0.1 * x[1] {
-                continue; // below the ramp start: finding F9
-            }
             let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3]))
                 .unwrap();
             check_u(
@@ -3552,7 +3546,6 @@ mod r5 {
     }
 
     #[test]
-    #[ignore = "F9 D2.24/D3.27 finding: changeover_weight_u and _derivative_u give a nonzero std_dev below r_crit / 10, where the weight is clamped to 0"]
     fn f9_changeover_u_gradient_below_ramp_start() {
         let mut bad = below_ramp_start::<f64>();
         bad.extend(below_ramp_start::<f32>());
