@@ -7,3 +7,4 @@ All generator checks passed unchanged, including Kotlin, PHP and Swift. mw-test 
 Focused Excel replay passed: 10 tests, including 4313 f64 replay rows and the independent Henon unit reference. All 17 target gap entries are removed with no additions against the declared base.
 All 30 Excel tests pass, including the retained failure (test 25); COBOL utility replay passed all 48 rows. Running Fortran and XLL checks for the inherited implementation.
 Fortran passed: 3649 checks, 1642 replay rows and 14 uncertainty rows, zero failures. Excel add-in build, page checks, language checks, parts checks and both Wine runner tests passed; XLL cross-build and analysis are running.
+XLL strict cross-build and import checks passed; clang-tidy and cppcheck completed successfully. The Wine harness is starting in its task-local prefix; final repository checks are running.
