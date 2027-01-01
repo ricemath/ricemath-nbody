@@ -56,8 +56,8 @@ def _pair_kick(mu: list, q: list, w: list, half: object) -> None:
 
 def generate() -> None:
     """Emit type-rounded inputs and independent states for signed and zero steps."""
-    rows = [f"# gen_hybrid_split.py v1; Python {platform.python_version()}; "
-            f"mpmath {mp.__version__}; 60 digits; eccentric-anomaly split map",
+    rows = [(f"# gen_hybrid_split.py v1; Python {platform.python_version()}; "
+            f"mpmath {mp.__version__}; 60 digits; eccentric-anomaly split map"),
             "# Bound 256 eps scale: three bodies, at most four steps; scale=max(1, input, output).",
             "type\tdt\tsteps\tinputs\toutput\tscale"]
     for ty in ("f32", "f64"):

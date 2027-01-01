@@ -4066,3 +4066,129 @@ mod open_findings {
         batch_monotonicity::<f64>();
     }
 }
+
+/// Additional split-map and unit-contract evidence for the retained F3 finding.
+mod split_and_units {
+    use super::*;
+    use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
+    use ricemath_nbody::units::{UnitSystem, henon_units_hm86, to_henon_hm86};
+
+    fn hybrid_reference<T: Float>(ty: &str) {
+        for line in include_str!("sverif/generated/hybrid_split.tsv")
+            .lines()
+            .filter(|l| l.starts_with(ty))
+        {
+            let c: Vec<_> = line.split('\t').collect();
+            let dt = T::from_f64(c[1].parse().unwrap());
+            let steps = c[2].parse().unwrap();
+            let x: Vec<f64> = c[3]
+                .split_whitespace()
+                .map(|v| v.parse().unwrap())
+                .collect();
+            let want: Vec<f64> = c[4]
+                .split_whitespace()
+                .map(|v| v.parse().unwrap())
+                .collect();
+            let scale: f64 = c[5].parse().unwrap();
+            let mu: Vec<T> = x[..3].iter().map(|&v| T::from_f64(v)).collect();
+            let vectors = |a: usize| -> Vec<[T; 3]> {
+                x[a..a + 9]
+                    .chunks_exact(3)
+                    .map(|v| [T::from_f64(v[0]), T::from_f64(v[1]), T::from_f64(v[2])])
+                    .collect()
+            };
+            for dll in [false, true] {
+                let (mut p, mut v) = (vectors(3), vectors(12));
+                let (mut q, mut w, mut close) = (p.clone(), v.clone(), vec![false; 3]);
+                let work = HybridWork {
+                    q: &mut q,
+                    v: &mut w,
+                    close: &mut close,
+                };
+                let rc = [T::from_f64(1.0 / 128.0); 3];
+                if dll {
+                    hybrid_dll98(
+                        &mu,
+                        &mut p,
+                        &mut v,
+                        &rc,
+                        work,
+                        dt,
+                        steps,
+                        Shells {
+                            levels: 4,
+                            substeps: 3,
+                            ratio: T::HALF,
+                        },
+                    )
+                } else {
+                    hybrid_c99(&mu, &mut p, &mut v, &rc, work, dt, steps, 8)
+                }
+                .unwrap();
+                // 256 eps permits roundoff accumulated by four split steps and their
+                // Kepler solves; this bounds a map, not second-order trajectory error.
+                for (got, expected) in flat_state(&p, &v).iter().zip(&want) {
+                    assert!(
+                        (got - expected).abs() <= 256.0 * T::EPSILON.to_f64() * scale,
+                        "{ty} dll={dll} steps={steps}: {got} != {expected}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d1_20_d2_21_hybrid_independent_split_map_both_types() {
+        hybrid_reference::<f32>("f32");
+        hybrid_reference::<f64>("f64");
+    }
+
+    fn unit_contracts<T: Float>() {
+        let t = T::from_f64;
+        let (mut mu, mut p, mut v) = (
+            [t(2.0), t(2.0)],
+            [[t(-1.0), T::ZERO, T::ZERO], [T::ONE, T::ZERO, T::ZERO]],
+            [[T::ZERO; 3]; 2],
+        );
+        let unit = to_henon_hm86(&mut mu, &mut p, &mut v).unwrap();
+        let tol = 64.0 * T::EPSILON.to_f64();
+        assert!((mu.iter().map(|x| x.to_f64()).sum::<f64>() - 1.0).abs() <= tol);
+        assert!((energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() + 0.25).abs() <= tol);
+        // Here M=4, E=-2, hence the specified virial length M²/(4|E|)=2.
+        assert!((unit.length.to_f64() - 2.0).abs() <= tol);
+        // G = L³/(M T²) = 1 in the returned numerical units.
+        let g = unit.length.to_f64().powi(3) / (unit.mass.to_f64() * unit.time.to_f64().powi(2));
+        assert!((g - 1.0).abs() <= tol);
+        let physical = henon_units_hm86(t(4.0), t(2.0), t(2.0)).unwrap();
+        assert!((physical.time.to_f64() - 1.0).abs() <= tol);
+        for inverse in [false, true] {
+            let u = UnitSystem {
+                length: if inverse { T::HALF } else { t(2.0) },
+                mass: T::ONE,
+                time: T::ONE,
+            };
+            let (mut p, mut v) = ([[T::MAX, T::ONE, T::ZERO]], [[T::ONE; 3]]);
+            let before = (p, v);
+            let result = if inverse {
+                u.from_physical(&mut p, &mut v)
+            } else {
+                u.to_physical(&mut p, &mut v)
+            };
+            assert!(matches!(result, Err(Error::NoValue { .. })));
+            assert_eq!((p, v), before);
+        }
+        for invalid in [T::ZERO, t(-1.0), t(f64::NAN), t(f64::INFINITY)] {
+            let (mut mu, mut p, mut v) =
+                ([invalid; 2], [[t(-1.0); 3], [T::ONE; 3]], [[T::ZERO; 3]; 2]);
+            let before = (p, v);
+            assert!(to_henon_hm86(&mut mu, &mut p, &mut v).is_err());
+            assert_eq!((p, v), before);
+        }
+    }
+
+    #[test]
+    fn d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types() {
+        unit_contracts::<f32>();
+        unit_contracts::<f64>();
+    }
+}
