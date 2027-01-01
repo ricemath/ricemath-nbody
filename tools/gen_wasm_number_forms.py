@@ -77,8 +77,12 @@ def outputs() -> dict[Path, str]:
                 f'"{name}", {counts}, {str(f32).lower()}, {str(ratio).lower()});'
             )
             if f32:
-                methods.append(f"  /** Native {c_name}_f32. */")
-                methods.append(f"  {name}F32({params}): {result};")
+                methods.extend(
+                    (
+                        f"  /** Native {c_name}_f32. */",
+                        f"  {name}F32({params}): {result};",
+                    )
+                )
             if ratio:
                 methods.append(
                     f"  /** Native {c_name}_ratio and {c_name}_i64 use this bigint form. */"
