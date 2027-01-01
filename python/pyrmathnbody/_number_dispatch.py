@@ -65,6 +65,17 @@ def _convert(value: object, *, narrow: bool) -> object:
     return _real(value, narrow=narrow)
 
 
+def _copyback(original: object, converted: object) -> None:
+    """Write nested work tuples through their mutable component arrays."""
+    target: Any = original
+    values: Any = converted
+    if isinstance(original, tuple):
+        for old, new in zip(target, values, strict=True):
+            _copyback(old, new)
+    else:
+        target[:] = values
+
+
 def _wrap(
     plain: Callable[..., Any],
     single: Callable[..., Any],
@@ -103,7 +114,7 @@ def _wrap(
             return (single if narrow else plain)(*bound.args, **bound.kwargs)
         finally:
             for original, key in changed:
-                original[:] = bound.arguments[key]
+                _copyback(original, bound.arguments[key])
 
     return call
 

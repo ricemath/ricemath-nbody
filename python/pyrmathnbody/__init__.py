@@ -9,6 +9,7 @@ from importlib import import_module
 from types import ModuleType
 
 from ._errors import LibraryNotFoundError as LibraryNotFoundError
+from ._number_dispatch import _install
 
 _native_pyo3: ModuleType | None
 try:
@@ -60,7 +61,6 @@ else:
     __version__ = LIB.rm_nbody_version().decode()
 
 _number_forms = import_module("._number_forms", __name__)
-from ._number_dispatch import _install
 
 FUNCTIONS = _install(FUNCTIONS, _number_forms.FORMS)
 
