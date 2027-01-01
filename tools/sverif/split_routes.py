@@ -1,0 +1,76 @@
+"""Independent split-map checks from the module definitions, never Rust calls.
+
+Jacobi coordinates are a dense linear transformation, inverted by mpmath.
+Kepler motion uses an eccentric-anomaly orbital basis rather than universal variables.
+These verification routes cover bound, noncircular elliptic suborbits only.
+"""
+
+import mpmath as mp
+
+
+def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
+    """Propagate a general elliptic state by its eccentric anomaly at 60 digits."""
+    p, v = mp.matrix(p), mp.matrix(v)
+    radius = mp.norm(p)
+    alpha = 2 / radius - mp.fdot(v, v) / gm
+    # The eccentricity vector follows from v cross (p cross v) / gm - p/r.
+    ev = ((mp.fdot(v, v) / gm - 1 / radius) * p - mp.fdot(p, v) / gm * v)
+    e, a = mp.norm(ev), 1 / alpha
+    assert alpha > 0 and 0 < e < 1, "route S requires noncircular bound suborbits"
+    ex = ev / e
+    cos0 = mp.fdot(p, ex) / a + e
+    sin0 = mp.fdot(p, v) / (e * mp.sqrt(gm * a))
+    initial = mp.atan2(sin0, cos0)
+    mean = initial - e * mp.sin(initial) + mp.sqrt(gm / a**3) * dt
+    u = mp.findroot(lambda x: x - e * mp.sin(x) - mean, (mean, mean + mp.mpf('0.1')))
+    # At E0, v = a*n/(1-e*cos(E0)) * (-sin(E0)*ex + sqrt(1-e²)*ey).
+    root, rate = mp.sqrt(1 - e * e), mp.sqrt(gm / a**3)
+    ey = (v * (1 - e * cos0) / (a * rate) + sin0 * ex) / root
+    q = a * ((mp.cos(u) - e) * ex + root * mp.sin(u) * ey)
+    w = a * rate / (1 - e * mp.cos(u)) * (-mp.sin(u) * ex + root * mp.cos(u) * ey)
+    return list(q), list(w)
+
+
+def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> list:
+    """Route S: matrix Jacobi transforms, full force sums, eccentric-anomaly drifts."""
+    n = len(mu)
+    matrix = mp.matrix(n)
+    total = sum(mu)
+    for j in range(n):
+        matrix[0, j] = mu[j] / total
+    gm = [mp.mpf(0)]
+    for i in range(1, n):
+        previous = sum(mu[:i])
+        matrix[i, i] = 1
+        for j in range(i):
+            matrix[i, j] = -mu[j] / previous
+        gm.append(mu[0] * (previous + mu[i]) / previous)
+    inverse = matrix**-1
+    q, w = matrix * mp.matrix(pos), matrix * mp.matrix(vel)
+    for _ in range(steps):
+        for phase in range(2):
+            p = inverse * q
+            force = mp.matrix(n, 3)
+            for i in range(n):
+                for j in range(n):
+                    if i != j:
+                        d = [p[j, c] - p[i, c] for c in range(3)]
+                        r = mp.norm(d)
+                        for c in range(3):
+                            force[i, c] += mu[j] * d[c] / r**3
+            ja = matrix * force
+            for i in range(1, n):
+                r = mp.norm([q[i, c] for c in range(3)])
+                for c in range(3):
+                    w[i, c] += dt / 2 * (ja[i, c] + gm[i] * q[i, c] / r**3)
+            if phase == 0:
+                for c in range(3):
+                    q[0, c] += dt * w[0, c]
+                for i in range(1, n):
+                    pp, vv = ellipse(gm[i], [q[i, c] for c in range(3)],
+                                     [w[i, c] for c in range(3)], dt)
+                    for c in range(3):
+                        q[i, c], w[i, c] = pp[c], vv[c]
+    p, v = inverse * q, inverse * w
+    return [x for i in range(n) for x in
+            (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]

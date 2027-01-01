@@ -581,6 +581,14 @@ def integrator_rows(o: Oracle, ty: str, rng: Lcg) -> list[tuple[str, ...]]:
     gf, fm = o.gf, o.fm
     ar, eps = gf.TYPES[ty]
     mpf = fm.mpf
+    if fn == "wisdom_holman":
+        n, dt, steps = int(xs[0]), mpf(xs[1]), int(xs[2])
+        mu = _mpv(o, xs[3 : 3 + n])
+        pos = [_mpv(o, p) for p in _grp(xs[3 + n : 3 + 4 * n])]
+        vel = [_mpv(o, v) for v in _grp(xs[3 + 4 * n :])]
+        route = runpy.run_path(str(ROOT / "tools/sverif/split_routes.py"))
+        return (o.wh_map(mu, (pos, vel), dt, steps, o.mp),
+                route["wisdom_holman"](mu, pos, vel, dt, steps))
     wt = {n: [to_type(float(x), ty) for x in fm.weights(k)] for n, k in gf.ORDERS.items()}
     wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
     wt["yoshida6"] = [to_type(float(x), ty) for x in fm.seven_stage_weights()]
@@ -1226,6 +1234,14 @@ def _stepped(o: Oracle, fn: str, ty: str, xs: F) -> tuple[list, list]:
     fm, gf, mpf = o.fm, o.gf, o.mp.mpf
     if fn == "kepler_drift":
         return o.kd.universal(xs, o.mp), o.kd.classical(xs)
+    if fn == "wisdom_holman":
+        n, dt, steps = int(xs[0]), mpf(xs[1]), int(xs[2])
+        mu = _mpv(o, xs[3 : 3 + n])
+        pos = [_mpv(o, p) for p in _grp(xs[3 + n : 3 + 4 * n])]
+        vel = [_mpv(o, v) for v in _grp(xs[3 + 4 * n :])]
+        route = runpy.run_path(str(ROOT / "tools/sverif/split_routes.py"))
+        return (o.wh_map(mu, (pos, vel), dt, steps, o.mp),
+                route["wisdom_holman"](mu, pos, vel, dt, steps))
     wt = {n: [to_type(float(x), ty) for x in fm.weights(k)] for n, k in gf.ORDERS.items()}
     wt["suzuki4"], wt["suzuki6"] = ([float(x) for x in o.suz.weights(k)] for k in (4, 6))
     wt["yoshida6"] = [to_type(float(x), ty) for x in fm.seven_stage_weights()]
@@ -1275,7 +1291,7 @@ def compare_os() -> None:
         cells = line.split("\t")
         groups.setdefault((cells[0], cells[1], cells[2]), []).append(cells)
     worst: dict[str, float] = {}
-    no_s = {"wisdom_holman": "no route S in tools/oracle; route O only, X by scipy"}
+    no_s: dict[str, str] = {}
     for (fn, ty, text), cells in groups.items():
         if fn in no_s:
             continue
