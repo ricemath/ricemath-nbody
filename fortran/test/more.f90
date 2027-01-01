@@ -663,9 +663,9 @@ contains
     if (rows == 0) call fail('vector data', 'empty')
     a(1) = ieee_nan()
     call rm_cross(a, b, c, status)
-    call check_error('cross nonfinite', status, 'InvalidInput:a')
+    call check_error('cross nonfinite', status, 'NoValue')
     call rm_scale(ieee_nan(), b, c, status)
-    call check_error('scale nonfinite', status, 'InvalidInput:s')
+    call check_error('scale nonfinite', status, 'NoValue')
   end subroutine
 
   ! One invalid input for each procedure: the process goes on and the status has kind 1.
