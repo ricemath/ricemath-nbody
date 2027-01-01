@@ -605,6 +605,15 @@ contains
       call rm_add(a, b, c, status)
       checks = checks + 1
       if (status /= 0 .or. any(abs(c - (a + b)) > 0.0_dp)) call fail('add', 'sum')
+      call rm_scale(h, a, c, status)
+      checks = checks + 1
+      if (status /= 0 .or. any(abs(c - h * a) > 0.0_dp)) call fail('scale', 'product')
+      call rm_cross(a, b, c, status)
+      checks = checks + 1
+      if (status /= 0) call fail('cross', 'status')
+      call check('cross x', c(1), a(2)*b(3)-a(3)*b(2), abs(a(2)*b(3))+abs(a(3)*b(2)), 4.0_dp)
+      call check('cross y', c(2), a(3)*b(1)-a(1)*b(3), abs(a(3)*b(1))+abs(a(1)*b(3)), 4.0_dp)
+      call check('cross z', c(3), a(1)*b(2)-a(2)*b(1), abs(a(1)*b(2))+abs(a(2)*b(1)), 4.0_dp)
       call rm_dot(a, b, d, status)
       call check('dot', d, dot_product(a, b), sum(abs(a * b)), 16.0_dp)
       call rm_norm(a, d, status)

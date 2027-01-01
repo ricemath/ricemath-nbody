@@ -15,3 +15,11 @@ The command only takes lines away that the sources prove.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | tree_node_align | The tree uses typed `Tree.Node_Array` storage; C opaque-node allocation geometry does not apply to the Ada record. |
+| ada | tree_node_size | The tree uses typed `Tree.Node_Array` storage; C opaque-node allocation geometry does not apply to the Ada record. |
+| excel | henon_units_hm86_propagate | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records and their gradients. |
+| excel | henon_units_hm86_u | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records. |
+| excel | tree_node_align | WebAssembly owns the opaque tree workspace; a worksheet has no addressable node allocation. |
+| excel | tree_node_size | WebAssembly owns the opaque tree workspace; a worksheet has no addressable node allocation. |
+| excel-xll | henon_units_hm86_propagate | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records and their gradients. |
+| excel-xll | henon_units_hm86_u | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records. |
