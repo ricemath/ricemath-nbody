@@ -78,6 +78,7 @@ pub mod hybrid;
 pub mod invariants;
 pub mod jacobi;
 pub mod leapfrog;
+mod numeric_slope;
 pub mod stages;
 pub mod timescales;
 pub mod tree;

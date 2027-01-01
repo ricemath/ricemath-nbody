@@ -555,6 +555,8 @@ pub fn wisdom_holman<T: Float>(
 mod forms;
 pub use forms::*;
 
+include!("jacobi_u.rs");
+
 #[cfg(test)]
 mod mutation_tests {
     use super::{stumpff, universal_anomaly};

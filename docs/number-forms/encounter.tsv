@@ -1,8 +1,8 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 closest_pair	yes	native	-	-	-		&[[0.0; 3], [2.0, 0.0, 0.0]]	uncertain: to do; ratio and integer: the generator does not convert vector or mutable slice parameters
-linear_closest_approach	yes	native	-	rounded	yes		[0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0	uncertain: to do
-linear_collision_time	yes	native	-	rounded	yes		[0.0_f64; 3], [0.0; 3], [3.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 4.0	uncertain: to do
-merge_pair	yes	native	-	rounded	yes		1.0_f64, [0.0; 3], [0.0; 3], 1.0, [2.0, 0.0, 0.0], [0.0; 3]	uncertain: to do
+linear_closest_approach	yes	native	yes	rounded	yes		[0.0_f64; 3], [0.0; 3], [2.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 4.0	all listed forms available
+linear_collision_time	yes	native	yes	rounded	yes		[0.0_f64; 3], [0.0; 3], [3.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1.0, 4.0	all listed forms available
+merge_pair	yes	native	yes	rounded	yes		1.0_f64, [0.0; 3], [0.0; 3], 1.0, [2.0, 0.0, 0.0], [0.0; 3]	all listed forms available
 changeover_weight	yes	native	yes	rounded	yes		1.0_f64, 1.0	all listed forms available
 changeover_weight_derivative	yes	native	yes	rounded	yes		0.05_f64, 1.0	all listed forms available
 mutual_hill_radius	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.0, 0.0, 1.0	all listed forms available

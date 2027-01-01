@@ -1990,3 +1990,19 @@ Report a fault or ask a question on [the issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Fixed-field uncertainty forms in Rust
+
+Each form takes independent `Measured<T>` fields and returns the plain value with a standard deviation in the same units. The nominal bits are unchanged.
+
+| Form | Result fields and units |
+|---|---|
+| `encounter::linear_closest_approach_u` | time then distance; units follow `linear_closest_approach` |
+| `encounter::linear_collision_time_u` | the contact time, or None when the nominal call reports no contact; units follow `linear_collision_time` |
+| `encounter::merge_pair_u` | mass parameter, position xyz, velocity xyz; units follow `merge_pair` |
+| `jacobi::kepler_drift_u` | position xyz then velocity xyz; units follow `kepler_drift` |
+| `timescales::pair_semi_major_axis_u` | semi-major axis; units follow `pair_semi_major_axis` |
+| `timescales::pair_eccentricity_u` | eccentricity; units follow `pair_eccentricity` |
+| `vector::scale_u` | vector xyz; units follow `scale` |
+
+Precision: the analytic product rule is used for `scale_u`; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](docs/guide/numbers-with-an-uncertainty.md).
