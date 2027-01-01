@@ -3944,14 +3944,15 @@ mod open_findings {
                     let b = Measured::new(values[1], sd).unwrap();
                     finite_uncertainty(changeover_weight_u(a, b));
                     finite_uncertainty(changeover_weight_derivative_u(a, b));
-                    for result in [
+                    for p in [
                         changeover_weight_propagate(values, [sd; 2], None),
                         changeover_weight_derivative_propagate(values, [sd; 2], None),
-                    ] {
-                        if let Ok(p) = result {
-                            assert!(p.gradient.iter().all(|g| g.is_finite()));
-                            finite_uncertainty(Ok(p.output));
-                        }
+                    ]
+                    .into_iter()
+                    .flatten()
+                    {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
                     }
                 }
             }
