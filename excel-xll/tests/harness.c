@@ -465,7 +465,7 @@ static void check_last_functions(HMODULE library, const char *fixtures) {
     union { FARPROC raw; XLOPER12 *(WINAPI *henon)(double, double, double); XLOPER12 *(WINAPI *version)(void); } e;
     e.raw = GetProcAddress(library, "xll_version"); CHECK(e.raw != NULL);
     if (e.raw != NULL) {
-        XLOPER12 *r = e.version(); const char *v = rm_nbody_version();
+        const XLOPER12 *r = e.version(); const char *v = rm_nbody_version();
         CHECK(r != NULL && r->xltype == xltypeStr);
         if (r != NULL && r->xltype == xltypeStr) {
             CHECK((size_t)r->val.str[0] == strlen(v));
@@ -480,11 +480,11 @@ static void check_last_functions(HMODULE library, const char *fixtures) {
     while (fgets(line, sizeof(line), file) != NULL) {
         char *f[7]; if (unc_split(line, f) != 7 || strcmp(f[0], "henon_units_hm86_time") != 0) { continue; }
         double v[5] = {0}; CHECK(unc_list(f[2], v) == 3);
-        double want[3] = {v[1], v[0], strtod(f[4], NULL)};
+        const double want[3] = {v[1], v[0], strtod(f[4], NULL)};
         check_result(e.henon(v[0], v[1], v[2]), want, 3); ++rows;
     }
     (void)fclose(file); CHECK(rows == 2);
-    XLOPER12 *r = e.henon(0, 1, 1); CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
+    const XLOPER12 *r = e.henon(0, 1, 1); CHECK(r != NULL && r->xltype == xltypeErr && r->val.err == xlerrNum);
 }
 int main(int argc, char **argv) {
     WCHAR path[1024];
@@ -518,9 +518,10 @@ int main(int argc, char **argv) {
     check_yoshida6(library);
     CHECK(replay(library, argv[2]) == 0);
     CHECK(docs_check(library));
-    check_uncertain(library, argc > 3 ? argv[3] : "../../tests/fixtures");
+    const char *fixtures = argc > 3 ? argv[3] : "../../tests/fixtures";
+    check_uncertain(library, fixtures);
     check_x13(library);
-    check_last_functions(library, argc > 3 ? argv[3] : "../../tests/fixtures");
+    check_last_functions(library, fixtures);
     CHECK(coerces > 0); CHECK(frees > coerces);
     check_lifecycle(library);
     CHECK(FreeLibrary(library) != 0);
