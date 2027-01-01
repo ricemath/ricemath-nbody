@@ -1,5 +1,5 @@
 // Independent uncertainty form, included by vector.rs.
-use crate::uncertain::{Measured, Uncertain, UncertainError, Unavailable};
+use crate::uncertain::{Measured, Unavailable, Uncertain, UncertainError};
 
 /// Scales a measured vector with independent first-order standard deviations.
 /// # Usage
@@ -26,13 +26,25 @@ use crate::uncertain::{Measured, Uncertain, UncertainError, Unavailable};
 /// # References
 ///
 /// Same as `scale`; see its sources.
-pub fn scale_u<T: Float>(k: Measured<T>, a: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
+pub fn scale_u<T: Float>(
+    k: Measured<T>,
+    a: [Measured<T>; 3],
+) -> Result<[Uncertain<T>; 3], UncertainError> {
     let value = scale(k.value(), a.map(|v| v.value()));
-    let mut result = value.map(|v| Uncertain { value: v, std_dev: T::ZERO, warning: None });
+    let mut result = value.map(|v| Uncertain {
+        value: v,
+        std_dev: T::ZERO,
+        warning: None,
+    });
     for (out, input) in result.iter_mut().zip(a) {
-        out.std_dev = T::from_f64(libm::hypot(input.value().to_f64() * k.std_dev().to_f64(), k.value().to_f64() * input.std_dev().to_f64()));
+        out.std_dev = T::from_f64(libm::hypot(
+            input.value().to_f64() * k.std_dev().to_f64(),
+            k.value().to_f64() * input.std_dev().to_f64(),
+        ));
         if !out.value.is_finite() || !out.std_dev.is_finite() {
-            return Err(UncertainError::Unavailable(Unavailable { reason: "the scaled value or standard deviation is not finite" }));
+            return Err(UncertainError::Unavailable(Unavailable {
+                reason: "the scaled value or standard deviation is not finite",
+            }));
         }
     }
     Ok(result)

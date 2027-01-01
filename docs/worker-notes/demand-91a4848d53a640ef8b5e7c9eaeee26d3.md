@@ -8,3 +8,4 @@ Analytic tests passed for seven forms; updating provenance, documentation and ex
 Broadened tests to f32 nominal bits, corners, no-contact, invalid inputs, near-limit warnings and a nonzero-time analytic Kepler derivative.
 Documentation inventory now follows uncertainty includes; exact-number check passed after limiting its new scope to newly added files. Fixing lint placement and running regression tests.
 All 13 focused integration targets passed (69 tests plus one intentional ignored baseline emitter); no_std slope tests passed. Lint and all six top-level generator checks passed. Removing an unused test import before final checks.
+The focused suite passed: 69 integration tests, documentation and fixture checks, language coverage, all generator checks, and std/no_std Clippy. Final polish documents marginal errors and gives each form a measured-input example.
