@@ -83,6 +83,11 @@ def owner(name: str) -> str | None:
     is_text = name in TEXT_FILES or (name.startswith("docs/") and name.endswith(".md"))
     if is_text and not read_by_language_step(name):
         return TEXT_MARK
+    return language_owner(name)
+
+
+def language_owner(name: str) -> str | None:
+    """Return the language whose folder or stem a file belongs to, or None."""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -105,8 +110,8 @@ def tests_owner(name: str) -> str | None:
 
 
 def part_owner(name: str) -> str | None:
-    """Return the language of a gate part, a language gap list or a lint file; None if no or many."""
-    base = name.split("/")[-1]
+    """Return the language of a gate part, gap list or lint file; None if no or many."""
+    base = name.rsplit("/", maxsplit=1)[-1]
     found = {lang for lang, (_, _, stems) in LANGUAGES.items() if base.split(".")[0] in stems}
     if not found:
         tokens = re.split(r"[-_.\d]+", base)
@@ -209,7 +214,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or (CORE.match(title) and CORE_MARK not in langs) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and CORE_MARK not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
