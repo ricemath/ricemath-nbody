@@ -1,11 +1,11 @@
-//! Counts the heap requests of the public functions with a counting global allocator.
+//! Counts heap requests on the calling thread with a counting global allocator.
 //!
 //! In the default build (feature `std`) each integrator makes a fixed number of heap requests
 //! that does not grow with `steps`; without `std` it makes none. Every other function tested
 //! here makes none in either build.
 
 use core::alloc::{GlobalAlloc, Layout};
-use core::sync::atomic::{AtomicUsize, Ordering};
+use core::cell::Cell;
 use ricemath_nbody::{
     Error, accelerations, energy, leapfrog_dkd, leapfrog_kdk, leapfrog_kdk_compensated, suzuki4,
     suzuki6, triple_jump6, triple_jump8, yoshida4, yoshida6,
@@ -14,13 +14,21 @@ use std::alloc::System;
 
 struct Counting;
 
-static REQUESTS: AtomicUsize = AtomicUsize::new(0);
+std::thread_local! {
+    // Constant initialization and no destructor keep counter access allocation-free.
+    static REQUESTS: Cell<usize> = const { Cell::new(0) };
+}
+
+fn record_request() {
+    // Allocations during thread teardown can outlive thread-local storage.
+    let _ = REQUESTS.try_with(|count| count.set(count.get() + 1));
+}
 
 // SAFETY: every method forwards its arguments unchanged to `System`, which upholds the
-// `GlobalAlloc` contract; the counter is an atomic and does not allocate.
+// `GlobalAlloc` contract; the counter is thread-local and does not allocate.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        REQUESTS.fetch_add(1, Ordering::SeqCst);
+        record_request();
         // SAFETY: the caller's layout is passed unchanged to `System::alloc`.
         unsafe { System.alloc(layout) }
     }
@@ -31,7 +39,7 @@ unsafe impl GlobalAlloc for Counting {
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        REQUESTS.fetch_add(1, Ordering::SeqCst);
+        record_request();
         // SAFETY: the arguments are passed unchanged to `System::realloc`.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
@@ -56,11 +64,11 @@ type Step = fn(
     u32,
 ) -> Result<(), Error>;
 
-/// Runs `f` and returns the number of heap requests it made, with its result.
+/// Runs `f` and returns its calling-thread heap requests, with its result.
 fn requests<R>(f: impl FnOnce() -> R) -> (usize, R) {
-    let before = REQUESTS.load(Ordering::SeqCst);
+    let before = REQUESTS.with(Cell::get);
     let out = f();
-    (REQUESTS.load(Ordering::SeqCst) - before, out)
+    (REQUESTS.with(Cell::get) - before, out)
 }
 
 /// Heap requests of one call of a three-argument-array integrator with `steps` steps.
@@ -137,4 +145,35 @@ fn heap_requests_match_the_documented_contract() {
     let (n, out) = requests(|| energy(&MU, &POS, &VEL, SOFTENING));
     assert!(out.is_ok());
     assert_eq!(n, 0, "energy must not allocate");
+}
+
+#[test]
+fn requests_ignore_allocations_on_other_threads() {
+    let begin = std::sync::Barrier::new(2);
+    let end = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        let worker = scope.spawn(|| {
+            begin.wait();
+            core::hint::black_box(vec![0_u8; 64]);
+            end.wait();
+        });
+        let (n, ()) = requests(|| {
+            begin.wait();
+            end.wait();
+        });
+        worker.join().unwrap();
+        assert_eq!(n, 0, "another thread's allocation must not be counted");
+    });
+}
+
+#[test]
+fn requests_count_local_allocations_and_reallocations() {
+    let (n, values) = requests(|| {
+        let mut values = Vec::<u8>::with_capacity(1);
+        values.push(1);
+        values.reserve(64);
+        core::hint::black_box(values)
+    });
+    assert_eq!(n, 2, "count both allocation and reallocation");
+    assert_eq!(values.len(), 1);
 }
