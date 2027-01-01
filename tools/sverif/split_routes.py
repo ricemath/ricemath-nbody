@@ -8,7 +8,7 @@ These verification routes cover bound, noncircular elliptic suborbits only.
 import mpmath as mp
 
 
-def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
+def ellipse(gm: mp.mpf, p: list, v: list, dt: mp.mpf) -> tuple[list, list]:
     """Propagate a general elliptic state by its eccentric anomaly at 60 digits."""
     p, v = mp.matrix(p), mp.matrix(v)
     radius = mp.norm(p)
@@ -32,7 +32,7 @@ def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
     return list(q), list(w)
 
 
-def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> list:
+def wisdom_holman(mu: list, pos: list, vel: list, dt: mp.mpf, steps: int) -> list:
     """Route S: matrix Jacobi transforms, full force sums, eccentric-anomaly drifts."""
     n = len(mu)
     matrix = mp.matrix(n)
@@ -63,7 +63,7 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> lis
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
 
 
-def _kick(transform: tuple, q: object, w: object, half: object) -> None:
+def _kick(transform: tuple, q: mp.matrix, w: mp.matrix, half: mp.mpf) -> None:
     """Use a full directed force sum followed by the Jacobi matrix."""
     mu, matrix, inverse, gm = transform
     n = len(mu)
@@ -82,7 +82,7 @@ def _kick(transform: tuple, q: object, w: object, half: object) -> None:
             w[i, c] += half * (ja[i, c] + gm[i] * q[i, c] / r**3)
 
 
-def _cross(a: object, b: object) -> object:
+def _cross(a: mp.matrix, b: mp.matrix) -> mp.matrix:
     """Oriented orbital basis without division by sin or cos of the initial anomaly."""
     return mp.matrix([a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2],
                       a[0]*b[1]-a[1]*b[0]])
