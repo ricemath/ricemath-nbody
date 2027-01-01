@@ -628,3 +628,5 @@ mod mutation_tests {
         ));
     }
 }
+
+include!("jacobi_u.rs");

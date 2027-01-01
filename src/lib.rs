@@ -82,6 +82,7 @@ pub mod stages;
 pub mod timescales;
 pub mod tree;
 pub mod uncertain;
+mod numeric_slope;
 pub mod units;
 pub mod vector;
 

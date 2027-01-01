@@ -32,7 +32,7 @@ fn closest_approach_matches_distance_derivative() {
 fn collision_matches_radius_derivative() {
     let got = encounter::linear_collision_time_u(exact([0.0;3]),exact([0.0;3]),exact([3.0,0.0,0.0]),
         exact([-1.0,0.0,0.0]),m(1.0,0.01),Measured::exact(5.0)).unwrap().unwrap();
-    assert_eq!(got.value.to_bits(), encounter::linear_collision_time([0.0;3],[0.0;3],[3.0,0.0,0.0],[-1.0,0.0,0.0],1.0,5.0).unwrap().unwrap().to_bits());
+    assert_eq!(got.value.to_bits(), encounter::linear_collision_time([0.0_f64;3],[0.0;3],[3.0,0.0,0.0],[-1.0,0.0,0.0],1.0,5.0).unwrap().unwrap().to_bits());
     near(got.std_dev, 0.01);
 }
 #[test]
@@ -58,7 +58,7 @@ fn orbital_elements_match_mass_derivatives() {
 fn zero_time_kepler_drift_preserves_state_derivative() {
     let r = [m(2.0,0.01),m(0.0,0.0),m(0.0,0.0)];
     let got = jacobi::kepler_drift_u(Measured::exact(1.0),r,exact([0.0,0.5,0.0]),Measured::exact(0.0)).unwrap();
-    let (p,v) = jacobi::kepler_drift(1.0,[2.0,0.0,0.0],[0.0,0.5,0.0],0.0).unwrap();
+    let [p,v] = jacobi::kepler_drift(1.0,[2.0,0.0,0.0],[0.0,0.5,0.0],0.0).unwrap();
     bits(got,[p[0],p[1],p[2],v[0],v[1],v[2]]);
     near(got[0].std_dev,0.01);
 }

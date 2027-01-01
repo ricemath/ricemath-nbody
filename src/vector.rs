@@ -340,3 +340,5 @@ mod tests {
         assert_eq!(norm([3.0_f32, 4.0, 0.0]).to_bits(), 5.0_f32.to_bits());
     }
 }
+
+include!("vector_u.rs");

@@ -135,3 +135,81 @@ pub fn hill_radius_propagate<T: Float>(
     let c = check_corr(correlation)?;
     hill_core(values, u, c, true)
 }
+
+/// Gives [`pair_semi_major_axis`] with first-order independent standard deviations.
+///
+/// # Usage
+/// Supply measured components in the plain argument order. Outputs: the scalar output.
+/// Exact components are not varied. Nominal results retain the plain bits.
+/// # Errors
+/// Returns the plain error, or an unavailable error for a nonfinite or inconsistent slope.
+/// # Examples
+/// ```
+/// use ricemath_nbody::{timescales::pair_semi_major_axis_u, uncertain::Measured};
+/// let result = pair_semi_major_axis_u(Measured::exact(1.0_f64), [Measured::exact(1.0_f64); 3], [Measured::exact(1.0_f64); 3]);
+/// assert!(result.is_ok());
+/// ```
+/// # See also
+/// [`pair_semi_major_axis`] is the plain form.
+/// # Units
+/// Values and standard deviations use the units of the corresponding plain fields.
+/// # Domain
+/// The nominal domain is that of the plain call; standard deviations are finite and nonnegative.
+/// # Float types
+/// `f32` and `f64`. Slopes use `f64` and standard deviations round once.
+///
+/// Precision: central differences must agree from both sides and at two step widths.
+/// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+pub fn pair_semi_major_axis_u<T: Float>(mu_pair: Measured<T>, dr: [Measured<T>; 3], dv: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
+    let plain = pair_semi_major_axis(mu_pair.value(), dr.map(|v| v.value()), dv.map(|v| v.value()))?;
+    let value = [plain];
+    let [dr0, dr1, dr2] = dr;
+    let [dv0, dv1, dv2] = dv;
+    let result = crate::numeric_slope::outputs(value, [mu_pair, dr0, dr1, dr2, dv0, dv1, dv2],
+        ["mu_pair", "dr[0]", "dr[1]", "dr[2]", "dv[0]", "dv[1]", "dv[2]"], |x| {
+        let [mu_pair, dr0, dr1, dr2, dv0, dv1, dv2] = *x;
+        let result = pair_semi_major_axis(mu_pair, [dr0, dr1, dr2], [dv0, dv1, dv2]).ok()?;
+        Some([result])
+    })?;
+    let [result] = result;
+    Ok(result)
+}
+
+/// Gives [`pair_eccentricity`] with first-order independent standard deviations.
+///
+/// # Usage
+/// Supply measured components in the plain argument order. Outputs: the scalar output.
+/// Exact components are not varied. Nominal results retain the plain bits.
+/// # Errors
+/// Returns the plain error, or an unavailable error for a nonfinite or inconsistent slope.
+/// # Examples
+/// ```
+/// use ricemath_nbody::{timescales::pair_eccentricity_u, uncertain::Measured};
+/// let result = pair_eccentricity_u(Measured::exact(1.0_f64), [Measured::exact(1.0_f64); 3], [Measured::exact(1.0_f64); 3]);
+/// assert!(result.is_ok());
+/// ```
+/// # See also
+/// [`pair_eccentricity`] is the plain form.
+/// # Units
+/// Values and standard deviations use the units of the corresponding plain fields.
+/// # Domain
+/// The nominal domain is that of the plain call; standard deviations are finite and nonnegative.
+/// # Float types
+/// `f32` and `f64`. Slopes use `f64` and standard deviations round once.
+///
+/// Precision: central differences must agree from both sides and at two step widths.
+/// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+pub fn pair_eccentricity_u<T: Float>(mu_pair: Measured<T>, dr: [Measured<T>; 3], dv: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
+    let plain = pair_eccentricity(mu_pair.value(), dr.map(|v| v.value()), dv.map(|v| v.value()))?;
+    let value = [plain];
+    let [dr0, dr1, dr2] = dr;
+    let [dv0, dv1, dv2] = dv;
+    let result = crate::numeric_slope::outputs(value, [mu_pair, dr0, dr1, dr2, dv0, dv1, dv2],
+        ["mu_pair", "dr[0]", "dr[1]", "dr[2]", "dv[0]", "dv[1]", "dv[2]"], |x| {
+        let [mu_pair, dr0, dr1, dr2, dv0, dv1, dv2] = *x;
+        let result = pair_eccentricity(mu_pair, [dr0, dr1, dr2], [dv0, dv1, dv2]).ok()?;
+        Some([result])
+    })?;
+    let [result] = result;
+    Ok(result)
+}
