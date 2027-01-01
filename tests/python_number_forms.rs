@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-fn python(script: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn python(script: &str) -> Result<(), Box<dyn core::error::Error>> {
     let output = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -18,7 +18,7 @@ fn python(script: &str) -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn given_catalogue_when_coverage_checked_then_form_or_page_reason()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     python(
         r"
 import csv, pathlib, runpy, subprocess, sys
@@ -47,7 +47,7 @@ with pathlib.Path('docs/number-forms.tsv').open() as stream:
 
 #[test]
 fn given_lossy_integer_when_rounded_then_error_before_native_call()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     python(
         r"
 import runpy
@@ -70,7 +70,7 @@ for value in (2**53 + 1, Fraction(2**53 + 1)):
 
 #[test]
 fn given_plain_floats_when_dispatched_then_native_bits_preserved()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     python(
         r"
 import runpy, struct
