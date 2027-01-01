@@ -4,7 +4,7 @@ import functools
 import inspect
 import math
 import sys
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from fractions import Fraction
 from typing import Any, SupportsFloat, TypeGuard, cast
 
@@ -79,11 +79,11 @@ def _convert_field(value: object, kind: str, *, narrow: bool) -> object:
     """Preserve the packed shape of hybrid work and shell arguments."""
     parts: Any = value
     if kind == "work":
-        return (*cast("Iterable[object]", _convert(parts[:2], narrow=narrow)), parts[2])
+        return (*cast("Sequence[object]", _convert(parts[:2], narrow=narrow)), parts[2])
     if kind == "shells":
         return (*parts[:2], _real(parts[2], narrow=narrow))
     if kind == "tree":
-        return (*cast("Iterable[object]", _convert(parts[:2], narrow=narrow)), parts[2])
+        return (*cast("Sequence[object]", _convert(parts[:2], narrow=narrow)), parts[2])
     return _convert(value, narrow=narrow)
 
 
