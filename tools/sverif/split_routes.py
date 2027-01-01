@@ -24,9 +24,9 @@ def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
     initial = mp.atan2(sin0, cos0)
     mean = initial - e * mp.sin(initial) + mp.sqrt(gm / a**3) * dt
     u = mp.findroot(lambda x: x - e * mp.sin(x) - mean, (mean, mean + mp.mpf("0.1")))
-    # At E0, v = a*n/(1-e*cos(E0)) * (-sin(E0)*ex + sqrt(1-e²)*ey).
     root, rate = mp.sqrt(1 - e * e), mp.sqrt(gm / a**3)
-    ey = (v * (1 - e * cos0) / (a * rate) + sin0 * ex) / root
+    normal = _cross(p, v)
+    ey = _cross(normal / mp.norm(normal), ex)
     q = a * ((mp.cos(u) - e) * ex + root * mp.sin(u) * ey)
     w = a * rate / (1 - e * mp.cos(u)) * (-mp.sin(u) * ex + root * mp.cos(u) * ey)
     return list(q), list(w)
@@ -80,3 +80,9 @@ def _kick(mu: list, matrix: object, inverse: object, gm: list,
         r = mp.norm([q[i, c] for c in range(3)])
         for c in range(3):
             w[i, c] += half * (ja[i, c] + gm[i] * q[i, c] / r**3)
+
+
+def _cross(a: object, b: object) -> object:
+    """Oriented orbital basis without division by sin or cos of the initial anomaly."""
+    return mp.matrix([a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2],
+                      a[0]*b[1]-a[1]*b[0]])
