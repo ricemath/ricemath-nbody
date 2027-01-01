@@ -3,3 +3,4 @@ I will preserve the packet scope, provenance rules, and generated-file workflow.
 I will run relevant tests and gate steps only; the factory runs the full gate.
 Read the retained ledger: F9 is repaired, while F3 has core, oracle and binding coverage gaps. I am targeting executable core evidence and an independent split-map route first.
 Added an eccentric-anomaly and matrix-based Wisdom-Holman comparison. Its first run exposed a disagreement; I am debugging the independent route before treating it as evidence. Focused Rust tests are running via mw-test.
+The independent Wisdom-Holman route now passes all fresh rows (35 O/S families, maximum normalized gap 1.939e-29). Added a generator for no-encounter hybrid split maps, using eccentric anomalies and directed pair sums.
