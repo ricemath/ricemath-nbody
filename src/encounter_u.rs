@@ -96,7 +96,10 @@ fn changeover_core<T: Float>(
                 reason: "the output jumps across a branch limit of the changeover",
             }));
         }
-        if u_side > 0.0 {
+        // Keep the nominal gradient zero on the clamped branches. A nearby seam
+        // still warrants a warning, but extending the polynomial there changes
+        // the first-order derivative of the function being propagated.
+        if u_side > 0.0 && y > 0.0 && y < 1.0 {
             let k = (u_side + step) / u_side;
             g = [inner[0] * k, inner[1] * k];
         }

@@ -1735,6 +1735,36 @@ FALSE
 
 **Method:** Blends steps over nested radius levels, each level with a smaller substep.
 
+### NBODY.HENON_UNITS_HM86
+
+**In plain words:** Construct length, mass and time units from the total mass, virial radius and G.
+
+**Call:** `NBODY.HENON_UNITS_HM86` with `(total_mass,virial_radius,g)`.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| total_mass | number | M | Total physical mass | Finite and positive |
+| virial_radius | number | L | Virial radius | Finite and positive |
+| g | number | L³/(M t²) | Gravitational constant | Finite and positive |
+
+**Result:** One row: length, mass, time.
+
+**Errors:** `#NUM!` for invalid inputs or a nonfinite time unit.
+
+**Example:**
+
+```excel
+=NBODY.HENON_UNITS_HM86(1,1,1)
+```
+
+```text
+1 1 1
+```
+
+**Method:** Calls the WebAssembly unit constructor; time is the square root of radius cubed divided by G times mass.
+
 ## Uncertainty
 
 Read the [guide page on numbers with an uncertainty](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, corners and linked inputs.
@@ -1782,7 +1812,7 @@ Here `e` is within 2 standard deviations of its lower limit 0, so the note names
 0.042103746658 0.000425290370283 "near_limit: e"
 ```
 
-A function that Excel does not have today has no `_U` function. `henon_units_hm86` is in the uncertainty scope but has no Excel function, so it is listed here and not added. The [Excel XLL page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#uncertainty) has the same functions for the XLL.
+The Henon uncertainty calls return three measured unit records. The spreadsheet uncertainty contract holds one scalar value, standard deviation and note, so those calls are excluded in [language coverage](language-coverage.md). The [Excel XLL page](https://github.com/ricemath/ricemath-nbody/blob/main/docs/excel-xll.md#uncertainty) has the same functions for the XLL.
 
 ## Errors
 

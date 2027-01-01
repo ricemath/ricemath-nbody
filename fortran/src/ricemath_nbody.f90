@@ -14,7 +14,7 @@ module ricemath_nbody
   public :: rm_leapfrog_kdk, rm_leapfrog_dkd, rm_yoshida4, rm_yoshida6, rm_triple_jump6, rm_triple_jump8
   public :: rm_to_jacobi, rm_from_jacobi, rm_closest_pair, rm_linear_closest_approach
   public :: rm_hill_radius, rm_min_free_fall_time, rm_min_crossing_time, rm_virial_ratio
-  public :: rm_add, rm_dot, rm_norm, rm_kick, rm_drift
+  public :: rm_add, rm_cross, rm_scale, rm_dot, rm_norm, rm_kick, rm_drift
   public :: rm_changeover_weight, rm_changeover_weight_derivative, rm_mutual_hill_radius
   public :: rm_linear_collision_time, rm_merge_pair, rm_suzuki4, rm_suzuki6
   public :: rm_moment_of_inertia, rm_moment_of_inertia_rate, rm_inertia_tensor
@@ -283,6 +283,21 @@ module ricemath_nbody
     function c_add(a, b, out, det) bind(C, name="rm_nbody_add") result(s)
       import :: c_double, c_int32_t, c_ptr
       real(c_double), intent(in) :: a(*), b(*)
+      real(c_double), intent(inout) :: out(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: s
+    end function
+    function c_cross(a, b, out, det) bind(C, name="rm_nbody_cross") result(s)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), intent(in) :: a(*), b(*)
+      real(c_double), intent(inout) :: out(*)
+      type(c_ptr), value :: det
+      integer(c_int32_t) :: s
+    end function
+    function c_scale(factor, a, out, det) bind(C, name="rm_nbody_scale") result(s)
+      import :: c_double, c_int32_t, c_ptr
+      real(c_double), value :: factor
+      real(c_double), intent(in) :: a(*)
       real(c_double), intent(inout) :: out(*)
       type(c_ptr), value :: det
       integer(c_int32_t) :: s
@@ -976,6 +991,22 @@ contains
     integer, intent(out) :: status
     out = 0
     status = c_add(a, b, out, c_null_ptr)
+  end subroutine
+
+  subroutine rm_cross(a, b, out, status)
+    real(c_double), intent(in) :: a(3), b(3)
+    real(c_double), intent(out) :: out(3)
+    integer, intent(out) :: status
+    out = 0
+    status = c_cross(a, b, out, c_null_ptr)
+  end subroutine
+
+  subroutine rm_scale(factor, a, out, status)
+    real(c_double), intent(in) :: factor, a(3)
+    real(c_double), intent(out) :: out(3)
+    integer, intent(out) :: status
+    out = 0
+    status = c_scale(factor, a, out, c_null_ptr)
   end subroutine
 
   subroutine rm_dot(a, b, out, status)

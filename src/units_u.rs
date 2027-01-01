@@ -30,10 +30,11 @@ fn henon_core<T: Float>(
     }
     let field = |value: T, grad: [f64; 3]| -> Field<T> {
         let sd = std_dev_of(&grad, &u, corr.as_ref());
-        if sd.is_finite() {
+        let rounded_sd = T::from_f64(sd);
+        if sd.is_finite() && rounded_sd.is_finite() {
             Ok(Uncertain {
                 value,
-                std_dev: T::from_f64(sd),
+                std_dev: rounded_sd,
                 warning,
             })
         } else {

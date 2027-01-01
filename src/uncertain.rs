@@ -207,7 +207,13 @@ pub(crate) fn std_dev_of<const N: usize>(
             var += at1(g, i, 0.0) * at1(g, j, 0.0) * at1(u, i, 0.0) * at1(u, j, 0.0) * rij;
         }
     }
-    if var > 0.0 { libm::sqrt(var) } else { 0.0 }
+    if var.is_nan() {
+        var
+    } else if var > 0.0 {
+        libm::sqrt(var)
+    } else {
+        0.0
+    }
 }
 
 /// Finishes a one-output call: finds an input without a single finite slope, then builds the
@@ -229,19 +235,30 @@ pub(crate) fn finish<T: Float, const N: usize>(
         }
     }
     let sd = std_dev_of(&g, u, r);
-    if !sd.is_finite() {
+    let rounded_sd = T::from_f64(sd);
+    if !sd.is_finite() || !rounded_sd.is_finite() {
         return Err(UncertainError::Unavailable(Unavailable {
             reason: "the std_dev is not finite",
         }));
     }
     let mut gradient = [T::ZERO; N];
-    for (slot, gi) in gradient.iter_mut().zip(g) {
-        *slot = T::from_f64(if gi.is_finite() { gi } else { 0.0 });
+    for (i, (slot, gi)) in gradient.iter_mut().zip(g).enumerate() {
+        let rounded = T::from_f64(gi);
+        if !rounded.is_finite() && (strict || at1(u, i, 0.0) > 0.0) {
+            return Err(UncertainError::Unavailable(Unavailable {
+                reason: at1(reasons, i, ""),
+            }));
+        }
+        *slot = if rounded.is_finite() {
+            rounded
+        } else {
+            T::ZERO
+        };
     }
     Ok(Propagated {
         output: Uncertain {
             value,
-            std_dev: T::from_f64(sd),
+            std_dev: rounded_sd,
             warning,
         },
         gradient,

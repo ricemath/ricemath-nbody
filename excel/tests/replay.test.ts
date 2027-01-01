@@ -19,6 +19,7 @@ const separate = new Set([
   "accelerations_tiled_nhp07",
   "accelerations_tree_bh86",
   "to_henon_hm86",
+  "henon_units_hm86",
   "to_physical",
   "from_physical",
   "hybrid_c99",
@@ -106,6 +107,13 @@ await test("Given native results, when bound Excel functions run, then bits and 
   const ids = [...source.matchAll(/@customfunction (\w+)/g)].map((match) => match[1]);
   const members = Object.keys(engine().f64).filter((name) => name !== "call");
   function binding(member: string): void {
+    // Excel cells carry numbers, not bigint ratios; its precision is always f64.
+    if (
+      /(?:F32|Ratio)$/.test(member) &&
+      Object.hasOwn(engine().f64, member.replace(/(?:F32|Ratio)$/, ""))
+    ) {
+      return;
+    }
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     if (separate.has(name)) return;
     assert.ok(

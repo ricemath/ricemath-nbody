@@ -2553,9 +2553,8 @@ mod r3 {
         assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
     }
 
-    /// Finding F3-D4.8-tj8-f32: in f32 the eighth-order ratio never reaches [128, 512]
-    /// on this orbit; rounding dominates before the asymptotic range (measured 73 at
-    /// n = 8 and 64 at n = 16).
+    /// Finding F3-D4.8-tj8-f32: rounding dominates the circular-orbit ratio
+    /// before the asymptotic eighth-order range is reached in f32.
     #[test]
     #[ignore = "F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)"]
     fn f3_d4_8_triple_jump8_f32_order_ratio() {
@@ -3450,9 +3449,6 @@ mod r5 {
         let ud =
             |u: ricemath_nbody::uncertain::Uncertain<T>| (u.value.to_f64(), u.std_dev.to_f64());
         for (x, outs) in groups_added(ty, "changeover_weight_u") {
-            if x[0] < 0.1 * x[1] {
-                continue; // below the ramp start: finding F9, see the ignored test
-            }
             let u = changeover_weight_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3])).unwrap();
             check_u(&mut bad, "changeover_weight_u", ud(u), &outs, eps);
             let vals = [T::from_f64(x[0]), T::from_f64(x[1])];
@@ -3477,9 +3473,6 @@ mod r5 {
             }
         }
         for (x, outs) in groups_added(ty, "changeover_weight_derivative_u") {
-            if x[0] < 0.1 * x[1] {
-                continue; // below the ramp start: finding F9
-            }
             let u = changeover_weight_derivative_u(meas::<T>(x[0], x[2]), meas::<T>(x[1], x[3]))
                 .unwrap();
             check_u(
@@ -3537,6 +3530,22 @@ mod r5 {
                 );
                 let w = changeover_weight_u(r_meas, crit_meas).unwrap();
                 let d = changeover_weight_derivative_u(r_meas, crit_meas).unwrap();
+                let values = [r, T::from_f64(rc)];
+                let sds = [T::from_f64(1e-3); 2];
+                for p in [
+                    changeover_weight_propagate(values, sds, None).unwrap(),
+                    ricemath_nbody::encounter::changeover_weight_derivative_propagate(
+                        values, sds, None,
+                    )
+                    .unwrap(),
+                ] {
+                    assert!(
+                        p.gradient
+                            .iter()
+                            .all(|g| g.to_f64().to_bits() == 0.0_f64.to_bits())
+                    );
+                    assert_eq!(p.output.std_dev.to_f64().to_bits(), 0.0_f64.to_bits());
+                }
                 if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
                 {
                     bad.push(format!(
@@ -3552,7 +3561,6 @@ mod r5 {
     }
 
     #[test]
-    #[ignore = "F9 D2.24/D3.27 finding: changeover_weight_u and _derivative_u give a nonzero std_dev below r_crit / 10, where the weight is clamped to 0"]
     fn f9_changeover_u_gradient_below_ramp_start() {
         let mut bad = below_ramp_start::<f64>();
         bad.extend(below_ramp_start::<f32>());
@@ -3845,5 +3853,341 @@ mod r5 {
         let a = ricemath_nbody::batch::batch_kernel();
         assert_ne!(a, "");
         assert_eq!(a, ricemath_nbody::batch::batch_kernel());
+    }
+}
+
+/// Additional boundary probes for findings that the independent report left unmeasured.
+mod open_findings {
+    use super::*;
+    use ricemath_nbody::encounter::{
+        changeover_weight_derivative_propagate, changeover_weight_derivative_u,
+        changeover_weight_propagate, changeover_weight_u,
+    };
+    use ricemath_nbody::gravity_tiled::accelerations_tiled_nhp07;
+    use ricemath_nbody::tree::{TreeNode, TreeWork, accelerations_tree_bh86};
+    use ricemath_nbody::uncertain::{Measured, Uncertain, UncertainError};
+
+    fn field_limits<T: Float>() {
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for mass in [T::ONE, tiny, T::MAX] {
+            for n in [0, 1, 2] {
+                let mu = vec![mass; n];
+                let pos = vec![[T::ZERO; 3]; n];
+                for soft in [T::ZERO, T::ONE] {
+                    let mut tiled = vec![[T::ZERO; 3]; n];
+                    let mut tree = tiled.clone();
+                    let mut nodes = vec![TreeNode::EMPTY; 80];
+                    let mut order = vec![0; n];
+                    let a = accelerations_tiled_nhp07(&mu, &pos, soft, 4, &mut tiled);
+                    let b = accelerations_tree_bh86(
+                        &mu,
+                        &pos,
+                        soft,
+                        T::HALF,
+                        TreeWork {
+                            nodes: &mut nodes,
+                            order: &mut order,
+                        },
+                        &mut tree,
+                    );
+                    for (result, output) in [(a, tiled), (b, tree)] {
+                        if n == 0 {
+                            assert!(matches!(
+                                result,
+                                Err(Error::InvalidInput { name: "mu", .. })
+                            ));
+                        } else if n == 2 && soft.to_f64().to_bits() == 0.0_f64.to_bits() {
+                            assert!(matches!(result, Err(Error::NoValue { .. })));
+                        } else {
+                            result.unwrap();
+                            assert!(
+                                output
+                                    .iter()
+                                    .flatten()
+                                    .all(|x| x.to_f64().to_bits() == 0.0_f64.to_bits())
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_23_d3_24_field_limits_both_types() {
+        field_limits::<f32>();
+        field_limits::<f64>();
+    }
+
+    fn finite_uncertainty<T: Float>(r: Result<Uncertain<T>, UncertainError>) {
+        if let Ok(u) = r {
+            assert!(u.value.is_finite());
+            assert!(u.std_dev.is_finite());
+        }
+    }
+
+    fn uncertainty_limits<T: Float>() {
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for value in [tiny, T::MAX] {
+            for sd in [T::ZERO, tiny, T::MAX] {
+                for values in [[value, T::ONE], [T::ONE, value]] {
+                    let a = Measured::new(values[0], sd).unwrap();
+                    let b = Measured::new(values[1], sd).unwrap();
+                    finite_uncertainty(changeover_weight_u(a, b));
+                    finite_uncertainty(changeover_weight_derivative_u(a, b));
+                    for p in [
+                        changeover_weight_propagate(values, [sd; 2], None),
+                        changeover_weight_derivative_propagate(values, [sd; 2], None),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_27_d3_28_changeover_extremes_both_types() {
+        uncertainty_limits::<f32>();
+        uncertainty_limits::<f64>();
+    }
+
+    fn other_uncertainty_limits<T: Float>() {
+        use ricemath_nbody::encounter::{mutual_hill_radius_propagate, mutual_hill_radius_u};
+        use ricemath_nbody::timescales::{hill_radius_propagate, hill_radius_u};
+        use ricemath_nbody::units::{henon_units_hm86_propagate, henon_units_hm86_u};
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
+            f64::from(f32::from_bits(1))
+        } else {
+            f64::from_bits(1)
+        });
+        for sd in [T::ZERO, tiny, T::MAX] {
+            for value in [tiny, T::MAX] {
+                let m = |v| Measured::new(v, sd).unwrap();
+                for i in 0..4 {
+                    let mut v = [T::ONE, T::HALF, T::ONE, T::ONE];
+                    v[i] = value;
+                    finite_uncertainty(hill_radius_u(m(v[0]), m(v[1]), m(v[2]), m(v[3])));
+                    if let Ok(p) = hill_radius_propagate(v, [sd; 4], None) {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
+                    }
+                }
+                for i in 0..5 {
+                    let mut v = [T::ONE; 5];
+                    v[i] = value;
+                    finite_uncertainty(mutual_hill_radius_u(
+                        m(v[0]),
+                        m(v[1]),
+                        m(v[2]),
+                        m(v[3]),
+                        m(v[4]),
+                    ));
+                    if let Ok(p) = mutual_hill_radius_propagate(v, [sd; 5], None) {
+                        assert!(p.gradient.iter().all(|g| g.is_finite()));
+                        finite_uncertainty(Ok(p.output));
+                    }
+                }
+            }
+            for value in [
+                T::ZERO,
+                -T::ONE,
+                T::from_f64(f64::NAN),
+                T::from_f64(f64::INFINITY),
+                tiny,
+                T::MAX,
+            ] {
+                for i in 0..3 {
+                    let mut v = [T::ONE; 3];
+                    v[i] = value;
+                    let m = |v| Measured::new(v, sd).unwrap();
+                    for units in [
+                        henon_units_hm86_u(m(v[0]), m(v[1]), m(v[2])),
+                        henon_units_hm86_propagate(v, [sd; 3], None),
+                    ] {
+                        if value <= T::ZERO || !value.is_finite() {
+                            assert!(matches!(
+                                units,
+                                Err(UncertainError::Plain(Error::InvalidInput { .. }))
+                            ));
+                        } else if let Ok(u) = units {
+                            for field in [u.mass, u.length, u.time].into_iter().flatten() {
+                                finite_uncertainty(Ok(field));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_28_d3_30_hill_and_henon_uncertainty_extremes_both_types() {
+        other_uncertainty_limits::<f32>();
+        other_uncertainty_limits::<f64>();
+    }
+
+    fn batch_monotonicity<T: Float>() {
+        use ricemath_nbody::batch::{changeover_weight_batch, changeover_weight_derivative_batch};
+        let radii: Vec<T> = (0..=120_u16).map(|i| T::from(i) / T::from(100)).collect();
+        let rc = vec![T::ONE; radii.len()];
+        let mut weights = vec![Ok(T::ZERO); radii.len()];
+        let mut derivs = weights.clone();
+        changeover_weight_batch(&radii, &rc, &mut weights).unwrap();
+        changeover_weight_derivative_batch(&radii, &rc, &mut derivs).unwrap();
+        let values: Vec<f64> = weights.iter().map(|w| w.unwrap().to_f64()).collect();
+        assert!(values.iter().all(|&w| (0.0..=1.0).contains(&w)));
+        assert!(values.windows(2).all(|w| w[0] <= w[1]));
+        // In the interior, h=0.01 gives O(h^2) truncation. Exclude the seams
+        // where the relative error is ill-conditioned as the derivative vanishes.
+        for i in 20..90 {
+            let fd = (values[i + 1] - values[i - 1]) / 0.02;
+            let d = derivs[i].unwrap().to_f64();
+            assert!((d - fd).abs() <= 5e-3 * d.abs(), "{i}: {d} {fd}");
+        }
+    }
+
+    #[test]
+    fn d4_25_batch_monotonicity_and_derivative_both_types() {
+        batch_monotonicity::<f32>();
+        batch_monotonicity::<f64>();
+    }
+}
+
+/// Additional split-map and unit-contract evidence for the retained F3 finding.
+mod split_and_units {
+    use super::*;
+    use ricemath_nbody::hybrid::{HybridWork, Shells, hybrid_c99, hybrid_dll98};
+    use ricemath_nbody::units::{UnitSystem, henon_units_hm86, to_henon_hm86};
+
+    fn hybrid_reference<T: Float>(ty: &str) {
+        for line in include_str!("sverif/generated/hybrid_split.tsv")
+            .lines()
+            .filter(|l| l.starts_with(ty))
+        {
+            let c: Vec<_> = line.split('\t').collect();
+            let dt = T::from_f64(c[1].parse().unwrap());
+            let steps = c[2].parse().unwrap();
+            let x: Vec<f64> = c[3]
+                .split_whitespace()
+                .map(|v| v.parse().unwrap())
+                .collect();
+            let want: Vec<f64> = c[4]
+                .split_whitespace()
+                .map(|v| v.parse().unwrap())
+                .collect();
+            let scale: f64 = c[5].parse().unwrap();
+            let mu: Vec<T> = x[..3].iter().map(|&v| T::from_f64(v)).collect();
+            let vectors = |a: usize| -> Vec<[T; 3]> {
+                x[a..a + 9]
+                    .chunks_exact(3)
+                    .map(|v| [T::from_f64(v[0]), T::from_f64(v[1]), T::from_f64(v[2])])
+                    .collect()
+            };
+            for dll in [false, true] {
+                let (mut p, mut v) = (vectors(3), vectors(12));
+                let (mut q, mut w, mut close) = (p.clone(), v.clone(), vec![false; 3]);
+                let work = HybridWork {
+                    q: &mut q,
+                    v: &mut w,
+                    close: &mut close,
+                };
+                let rc = [T::from_f64(1.0 / 128.0); 3];
+                if dll {
+                    hybrid_dll98(
+                        &mu,
+                        &mut p,
+                        &mut v,
+                        &rc,
+                        work,
+                        dt,
+                        steps,
+                        Shells {
+                            levels: 4,
+                            substeps: 3,
+                            ratio: T::HALF,
+                        },
+                    )
+                } else {
+                    hybrid_c99(&mu, &mut p, &mut v, &rc, work, dt, steps, 8)
+                }
+                .unwrap();
+                // 256 eps permits roundoff accumulated by four split steps and their
+                // Kepler solves; this bounds a map, not second-order trajectory error.
+                for (got, expected) in flat_state(&p, &v).iter().zip(&want) {
+                    assert!(
+                        (got - expected).abs() <= 256.0 * T::EPSILON.to_f64() * scale,
+                        "{ty} dll={dll} steps={steps}: {got} != {expected}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d1_20_d2_21_hybrid_independent_split_map_both_types() {
+        hybrid_reference::<f32>("f32");
+        hybrid_reference::<f64>("f64");
+    }
+
+    fn unit_contracts<T: Float>() {
+        let t = T::from_f64;
+        let (mut mu, mut p, mut v) = (
+            [t(2.0), t(2.0)],
+            [[t(-1.0), T::ZERO, T::ZERO], [T::ONE, T::ZERO, T::ZERO]],
+            [[T::ZERO; 3]; 2],
+        );
+        let unit = to_henon_hm86(&mut mu, &mut p, &mut v).unwrap();
+        let tol = 64.0 * T::EPSILON.to_f64();
+        assert!((mu.iter().map(|x| x.to_f64()).sum::<f64>() - 1.0).abs() <= tol);
+        assert!((energy(&mu, &p, &v, T::ZERO).unwrap().to_f64() + 0.25).abs() <= tol);
+        // Here M=4, E=-2, hence the specified virial length M²/(4|E|)=2.
+        assert!((unit.length.to_f64() - 2.0).abs() <= tol);
+        // G = L³/(M T²) = 1 in the returned numerical units.
+        let g = unit.length.to_f64().powi(3) / (unit.mass.to_f64() * unit.time.to_f64().powi(2));
+        assert!((g - 1.0).abs() <= tol);
+        let physical = henon_units_hm86(t(4.0), t(2.0), t(2.0)).unwrap();
+        assert!((physical.time.to_f64() - 1.0).abs() <= tol);
+        for inverse in [false, true] {
+            let u = UnitSystem {
+                length: if inverse { T::HALF } else { t(2.0) },
+                mass: T::ONE,
+                time: T::ONE,
+            };
+            let (mut p, mut v) = ([[T::MAX, T::ONE, T::ZERO]], [[T::ONE; 3]]);
+            let before = (p, v);
+            let result = if inverse {
+                u.from_physical(&mut p, &mut v)
+            } else {
+                u.to_physical(&mut p, &mut v)
+            };
+            assert!(matches!(result, Err(Error::NoValue { .. })));
+            assert_eq!((p, v), before);
+        }
+        for invalid in [T::ZERO, t(-1.0), t(f64::NAN), t(f64::INFINITY)] {
+            let (mut mu, mut p, mut v) =
+                ([invalid; 2], [[t(-1.0); 3], [T::ONE; 3]], [[T::ZERO; 3]; 2]);
+            let before = (p, v);
+            assert!(to_henon_hm86(&mut mu, &mut p, &mut v).is_err());
+            assert_eq!((p, v), before);
+        }
+    }
+
+    #[test]
+    fn d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types() {
+        unit_contracts::<f32>();
+        unit_contracts::<f64>();
     }
 }

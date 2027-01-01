@@ -2044,6 +2044,35 @@
         "type": "any",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "HENON_UNITS_HM86",
+      "name": "HENON_UNITS_HM86",
+      "description": "Construct Henon units from mass, virial radius and G.",
+      "parameters": [
+        {
+          "name": "total_mass",
+          "description": "Finite positive mass in M.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "virial_radius",
+          "description": "Finite positive radius in L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "g",
+          "description": "Finite positive gravitational constant in L^3/(M t^2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

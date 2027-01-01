@@ -13,3 +13,7 @@ Definition: positions times `length`, velocities times `length / time`. Steps: c
 
 ## UnitSystem::from_physical
 The inverse: positions divided by `length`, velocities divided by `length / time`. Same checks and errors.
+
+### Representability of uncertain units
+
+Each available uncertainty field must have a finite standard deviation in the requested float type. Computing a finite intermediate in `f64` is insufficient for an `f32` field: if conversion overflows, that field is unavailable. Likewise, a nonfinite covariance sum cannot be interpreted as zero uncertainty. The length, mass and time fields retain their independent availability results.
