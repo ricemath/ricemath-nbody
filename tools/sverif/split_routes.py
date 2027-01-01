@@ -49,7 +49,7 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> lis
     inverse = matrix**-1
     q, w = matrix * mp.matrix(pos), matrix * mp.matrix(vel)
     for _ in range(steps):
-        _kick(mu, matrix, inverse, gm, q, w, dt / 2)
+        _kick((mu, matrix, inverse, gm), q, w, dt / 2)
         for c in range(3):
             q[0, c] += dt * w[0, c]
         for i in range(1, n):
@@ -57,15 +57,15 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> lis
                              [w[i, c] for c in range(3)], dt)
             for c in range(3):
                 q[i, c], w[i, c] = pp[c], vv[c]
-        _kick(mu, matrix, inverse, gm, q, w, dt / 2)
+        _kick((mu, matrix, inverse, gm), q, w, dt / 2)
     p, v = inverse * q, inverse * w
     return [x for i in range(n) for x in
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
 
 
-def _kick(mu: list, matrix: object, inverse: object, gm: list,
-          q: object, w: object, half: object) -> None:
+def _kick(transform: tuple, q: object, w: object, half: object) -> None:
     """Use a full directed force sum followed by the Jacobi matrix."""
+    mu, matrix, inverse, gm = transform
     n = len(mu)
     p, force = inverse * q, mp.matrix(n, 3)
     for i in range(n):
