@@ -171,7 +171,9 @@ def parse_headers() -> tuple[dict, list]:
     seen = set()
     for header in HEADERS:
         text = strip_text((ROOT / "capi/include" / header).read_text())
-        for m in re.finditer(r"typedef struct \{(.*?)\}\s*(\w+);", text, flags=re.DOTALL):
+        for m in re.finditer(
+            r"typedef struct \{(.*?)\}\s*(\w+);", text, flags=re.DOTALL
+        ):
             types.setdefault(m.group(2), " ".join(m.group(1).split()))
         text = re.sub(r"typedef struct \{.*?\}\s*\w+;", "", text, flags=re.DOTALL)
         for stmt in text.split(";"):
@@ -181,7 +183,9 @@ def parse_headers() -> tuple[dict, list]:
                 continue
             seen.add(m.group(2))
             args = [] if m.group(3).strip() == "void" else m.group(3).split(",")
-            funcs.append(Func(m.group(2), m.group(1).strip(), [parse_param(a) for a in args]))
+            funcs.append(
+                Func(m.group(2), m.group(1).strip(), [parse_param(a) for a in args])
+            )
     return types, funcs
 
 
@@ -223,7 +227,11 @@ def out_spec(fname: str, p: Param, count: int, *, has_len: bool) -> list:
         return ["out", p.name, p.ctype, 3, True]
     if p.name == "out_grad":
         return ["og", p.name, p.ctype, count, False]
-    if fname.endswith("propagate") and p.name in ("out_value", "out_std_dev", "out_note"):
+    if fname.endswith("propagate") and p.name in (
+        "out_value",
+        "out_std_dev",
+        "out_note",
+    ):
         return ["out", p.name, p.ctype, count, False]
     size = SIZES.get(base_name(fname), 1) if p.ctype not in ("size_t", "int32_t") else 1
     return ["out", p.name, p.ctype, size, False]
@@ -369,7 +377,9 @@ def table_row(name: str, members: list, words: dict) -> str:
     """Write the page row of one plain function name."""
     first = members[0]
     specs = make_spec(first)
-    inputs = ", ".join(UNITS.get(str(s[1]), str(s[1])) for s in user_args(specs)) or "none"
+    inputs = (
+        ", ".join(UNITS.get(str(s[1]), str(s[1])) for s in user_args(specs)) or "none"
+    )
     forms = [camel(m.name.removeprefix("rm_nbody_")) for m in members]
     calls = ", ".join(f"`NBody::{c}`" for c in forms)
     result = RESULTS.get(name) or DIRECT.get(name, "number")
@@ -397,11 +407,27 @@ def replace_table(page: str, table: str) -> str:
 def outputs() -> dict:
     """Return each output path and its new text."""
     types, funcs = parse_headers()
+    names = {f.name for f in funcs}
+    omitted = [
+        f
+        for f in funcs
+        if any(
+            f.name.endswith(s) and f.name.removesuffix(s) in names
+            for s in ("_ratio", "_i64")
+        )
+    ]
+    declarations = make_declarations(types, funcs)
+    funcs = [f for f in funcs if f not in omitted]
     page_path = ROOT / "php/README.md"
     page = page_path.read_text()
     new_page = replace_table(page, make_table(funcs)) if BEGIN in page else page
     return {
-        ROOT / "php/src/declarations.h": make_declarations(types, funcs),
+        ROOT / "php/not-in-this-package.tsv": "# function\treason\n"
+        + "".join(
+            f"{f.name}\tthe forms of this language come with its own task\n"
+            for f in omitted
+        ),
+        ROOT / "php/src/declarations.h": declarations,
         ROOT / "php/src/NBody.php": make_class(funcs),
         page_path: new_page,
     }
