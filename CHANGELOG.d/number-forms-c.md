@@ -1,1 +1,2 @@
 - Add generated C ratio and int64 input forms for bounded calls, checked integer conversion, catalog coverage, and cross-language exclusions.
+- Keep Java export coverage limited to supported forms while checking that orphan ratio/integer names and existing float forms remain covered.
