@@ -15,7 +15,6 @@ The command only takes lines away that the sources prove.
 
 | language | function | reason |
 | --- | --- | --- |
-<<<<<<< HEAD
 | ada | tree_node_align | The tree uses typed `Tree.Node_Array` storage; C opaque-node allocation geometry does not apply to the Ada record. |
 | ada | tree_node_size | The tree uses typed `Tree.Node_Array` storage; C opaque-node allocation geometry does not apply to the Ada record. |
 | excel | henon_units_hm86_propagate | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records and their gradients. |
@@ -24,10 +23,8 @@ The command only takes lines away that the sources prove.
 | excel | tree_node_size | WebAssembly owns the opaque tree workspace; a worksheet has no addressable node allocation. |
 | excel-xll | henon_units_hm86_propagate | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records and their gradients. |
 | excel-xll | henon_units_hm86_u | The spreadsheet uncertainty contract returns one scalar value, standard deviation and note; this call returns three measured unit records. |
-=======
 | go | c99 | the name is HybridC99 |
 | go | dll98 | the name is HybridDLL98 |
 | go | tree_node_align | the tree cells are a Go slice of TreeNode[T] that the runtime allocates and aligns; the Go cell layout is not the C layout, so the C alignment value has no use for a Go caller |
 | go | tree_node_size | the tree cells are a Go slice of TreeNode[T] that the caller makes with make; the Go cell size is not the C cell size, so the C size value has no use for a Go caller |
 | perl | tree_node_align | the module makes the tree work memory inside the call, so a Perl caller never places cells and needs no alignment value |
->>>>>>> 3daba3a4e5ebaff102583270345c6ba432d90841
