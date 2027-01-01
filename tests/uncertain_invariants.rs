@@ -169,7 +169,7 @@ fn invalid_inputs_work_lengths_overflow_and_mass_boundaries_are_checked() {
     assert!(center_of_mass_u(&mu, &v, &v, &mut mw, &mut rw, &mut vw).is_err());
     assert!(momentum_u(&mu, &v, &mut [], &mut vw).is_err());
     assert!(momentum_u(&mu, &v, &mut mw, &mut []).is_err());
-    assert!(momentum_u(&[], &[], &mut [], &mut []).is_err());
+    assert!(momentum_u::<f64>(&[], &[], &mut [], &mut []).is_err());
     assert!(momentum_u(&[Measured::exact(-1.0)], &v, &mut mw, &mut vw).is_err());
     assert!(angular_momentum_u(&mu, &[], &v, &mut mw, &mut [], &mut vw).is_err());
     let huge = [m(f64::MAX, f64::MAX)];
