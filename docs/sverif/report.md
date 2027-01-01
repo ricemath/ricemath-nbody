@@ -486,3 +486,36 @@ Route X map per spec: gravity (accelerations, energy): X applied, x_acceleration
 SVERIF: C 2026-12-08 9874437d44b5b23b3ad618af1bc2275fba654733
 
 SVERIF: C 2026-12-26 0ed364f6a72efa846664615e616c074572ab326c
+
+# SVERIF recheck 5: the open findings after the last fixes
+
+Rechecked on 2027-01-01 against base 7dd7185be44111a1c50ffd856d274e22ffc3e75e. The gate was not run in this session (run time over the session limit); the factory runs it on the head. No code was changed in this row. Python checks used the system `python3 -I` (mpmath present).
+
+## Recheck 5 findings
+
+- F9 (was C, D2.24, D3.27): **closed**. `r5::f9_changeover_u_gradient_below_ramp_start` has no ignore and passes (E30). The clamped region gives std_dev 0 for the value and derivative forms.
+- F6, F7, F8 (were C): stay **closed**; their tests pass in the same run (E30).
+- F3 (B, verification coverage): **open**. Reasons, each unproved, not proved by the word repaired: D4.8 fails when run (E31); the statements listed in followups.md stay SKIPPED (for example D1.15, D3.7 to D3.9, D4.9, D4.23, D4.24, D5.2, D5.3, D5.12 to D5.15, D6.1 to D6.6, D7.2 to D7.4, D7.10). D6.6 and D1.15 are limits: no text source that we may read is available offline, so no citation locator is written; they keep their grade.
+
+## Recheck 5 evidence
+
+- E30: `cargo test --offline --locked -j 2 --test sverif` -> 76 passed, 0 failed, 1 ignored.
+- E31: `cargo test --offline --locked -j 2 --test sverif -- --ignored` -> `r3::f3_d4_8_triple_jump8_f32_order_ratio` FAILED (ratio outside [128, 512]); the test stays ignored with its reason, no bound widened.
+- E32: `python3 -I tools/sverif/fresh_points.py --compare-os` -> `families 35 compared; overall max 1.939e-29` (limit 1; D2.17, D7.3 for the O/S part).
+- E33: `python3 -I tools/parts.py --write; python3 -I tools/bibliography.py --write; python3 -I tools/bibliography.py --check` -> exit 0 (D6.8).
+
+## Recheck 5 statements
+
+| Id | Result | Evidence |
+|---|---|---|
+| D2.17 | yes | E32: all 35 families within bound. |
+| D2.24, D3.27 | yes | E30: f9 test passes. |
+| D3.2, D3.6, D3.15 (F6, F7, F8) | yes | E30: boundary_matrix tests pass. |
+| D4.14 | yes | E30: r3 tangent tests pass. |
+| D6.8 | yes | E33. |
+| D4.8 | no | E31: still failing, ignored. |
+| Other statements listed in followups.md | SKIPPED | Not proved; reasons in followups.md. Earlier rows of this report stay unchanged. |
+
+Grade: B, the lowest grade of the open finding F3 (B); F9 is closed.
+
+SVERIF: B 2027-01-01 7dd7185be44111a1c50ffd856d274e22ffc3e75e
