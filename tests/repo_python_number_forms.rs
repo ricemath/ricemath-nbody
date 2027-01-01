@@ -1,6 +1,32 @@
-//! Number-form contracts checked without a built Python extension or third-party test runner.
+//! Repository-only number-form checks; the Rust package does not require Python.
 
 use std::process::Command;
+
+#[test]
+fn given_rust_package_when_files_listed_then_python_checks_are_excluded()
+-> Result<(), Box<dyn core::error::Error>> {
+    let output = Command::new("cargo")
+        .args(["package", "--list", "--allow-dirty", "--offline"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let files = String::from_utf8(output.stdout)?;
+    assert!(files.lines().any(|path| path == "src/lib.rs"));
+    for path in [
+        "tests/python_number_forms.rs",
+        "tests/repo_python_number_forms.rs",
+    ] {
+        assert!(
+            !files.lines().any(|file| file == path),
+            "Python repository check included in the Rust package: {path}"
+        );
+    }
+    Ok(())
+}
 
 fn python(script: &str) -> Result<(), Box<dyn core::error::Error>> {
     let output = Command::new("python3")
