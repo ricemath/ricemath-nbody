@@ -5,6 +5,8 @@ Kepler motion uses an eccentric-anomaly orbital basis rather than universal vari
 These verification routes cover bound, noncircular elliptic suborbits only.
 """
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Protocol
 
 import mpmath as mp
@@ -16,23 +18,23 @@ if TYPE_CHECKING:
 class Scalar(Protocol):
     """Arithmetic needed from mpmath scalars, whose operators are made at runtime."""
 
-    def __truediv__(self, other: object) -> "Scalar":
+    def __truediv__(self, other: object) -> Scalar:
         """Divide by a scalar."""
         ...
 
-    def __rtruediv__(self, other: object) -> "Scalar":
+    def __rtruediv__(self, other: object) -> Scalar:
         """Divide a scalar by this value."""
         ...
 
-    def __mul__(self, other: object) -> "Scalar":
+    def __mul__(self, other: object) -> Scalar:
         """Multiply by a scalar."""
         ...
 
-    def __radd__(self, other: object) -> "Scalar":
+    def __radd__(self, other: object) -> Scalar:
         """Add this value to a scalar."""
         ...
 
-    def __sub__(self, other: object) -> "Scalar":
+    def __sub__(self, other: object) -> Scalar:
         """Subtract a scalar from this value."""
         ...
 
@@ -92,7 +94,7 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: Scalar, steps: int) -> lis
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
 
 
-def _kick(transform: tuple, q: "_matrix", w: "_matrix", half: Scalar) -> None:
+def _kick(transform: tuple, q: _matrix, w: _matrix, half: Scalar) -> None:
     """Use a full directed force sum followed by the Jacobi matrix."""
     mu, matrix, inverse, gm = transform
     n = len(mu)
@@ -111,7 +113,7 @@ def _kick(transform: tuple, q: "_matrix", w: "_matrix", half: Scalar) -> None:
             w[i, c] += half * (ja[i, c] + gm[i] * q[i, c] / r**3)
 
 
-def _cross(a: "_matrix | list", b: "_matrix | list") -> "_matrix":
+def _cross(a: _matrix | list, b: _matrix | list) -> _matrix:
     """Oriented orbital basis without division by sin or cos of the initial anomaly."""
     return mp.matrix([a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2],
                       a[0]*b[1]-a[1]*b[0]])
