@@ -94,6 +94,7 @@ for (const row of catalog) {
   if (inputs.corr) [inputs.pos_c, inputs.vel_c] = inputs.corr;
   if (inputs.mu) inputs.n = inputs.mu.length;
   else if (inputs.pos) inputs.n = inputs.pos.length;
+  else if (inputs.vel) inputs.n = inputs.vel.length;
   const rename = {totalMass: "total_mass", virialRadius: "virial_radius", rCrit: "r_crit"};
   const args = params.map(p => {
     const value = inputs[rename[p] ?? p];
