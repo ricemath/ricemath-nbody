@@ -1,0 +1,1 @@
+- Complete the remaining Ada, COBOL, Excel, XLL and Fortran coverage entries with bindings or technical exclusions.
