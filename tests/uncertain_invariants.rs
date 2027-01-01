@@ -64,8 +64,8 @@ fn sums_and_means_match_analytic_derivatives_and_plain_bits() {
     );
     let [r, v] = plain;
     let dot = |a: [f64; 3], b: [f64; 3]| a.into_iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
-    let d = rw.map(|a| std::array::from_fn(|j| a[j] - r[j]));
-    let w = vw.map(|a| std::array::from_fn(|j| a[j] - v[j]));
+    let d = rw.map(|a| core::array::from_fn(|j| a[j] - r[j]));
+    let w = vw.map(|a| core::array::from_fn(|j| a[j] - v[j]));
     near(
         i.std_dev,
         libm::hypot(dot(d[0], d[0]) * 0.01, dot(d[1], d[1]) * 0.02),
