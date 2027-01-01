@@ -2561,8 +2561,16 @@ mod r3 {
             *x = *x * T::HALF;
         }
         let mut acc = p.clone();
-        r::triple_jump8(&mu, &mut p, &mut v, &mut acc, T::ZERO,
-            T::from_f64(time / f64::from(n)), n).unwrap();
+        r::triple_jump8(
+            &mu,
+            &mut p,
+            &mut v,
+            &mut acc,
+            T::ZERO,
+            T::from_f64(time / f64::from(n)),
+            n,
+        )
+        .unwrap();
         // Initial r=1, speed=1/2 and gm=1 imply e=3/4, a=4/7, E0=pi.
         let (e, a) = (3.0_f64 / 4.0, 4.0_f64 / 7.0);
         let mean = core::f64::consts::PI + time / a.powf(1.5);
@@ -2570,9 +2578,15 @@ mod r3 {
         for _ in 0..20 {
             anomaly -= (anomaly - e * anomaly.sin() - mean) / (1.0 - e * anomaly.cos());
         }
-        let want = [a * (e - anomaly.cos()), -a * (1.0 - e * e).sqrt() * anomaly.sin(), 0.0];
-        (0..3).map(|k| (p[1][k].to_f64() - p[0][k].to_f64() - want[k]).powi(2))
-            .sum::<f64>().sqrt()
+        let want = [
+            a * (e - anomaly.cos()),
+            -a * (1.0 - e * e).sqrt() * anomaly.sin(),
+            0.0,
+        ];
+        (0..3)
+            .map(|k| (p[1][k].to_f64() - p[0][k].to_f64() - want[k]).powi(2))
+            .sum::<f64>()
+            .sqrt()
     }
 
     #[test]
@@ -2581,7 +2595,10 @@ mod r3 {
             for n in [2, 4, 8] {
                 let coarse = eccentric_error::<f32>(time, n);
                 let fine = eccentric_error::<f32>(time, 2 * n);
-                println!("time={time} n={n} ratio={} coarse={coarse:e} fine={fine:e}", coarse/fine);
+                println!(
+                    "time={time} n={n} ratio={} coarse={coarse:e} fine={fine:e}",
+                    coarse / fine
+                );
             }
         }
     }
