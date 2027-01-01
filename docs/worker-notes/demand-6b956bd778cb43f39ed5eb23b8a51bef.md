@@ -3,3 +3,4 @@ I will inspect the retained Excel replay failure and update the implementation o
 I will run focused language, coverage, page and generator checks; the full gate is reserved for the factory.
 Resolved the coverage conflict by retaining all Ada, Excel, XLL, Go and Perl rows; the coverage and page checks pass. The replay failure is a missing separate-fixture classification for henon_units_hm86.
 Added henon_units_hm86 to the existing separate replay set; its tests/data replay remains in missing.test.ts. Building the WebAssembly prerequisite and checking all language generators.
+All generator checks passed unchanged, including Kotlin, PHP and Swift. mw-test treats the TypeScript path as a Rust filter and collected zero tests; using Node directly for the Excel tests.
