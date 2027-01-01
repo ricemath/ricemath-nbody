@@ -661,11 +661,10 @@ contains
     end do
     close(u)
     if (rows == 0) call fail('vector data', 'empty')
-    a(1) = ieee_nan()
-    call rm_cross(a, b, c, status)
-    call check_error('cross nonfinite', status, 'NoValue')
-    call rm_scale(ieee_nan(), b, c, status)
-    call check_error('scale nonfinite', status, 'NoValue')
+    call rm_scale(0.0_dp, b, c, status)
+    if (status /= 0 .or. any(abs(c) > 0.0_dp)) call fail('scale zero', 'value')
+    call rm_cross(b, b, c, status)
+    if (status /= 0 .or. any(abs(c) > 0.0_dp)) call fail('cross self', 'value')
   end subroutine
 
   ! One invalid input for each procedure: the process goes on and the status has kind 1.

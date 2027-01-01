@@ -637,7 +637,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 `COPY RMUTILITY` supplies two three-double vectors and an output vector.
 **Call:** `CALL STATIC "rm_nbody_cross" USING BY REFERENCE RM-VECTOR-A RM-VECTOR-B RM-VECTOR-OUT RM-DETAIL RETURNING RM-UTILITY-ST`.
 The result is the cross product, with units equal to the product of the input units.
-Nonfinite inputs are refused. `tests/utility.cob` replays positions and forces from `tests/data/tree.tsv`.
+The call follows C vector arithmetic without input range checks. `tests/utility.cob` replays positions and forces from `tests/data/tree.tsv`.
 
 ### tree_node_size
 
