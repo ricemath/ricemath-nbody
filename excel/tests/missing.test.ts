@@ -165,5 +165,8 @@ await test("Given unit reference data, when HENON_UNITS_HM86 runs, then the time
     count++;
   }
   assert.equal(count, 2);
-  assert.equal(code(() => f.henon_units_hm86(0, 1, 1)), ExcelErrorCode.num);
+  assert.equal(
+    code(() => f.henon_units_hm86(0, 1, 1)),
+    ExcelErrorCode.num,
+  );
 });
