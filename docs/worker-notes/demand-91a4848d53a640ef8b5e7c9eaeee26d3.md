@@ -7,3 +7,4 @@ Added failing integration tests first; implementing seven fixed-field forms and 
 Analytic tests passed for seven forms; updating provenance, documentation and exact-number policies before broader edge-case tests.
 Broadened tests to f32 nominal bits, corners, no-contact, invalid inputs, near-limit warnings and a nonzero-time analytic Kepler derivative.
 Documentation inventory now follows uncertainty includes; exact-number check passed after limiting its new scope to newly added files. Fixing lint placement and running regression tests.
+All 13 focused integration targets passed (69 tests plus one intentional ignored baseline emitter); no_std slope tests passed. Lint and all six top-level generator checks passed. Removing an unused test import before final checks.
