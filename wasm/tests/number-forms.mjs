@@ -79,7 +79,14 @@ for (const row of catalog) {
   const params = types.match(new RegExp(`^  ${member}\\(([^\\n]+)\\):`, "m"))[1].split(", ").map(p => p.split(":")[0]);
   const native = await readFile(new URL(`../../src/${row.module}.rs`, import.meta.url), "utf8");
   const signature = native.slice(native.indexOf(`pub fn ${row.function}`));
-  const open = signature.indexOf("("), close = signature.indexOf(") ->");
+  const open = signature.indexOf("(");
+  let depth = 1, close = open + 1;
+  while (depth) {
+    if (signature[close] === "(") depth++;
+    if (signature[close] === ")") depth--;
+    close++;
+  }
+  close--;
   const names = split(signature.slice(open + 1, close)).map(p => p.split(":")[0]);
   // Vector-only functions have no catalog example; use their page's simple vector shape.
   const inputs = row.example ? Object.fromEntries(names.map((name, i) => [name, expression(split(row.example)[i])])) : {a: [1, 2, 3], b: [3, 2, 1]};
@@ -102,6 +109,10 @@ for (const row of catalog) {
           return;
         }
         assert.equal(typeof api[member + suffix], "function", `${row.function}: missing ${suffix}`);
+        const real = params.findIndex(p => !counts.has(p));
+        const badArgs = [...args];
+        badArgs[real] = Array.isArray(args[real]) ? [column === "f32" ? 2 ** 128 : 2n ** 53n + 1n] : column === "f32" ? 2 ** 128 : 2n ** 53n + 1n;
+        assert.throws(() => api[member + suffix](...badArgs), NbodyError);
         const converted = args.map((v, i) => counts.has(params[i]) ? v : map(v, column === "f32" ? Math.fround : exact));
         const expected = (column === "f32" ? namespace(group, "f32") : api)[member](...args.map((v, i) => column === "f32" && !counts.has(params[i]) ? map(v, Math.fround) : v));
         assert.deepEqual(api[member + suffix](...converted), column === "f32" ? roundResult(expected) : expected);

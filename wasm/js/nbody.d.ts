@@ -144,141 +144,191 @@ export type Ratio = Readonly<{ num: bigint; den: bigint }>;
 export type ExactInput = bigint | Ratio;
 export type RatioValues = readonly ExactInput[];
 export interface FunctionsNumberForms {
+  /** Native accelerations_f32. */
   accelerationsF32(n: number, softening: number, mu: Values, pos: Values): Vector;
-  /** C accelerations_ratio and accelerations_i64 use this bigint form. */
+  /** Native accelerations_ratio and accelerations_i64 use this bigint form. */
   accelerationsRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues): Vector;
+  /** Native energy_f32. */
   energyF32(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
-  /** C energy_ratio and energy_i64 use this bigint form. */
+  /** Native energy_ratio and energy_i64 use this bigint form. */
   energyRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  /** Native momentum_f32. */
   momentumF32(n: number, mu: Values, vel: Values): Vector;
-  /** C momentum_ratio and momentum_i64 use this bigint form. */
+  /** Native momentum_ratio and momentum_i64 use this bigint form. */
   momentumRatio(n: number, mu: RatioValues, vel: RatioValues): Vector;
+  /** Native angular_momentum_f32. */
   angularMomentumF32(n: number, mu: Values, pos: Values, vel: Values): Vector;
-  /** C angular_momentum_ratio and angular_momentum_i64 use this bigint form. */
+  /** Native angular_momentum_ratio and angular_momentum_i64 use this bigint form. */
   angularMomentumRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): Vector;
+  /** Native center_of_mass_f32. */
   centerOfMassF32(n: number, mu: Values, pos: Values, vel: Values): State;
-  /** C center_of_mass_ratio and center_of_mass_i64 use this bigint form. */
+  /** Native center_of_mass_ratio and center_of_mass_i64 use this bigint form. */
   centerOfMassRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): State;
+  /** Native to_center_of_mass_frame_f32. */
   toCenterOfMassFrameF32(n: number, mu: Values, pos: Values, vel: Values): State;
-  /** C to_center_of_mass_frame_ratio and to_center_of_mass_frame_i64 use this bigint form. */
+  /** Native to_center_of_mass_frame_ratio and to_center_of_mass_frame_i64 use this bigint form. */
   toCenterOfMassFrameRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): State;
+  /** Native min_free_fall_time_f32. */
   minFreeFallTimeF32(n: number, mu: Values, pos: Values): number;
-  /** C min_free_fall_time_ratio and min_free_fall_time_i64 use this bigint form. */
+  /** Native min_free_fall_time_ratio and min_free_fall_time_i64 use this bigint form. */
   minFreeFallTimeRatio(n: number, mu: RatioValues, pos: RatioValues): number;
+  /** Native min_crossing_time_f32. */
   minCrossingTimeF32(n: number, pos: Values, vel: Values): number;
+  /** Native hill_radius_f32. */
   hillRadiusF32(a: number, e: number, mu_body: number, mu_central: number): number;
-  /** C hill_radius_ratio and hill_radius_i64 use this bigint form. */
+  /** Native hill_radius_ratio and hill_radius_i64 use this bigint form. */
   hillRadiusRatio(a: ExactInput, e: ExactInput, mu_body: ExactInput, mu_central: ExactInput): number;
+  /** Native virial_ratio_f32. */
   virialRatioF32(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
-  /** C virial_ratio_ratio and virial_ratio_i64 use this bigint form. */
+  /** Native virial_ratio_ratio and virial_ratio_i64 use this bigint form. */
   virialRatioRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  /** Native leapfrog_kdk_f32. */
   leapfrogKdkF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C leapfrog_kdk_ratio and leapfrog_kdk_i64 use this bigint form. */
+  /** Native leapfrog_kdk_ratio and leapfrog_kdk_i64 use this bigint form. */
   leapfrogKdkRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native leapfrog_dkd_f32. */
   leapfrogDkdF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C leapfrog_dkd_ratio and leapfrog_dkd_i64 use this bigint form. */
+  /** Native leapfrog_dkd_ratio and leapfrog_dkd_i64 use this bigint form. */
   leapfrogDkdRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native yoshida4_f32. */
   yoshida4F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C yoshida4_ratio and yoshida4_i64 use this bigint form. */
+  /** Native yoshida4_ratio and yoshida4_i64 use this bigint form. */
   yoshida4Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native triple_jump6_f32. */
   tripleJump6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C triple_jump6_ratio and triple_jump6_i64 use this bigint form. */
+  /** Native triple_jump6_ratio and triple_jump6_i64 use this bigint form. */
   tripleJump6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native yoshida6_f32. */
   yoshida6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C yoshida6_ratio and yoshida6_i64 use this bigint form. */
+  /** Native yoshida6_ratio and yoshida6_i64 use this bigint form. */
   yoshida6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native triple_jump8_f32. */
   tripleJump8F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C triple_jump8_ratio and triple_jump8_i64 use this bigint form. */
+  /** Native triple_jump8_ratio and triple_jump8_i64 use this bigint form. */
   tripleJump8Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native to_jacobi_f32. */
   toJacobiF32(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
-  /** C to_jacobi_ratio and to_jacobi_i64 use this bigint form. */
+  /** Native to_jacobi_ratio and to_jacobi_i64 use this bigint form. */
   toJacobiRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): JacobiResult;
+  /** Native from_jacobi_f32. */
   fromJacobiF32(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
-  /** C from_jacobi_ratio and from_jacobi_i64 use this bigint form. */
+  /** Native from_jacobi_ratio and from_jacobi_i64 use this bigint form. */
   fromJacobiRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): JacobiResult;
+  /** Native closest_pair_f32. */
   closestPairF32(n: number, pos: Values): ClosestPair;
+  /** Native linear_closest_approach_f32. */
   linearClosestApproachF32(r1: Values, v1: Values, r2: Values, v2: Values, dt: number): ClosestApproach;
-  /** C linear_closest_approach_ratio and linear_closest_approach_i64 use this bigint form. */
+  /** Native linear_closest_approach_ratio and linear_closest_approach_i64 use this bigint form. */
   linearClosestApproachRatio(r1: RatioValues, v1: RatioValues, r2: RatioValues, v2: RatioValues, dt: ExactInput): ClosestApproach;
+  /** Native kick_f32. */
   kickF32(n: number, h: number, vel: Values, acc: Values): Vector;
+  /** Native drift_f32. */
   driftF32(n: number, h: number, pos: Values, vel: Values): Vector;
+  /** Native add_f32. */
   addF32(a: Values, b: Values): Vector;
+  /** Native sub_f32. */
   subF32(a: Values, b: Values): Vector;
+  /** Native scale_f32. */
   scaleF32(s: number, a: Values): Vector;
-  /** C scale_ratio and scale_i64 use this bigint form. */
+  /** Native scale_ratio and scale_i64 use this bigint form. */
   scaleRatio(s: ExactInput, a: RatioValues): Vector;
+  /** Native dot_f32. */
   dotF32(a: Values, b: Values): number;
+  /** Native cross_f32. */
   crossF32(a: Values, b: Values): Vector;
+  /** Native norm_f32. */
   normF32(a: Values): number;
+  /** Native linear_collision_time_f32. */
   linearCollisionTimeF32(r1: Values, v1: Values, r2: Values, v2: Values, radius_sum: number, dt: number): number | null;
-  /** C linear_collision_time_ratio and linear_collision_time_i64 use this bigint form. */
+  /** Native linear_collision_time_ratio and linear_collision_time_i64 use this bigint form. */
   linearCollisionTimeRatio(r1: RatioValues, v1: RatioValues, r2: RatioValues, v2: RatioValues, radius_sum: ExactInput, dt: ExactInput): number | null;
+  /** Native merge_pair_f32. */
   mergePairF32(mu1: number, r1: Values, v1: Values, mu2: number, r2: Values, v2: Values): MergeResult;
-  /** C merge_pair_ratio and merge_pair_i64 use this bigint form. */
+  /** Native merge_pair_ratio and merge_pair_i64 use this bigint form. */
   mergePairRatio(mu1: ExactInput, r1: RatioValues, v1: RatioValues, mu2: ExactInput, r2: RatioValues, v2: RatioValues): MergeResult;
+  /** Native changeover_weight_f32. */
   changeoverWeightF32(r: number, r_crit: number): number;
-  /** C changeover_weight_ratio and changeover_weight_i64 use this bigint form. */
+  /** Native changeover_weight_ratio and changeover_weight_i64 use this bigint form. */
   changeoverWeightRatio(r: ExactInput, r_crit: ExactInput): number;
+  /** Native changeover_weight_derivative_f32. */
   changeoverWeightDerivativeF32(r: number, r_crit: number): number;
-  /** C changeover_weight_derivative_ratio and changeover_weight_derivative_i64 use this bigint form. */
+  /** Native changeover_weight_derivative_ratio and changeover_weight_derivative_i64 use this bigint form. */
   changeoverWeightDerivativeRatio(r: ExactInput, r_crit: ExactInput): number;
+  /** Native mutual_hill_radius_f32. */
   mutualHillRadiusF32(a1: number, a2: number, mu1: number, mu2: number, mu_central: number): number;
-  /** C mutual_hill_radius_ratio and mutual_hill_radius_i64 use this bigint form. */
+  /** Native mutual_hill_radius_ratio and mutual_hill_radius_i64 use this bigint form. */
   mutualHillRadiusRatio(a1: ExactInput, a2: ExactInput, mu1: ExactInput, mu2: ExactInput, mu_central: ExactInput): number;
+  /** Native suzuki4_f32. */
   suzuki4F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C suzuki4_ratio and suzuki4_i64 use this bigint form. */
+  /** Native suzuki4_ratio and suzuki4_i64 use this bigint form. */
   suzuki4Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native suzuki6_f32. */
   suzuki6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
-  /** C suzuki6_ratio and suzuki6_i64 use this bigint form. */
+  /** Native suzuki6_ratio and suzuki6_i64 use this bigint form. */
   suzuki6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  /** Native moment_of_inertia_f32. */
   momentOfInertiaF32(n: number, mu: Values, pos: Values): number;
-  /** C moment_of_inertia_ratio and moment_of_inertia_i64 use this bigint form. */
+  /** Native moment_of_inertia_ratio and moment_of_inertia_i64 use this bigint form. */
   momentOfInertiaRatio(n: number, mu: RatioValues, pos: RatioValues): number;
+  /** Native moment_of_inertia_rate_f32. */
   momentOfInertiaRateF32(n: number, mu: Values, pos: Values, vel: Values): number;
-  /** C moment_of_inertia_rate_ratio and moment_of_inertia_rate_i64 use this bigint form. */
+  /** Native moment_of_inertia_rate_ratio and moment_of_inertia_rate_i64 use this bigint form. */
   momentOfInertiaRateRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  /** Native inertia_tensor_f32. */
   inertiaTensorF32(n: number, mu: Values, pos: Values): Vector;
-  /** C inertia_tensor_ratio and inertia_tensor_i64 use this bigint form. */
+  /** Native inertia_tensor_ratio and inertia_tensor_i64 use this bigint form. */
   inertiaTensorRatio(n: number, mu: RatioValues, pos: RatioValues): Vector;
+  /** Native kepler_drift_f32. */
   keplerDriftF32(gm: number, dt: number, pos: Values, vel: Values): State;
-  /** C kepler_drift_ratio and kepler_drift_i64 use this bigint form. */
+  /** Native kepler_drift_ratio and kepler_drift_i64 use this bigint form. */
   keplerDriftRatio(gm: ExactInput, dt: ExactInput, pos: RatioValues, vel: RatioValues): State;
+  /** Native wisdom_holman_f32. */
   wisdomHolmanF32(n: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values, jpos: Values, jvel: Values): WisdomHolmanResult;
-  /** C wisdom_holman_ratio and wisdom_holman_i64 use this bigint form. */
+  /** Native wisdom_holman_ratio and wisdom_holman_i64 use this bigint form. */
   wisdomHolmanRatio(n: number, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues, jpos: RatioValues, jvel: RatioValues): WisdomHolmanResult;
+  /** Native leapfrog_kdk_compensated_f32. */
   leapfrogKdkCompensatedF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values, pos_c: Values, vel_c: Values): CompensatedResult;
-  /** C leapfrog_kdk_compensated_ratio and leapfrog_kdk_compensated_i64 use this bigint form. */
+  /** Native leapfrog_kdk_compensated_ratio and leapfrog_kdk_compensated_i64 use this bigint form. */
   leapfrogKdkCompensatedRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues, pos_c: RatioValues, vel_c: RatioValues): CompensatedResult;
+  /** Native pair_semi_major_axis_f32. */
   pairSemiMajorAxisF32(mu_pair: number, dr: Values, dv: Values): number;
-  /** C pair_semi_major_axis_ratio and pair_semi_major_axis_i64 use this bigint form. */
+  /** Native pair_semi_major_axis_ratio and pair_semi_major_axis_i64 use this bigint form. */
   pairSemiMajorAxisRatio(mu_pair: ExactInput, dr: RatioValues, dv: RatioValues): number;
+  /** Native pair_eccentricity_f32. */
   pairEccentricityF32(mu_pair: number, dr: Values, dv: Values): number;
-  /** C pair_eccentricity_ratio and pair_eccentricity_i64 use this bigint form. */
+  /** Native pair_eccentricity_ratio and pair_eccentricity_i64 use this bigint form. */
   pairEccentricityRatio(mu_pair: ExactInput, dr: RatioValues, dv: RatioValues): number;
+  /** Native min_pair_period_f32. */
   minPairPeriodF32(n: number, mu: Values, pos: Values, vel: Values): number;
-  /** C min_pair_period_ratio and min_pair_period_i64 use this bigint form. */
+  /** Native min_pair_period_ratio and min_pair_period_i64 use this bigint form. */
   minPairPeriodRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
 }
 export interface HybridFunctionsNumberForms {
+  /** Native hybrid_c99_f32. */
   c99F32(n: number, dt: number, steps: number, substeps: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
-  /** C hybrid_c99_ratio and hybrid_c99_i64 use this bigint form. */
+  /** Native hybrid_c99_ratio and hybrid_c99_i64 use this bigint form. */
   c99Ratio(n: number, dt: ExactInput, steps: number, substeps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, rCrit: RatioValues): HybridResult;
+  /** Native hybrid_dll98_f32. */
   dll98F32(n: number, dt: number, steps: number, levels: number, substeps: number, ratio: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
-  /** C hybrid_dll98_ratio and hybrid_dll98_i64 use this bigint form. */
+  /** Native hybrid_dll98_ratio and hybrid_dll98_i64 use this bigint form. */
   dll98Ratio(n: number, dt: ExactInput, steps: number, levels: number, substeps: number, ratio: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues, rCrit: RatioValues): HybridResult;
 }
 export interface TreeFunctionsNumberForms {
+  /** Native accelerations_tree_bh86_f32. */
   accelerationsBarnesHutF32(n: number, softening: number, theta: number, mu: Values, pos: Values): readonly number[];
-  /** C accelerations_tree_bh86_ratio and accelerations_tree_bh86_i64 use this bigint form. */
+  /** Native accelerations_tree_bh86_ratio and accelerations_tree_bh86_i64 use this bigint form. */
   accelerationsBarnesHutRatio(n: number, softening: ExactInput, theta: ExactInput, mu: RatioValues, pos: RatioValues): readonly number[];
+  /** Native accelerations_tiled_nhp07_f32. */
   accelerationsTiledF32(n: number, softening: number, tile: number, mu: Values, pos: Values): readonly number[];
-  /** C accelerations_tiled_nhp07_ratio and accelerations_tiled_nhp07_i64 use this bigint form. */
+  /** Native accelerations_tiled_nhp07_ratio and accelerations_tiled_nhp07_i64 use this bigint form. */
   accelerationsTiledRatio(n: number, softening: ExactInput, tile: number, mu: RatioValues, pos: RatioValues): readonly number[];
 }
 export interface UnitFunctionsNumberForms {
+  /** Native henon_units_hm86_f32. */
   henonF32(totalMass: number, virialRadius: number, g: number): UnitSystemResult;
-  /** C henon_units_hm86_ratio and henon_units_hm86_i64 use this bigint form. */
+  /** Native henon_units_hm86_ratio and henon_units_hm86_i64 use this bigint form. */
   henonRatio(totalMass: ExactInput, virialRadius: ExactInput, g: ExactInput): UnitSystemResult;
+  /** Native to_henon_hm86_f32. */
   toHenonF32(n: number, mu: Values, pos: Values, vel: Values): Readonly<UnitSystemResult & { mu: readonly number[]; pos: readonly number[]; vel: readonly number[] }>;
 }
 // END NUMBER FORMS

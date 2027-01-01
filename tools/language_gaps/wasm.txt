@@ -1,6 +1,4 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
-accelerations_tiled_nhp07_f32
-accelerations_tree_bh86_f32
 changeover_weight_derivative_f32_propagate
 changeover_weight_derivative_f32_u
 changeover_weight_derivative_u
@@ -8,7 +6,6 @@ changeover_weight_f32_propagate
 changeover_weight_f32_u
 changeover_weight_u
 from_physical_f32
-henon_units_hm86_f32
 henon_units_hm86_f32_propagate
 henon_units_hm86_f32_u
 henon_units_hm86_u
@@ -18,7 +15,6 @@ hill_radius_u
 mutual_hill_radius_f32_propagate
 mutual_hill_radius_f32_u
 mutual_hill_radius_u
-to_henon_hm86_f32
 to_physical_f32
 tree_node_align
 tree_node_align_f32
