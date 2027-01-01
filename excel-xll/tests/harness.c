@@ -478,7 +478,7 @@ static void check_last_functions(HMODULE library, const char *fixtures) {
     FILE *file = fopen(path, "r"); CHECK(file != NULL); if (file == NULL) { return; }
     char line[2048]; unsigned rows = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
-        char *f[7]; if (unc_split(line, f) != 7 || strcmp(f[0], "henon_units_hm86") != 0) { continue; }
+        char *f[7]; if (unc_split(line, f) != 7 || strcmp(f[0], "henon_units_hm86_time") != 0) { continue; }
         double v[5] = {0}; CHECK(unc_list(f[2], v) == 3);
         double want[3] = {v[1], v[0], strtod(f[4], NULL)};
         check_result(e.henon(v[0], v[1], v[2]), want, 3); ++rows;

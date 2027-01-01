@@ -158,7 +158,7 @@ await test("Given unit reference data, when HENON_UNITS_HM86 runs, then the time
   const rows = await table(new URL("../../tests/data/uncertain_reference.tsv", import.meta.url));
   let count = 0;
   for (const row of rows) {
-    if (row[0] !== "henon_units_hm86") continue;
+    if (row[0] !== "henon_units_hm86_time") continue;
     const [mass = 0, radius = 0, g = 0] = (row[2] ?? "").split(",").map(Number);
     const [out = []] = f.henon_units_hm86(mass, radius, g);
     closeAll(out, [radius, mass, Number(row[4])], 1e-12);

@@ -1739,7 +1739,7 @@ FALSE
 
 **In plain words:** Construct length, mass and time units from the total mass, virial radius and G.
 
-**Call:** `NBODY.HENON_UNITS_HM86(total_mass,virial_radius,g)`.
+**Call:** `NBODY.HENON_UNITS_HM86` with `(total_mass,virial_radius,g)`.
 
 **Inputs:**
 

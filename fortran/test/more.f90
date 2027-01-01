@@ -22,6 +22,7 @@ program more
   call test_units()
   call test_hybrid()
   call test_vectors()
+  call test_data_vectors()
   call test_invalid_inputs()
   print '(a,i0,a,i0,a)', 'more: ', checks, ' checks, ', bad, ' failures'
   if (bad /= 0 .or. checks < 1500) error stop 'more: FAILED'
@@ -630,6 +631,41 @@ contains
         call fail('drift', 'value')
       deallocate (pos, vel, acc)
     end do
+  end subroutine
+
+  ! Given the reference positions and forces, replay cross and scale against scalar arithmetic.
+  subroutine test_data_vectors()
+    character(len=4000) :: line
+    real(dp) :: a(3), b(3), c(3), factor, want(3)
+    integer :: u, status, i, rows
+    rows = 0
+    u = open_data('tree.tsv')
+    do while (next_row(u, line))
+      factor = num1(field(line, 1))
+      do i = 1, 3
+        a(i) = num1(field(line, i + 1))
+        b(i) = num1(field(line, i + 4))
+      end do
+      call rm_scale(factor, a, c, status)
+      if (status /= 0) call fail('scale data', 'status')
+      do i = 1, 3
+        call check_rel('scale data', c(i), factor * a(i), 1.0e-12_dp)
+      end do
+      call rm_cross(a, b, c, status)
+      if (status /= 0) call fail('cross data', 'status')
+      want = [a(2)*b(3)-a(3)*b(2), a(3)*b(1)-a(1)*b(3), a(1)*b(2)-a(2)*b(1)]
+      do i = 1, 3
+        call check_rel('cross data', c(i), want(i), 1.0e-12_dp)
+      end do
+      rows = rows + 1
+    end do
+    close(u)
+    if (rows == 0) call fail('vector data', 'empty')
+    a(1) = ieee_nan()
+    call rm_cross(a, b, c, status)
+    call check_error('cross nonfinite', status, 'InvalidInput:a')
+    call rm_scale(ieee_nan(), b, c, status)
+    call check_error('scale nonfinite', status, 'InvalidInput:s')
   end subroutine
 
   ! One invalid input for each procedure: the process goes on and the status has kind 1.
