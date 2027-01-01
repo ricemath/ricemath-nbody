@@ -1,10 +1,27 @@
 # Open-findings repair update
 
-F9 is repaired: the enabled clamp regression, every changeover fresh point, and both propagate gradients pass. Shared uncertainty finishing and Henon fields now reject unrepresentable standard deviations after conversion to the output float type; NaN variance is no longer treated as zero. The new extreme-input probe failed before those checks and passes after them.
+F9 remains repaired by the retained production changes and enabled regression tests.
+The per-statement status is in [followups.md](followups.md). Historical rechecks below
+retain their original results. This continuation assigns no grade and leaves F3 open.
 
-The current per-statement evidence and remaining F3 limitations are in [followups.md](followups.md). D3.23, D3.24, D3.28, D3.30 and D4.25 have additional both-type probes. This update assigns no grade and does not close the remaining F3 coverage gaps. The report below is historical evidence, including its superseded open-F9 statements.
+Additional evidence:
 
-Focused checks: the final eight-target run passed, including 74 SVERIF tests and nine uncertainty tests; the single ignored f32 order-ratio test still fails at 64.35172053743437 and remains ignored. The independent O/S comparison still covers 34 of 35 families, maximum normalized difference 1.939e-29. Full-gate validation is deferred to the factory as required by this session.
+- D2.17: `python3 -I tools/sverif/fresh_points.py --compare-os` compares all 35 fresh
+  families. Wisdom-Holman has an independent matrix/eccentric-anomaly split-map
+  route S. Its normalized O/S difference is 8.033e-31; the all-family maximum is
+  1.939e-29, with limit 1 (normalization: 1e-30 times scale).
+- D1.20/D2.21: `split_and_units::d1_20_d2_21_hybrid_independent_split_map_both_types`
+  replays both hybrids against a generated 60-digit democratic-heliocentric reference
+  for signed/zero steps. Pair separations stay far above r_crit=1/128. This checks the
+  no-encounter split map including central momentum, rather than another integrator.
+- D3.31/D4.26: `split_and_units::d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types`
+  verifies both-type mass/energy/length/G normalization and conversion overflow
+  atomicity. Per-component failure-state enumeration remains open.
+
+Focused checks: 76 SVERIF tests passed, one original f32 order-ratio test remains
+ignored; five hybrid tests and four unit tests passed. Clippy, bibliography and
+fixture-integrity checks passed. Original fixture bounds are unchanged.
+The full gate is reserved for the factory and has not been claimed here.
 
 ---
 

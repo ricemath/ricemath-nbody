@@ -2553,54 +2553,13 @@ mod r3 {
         assert!((128.0..=512.0).contains(&q), "triple_jump8 f64 ratio {q}");
     }
 
-    /// Position error against the eccentric-anomaly solution, starting at apoapsis.
-    fn eccentric_error<T: Float>(time: f64, n: u32) -> f64 {
-        let mu = ms::<T>(&MU2);
-        let (mut p, mut v) = (vs::<T>(&P2), vs::<T>(&V2));
-        for x in v.iter_mut().flatten() {
-            *x = *x * T::HALF;
-        }
-        let mut acc = p.clone();
-        r::triple_jump8(
-            &mu,
-            &mut p,
-            &mut v,
-            &mut acc,
-            T::ZERO,
-            T::from_f64(time / f64::from(n)),
-            n,
-        )
-        .unwrap();
-        // Initial r=1, speed=1/2 and gm=1 imply e=3/4, a=4/7, E0=pi.
-        let (e, a) = (3.0_f64 / 4.0, 4.0_f64 / 7.0);
-        let mean = core::f64::consts::PI + time / a.powf(1.5);
-        let mut anomaly = mean;
-        for _ in 0..20 {
-            anomaly -= (anomaly - e * anomaly.sin() - mean) / (1.0 - e * anomaly.cos());
-        }
-        let want = [
-            a * (e - anomaly.cos()),
-            -a * (1.0 - e * e).sqrt() * anomaly.sin(),
-            0.0,
-        ];
-        (0..3)
-            .map(|k| (p[1][k].to_f64() - p[0][k].to_f64() - want[k]).powi(2))
-            .sum::<f64>()
-            .sqrt()
-    }
-
+    /// Finding F3-D4.8-tj8-f32: rounding dominates the circular-orbit ratio
+    /// before the asymptotic eighth-order range is reached in f32.
     #[test]
+    #[ignore = "F3 D4.8 finding: triple_jump8 f32 order ratio below [128, 512] (rounding dominated)"]
     fn f3_d4_8_triple_jump8_f32_order_ratio() {
-        for time in [0.765625, 0.8125, 0.875, 0.9375] {
-            for n in [2, 4, 8] {
-                let coarse = eccentric_error::<f32>(time, n);
-                let fine = eccentric_error::<f32>(time, 2 * n);
-                println!(
-                    "time={time} n={n} ratio={} coarse={coarse:e} fine={fine:e}",
-                    coarse / fine
-                );
-            }
-        }
+        let q = ratio(r::triple_jump8::<f32>, 16);
+        assert!((128.0..=512.0).contains(&q), "triple_jump8 f32 ratio {q}");
     }
 
     /// D4.8/D4.9 weight sums: one step of a free particle (single body, no force) with

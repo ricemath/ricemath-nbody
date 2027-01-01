@@ -7,7 +7,7 @@ The F9 test failed before the production repair in eight cases; after repair it 
 | Statement | Status | Proof or precise remaining reason |
 |---|---|---|
 | D1.15 | remaining | Unavailable source inventories cannot be classified from the checkout; the required honest SKIPPED statement remains. No upstream completeness claim is made. |
-| D2.17 | remaining | `python3 -I tools/sverif/fresh_points.py --compare-os` passes for 34 families (maximum normalized difference 1.939e-29); Wisdom-Holman still lacks an independently implemented split-map route S. A trajectory integration is not a substitute for that map. |
+| D2.17 | repaired | `python3 -I tools/sverif/fresh_points.py --compare-os` now compares all 35 families. Wisdom-Holman route S uses a dense Jacobi matrix and inverse, directed full force sums and eccentric-anomaly Kepler motion, sharing no universal-variable drift or transform code with O. Maximum normalized difference is 1.939e-29, below the limit 1. |
 | D3.7 | remaining | The existing competing-NaN matrix passes; mixed length/domain/nonfinite competing faults remain unenumerated. That requires additional tests in this repository. |
 | D3.8 | remaining | Overflow rejection probes pass, but the documented failure-state guarantees of every mutating routine have not been mapped to assertions. This remains repository work. |
 | D3.9 | remaining | Zero-step probes pass, including the compensated zero-step test r3::d4_6_compensated_reversal_and_zero_steps_both_types. A u32::MAX loop without an early return exceeds the test-time limit; no such run was added. |
@@ -28,8 +28,8 @@ The F9 test failed before the production repair in eight cases; after repair it 
 | D7.2 | remaining | The fresh replay has a tolerance map, but fixture/property/binding assertion constants still need an exhaustive audit against their specs. |
 | D7.3 | remaining | The 34-family O/S check passes independently of the crate. That does not audit how every generator selected k; that separate audit remains repository work. |
 | D7.4 | remaining | Not every promised O/P route is mapped to a both-type assertion; the unresolved order and binding gaps are listed separately rather than treated as proved. |
-| D1.20 | remaining | Hybrid functions are exercised by tests/hybrid.rs, including f32 reference replay. A verification-specific no-encounter mapping has not been added. |
-| D2.21 | remaining | Hybrid methods use a democratic-heliocentric split, not the Jacobi Wisdom-Holman map. No independent mpmath no-encounter split-map oracle is present; writing one remains repository work. |
+| D1.20 | repaired | `split_and_units::d1_20_d2_21_hybrid_independent_split_map_both_types` calls both hybrid integrators for positive, negative, zero dt and zero steps in both types. Existing tests/hybrid.rs covers the encounter trajectory. |
+| D2.21 | repaired | `split_and_units::d1_20_d2_21_hybrid_independent_split_map_both_types` replays `tests/sverif/generated/hybrid_split.tsv`, generated at 60 digits by `tools/oracle/gen_hybrid_split.py`. The reference is the democratic-heliocentric kick / central-momentum drift / Kepler map, rather than an exact trajectory or Jacobi map. |
 | D2.24 | repaired | `r5::f9_changeover_u_gradient_below_ramp_start` is enabled and passes for f32/f64, including both propagate forms; both uncertain fresh-point tests now include every below-ramp row. |
 | D3.23 | repaired | `open_findings::d3_23_d3_24_field_limits_both_types` adds n=0/1, coincidences, smallest subnormal and MAX masses with zero/positive softening; existing r5 tiled-edge tests cover tile and shape errors. |
 | D3.24 | repaired | `open_findings::d3_23_d3_24_field_limits_both_types` adds n=0/1 and coincident cases in both types; the existing r5 edge test covers theta and workspace errors. |
@@ -37,19 +37,19 @@ The F9 test failed before the production repair in eight cases; after repair it 
 | D3.27 | repaired | The F9 regression and `open_findings::d3_27_d3_28_changeover_extremes_both_types` pass. Clamped nominal gradients stay zero, seam warnings remain, and subnormal/MAX inputs give finite results or errors. |
 | D3.28 | repaired | `open_findings::d3_28_d3_30_hill_and_henon_uncertainty_extremes_both_types` and the changeover extreme probe pass after rejecting overflow on conversion to f32. Tests include exact, subnormal and MAX standard deviations. |
 | D3.30 | repaired | `open_findings::d3_28_d3_30_hill_and_henon_uncertainty_extremes_both_types` checks each Henon input at zero, negative, NaN, infinity, smallest subnormal and MAX. Invalid nominal inputs give Plain(InvalidInput); available fields are finite. |
-| D3.31 | remaining | Existing Henon round-trip tests pass; zero-total-mass, nonfinite and overflow failure atomicity are not exhaustively checked in both directions. This remains repository work. |
+| D3.31 | remaining | `split_and_units::d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types` now checks zero-total/negative/nonfinite masses and overflow atomicity in both conversion directions. Per-component nonfinite position/velocity cases and all to_henon failure states still need enumeration. |
 | D4.23 | remaining | Theta=0 exactness and finite nonzero-theta error bounds pass. Monotonic error for every theta is not guaranteed by a monopole approximation: cancellation and changing cell acceptance can alter the error. A justified system-specific statement remains needed. |
-| D4.24 | remaining | tests/hybrid.rs covers close-encounter reference improvement and reversal. A no-encounter independent split-map check and explicit central-energy probe remain missing. |
+| D4.24 | remaining | Independent no-encounter split-map replay passes in both types (`split_and_units::d1_20_d2_21_hybrid_independent_split_map_both_types`). Existing tests/hybrid.rs covers encounter improvement and reversal. A separate explicit long-run central-energy probe remains. |
 | D4.25 | repaired | `open_findings::d4_25_batch_monotonicity_and_derivative_both_types` checks range and monotonicity over 121 points and the 5e-3 derivative bound on the well-conditioned interior. Grid spacing 0.01 has second-order central-difference truncation; seams are covered separately. |
-| D4.26 | remaining | The Henon fixture/reference and round-trip tests pass, including the f64 energy convention. The full both-type virial-length/G normalization assertion remains missing. |
+| D4.26 | repaired | `split_and_units::d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types` checks both types: total mass 1, energy -1/4, virial length M²/(4|E|)=2 for M=4 and E=-2, G=L³/(M T²)=1, and caller-supplied G=2 in henon_units_hm86. The bound is 64 eps for the finite sum, square root and energy evaluation. |
 | D5.15 | remaining | An exhaustive presence/deferred inventory of the added functions across every language surface remains unwritten; absence is not being classified as a numerical defect. |
 | D6.8 | repaired | `python3 -I tools/bibliography.py --check` exits 0. This enforces the entry/method-section-or-missing-reason rule for the current public inventory. |
 | D6.9 | remaining | The older core-item documentation audit does not exhaustively map all added functions; their per-item method/units/errors/f32 audit remains repository work. |
 | D7.10 | remaining | Added functions have module tests, but a complete per-function both-type/error-case inventory is not yet established, especially for the hybrid forms. |
 
-Continuation boundary: complete F3 by adding the independent Wisdom-Holman and hybrid split-map routes, the missing both-type boundary/property probes, C/cgo fresh replay and pointer matrices, binding documentation/backend assertions, and the tolerance/function inventories listed above. Read source texts before adding locators. Keep the existing order window and fixture tolerances unchanged. These are not closed by this repair.
+Continuation boundary: complete F3 by adding the remaining both-type boundary/property probes, C/cgo fresh replay and pointer matrices, binding documentation/backend assertions, and the tolerance/function inventories listed above. Read source texts before adding locators. Keep the existing order window and fixture tolerances unchanged. These are not closed by this repair.
 
-Validation: focused Rust integration tests, clippy with warnings denied, no_std check, formatting, parts, bibliography and fixture-integrity checks. The full gate is reserved for the factory under the session instruction and has not been claimed green here.
+Validation of this continuation: focused Rust integration tests (76 enabled SVERIF tests, five hybrid tests, four unit tests), clippy with warnings denied, formatting, bibliography and fixture-integrity checks. The original f32 order-ratio test remains ignored; no tolerance was relaxed. The full gate is reserved for the factory under the session instruction and has not been claimed green here.
 
 ---
 
