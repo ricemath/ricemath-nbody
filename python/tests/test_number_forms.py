@@ -1,10 +1,20 @@
 """Type dispatch preserves plain calls and checks exact inputs before rounding."""
 
+import copy
+import csv
+import subprocess
 import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy
 from fractions import Fraction
 
 import pyrmathnbody as nb
 import pytest
+from pyrmathnbody import _functions
+from pyrmathnbody._functions import SHAPES
+from pyrmathnbody._number_forms import FORMS
 
 
 def test_given_large_integer_when_rounded_then_error() -> None:
@@ -30,4 +40,118 @@ def test_given_fractions_when_rounded_then_plain_result() -> None:
 
 def test_given_plain_import_when_loaded_then_no_numpy_import() -> None:
     """The package must not load the optional numpy dependency."""
-    assert "numpy" not in sys.modules
+    run = subprocess.run(
+        [sys.executable, "-c", "import sys; import pyrmathnbody; assert 'numpy' not in sys.modules"],
+        capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+
+
+def _split(text: str, separator: str = ",") -> list[str]:
+    """Split the small Rust example syntax outside nested containers."""
+    result, depth = [""], 0
+    for ch in text:
+        depth += (ch in "[({") - (ch in "])}")
+        if ch == separator and depth == 0:
+            result.append("")
+        else:
+            result[-1] += ch
+    return [s.strip() for s in result if s.strip()]
+
+
+def _example(text: str) -> object:
+    """Decode catalogue literals, including repeated arrays, without evaluating code."""
+    text = text.replace("&mut ", "").replace("&", "").replace("_f64", "").strip()
+    if text.startswith("["):
+        inner = text[1:-1]
+        repeat = _split(inner, ";")
+        if len(repeat) == 2:
+            return [_example(repeat[0]) for _ in range(int(repeat[1]))]
+        return [_example(part) for part in _split(inner)]
+    if text.startswith("("):
+        return tuple(_example(part) for part in _split(text[1:-1]))
+    return float(text) if any(ch in text for ch in ".eE") else int(text)
+
+
+def _catalogue() -> list[dict[str, str]]:
+    """Load the authoritative list independently from the generated registrations."""
+    with (Path(__file__).resolve().parents[2] / "docs/number-forms.tsv").open() as stream:
+        return list(csv.DictReader(stream, delimiter="\t"))
+
+
+def _map(value: object, convert: Callable) -> object:
+    """Change every real leaf, leaving the integer step control to the caller."""
+    if isinstance(value, list | tuple):
+        return [_map(item, convert) for item in value]
+    return convert(value)
+
+
+def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
+    """Every listed form has a registration or a specific page explanation."""
+    page = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+    for row in _catalogue():
+        name = row["function"]
+        if row["f64"] == "-":
+            continue
+        if name not in FORMS:
+            assert f"| `{name}` |" in page, name
+            continue
+        _, f32, ratio = FORMS[name]
+        assert f32 == (row["f32"] != "-"), name
+        assert ratio == (row["ratio"] != "-"), name
+        assert callable(getattr(nb, name)), name
+        if f32:
+            assert callable(getattr(nb, name + "_f32")), name
+        if not ratio:
+            assert f"`{name}`" in page.split("No ratio or integer form:")[1], name
+
+
+@pytest.mark.parametrize("form", ["plain", "integer", "ratio", "f32"])
+@pytest.mark.parametrize("row", [r for r in _catalogue() if r["function"] in SHAPES],
+                         ids=lambda r: r["function"])
+def test_given_catalogue_example_when_called_then_matches_plain(row: dict, form: str) -> None:
+    """All available forms execute the listed example, including in-place outputs."""
+    name = row["function"]
+    column = {"plain": "f64", "integer": "integer", "ratio": "ratio", "f32": "f32"}[form]
+    if row[column] == "-":
+        return
+    text = row["example"]
+    raw = [_example(part) for part in _split(text)] if text else [[1.0, 2.0, 3.0]]
+    if not text and name in {"add", "sub", "dot", "cross"}:
+        raw *= 2
+    fields = [part.split(":") for part in SHAPES[name][0].split()]
+    if name == "leapfrog_kdk_compensated":
+        fields[4:6] = [["corr", "w"]]
+    convert = {"plain": float, "integer": lambda x: int(x) if float(x).is_integer() else float(x),
+               "ratio": lambda x: Fraction(str(x)), "f32": numpy.float32}[form]
+    supplied = [_map(value, convert) if kind != "i" else value
+                for value, (_, kind) in zip(raw, fields, strict=True)]
+    expected_args = copy.deepcopy(supplied)
+    for i, (_, kind) in enumerate(fields):
+        if kind != "i":
+            expected_args[i] = _map(expected_args[i], float)
+    native = _functions.FUNCTIONS[name + ("_f32" if form == "f32" else "")]
+    expected = native(*expected_args)
+    actual = getattr(nb, name)(*supplied)
+    assert actual == expected, (name, form)
+    for i, (_, kind) in enumerate(fields):
+        if kind == "w":
+            assert supplied[i] == expected_args[i], (name, form)
+
+
+def test_given_numpy_scalars_when_called_then_single_precision() -> None:
+    """Numpy float32 dispatch matches the explicit native f32 path, also with keywords."""
+    r, limit = numpy.float32(0.2), numpy.float32(1)
+    assert nb.changeover_weight(r=r, r_crit=limit) == nb.changeover_weight_f32(float(r), float(limit))
+    vectors = numpy.array([[1.0, 2.0, 3.0]], dtype=numpy.float32)
+    assert nb.momentum(numpy.array([2.0], dtype=numpy.float32), vectors) == [2.0, 4.0, 6.0]
+    with pytest.raises(ValueError, match="range of f32"):
+        nb.changeover_weight_f32(1e40, 1.0)
+
+
+def test_given_mixed_numbers_when_called_then_checked_double() -> None:
+    """A float beside an integer uses f64, after lossless integer validation."""
+    with pytest.raises(ValueError, match="exactly"):
+        nb.changeover_weight(2**53 + 1, 1.0)
+    assert nb.scale(2, [Fraction(1, 2), 1.0, 2]) == [1.0, 2.0, 4.0]
+    assert nb.changeover_weight(Fraction(2**54, 2), 1.0) == 1.0
