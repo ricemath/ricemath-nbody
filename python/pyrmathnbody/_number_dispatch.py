@@ -4,16 +4,16 @@ import functools
 import inspect
 import math
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from fractions import Fraction
-from typing import Any
+from typing import Any, SupportsFloat, TypeGuard, cast
 
 
 def _sequence(value: object) -> bool:
     """Recognize lists, buffers and already imported numpy arrays."""
     numpy = sys.modules.get("numpy")
     return (isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray)) or (
-        numpy is not None and isinstance(value, numpy.ndarray) and value.ndim > 0
+        numpy is not None and isinstance(value, numpy.ndarray) and getattr(value, "ndim", 0) > 0
     )
 
 
@@ -27,7 +27,7 @@ def _leaves(value: object) -> Iterator[Any]:
         yield value
 
 
-def _is_float32(value: object) -> bool:
+def _is_float32(value: object) -> TypeGuard[SupportsFloat]:
     """Recognize numpy scalars only when numpy has already been imported."""
     numpy = sys.modules.get("numpy")
     return numpy is not None and isinstance(value, numpy.float32)
@@ -79,11 +79,11 @@ def _convert_field(value: object, kind: str, *, narrow: bool) -> object:
     """Preserve the packed shape of hybrid work and shell arguments."""
     parts: Any = value
     if kind == "work":
-        return (*_convert(parts[:2], narrow=narrow), parts[2])
+        return (*cast("Iterable[object]", _convert(parts[:2], narrow=narrow)), parts[2])
     if kind == "shells":
         return (*parts[:2], _real(parts[2], narrow=narrow))
     if kind == "tree":
-        return (*_convert(parts[:2], narrow=narrow), parts[2])
+        return (*cast("Iterable[object]", _convert(parts[:2], narrow=narrow)), parts[2])
     return _convert(value, narrow=narrow)
 
 
@@ -156,7 +156,7 @@ def _install(
     """Generate type-dispatch functions over the chosen backend from catalogue shapes."""
     result = dict(functions)
     for name, (shape, f32, ratio) in forms.items():
-        fields = tuple(tuple(field.split(":")) for field in shape.split())
+        fields = tuple((name, kind) for name, kind in (field.split(":") for field in shape.split()))
         plain = functions[name]
         single = functions[name + "_f32"] if f32 else plain
         result[name] = _wrap(plain, single, fields, ratio=ratio)

@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pyrmathnbody as nb
@@ -15,6 +16,9 @@ from pyrmathnbody import _functions, _hybrid, hybrid, x13
 from pyrmathnbody._functions import SHAPES
 from pyrmathnbody._number_forms import FORMS, HYBRID_FORMS, X13_FORMS
 from pyrmathnbody._x13 import _F32, _F64
+
+if TYPE_CHECKING:
+    from pyrmathnbody import _Real
 
 
 def test_given_large_integer_when_rounded_then_error() -> None:
@@ -227,8 +231,13 @@ def test_given_hybrid_example_when_called_then_controls_and_outputs_preserved(
 
 def test_given_integer_work_tuple_when_integrated_then_copyback() -> None:
     """A compensated integrator writes through the tuple into both correction arrays."""
-    corr = ([[0, 0, 0]], [[0, 0, 0]])
-    pos, vel, acc = [[0, 0, 0]], [[1, 0, 0]], [[0, 0, 0]]
+    corr: "tuple[list[list[_Real]], list[list[_Real]]]" = (
+        [[0, 0, 0]],
+        [[0, 0, 0]],
+    )
+    pos: "list[list[_Real]]" = [[0, 0, 0]]
+    vel: "list[list[_Real]]" = [[1, 0, 0]]
+    acc: "list[list[_Real]]" = [[0, 0, 0]]
     nb.leapfrog_kdk_compensated([1], pos, vel, acc, corr, 0, Fraction(1, 8), 2)
     assert pos == [[0.25, 0.0, 0.0]]
     assert corr == ([[0.0] * 3], [[0.0] * 3])
@@ -274,8 +283,9 @@ def test_given_extension_example_when_called_then_matches_plain(name: str, form:
             actual.append(copy.deepcopy(value))
             expected.append(copy.deepcopy(value))
         elif kind == "tree":
-            actual.append((*_map(value[:2], convert), value[2]))
-            expected.append((*_map(value[:2], float), value[2]))
+            assert isinstance(value, list | tuple)
+            actual.append((*cast("list[object]", _map(value[:2], convert)), value[2]))
+            expected.append((*cast("list[object]", _map(value[:2], float)), value[2]))
         else:
             actual.append(_map(value, convert))
             expected.append(_map(value, float))

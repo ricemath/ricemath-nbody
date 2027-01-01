@@ -1,7 +1,7 @@
-from collections.abc import MutableSequence, Sequence
+from collections.abc import Iterator, MutableSequence, Sequence
 from fractions import Fraction
 from types import ModuleType
-from typing import Protocol, TypeAlias, overload
+from typing import Protocol, TypeAlias, TypeVar, overload
 
 from ._functions import InvalidInputError as InvalidInputError
 from ._functions import NbodyError as NbodyError
@@ -29,8 +29,15 @@ class _Float32(Protocol):
 
 _FloatInput: TypeAlias = float | int | _Float32
 _Real: TypeAlias = _FloatInput | Fraction
-_RatioMasses: TypeAlias = Sequence[_Real]
-_RatioVectors: TypeAlias = Sequence[Sequence[_Real]]
+_T_co = TypeVar("_T_co", covariant=True)
+
+class _ArrayInput(Protocol[_T_co]):
+    def __len__(self) -> int: ...
+    def __iter__(self) -> Iterator[_T_co]: ...
+    def __getitem__(self, index: int, /) -> _T_co: ...
+
+_RatioMasses: TypeAlias = _ArrayInput[_Real]
+_RatioVectors: TypeAlias = _ArrayInput[_ArrayInput[_Real]]
 _RatioWork: TypeAlias = MutableSequence[list[_Real]]
 Masses: TypeAlias = Sequence[_FloatInput]
 Vectors: TypeAlias = Sequence[Sequence[_FloatInput]]
