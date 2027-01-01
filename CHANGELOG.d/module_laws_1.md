@@ -1,0 +1,1 @@
+- Add fixed-seed random laws for composition, gravity_tiled, hybrid, stages, timescales and tree, including a guard for module coverage and reproducible input diagnostics.

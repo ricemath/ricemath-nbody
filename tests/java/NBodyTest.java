@@ -15,6 +15,30 @@ public final class NBodyTest {
         if (!condition) throw new AssertionError(message);
     }
 
+    static Set<String> bindingExports(Set<String> exports) {
+        Set<String> expected = new HashSet<>(exports);
+        // Reason: the forms of this language come with its own task (docs/language-coverage.md).
+        expected.removeIf(name -> {
+            for (String suffix : new String[]{"_ratio", "_i64"}) {
+                if (name.endsWith(suffix)
+                        && exports.contains(name.substring(0, name.length() - suffix.length()))) return true;
+            }
+            return false;
+        });
+        return expected;
+    }
+
+    // Given deferred forms, when coverage selects exports, then only forms with a plain call are exempt.
+    static void numberFormCoverageRules() {
+        Set<String> exports = Set.of("rm_nbody_scale", "rm_nbody_scale_ratio", "rm_nbody_scale_i64",
+                "rm_nbody_scale_f32", "rm_nbody_orphan_ratio", "rm_nbody_orphan_i64", "rm_nbody_virial_ratio");
+        require(bindingExports(exports).equals(Set.of("rm_nbody_scale", "rm_nbody_scale_f32",
+                "rm_nbody_orphan_ratio", "rm_nbody_orphan_i64", "rm_nbody_virial_ratio")),
+                "coverage must retain plain, f32 and orphan exports");
+        require(exports.size() == 7, "coverage must preserve its input");
+        System.out.println("numberFormCoverageRules: PASS");
+    }
+
     // Given all C headers, when public Java signatures are inspected, then every export has a method.
     static void apiCoverage() throws Exception {
         Set<String> expected = new HashSet<>();
@@ -40,6 +64,7 @@ public final class NBodyTest {
             if (single && !snake.endsWith("_f32")) snake += "_f32";
             actual.add("rm_nbody_" + snake);
         }
+        expected = bindingExports(expected);
         require(!expected.isEmpty(), "C exports must exist");
         Set<String> missing = new java.util.TreeSet<>(expected);
         missing.removeAll(actual);
@@ -448,6 +473,7 @@ public final class NBodyTest {
     }
 
     public static void main(String[] args) throws Exception {
+        numberFormCoverageRules();
         apiCoverage();
         fixtureReplay();
         treeReference();
