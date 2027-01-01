@@ -1820,7 +1820,48 @@ The object `STATUS` has these values: `OK` 0, `INVALID_INPUT` 1, `NO_VALUE` 2, `
 
 ## Number types
 
-All numbers are JavaScript numbers. The `f64` members compute in 64-bit floats. The `f32` members round the inputs to 32-bit floats, compute in 32-bit floats and widen the results. Counts are integers. The functions have no unit system: use one consistent set of units for all inputs. The mass inputs are the products `mu = G * m`. In TypeScript, `Values` is `readonly number[] | Float32Array | Float64Array`, and the module copies the input arrays.
+The plain functions take JavaScript `number` values. `f64` computes with 64-bit floats;
+`f32` computes with 32-bit floats. Counts such as `n` and `steps` remain ordinary integers.
+Use the same units throughout a call.
+
+Add `F32` to an existing name to round every real input with `Math.fround`, compute in
+single precision, and return single-precision values. This also rounds the elements of arrays.
+A non-finite input or result, or a value outside the finite f32 range, throws `NbodyError`.
+
+Add `Ratio` to take integers as `bigint`, or fractions as `{ num, den }` with bigint parts.
+You can mix them, including inside arrays. Each part must fit a signed 64-bit integer.
+The denominator cannot be zero. An integral value that cannot be held exactly as a JavaScript
+number throws `NbodyError`; for example `9007199254740993n` (2^53 + 1) is rejected.
+These registered forms give rounded numeric results, using the precision of their namespace.
+They do not promise an exact fraction result. `Ratio` also supplies the integer form;
+there is no separate integer suffix. Inputs are converted in JavaScript before the existing
+binding copies them; the library needs no additional work allocation.
+
+```js
+import { load } from "@ricemath/nbody";
+
+const m = await load();
+console.log(m.f64.changeoverWeight(1, 1));
+console.log(m.f64.changeoverWeightF32(1, 1));
+console.log(m.f64.changeoverWeightRatio(1n, 1n));
+console.log(m.f64.changeoverWeightRatio({ num: 1n, den: 2n }, 1n));
+```
+
+```text
+1
+1
+1
+0.5
+```
+
+The number-forms register has no ratio or integer form for `closestPair`, `minCrossingTime`,
+`kick`, `drift`, `toHenon`, `add`, `sub`, `dot`, `cross` or `norm`: their native signatures
+use vector or mutable slice parameters without a registered ratio conversion (the stages
+also have a unit result). Their F32 forms remain available. `toPhysical` and `fromPhysical`
+have no rows in the register, so they keep their existing precision namespaces only.
+The native batch functions `changeover_weight_batch`, `changeover_weight_derivative_batch`
+and `pair_semi_major_axis_batch` have no plain JavaScript binding: the existing slot interface
+cannot carry their per-lane result and error arrays. Thus they have no number forms here.
 
 ## Uncertainty
 
