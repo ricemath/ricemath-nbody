@@ -22,3 +22,7 @@ The derivative of the weight with respect to `r`. Derivation: `p'(y) = 30 y^2 - 
 
 ## mutual_hill_radius
 Defines the mutual Hill radius of two bodies around a central body: `R_H = ((mu1 + mu2) / (3 mu_c))^(1/3) (a1 + a2) / 2`. It is a definition of a length measure (the mean semi-major axis times the cube root of the mass ratio over three). Steps: check `a1, a2 > 0`, `mu1, mu2 >= 0`, `mu_c > 0`; the ratio, one cube root, one product. `NoValue` for a nonfinite result.
+
+### First-order uncertainty at the changeover clamps
+
+Outside the open ramp, the nominal weight is constant (0 or 1), and its radial derivative is constant 0. Both partial derivatives with respect to `r` and `r_crit` are therefore zero on those open branches. The `_u` and `_propagate` forms keep that zero gradient even if the input uncertainties reach a seam. A near-limit warning still reports this situation: a zero first-order standard deviation does not bound nonlinear variation of samples that cross the seam. Inside the ramp, the polynomial gradient is used. This follows by differentiating the piecewise formula above; no additional source was read.

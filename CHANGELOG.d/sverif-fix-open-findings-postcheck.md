@@ -1,0 +1,1 @@
+- Repair the independent split-map helper type declarations with explicit scalar operators and matrix indexing types; pyright now accepts both helpers without changing numerical operations or reference values.
