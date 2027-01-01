@@ -53,6 +53,7 @@ UNITS = {
     "time": "t",
 }
 
+
 @dataclass
 class Method:
     """One public static method of the Java class."""
@@ -141,7 +142,9 @@ def c_name(method: Method) -> str:
     elif any(t == "Measured" for t, _ in method.params):
         suffix = "_u"
     base = snake(name)
-    single = base.endswith("_f32") or any(t.startswith("float") for t, _ in method.params)
+    single = base.endswith("_f32") or any(
+        t.startswith("float") for t, _ in method.params
+    )
     if single and not base.endswith("_f32") and not suffix:
         base += "_f32"
     return "rm_nbody_" + base + suffix
@@ -163,7 +166,12 @@ def missing_rows(methods: list[Method]) -> list[tuple[str, str]]:
     for name in header_names():
         if name in have:
             continue
-        if name.endswith(("_f32_u", "_f32_propagate")):
+        if any(
+            name.endswith(s) and name.removesuffix(s) in header_names()
+            for s in ("_ratio", "_i64")
+        ):
+            reason = "the forms of this language come with its own task"
+        elif name.endswith(("_f32_u", "_f32_propagate")):
             reason = "the Java package has only the double form of the uncertain call"
         else:
             reason = "the Java package has no public method for this C function"
@@ -175,9 +183,10 @@ def kotlin_type(java: str) -> str:
     """Return the Kotlin type of a Java type."""
     if java in SIMPLE:
         return SIMPLE[java]
-    return {"UnitSystemUncertain": "UnitSystemValue", "Uncertain": "UncertainValue"}.get(
-        java, java
-    )
+    return {
+        "UnitSystemUncertain": "UnitSystemValue",
+        "Uncertain": "UncertainValue",
+    }.get(java, java)
 
 
 def kotlin_param(pair: tuple[str, str]) -> str:
@@ -301,7 +310,9 @@ def kotlin_sources(methods: list[Method], records: list[Record]) -> dict[str, st
     alias = "import com.ricemath.nbody.NBody as JavaNBody\n"
     types = head + alias + STATIC_TYPES + "\n"
     types += "\n".join(emit_record(r) for r in records)
-    funcs = BANNER + '@file:JvmName("Functions")\n\npackage com.ricemath.nbody.kotlin\n\n'
+    funcs = (
+        BANNER + '@file:JvmName("Functions")\n\npackage com.ricemath.nbody.kotlin\n\n'
+    )
     funcs += alias + "\n" + "\n".join(emit_function(m) for m in methods)
     return {"Types.kt": types, "Functions.kt": funcs}
 
@@ -340,7 +351,10 @@ def table_row(name: str, group: list[Method], info: dict[str, str]) -> str:
     ins = ", ".join(
         f"`{n}`" + (f" ({UNITS[n]})" if n in UNITS else "") for _, n in first.params
     )
-    result = first_sentence(info.get("result", "")) or f"A value of type {return_suffix(first)[0]}"
+    result = (
+        first_sentence(info.get("result", ""))
+        or f"A value of type {return_suffix(first)[0]}"
+    )
     return f"| `{name}` | {ins or 'none'} | {result} | {', '.join(forms) or 'Double'} |"
 
 
@@ -379,7 +393,11 @@ def not_here_line(methods: list[Method], pages: dict[str, dict[str, str]]) -> st
     """Return the Not in this language line for functions of the guide with no Kotlin call."""
     have = {m.name.lower() for m in methods}
     names = [p["title"] for key, p in pages.items() if key not in have]
-    return "Not in this language: " + ", ".join(f"`{n}`" for n in names) + "." if names else ""
+    return (
+        "Not in this language: " + ", ".join(f"`{n}`" for n in names) + "."
+        if names
+        else ""
+    )
 
 
 def render_page(page: str, region: str) -> str:
@@ -402,7 +420,9 @@ def outputs() -> dict[Path, str]:
     pages = parse_functions_page(FUNCTIONS.read_text())
     region = page_region(methods, pages)
     note = not_here_line(methods, pages)
-    files[PAGE] = render_page(PAGE.read_text(), region + ("\n" + note + "\n" if note else ""))
+    files[PAGE] = render_page(
+        PAGE.read_text(), region + ("\n" + note + "\n" if note else "")
+    )
     return files
 
 
@@ -418,7 +438,9 @@ def main(argv: list[str]) -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
         elif not path.exists() or path.read_text() != text:
-            print(f"gen_kotlin: {path.relative_to(ROOT)} differs; run tools/gen_kotlin.py --write")
+            print(
+                f"gen_kotlin: {path.relative_to(ROOT)} differs; run tools/gen_kotlin.py --write"
+            )
             status = 1
     return status
 

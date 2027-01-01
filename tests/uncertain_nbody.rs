@@ -175,7 +175,7 @@ fn bad_arguments_are_errors() {
 }
 
 #[test]
-fn corner_std_dev_matches_monte_carlo() {
+fn clamped_branch_has_zero_first_order_uncertainty_and_warns() {
     // Linked inputs near the seam y = 1 (r = r_crit), with correlation 0.8.
     let (r, rc, sr, sc, rho) = (1.02, 1.0, 0.03, 0.03, 0.8);
     let corr = [[1.0, rho], [rho, 1.0]];
@@ -186,12 +186,11 @@ fn corner_std_dev_matches_monte_carlo() {
         let (x, y) = (z1, rho * z1 + (1.0 - rho * rho).sqrt() * z2);
         changeover_weight(r + sr * x, rc + sc * y).unwrap()
     });
-    assert!(
-        p.output.std_dev >= 0.99 * mc,
-        "{} < {}",
-        p.output.std_dev,
-        mc
-    );
+    // The nominal branch is constant. Monte Carlo samples across the seam
+    // include higher-order effects; they are not the first-order Jacobian.
+    assert_eq!(p.output.std_dev.to_bits(), 0.0_f64.to_bits());
+    assert!(p.gradient.iter().all(|g| g.to_bits() == 0.0_f64.to_bits()));
+    assert!(mc > 0.0, "samples crossing the seam must vary");
 }
 
 #[test]
@@ -231,4 +230,26 @@ fn smooth_points_match_monte_carlo() {
     let mc = monte_carlo(|g| changeover_weight(0.5 + 0.02 * g.normal(), 1.0).unwrap());
     let u = changeover_weight_u(m(0.5, 0.02), m(1.0, 0.0)).unwrap();
     assert!((u.std_dev - mc).abs() < 0.05 * mc);
+}
+
+#[test]
+fn propagated_uncertainty_that_does_not_fit_f32_is_unavailable() {
+    let m = |v, sd| Measured::new(v, sd).unwrap();
+    // dR/de = -a when mu_body = 3 mu_central. The nominal R = 2 fits,
+    // but its propagated standard deviation 2 * f32::MAX does not.
+    let out = hill_radius_u(m(2.0_f32, 0.0), m(0.0, f32::MAX), m(3.0, 0.0), m(1.0, 0.0));
+    assert!(matches!(out, Err(UncertainError::Unavailable(_))));
+    let out = henon_units_hm86_u(m(1.0_f32, 0.0), m(2.0, f32::MAX), m(1.0, 0.0)).unwrap();
+    assert!(out.time.is_err());
+}
+
+#[test]
+fn overflowed_variance_is_not_silently_zero() {
+    let out = hill_radius_u(
+        m(1.0, f64::MAX),
+        m(0.5, f64::MAX),
+        m(1.0, f64::MAX),
+        m(1.0, f64::MAX),
+    );
+    assert!(matches!(out, Err(UncertainError::Unavailable(_))));
 }

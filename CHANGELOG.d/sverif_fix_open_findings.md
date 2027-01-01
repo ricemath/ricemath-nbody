@@ -1,0 +1,1 @@
+- Extend independent verification to all 35 original fresh-point families with a matrix/eccentric-anomaly Wisdom-Holman route; add both-type no-encounter hybrid split-map replay and Henon normalization/overflow-atomicity checks. Keep unresolved findings explicit without changing numerical tolerances or assigning a grade.
