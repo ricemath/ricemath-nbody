@@ -59,6 +59,9 @@ else:
 
     __version__ = LIB.rm_nbody_version().decode()
 
+_number_forms = import_module("._number_forms", __name__)
+FUNCTIONS = _number_forms._install(FUNCTIONS)
+
 _uncertain = import_module("._uncertain", __name__)
 NearLimitWarning = _uncertain.NearLimitWarning
 

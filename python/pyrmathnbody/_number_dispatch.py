@@ -1,0 +1,93 @@
+"""Shared checked input conversion for generated number-form bindings."""
+
+import functools
+import inspect
+import math
+import sys
+from collections.abc import Callable, Iterator, Sequence
+from fractions import Fraction
+from typing import Any
+
+
+def _leaves(value: Any) -> Iterator[Any]:
+    """Walk numeric sequences without treating byte buffers as nested sequences."""
+    if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
+        for item in value:
+            yield from _leaves(item)
+    else:
+        yield value
+
+
+def _is_float32(value: Any) -> bool:
+    """Recognize numpy scalars only when numpy has already been imported."""
+    numpy = sys.modules.get("numpy")
+    return numpy is not None and isinstance(value, numpy.float32)
+
+
+def _real(value: Any, *, narrow: bool) -> Any:
+    """Reject booleans and lossy integers before any native conversion."""
+    if isinstance(value, bool):
+        msg = "bool is not a real argument"
+        raise TypeError(msg)
+    if isinstance(value, int | Fraction):
+        rounded = float(value)
+        if (isinstance(value, int) or value.denominator == 1) and rounded != value:
+            msg = "integer must be exactly representable as a float"
+            raise ValueError(msg)
+        value = rounded
+    if _is_float32(value):
+        value = float(value)
+    if narrow and isinstance(value, float) and math.isfinite(value) and abs(value) > float.fromhex(
+        "0x1.fffffep+127"
+    ):
+        msg = "real argument is above the range of f32"
+        raise ValueError(msg)
+    return value
+
+
+def _convert(value: Any, *, narrow: bool) -> Any:
+    """Convert only Python containers; plain buffers keep their current layout."""
+    if isinstance(value, list | tuple):
+        return [_convert(item, narrow=narrow) for item in value]
+    return _real(value, narrow=narrow)
+
+
+def _wrap(
+    plain: Callable[..., Any],
+    single: Callable[..., Any],
+    fields: tuple[tuple[str, str], ...],
+    *,
+    ratio: bool,
+    force_f32: bool = False,
+) -> Callable[..., Any]:
+    """Preserve the signature, output buffers, errors and plain floating-point path."""
+    signature = inspect.signature(plain)
+
+    @functools.wraps(plain)
+    def call(*args: Any, **kwargs: Any) -> Any:
+        bound = signature.bind(*args, **kwargs)
+        real_fields = [(key, kind) for key, kind in fields if key in bound.arguments and kind != "i"]
+        leaves = [x for key, _ in real_fields for x in _leaves(bound.arguments[key])]
+        narrow = force_f32 or bool(leaves) and all(_is_float32(x) for x in leaves)
+        # Validate every leaf, including booleans nested in an output/work container.
+        for x in leaves:
+            _real(x, narrow=narrow)
+        has_ratio = any(isinstance(x, Fraction) for x in leaves)
+        if has_ratio and not ratio:
+            msg = "this function has no ratio form in the number-form catalogue"
+            raise TypeError(msg)
+        changed = []
+        for key, kind in real_fields:
+            original = bound.arguments[key]
+            needs = any(isinstance(x, int | Fraction) or _is_float32(x) for x in _leaves(original))
+            if needs:
+                bound.arguments[key] = _convert(original, narrow=narrow)
+                if kind == "w":
+                    changed.append((original, key))
+        try:
+            return (single if narrow else plain)(*bound.args, **bound.kwargs)
+        finally:
+            for original, key in changed:
+                original[:] = bound.arguments[key]
+
+    return call
