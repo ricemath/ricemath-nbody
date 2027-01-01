@@ -546,6 +546,8 @@ fn finite_vec<T: Float>(v: [T; 3], why: &'static str) -> Result<(), Error> {
     }
 }
 
+include!("invariants_u.rs");
+
 #[rustfmt::skip]
 #[path = "generated/invariants.rs"]
 mod forms;

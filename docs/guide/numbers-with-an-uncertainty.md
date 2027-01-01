@@ -201,7 +201,7 @@ The arrays from `merge_pair_u` hold mass, position xyz, velocity xyz; those from
 `kepler_drift_u` hold position xyz, velocity xyz. Closest approach holds time, distance.
 
 Precision: the nominal value keeps the plain bits. Except for the analytic product rule
-of `scale_u`, slopes use checked central differences in f64 and round once to the result type.
+of `scale_u` and the analytic sum and mean rules of the invariant forms, slopes use checked central differences in f64 and round once to the result type.
 An undefined slope gives an error, including circular-orbit eccentricity with uncertain
 components. See [the method](../methods/uncertain-rest.md) for step widths and limitations.
 
@@ -214,3 +214,13 @@ components. See [the method](../methods/uncertain-rest.md) for step widths and l
 | `timescales::pair_semi_major_axis_u` | `pair_semi_major_axis` | Same units as each plain output field |
 | `timescales::pair_eccentricity_u` | `pair_eccentricity` | Same units as each plain output field |
 | `vector::scale_u` | `scale` | Same units as each plain output field |
+| `invariants::momentum_u` | `momentum` | Marginal standard deviations; units follow `momentum` |
+| `invariants::angular_momentum_u` | `angular_momentum` | Marginal standard deviations; units follow `angular_momentum` |
+| `invariants::center_of_mass_u` | `center_of_mass` | Marginal standard deviations; units follow `center_of_mass` |
+| `invariants::moment_of_inertia_u` | `moment_of_inertia` | Marginal standard deviations; units follow `moment_of_inertia` |
+| `invariants::moment_of_inertia_rate_u` | `moment_of_inertia_rate` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
+
+The invariant forms take caller-owned work slices for the nominal masses, positions and
+velocities. Work lengths must match the corresponding measured input lengths. They return
+marginal errors for independent inputs; do not reuse them as independent state errors.
+See [the invariant derivation](../methods/invariants.md#independent-uncertainty-forms).
