@@ -1,0 +1,2 @@
+- Add a standard-library exact-number checker with in-memory Rust lexical tests and a gate step.
+- Check 22 existing hand-written Rust files without changing source; document the 62 deferred literals in four excluded files and the exact-number marks.
