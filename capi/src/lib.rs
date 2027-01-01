@@ -23,6 +23,9 @@
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std;
 
+mod number_forms;
+pub use number_forms::*;
+
 mod hybrid;
 pub use hybrid::*;
 mod x13;

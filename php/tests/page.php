@@ -31,8 +31,17 @@ check($got === $want, "the output of the example differs.\nPage:\n$want\nGot:\n$
 
 // Each call of the headers must be on the page; the coverage test names the ones without a call.
 preg_match_all('/\brm_nbody_(\w+)\s*\([^;{]*\)\s*;/', (string) preg_replace('#/\*.*?\*/#s', '', implode("\n", array_map('file_get_contents', glob(repoRoot() . '/capi/include/*.h')))), $found);
+$excluded = [];
+foreach (file(__DIR__ . '/../not-in-this-package.tsv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    if (!str_starts_with($line, '#')) {
+        $excluded[explode("\t", $line, 2)[0]] = true;
+    }
+}
 $missing = [];
 foreach ($found[1] as $name) {
+    if (isset($excluded["rm_nbody_$name"])) {
+        continue;
+    }
     $parts = explode('_', $name);
     $call = $parts[0] . implode('', array_map('ucfirst', array_slice($parts, 1)));
     if (!str_contains($page, "`NBody::$call`")) {

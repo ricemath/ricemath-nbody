@@ -3146,6 +3146,37 @@ overlap is not checked.
 
 ## Number types
 
+The catalog is [C number forms](c-number-forms.md), generated from
+`docs/number-forms.tsv`. A dash in that list creates no new form. Native `_f32`
+calls take and return `float`. For example,
+`rm_nbody_changeover_weight_f32(1.0f, 1.0f, &out, NULL)` writes `1.0f`.
+
+`rm_ratio` holds `int64_t num` and `int64_t den`. `_ratio` takes this type for
+real scalar inputs and pointers to three ratios for fixed input vectors.
+The present catalog labels these forms rounded: a fraction is rounded once to
+`double`, and the result stays `double`, as in the plain call. For example,
+`rm_nbody_changeover_weight_ratio((rm_ratio){1, 2}, (rm_ratio){1, 2}, &out, NULL)`
+writes `1.0`, as does `rm_nbody_changeover_weight(0.5, 0.5, &out, NULL)`.
+There is no exact-result formula in the present catalog; such a formula requires
+an `rm_ratio` result and a checked error when that result does not fit.
+
+`_i64` takes `int64_t` for each real input, and returns what `_ratio` returns.
+For example, `rm_nbody_changeover_weight_i64(1, 1, &out, NULL)` writes `1.0`.
+An `int32_t` enters this form without loss. These names matter because C silently
+converts an `int64_t` passed to the plain call into `double`, including above
+2^53. Both new forms reject an integer such as 2^53 + 1 that double cannot hold,
+even when written as a ratio with denominator 1. Fractions with a zero
+denominator also fail. Output is unchanged on these errors, and optional error
+details identify the input. A finite result outside the range of float is an
+error in the native scalar `_f32` calls.
+
+Fixed vectors convert on the stack. Calls with body arrays keep their native
+float forms: converting unbounded arrays needs workspace absent from the
+present binding. The catalog names every omitted form and its reason, including
+functions with no plain C binding. Other languages add their forms in their own
+tasks.
+
+
 `mu` has one value per body. Positions, velocities, accelerations and Jacobi arrays have three consecutive values per body in `x y z` order. For example, two positions occupy six values and use `pos_len = 2`. System arrays must be nonempty and have matching body counts. The caller owns every array and must provide aligned pointers valid for the stated sizes. A changed array may not overlap another array of the same call. Read-only inputs may overlap. Arrays changed in place retain what the Rust function left in them, including after an error.
 
 The `double` functions use 64-bit floats. The `_f32` functions use `float` (32-bit). Use one consistent unit set: length `L`, time `t`, `mu = G m` in `L³/t²`, position and softening in `L`, velocity in `L/t` and acceleration in `L/t²`. Energy, momentum and angular momentum are `G` times the physical quantities, in `L⁵/t⁴`, `L⁴/t³` and `L⁵/t³`. Divide by your `G` to recover physical quantities. Eccentricity and virial ratio are dimensionless. The library does not convert units.
