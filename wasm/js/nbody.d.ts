@@ -1,3 +1,4 @@
+// @generated number forms by tools/gen_wasm_number_forms.py; edit plain members only.
 /** Flat arrays use body order, then x, y, z order. Inputs are copied. */
 export type Values = readonly number[] | Float32Array | Float64Array;
 export type Vector = readonly number[];
@@ -37,7 +38,7 @@ export declare class NbodyError extends Error {
   constructor(status: number, code: string, input: string, reason: string);
 }
 /** Arguments follow the slot order documented in docs/wasm.md. */
-export interface Functions {
+export interface Functions extends FunctionsNumberForms {
   call(name: string, args: Values): number[];
   accelerations(n: number, softening: number, mu: Values, pos: Values): Vector;
   energy(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
@@ -118,16 +119,16 @@ export type Nbody = Readonly<{
   /** N-body (Henon) unit conversion; the caller gives G. */
   units: Readonly<{ f64: Readonly<UnitFunctions>; f32: Readonly<UnitFunctions> }>;
 }>;
-export interface HybridFunctions {
+export interface HybridFunctions extends HybridFunctionsNumberForms {
   c99(n: number, dt: number, steps: number, substeps: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
   dll98(n: number, dt: number, steps: number, levels: number, substeps: number, ratio: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
 }
-export interface TreeFunctions {
+export interface TreeFunctions extends TreeFunctionsNumberForms {
   accelerationsBarnesHut(n: number, softening: number, theta: number, mu: Values, pos: Values): readonly number[];
   accelerationsTiled(n: number, softening: number, tile: number, mu: Values, pos: Values): readonly number[];
 }
 export type UnitSystemResult = Readonly<{ length: number; mass: number; time: number }>;
-export interface UnitFunctions {
+export interface UnitFunctions extends UnitFunctionsNumberForms {
   henon(totalMass: number, virialRadius: number, g: number): UnitSystemResult;
   henon(totalMass: MaybeMeasured, virialRadius: MaybeMeasured, g: MaybeMeasured): UncertainUnitResult;
   toHenon(n: number, mu: Values, pos: Values, vel: Values): Readonly<UnitSystemResult & { mu: readonly number[]; pos: readonly number[]; vel: readonly number[] }>;
@@ -137,3 +138,107 @@ export interface UnitFunctions {
 export type HybridResult = Readonly<{ pos: readonly number[]; vel: readonly number[] }>;
 /** With no argument, loads the nbody.wasm file packaged next to nbody.js. */
 export declare function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Nbody>;
+
+// BEGIN NUMBER FORMS
+export type Ratio = Readonly<{ num: bigint; den: bigint }>;
+export type ExactInput = bigint | Ratio;
+export type RatioValues = readonly ExactInput[];
+export interface FunctionsNumberForms {
+  accelerationsF32(n: number, softening: number, mu: Values, pos: Values): Vector;
+  accelerationsRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues): Vector;
+  energyF32(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
+  energyRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  momentumF32(n: number, mu: Values, vel: Values): Vector;
+  momentumRatio(n: number, mu: RatioValues, vel: RatioValues): Vector;
+  angularMomentumF32(n: number, mu: Values, pos: Values, vel: Values): Vector;
+  angularMomentumRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): Vector;
+  centerOfMassF32(n: number, mu: Values, pos: Values, vel: Values): State;
+  centerOfMassRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): State;
+  toCenterOfMassFrameF32(n: number, mu: Values, pos: Values, vel: Values): State;
+  toCenterOfMassFrameRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): State;
+  minFreeFallTimeF32(n: number, mu: Values, pos: Values): number;
+  minFreeFallTimeRatio(n: number, mu: RatioValues, pos: RatioValues): number;
+  minCrossingTimeF32(n: number, pos: Values, vel: Values): number;
+  hillRadiusF32(a: number, e: number, mu_body: number, mu_central: number): number;
+  hillRadiusRatio(a: ExactInput, e: ExactInput, mu_body: ExactInput, mu_central: ExactInput): number;
+  virialRatioF32(n: number, softening: number, mu: Values, pos: Values, vel: Values): number;
+  virialRatioRatio(n: number, softening: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  leapfrogKdkF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  leapfrogKdkRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  leapfrogDkdF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  leapfrogDkdRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  yoshida4F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  yoshida4Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  tripleJump6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  tripleJump6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  yoshida6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  yoshida6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  tripleJump8F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  tripleJump8Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  toJacobiF32(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
+  toJacobiRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): JacobiResult;
+  fromJacobiF32(n: number, mu: Values, pos: Values, vel: Values): JacobiResult;
+  fromJacobiRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): JacobiResult;
+  closestPairF32(n: number, pos: Values): ClosestPair;
+  linearClosestApproachF32(r1: Values, v1: Values, r2: Values, v2: Values, dt: number): ClosestApproach;
+  linearClosestApproachRatio(r1: RatioValues, v1: RatioValues, r2: RatioValues, v2: RatioValues, dt: ExactInput): ClosestApproach;
+  kickF32(n: number, h: number, vel: Values, acc: Values): Vector;
+  driftF32(n: number, h: number, pos: Values, vel: Values): Vector;
+  addF32(a: Values, b: Values): Vector;
+  subF32(a: Values, b: Values): Vector;
+  scaleF32(s: number, a: Values): Vector;
+  scaleRatio(s: ExactInput, a: RatioValues): Vector;
+  dotF32(a: Values, b: Values): number;
+  crossF32(a: Values, b: Values): Vector;
+  normF32(a: Values): number;
+  linearCollisionTimeF32(r1: Values, v1: Values, r2: Values, v2: Values, radius_sum: number, dt: number): number | null;
+  linearCollisionTimeRatio(r1: RatioValues, v1: RatioValues, r2: RatioValues, v2: RatioValues, radius_sum: ExactInput, dt: ExactInput): number | null;
+  mergePairF32(mu1: number, r1: Values, v1: Values, mu2: number, r2: Values, v2: Values): MergeResult;
+  mergePairRatio(mu1: ExactInput, r1: RatioValues, v1: RatioValues, mu2: ExactInput, r2: RatioValues, v2: RatioValues): MergeResult;
+  changeoverWeightF32(r: number, r_crit: number): number;
+  changeoverWeightRatio(r: ExactInput, r_crit: ExactInput): number;
+  changeoverWeightDerivativeF32(r: number, r_crit: number): number;
+  changeoverWeightDerivativeRatio(r: ExactInput, r_crit: ExactInput): number;
+  mutualHillRadiusF32(a1: number, a2: number, mu1: number, mu2: number, mu_central: number): number;
+  mutualHillRadiusRatio(a1: ExactInput, a2: ExactInput, mu1: ExactInput, mu2: ExactInput, mu_central: ExactInput): number;
+  suzuki4F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  suzuki4Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  suzuki6F32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values): StepResult;
+  suzuki6Ratio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues): StepResult;
+  momentOfInertiaF32(n: number, mu: Values, pos: Values): number;
+  momentOfInertiaRatio(n: number, mu: RatioValues, pos: RatioValues): number;
+  momentOfInertiaRateF32(n: number, mu: Values, pos: Values, vel: Values): number;
+  momentOfInertiaRateRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+  inertiaTensorF32(n: number, mu: Values, pos: Values): Vector;
+  inertiaTensorRatio(n: number, mu: RatioValues, pos: RatioValues): Vector;
+  keplerDriftF32(gm: number, dt: number, pos: Values, vel: Values): State;
+  keplerDriftRatio(gm: ExactInput, dt: ExactInput, pos: RatioValues, vel: RatioValues): State;
+  wisdomHolmanF32(n: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values, jpos: Values, jvel: Values): WisdomHolmanResult;
+  wisdomHolmanRatio(n: number, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues, jpos: RatioValues, jvel: RatioValues): WisdomHolmanResult;
+  leapfrogKdkCompensatedF32(n: number, softening: number, dt: number, steps: number, mu: Values, pos: Values, vel: Values, acc: Values, pos_c: Values, vel_c: Values): CompensatedResult;
+  leapfrogKdkCompensatedRatio(n: number, softening: ExactInput, dt: ExactInput, steps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, acc: RatioValues, pos_c: RatioValues, vel_c: RatioValues): CompensatedResult;
+  pairSemiMajorAxisF32(mu_pair: number, dr: Values, dv: Values): number;
+  pairSemiMajorAxisRatio(mu_pair: ExactInput, dr: RatioValues, dv: RatioValues): number;
+  pairEccentricityF32(mu_pair: number, dr: Values, dv: Values): number;
+  pairEccentricityRatio(mu_pair: ExactInput, dr: RatioValues, dv: RatioValues): number;
+  minPairPeriodF32(n: number, mu: Values, pos: Values, vel: Values): number;
+  minPairPeriodRatio(n: number, mu: RatioValues, pos: RatioValues, vel: RatioValues): number;
+}
+export interface HybridFunctionsNumberForms {
+  c99F32(n: number, dt: number, steps: number, substeps: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
+  c99Ratio(n: number, dt: ExactInput, steps: number, substeps: number, mu: RatioValues, pos: RatioValues, vel: RatioValues, rCrit: RatioValues): HybridResult;
+  dll98F32(n: number, dt: number, steps: number, levels: number, substeps: number, ratio: number, mu: Values, pos: Values, vel: Values, rCrit: Values): HybridResult;
+  dll98Ratio(n: number, dt: ExactInput, steps: number, levels: number, substeps: number, ratio: ExactInput, mu: RatioValues, pos: RatioValues, vel: RatioValues, rCrit: RatioValues): HybridResult;
+}
+export interface TreeFunctionsNumberForms {
+  accelerationsBarnesHutF32(n: number, softening: number, theta: number, mu: Values, pos: Values): readonly number[];
+  accelerationsBarnesHutRatio(n: number, softening: ExactInput, theta: ExactInput, mu: RatioValues, pos: RatioValues): readonly number[];
+  accelerationsTiledF32(n: number, softening: number, tile: number, mu: Values, pos: Values): readonly number[];
+  accelerationsTiledRatio(n: number, softening: ExactInput, tile: number, mu: RatioValues, pos: RatioValues): readonly number[];
+}
+export interface UnitFunctionsNumberForms {
+  henonF32(totalMass: number, virialRadius: number, g: number): UnitSystemResult;
+  henonRatio(totalMass: ExactInput, virialRadius: ExactInput, g: ExactInput): UnitSystemResult;
+  toHenonF32(n: number, mu: Values, pos: Values, vel: Values): Readonly<UnitSystemResult & { mu: readonly number[]; pos: readonly number[]; vel: readonly number[] }>;
+}
+// END NUMBER FORMS
