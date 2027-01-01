@@ -16,13 +16,14 @@ def ellipse(gm: object, p: list, v: list, dt: object) -> tuple[list, list]:
     # The eccentricity vector follows from v cross (p cross v) / gm - p/r.
     ev = ((mp.fdot(v, v) / gm - 1 / radius) * p - mp.fdot(p, v) / gm * v)
     e, a = mp.norm(ev), 1 / alpha
-    assert alpha > 0 and 0 < e < 1, "route S requires noncircular bound suborbits"
+    assert alpha > 0, "route S requires bound suborbits"
+    assert 0 < e < 1, "route S requires noncircular elliptic suborbits"
     ex = ev / e
     cos0 = mp.fdot(p, ex) / a + e
     sin0 = mp.fdot(p, v) / (e * mp.sqrt(gm * a))
     initial = mp.atan2(sin0, cos0)
     mean = initial - e * mp.sin(initial) + mp.sqrt(gm / a**3) * dt
-    u = mp.findroot(lambda x: x - e * mp.sin(x) - mean, (mean, mean + mp.mpf('0.1')))
+    u = mp.findroot(lambda x: x - e * mp.sin(x) - mean, (mean, mean + mp.mpf("0.1")))
     # At E0, v = a*n/(1-e*cos(E0)) * (-sin(E0)*ex + sqrt(1-e²)*ey).
     root, rate = mp.sqrt(1 - e * e), mp.sqrt(gm / a**3)
     ey = (v * (1 - e * cos0) / (a * rate) + sin0 * ex) / root
@@ -48,29 +49,34 @@ def wisdom_holman(mu: list, pos: list, vel: list, dt: object, steps: int) -> lis
     inverse = matrix**-1
     q, w = matrix * mp.matrix(pos), matrix * mp.matrix(vel)
     for _ in range(steps):
-        for phase in range(2):
-            p = inverse * q
-            force = mp.matrix(n, 3)
-            for i in range(n):
-                for j in range(n):
-                    if i != j:
-                        d = [p[j, c] - p[i, c] for c in range(3)]
-                        r = mp.norm(d)
-                        for c in range(3):
-                            force[i, c] += mu[j] * d[c] / r**3
-            ja = matrix * force
-            for i in range(1, n):
-                r = mp.norm([q[i, c] for c in range(3)])
-                for c in range(3):
-                    w[i, c] += dt / 2 * (ja[i, c] + gm[i] * q[i, c] / r**3)
-            if phase == 0:
-                for c in range(3):
-                    q[0, c] += dt * w[0, c]
-                for i in range(1, n):
-                    pp, vv = ellipse(gm[i], [q[i, c] for c in range(3)],
-                                     [w[i, c] for c in range(3)], dt)
-                    for c in range(3):
-                        q[i, c], w[i, c] = pp[c], vv[c]
+        _kick(mu, matrix, inverse, gm, q, w, dt / 2)
+        for c in range(3):
+            q[0, c] += dt * w[0, c]
+        for i in range(1, n):
+            pp, vv = ellipse(gm[i], [q[i, c] for c in range(3)],
+                             [w[i, c] for c in range(3)], dt)
+            for c in range(3):
+                q[i, c], w[i, c] = pp[c], vv[c]
+        _kick(mu, matrix, inverse, gm, q, w, dt / 2)
     p, v = inverse * q, inverse * w
     return [x for i in range(n) for x in
             (*[p[i, c] for c in range(3)], *[v[i, c] for c in range(3)])]
+
+
+def _kick(mu: list, matrix: object, inverse: object, gm: list,
+          q: object, w: object, half: object) -> None:
+    """Use a full directed force sum followed by the Jacobi matrix."""
+    n = len(mu)
+    p, force = inverse * q, mp.matrix(n, 3)
+    for i in range(n):
+        for j in range(n):
+            if i != j:
+                d = [p[j, c] - p[i, c] for c in range(3)]
+                r = mp.norm(d)
+                for c in range(3):
+                    force[i, c] += mu[j] * d[c] / r**3
+    ja = matrix * force
+    for i in range(1, n):
+        r = mp.norm([q[i, c] for c in range(3)])
+        for c in range(3):
+            w[i, c] += half * (ja[i, c] + gm[i] * q[i, c] / r**3)
