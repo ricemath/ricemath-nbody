@@ -1,3 +1,13 @@
+# Open-findings repair update
+
+F9 is repaired: the enabled clamp regression, every changeover fresh point, and both propagate gradients pass. Shared uncertainty finishing and Henon fields now reject unrepresentable standard deviations after conversion to the output float type; NaN variance is no longer treated as zero. The new extreme-input probe failed before those checks and passes after them.
+
+The current per-statement evidence and remaining F3 limitations are in [followups.md](followups.md). D3.23, D3.24, D3.28, D3.30 and D4.25 have additional both-type probes. This update assigns no grade and does not close the remaining F3 coverage gaps. The report below is historical evidence, including its superseded open-F9 statements.
+
+Focused checks: 74 SVERIF tests and seven uncertainty tests passed before the final two targeted overflow regressions were added; the single ignored f32 order-ratio test still fails at 64.35172053743437 and remains ignored. The independent O/S comparison still covers 34 of 35 families, maximum normalized difference 1.939e-29. Full-gate validation is deferred to the factory as required by this session.
+
+---
+
 # SVERIF recheck 4: release 0.1 and the functions added since 2026-12-08, against docs/sverif/dod.md
 
 Grade: C, the lowest grade of the open findings F9 (C) and F3 (B).

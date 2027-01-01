@@ -231,3 +231,25 @@ fn smooth_points_match_monte_carlo() {
     let u = changeover_weight_u(m(0.5, 0.02), m(1.0, 0.0)).unwrap();
     assert!((u.std_dev - mc).abs() < 0.05 * mc);
 }
+
+#[test]
+fn propagated_uncertainty_that_does_not_fit_f32_is_unavailable() {
+    let m = |v, sd| Measured::new(v, sd).unwrap();
+    // dR/de = -a when mu_body = 3 mu_central. The nominal R = 2 fits,
+    // but its propagated standard deviation 2 * f32::MAX does not.
+    let out = hill_radius_u(m(2.0_f32, 0.0), m(0.0, f32::MAX), m(3.0, 0.0), m(1.0, 0.0));
+    assert!(matches!(out, Err(UncertainError::Unavailable(_))));
+    let out = henon_units_hm86_u(m(1.0_f32, 0.0), m(2.0, f32::MAX), m(1.0, 0.0)).unwrap();
+    assert!(out.time.is_err());
+}
+
+#[test]
+fn overflowed_variance_is_not_silently_zero() {
+    let out = hill_radius_u(
+        m(1.0, f64::MAX),
+        m(0.5, f64::MAX),
+        m(1.0, f64::MAX),
+        m(1.0, f64::MAX),
+    );
+    assert!(matches!(out, Err(UncertainError::Unavailable(_))));
+}
