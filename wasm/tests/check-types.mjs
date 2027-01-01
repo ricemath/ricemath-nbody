@@ -31,9 +31,10 @@ same(jsValues, new Set(Object.keys(imported)), "value exports of nbody.js agains
 const dtsValues = declared(types, /^export\s+declare\s+(?:const|let|var|function|class)\s+(\w+)/gm);
 same(jsValues, dtsValues, "value exports of nbody.js (left) against nbody.d.ts (right)");
 
-const body = types.match(/^export interface Functions \{\n([\s\S]*?)\n\}/m);
+const body = types.match(/^export interface Functions extends FunctionsNumberForms \{\n([\s\S]*?)\n\}/m);
 if (!body) problems.push("nbody.d.ts has no interface Functions");
-const members = declared(body?.[1] ?? "", /^\s+(\w+)\(/gm);
+const forms = types.match(/^export interface FunctionsNumberForms \{\n([\s\S]*?)\n\}/m);
+const members = declared((body?.[1] ?? "") + (forms?.[1] ?? ""), /^\s+(\w+)\(/gm);
 const m = await imported.load(await readFile(wasmPath));
 same(members, new Set(Object.keys(m.f64)), "Functions (left) against Object.keys(f64) (right)");
 same(members, new Set(Object.keys(m.f32)), "Functions (left) against Object.keys(f32) (right)");
