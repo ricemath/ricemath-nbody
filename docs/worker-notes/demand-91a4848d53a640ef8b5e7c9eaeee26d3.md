@@ -9,3 +9,5 @@ Broadened tests to f32 nominal bits, corners, no-contact, invalid inputs, near-l
 Documentation inventory now follows uncertainty includes; exact-number check passed after limiting its new scope to newly added files. Fixing lint placement and running regression tests.
 All 13 focused integration targets passed (69 tests plus one intentional ignored baseline emitter); no_std slope tests passed. Lint and all six top-level generator checks passed. Removing an unused test import before final checks.
 The focused suite passed: 69 integration tests, documentation and fixture checks, language coverage, all generator checks, and std/no_std Clippy. Final polish documents marginal errors and gives each form a measured-input example.
+Finished: seven measured forms and two explicit list reasons, 69 focused integration tests and 77 doctests passed, std/no_std Clippy and focused documentation/generator/lint checks passed. The full gate is deferred to the factory as required; no fixtures or plain functions changed.
+Final diff check is clean; all work is within 30 changed files and the supplied line/function limits. Complete; factory full gate remains pending.
