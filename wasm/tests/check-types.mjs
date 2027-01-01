@@ -39,6 +39,17 @@ const m = await imported.load(await readFile(wasmPath));
 same(members, new Set(Object.keys(m.f64)), "Functions (left) against Object.keys(f64) (right)");
 same(members, new Set(Object.keys(m.f32)), "Functions (left) against Object.keys(f32) (right)");
 
+// Nested namespaces have the same declaration/runtime contract as the plain functions.
+for (const [type, group] of [["HybridFunctions", "hybrid"], ["TreeFunctions", "tree"], ["UnitFunctions", "units"]]) {
+  const declaration = types.match(new RegExp(`^export interface ${type} extends ${type}NumberForms \\{\\n([\\s\\S]*?)\\n\\}`, "m"));
+  const generated = types.match(new RegExp(`^export interface ${type}NumberForms \\{\\n([\\s\\S]*?)\\n\\}`, "m"));
+  if (!declaration || !generated) problems.push(`missing interface ${type}`);
+  const expected = declared((declaration?.[1] ?? "") + "\n" + (generated?.[1] ?? ""), /^\s+(\w+)\(/gm);
+  for (const precision of ["f64", "f32"]) {
+    same(expected, new Set(Object.keys(m[group][precision])), `${type} against ${group}.${precision}`);
+  }
+}
+
 // The package is published as @ricemath/nbody (wasm/tests/package.mjs checks the tarball).
 if ("private" in pkg) problems.push("package.json has a private key");
 if (!pkg.files?.includes("nbody.wasm")) problems.push("package.json files does not list nbody.wasm");
