@@ -150,6 +150,39 @@ fn composition_forward_then_backward_returns_the_state() {
     }
 }
 
+// Tolerance source: docs/methods/composition.md weights sum to one, and
+// src/composition.rs Float types specifies EPSILON-scale rounding. With all
+// masses zero, the closed form is x + steps*dt*v and unchanged v. Up to six
+// steps of at most 28 drifts incur < 512 eps times (|x|+|steps*dt*v|+1),
+// including coefficient rounding; 1024 eps also covers the closed-form sums.
+#[test]
+fn composition_zero_masses_follow_straight_paths() {
+    let mut random = Random(108);
+    for case in 0..CASES {
+        let mut s = system(&mut random, 1);
+        s.mu.fill(0.0);
+        let dt = random.number(-0.125, 0.125);
+        let steps = u32::from(random.count(0, 6));
+        let duration = dt * f64::from(steps);
+        let expected: Vec<_> = s
+            .pos
+            .iter()
+            .zip(&s.vel)
+            .map(|(p, v)| core::array::from_fn(|i| p[i] + duration * v[i]))
+            .collect();
+        let scale = s.pos.iter().flatten().fold(1.0_f64, |a, x| a.max(x.abs())) + 1.0;
+        for (name, integrate) in COMPOSITIONS {
+            let context = format!("seed=108 case={case} {name} {s:?} dt={dt} steps={steps}");
+            let (mut p, mut v) = (s.pos.clone(), s.vel.clone());
+            let mut acc = vec![[0.0; 3]; s.mu.len()];
+            integrate(&s.mu, &mut p, &mut v, &mut acc, 0.0, dt, steps)
+                .unwrap_or_else(|e| panic!("{context}: {e}"));
+            close_vectors(&p, &expected, 1024.0 * f64::EPSILON * scale, &context);
+            close_vectors(&v, &s.vel, 0.0, &context);
+        }
+    }
+}
+
 // Tolerance source: src/gravity_tiled.rs documents EPSILON-scale rounding and
 // agreement with accelerations to a few rounding units. Each force magnitude is
 // <= mu_j/softening^2, so 32 eps per source times sum(mu)/softening^2 bounds
@@ -281,6 +314,8 @@ fn hybrid_spatial_inversion_negates_the_evolved_state() {
 // docs/methods/timescales.md: lengths x4 give fall times x8, crossing times x4
 // at fixed velocity, and Hill radii x4. Eight eps is the documented Hill-radius
 // example's bound; binary length scaling is exact for the other two formulas.
+// Scaling velocities by 1/2 as lengths grow by 4 preserves orbital shape and
+// gives periods x8 (same method notes); 64 eps covers the period operations.
 #[test]
 fn timescales_length_scaling_respects_their_dimensions() {
     let mut random = Random(105);
@@ -301,6 +336,19 @@ fn timescales_length_scaling_respects_their_dimensions() {
         let crossing4 =
             min_crossing_time(&scaled, &s.vel).unwrap_or_else(|e| panic!("{context}: {e}"));
         close(crossing4, 4.0 * crossing, 0.0, &context);
+        // Small velocities keep every pair bound, including the longest pair.
+        let slow: Vec<_> = s.vel.iter().map(|v| v.map(|x| x * 0.125)).collect();
+        let slow4: Vec<_> = slow.iter().map(|v| v.map(|x| x * 0.5)).collect();
+        let period =
+            min_pair_period(&s.mu, &s.pos, &slow).unwrap_or_else(|e| panic!("{context}: {e}"));
+        let period4 =
+            min_pair_period(&s.mu, &scaled, &slow4).unwrap_or_else(|e| panic!("{context}: {e}"));
+        close(
+            period4,
+            8.0 * period,
+            64.0 * f64::EPSILON * period4,
+            &context,
+        );
         let hill = hill_radius(a, e, body, central).unwrap_or_else(|e| panic!("{context}: {e}"));
         let hill4 =
             hill_radius(4.0 * a, e, body, central).unwrap_or_else(|e| panic!("{context}: {e}"));
