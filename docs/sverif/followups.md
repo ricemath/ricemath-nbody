@@ -70,6 +70,23 @@ rows, excluding its environment-version header. `cargo test --offline --locked
 -j 2 --test sverif` passes 76 tests, with the previously documented D4.8 probe
 still ignored. The complete gate is reserved for factory verification.
 
+
+## Retained unused-import finding
+
+**repaired**: `tools/sverif/split_routes.py` postpones annotation evaluation and
+uses matrix types directly in annotations. This preserves the type-only import
+while making its uses visible to Vulture. Scalar return annotations use the same
+postponed form. Numerical expressions and stored reference data are unchanged.
+
+Proof: `vulture tools/sverif/split_routes.py --min-confidence 90` reported unused
+import `_matrix` before the repair and no longer reports that import afterward.
+Its existing unused protocol-parameter reports remain outside this finding.
+`pyright tools/oracle/gen_hybrid_split.py tools/sverif/split_routes.py` reports
+zero errors and warnings; focused Ruff passes. The independent O/S comparison
+passes all 35 families, and the SVERIF integration target passes 76 tests with
+one previously documented ignored order-ratio probe. Full-gate validation remains
+reserved for the factory.
+
 ---
 
 KEY_TAIL: SVERIF-FIX-R5-1-CHANGEOVER-U-CLAMPED-GRAD
