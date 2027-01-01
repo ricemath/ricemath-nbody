@@ -22,12 +22,9 @@ drift_f32
 energy_f32
 from_jacobi_f32
 from_physical_f32
-henon_units_hm86
 henon_units_hm86_f32
 henon_units_hm86_f32_propagate
 henon_units_hm86_f32_u
-henon_units_hm86_propagate
-henon_units_hm86_u
 hill_radius_f32
 hill_radius_f32_propagate
 hill_radius_f32_u
@@ -62,9 +59,7 @@ to_center_of_mass_frame_f32
 to_henon_hm86_f32
 to_jacobi_f32
 to_physical_f32
-tree_node_align
 tree_node_align_f32
-tree_node_size
 tree_node_size_f32
 triple_jump6_f32
 triple_jump8_f32

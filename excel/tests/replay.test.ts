@@ -19,6 +19,7 @@ const separate = new Set([
   "accelerations_tiled_nhp07",
   "accelerations_tree_bh86",
   "to_henon_hm86",
+  "henon_units_hm86",
   "to_physical",
   "from_physical",
   "hybrid_c99",

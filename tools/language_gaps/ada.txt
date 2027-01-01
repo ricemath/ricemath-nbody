@@ -55,9 +55,7 @@ to_center_of_mass_frame_f32
 to_henon_hm86_f32
 to_jacobi_f32
 to_physical_f32
-tree_node_align
 tree_node_align_f32
-tree_node_size
 tree_node_size_f32
 triple_jump6_f32
 triple_jump8_f32

@@ -26,6 +26,7 @@ export const registrations = {
   ACCELERATIONS: f.accelerations,
   ACCELERATIONS_TILED_NHP07: f.accelerations_tiled_nhp07,
   ACCELERATIONS_TREE_BH86: f.accelerations_tree_bh86,
+  HENON_UNITS_HM86: f.henon_units_hm86,
   TO_HENON_HM86: f.to_henon_hm86,
   TO_PHYSICAL: f.to_physical,
   FROM_PHYSICAL: f.from_physical,

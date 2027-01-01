@@ -17,7 +17,6 @@ changeover_weight_f32_u
 changeover_weight_propagate
 changeover_weight_u
 closest_pair_f32
-cross
 cross_f32
 dll98_f32
 dot_f32
@@ -65,13 +64,10 @@ to_center_of_mass_frame_f32
 to_henon_hm86_f32
 to_jacobi_f32
 to_physical_f32
-tree_node_align
 tree_node_align_f32
-tree_node_size
 tree_node_size_f32
 triple_jump6_f32
 triple_jump8_f32
-version
 virial_ratio_f32
 wisdom_holman_f32
 yoshida4_f32
