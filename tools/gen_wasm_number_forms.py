@@ -13,11 +13,17 @@ GROUPS = {
     "HybridFunctions": ("hybrid", {"c99": "hybrid_c99", "dll98": "hybrid_dll98"}),
     "TreeFunctions": (
         "tree",
-        {"accelerationsBarnesHut": "accelerations_tree_bh86", "accelerationsTiled": "accelerations_tiled_nhp07"},
+        {
+            "accelerationsBarnesHut": "accelerations_tree_bh86",
+            "accelerationsTiled": "accelerations_tiled_nhp07",
+        },
     ),
-    "UnitFunctions": ("units", {"henon": "henon_units_hm86", "toHenon": "to_henon_hm86"}),
+    "UnitFunctions": (
+        "units",
+        {"henon": "henon_units_hm86", "toHenon": "to_henon_hm86"},
+    ),
 }
-SUPPORT = '''/** Convert a signed 64-bit integer or ratio, rejecting rounded integral values.
+SUPPORT = """/** Convert a signed 64-bit integer or ratio, rejecting rounded integral values.
  * @param {unknown} value @returns {number} */
 function ratioNumber(value) {
   const check = (/** @type {unknown} */ part) => {
@@ -61,14 +67,16 @@ function numberForms(target, single, name, counts, f32, ratio) {
   if (f32) t[name + "F32"] = (...args) => singleResult(narrow(.../** @type {never[]} */ (args.map((v, i) => counts.includes(i) ? v : mapNumbers(v, singleNumber)))));
   if (ratio) t[name + "Ratio"] = (...args) => plain(.../** @type {never[]} */ (args.map((v, i) => counts.includes(i) ? v : mapNumbers(v, ratioNumber))));
 }
-'''
+"""
 
 
 def replace_block(text: str, body: str) -> str:
     """Replace one generated region, preserving the hand-written binding."""
     block = START + body + END
     if START in text:
-        return re.sub(re.escape(START) + r"[\s\S]*?" + re.escape(END), lambda _: block, text)
+        return re.sub(
+            re.escape(START) + r"[\s\S]*?" + re.escape(END), lambda _: block, text
+        )
     return text + "\n" + block
 
 
@@ -79,42 +87,78 @@ def outputs() -> dict[Path, str]:
     with (ROOT / "docs/number-forms.tsv").open() as stream:
         rows = {r["function"]: r for r in csv.DictReader(stream, delimiter="\t")}
     table = dict(re.findall(r'\["(\w+)", "(\w+)", "[^"]+", "[^"]+"\]', js))
-    declarations = ["export type Ratio = Readonly<{ num: bigint; den: bigint }>;", "export type ExactInput = bigint | Ratio;", "export type RatioValues = readonly ExactInput[];"]
+    declarations = [
+        "export type Ratio = Readonly<{ num: bigint; den: bigint }>;",
+        "export type ExactInput = bigint | Ratio;",
+        "export type RatioValues = readonly ExactInput[];",
+    ]
     calls = []
     for interface, (group, aliases) in GROUPS.items():
-        body = re.search(rf"export interface {interface}(?: extends \w+)? \{{\n([\s\S]*?)\n\}}", types)
+        body = re.search(
+            rf"export interface {interface}(?: extends \w+)? \{{\n([\s\S]*?)\n\}}",
+            types,
+        )
         if body is None:
             raise ValueError(interface)
         methods = []
-        for name, params, result in re.findall(r"^  (\w+)\(([^\n]*)\): ([^\n]+);$", body[1], re.MULTILINE):
+        for name, params, result in re.findall(
+            r"^  (\w+)\(([^\n]*)\): ([^\n]+);$", body[1], re.MULTILINE
+        ):
             c_name = aliases.get(name, table.get(name, ""))
             if c_name not in rows or "MaybeMeasured" in params:
                 continue
             row = rows[c_name]
             if row["ratio"] not in ("rounded", "-"):
                 raise ValueError(f"{c_name}: exact ratios need an exact implementation")
-            counts = [i for i, p in enumerate(params.split(", ")) if p.split(":")[0] in {"n", "steps", "substeps", "levels", "tile"}]
+            counts = [
+                i
+                for i, p in enumerate(params.split(", "))
+                if p.split(":")[0] in {"n", "steps", "substeps", "levels", "tile"}
+            ]
             f32, ratio = row["f32"] != "-", row["ratio"] != "-"
-            calls.append(f'  for (const t of [f64, f32]) numberForms(t.{group}, f32.{group}, "{name}", {counts}, {str(f32).lower()}, {str(ratio).lower()});')
+            calls.append(
+                f'  for (const t of [f64, f32]) numberForms(t.{group}, f32.{group}, "{name}", {counts}, {str(f32).lower()}, {str(ratio).lower()});'
+            )
             if f32:
                 methods.append(f"  {name}F32({params}): {result};")
             if ratio:
                 converted = []
                 for i, p in enumerate(params.split(", ")):
                     key, typ = p.split(": ")
-                    converted.append(f"{key}: " + (typ if i in counts else "RatioValues" if typ == "Values" else "ExactInput"))
+                    converted.append(
+                        f"{key}: "
+                        + (
+                            typ
+                            if i in counts
+                            else "RatioValues"
+                            if typ == "Values"
+                            else "ExactInput"
+                        )
+                    )
                 methods.append(f"  {name}Ratio({', '.join(converted)}): {result};")
         declarations += [f"export interface {interface}NumberForms {{", *methods, "}"]
-        types = types.replace(f"export interface {interface} {{", f"export interface {interface} extends {interface}NumberForms {{")
+        types = types.replace(
+            f"export interface {interface} {{",
+            f"export interface {interface} extends {interface}NumberForms {{",
+        )
     types = replace_block(types, "\n".join(declarations) + "\n")
     js = replace_block(js, SUPPORT)
     install_start, install_end = "  // BEGIN FORM INSTALL\n", "  // END FORM INSTALL\n"
     install = install_start + "\n".join(calls) + "\n" + install_end
     if install_start in js:
-        js = re.sub(re.escape(install_start) + r"[\s\S]*?" + re.escape(install_end), lambda _: install, js)
+        js = re.sub(
+            re.escape(install_start) + r"[\s\S]*?" + re.escape(install_end),
+            lambda _: install,
+            js,
+        )
     else:
-        js = js.replace("  return Object.freeze({version, exports, functionNames", install + "  return Object.freeze({version, exports, functionNames")
-    return {p: BANNER + t.removeprefix(BANNER) for p, t in ((js_path, js), (ts_path, types))}
+        js = js.replace(
+            "  return Object.freeze({version, exports, functionNames",
+            install + "  return Object.freeze({version, exports, functionNames",
+        )
+    return {
+        p: BANNER + t.removeprefix(BANNER) for p, t in ((js_path, js), (ts_path, types))
+    }
 
 
 def main() -> None:
