@@ -23,3 +23,4 @@ src/vector.rs
 src/jacobi_u.rs
 src/numeric_slope.rs
 src/vector_u.rs
+src/invariants_u.rs

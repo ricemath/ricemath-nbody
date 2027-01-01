@@ -1224,5 +1224,10 @@ Each form takes independent `Measured<T>` fields and returns the plain value wit
 | `timescales::pair_semi_major_axis_u` | semi-major axis; units follow `pair_semi_major_axis` |
 | `timescales::pair_eccentricity_u` | eccentricity; units follow `pair_eccentricity` |
 | `vector::scale_u` | vector xyz; units follow `scale` |
+| `invariants::momentum_u` | Marginal standard deviations; units follow `momentum` |
+| `invariants::angular_momentum_u` | Marginal standard deviations; units follow `angular_momentum` |
+| `invariants::center_of_mass_u` | Marginal standard deviations; units follow `center_of_mass` |
+| `invariants::moment_of_inertia_u` | Marginal standard deviations; units follow `moment_of_inertia` |
+| `invariants::moment_of_inertia_rate_u` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
 
 Precision: the analytic product rule is used for `scale_u`; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](../guide/numbers-with-an-uncertainty.md).

@@ -214,3 +214,8 @@ components. See [the method](../methods/uncertain-rest.md) for step widths and l
 | `timescales::pair_semi_major_axis_u` | `pair_semi_major_axis` | Same units as each plain output field |
 | `timescales::pair_eccentricity_u` | `pair_eccentricity` | Same units as each plain output field |
 | `vector::scale_u` | `scale` | Same units as each plain output field |
+| `invariants::momentum_u` | `momentum` | Marginal standard deviations; units follow `momentum` |
+| `invariants::angular_momentum_u` | `angular_momentum` | Marginal standard deviations; units follow `angular_momentum` |
+| `invariants::center_of_mass_u` | `center_of_mass` | Marginal standard deviations; units follow `center_of_mass` |
+| `invariants::moment_of_inertia_u` | `moment_of_inertia` | Marginal standard deviations; units follow `moment_of_inertia` |
+| `invariants::moment_of_inertia_rate_u` | `moment_of_inertia_rate` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
