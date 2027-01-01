@@ -1882,13 +1882,18 @@ Each form takes independent `Measured<T>` fields and returns the plain value wit
 | `timescales::pair_semi_major_axis_u` | semi-major axis; units follow `pair_semi_major_axis` |
 | `timescales::pair_eccentricity_u` | eccentricity; units follow `pair_eccentricity` |
 | `vector::scale_u` | vector xyz; units follow `scale` |
+| `vector::add_u` | vector xyz; units follow `add` |
+| `vector::sub_u` | vector xyz; units follow `sub` |
+| `vector::dot_u` | scalar; units follow `dot` |
+| `vector::cross_u` | vector xyz; units follow `cross` |
+| `vector::norm_u` | scalar; units follow `norm` |
 | `invariants::momentum_u` | Marginal standard deviations; units follow `momentum` |
 | `invariants::angular_momentum_u` | Marginal standard deviations; units follow `angular_momentum` |
 | `invariants::center_of_mass_u` | Marginal standard deviations; units follow `center_of_mass` |
 | `invariants::moment_of_inertia_u` | Marginal standard deviations; units follow `moment_of_inertia` |
 | `invariants::moment_of_inertia_rate_u` | Marginal standard deviations; units follow `moment_of_inertia_rate` |
 
-Precision: `scale_u` and the invariant forms use analytic derivatives; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+Precision: the vector and invariant forms use analytic derivatives; the other forms use checked f64 central differences. Output correlations are not returned. See [the uncertainty guide](https://github.com/ricemath/ricemath-nbody/blob/main/docs/guide/numbers-with-an-uncertainty.md).
 
 ## Errors
 

@@ -113,7 +113,12 @@ The limits below come from the checks and formulas in [encounter.rs](../src/enco
 | `vector::norm` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::scale` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
 | `vector::sub` | Not in scope | Float or vector arithmetic helper; uncertainty belongs to the calling relation |
+| `vector_u::add_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::cross_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::dot_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::norm_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 | `vector_u::scale_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
+| `vector_u::sub_u` | Not in scope | Uncertain form or type helper; the plain function defines its domain |
 
 ## Seams and one-sided slopes
 

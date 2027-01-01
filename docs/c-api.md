@@ -3208,6 +3208,11 @@ To report a fault or ask a question, open an issue: https://github.com/ricemath/
 | `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `add_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `sub_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `dot_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `cross_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `norm_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `angular_momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `center_of_mass_u` | not exported, the C form comes with its own task; this binding uses the C API |

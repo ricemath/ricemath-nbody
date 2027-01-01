@@ -1873,6 +1873,11 @@ a limit the call gives the result and a `pyrmathnbody.NearLimitWarning` that nam
 | `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `add_u` | not in this language yet; the measured vector binding comes with its own task |
+| `sub_u` | not in this language yet; the measured vector binding comes with its own task |
+| `dot_u` | not in this language yet; the measured vector binding comes with its own task |
+| `cross_u` | not in this language yet; the measured vector binding comes with its own task |
+| `norm_u` | not in this language yet; the measured vector binding comes with its own task |
 | `momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `angular_momentum_u` | not exported, the C form comes with its own task; this binding uses the C API |
 | `center_of_mass_u` | not exported, the C form comes with its own task; this binding uses the C API |

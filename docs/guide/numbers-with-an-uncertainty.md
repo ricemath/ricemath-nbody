@@ -200,10 +200,11 @@ Use caller Monte Carlo for a state whose correlations must be retained across ca
 The arrays from `merge_pair_u` hold mass, position xyz, velocity xyz; those from
 `kepler_drift_u` hold position xyz, velocity xyz. Closest approach holds time, distance.
 
-Precision: the nominal value keeps the plain bits. Except for the analytic product rule
-of `scale_u` and the analytic sum and mean rules of the invariant forms, slopes use checked central differences in f64 and round once to the result type.
+Precision: the nominal value keeps the plain bits. The vector forms and invariant sums and means use analytic derivatives; the other forms use
+checked central differences in f64 and round once to the result type.
 An undefined slope gives an error, including circular-orbit eccentricity with uncertain
-components. See [the method](../methods/uncertain-rest.md) for step widths and limitations.
+components. See [the method](../methods/uncertain-rest.md) for step widths and limitations,
+and [the vector derivatives](../methods/uncertain-rest-3.md) for the analytic forms.
 
 | Rust form | Plain function | Units |
 |---|---|---|
@@ -214,6 +215,11 @@ components. See [the method](../methods/uncertain-rest.md) for step widths and l
 | `timescales::pair_semi_major_axis_u` | `pair_semi_major_axis` | Same units as each plain output field |
 | `timescales::pair_eccentricity_u` | `pair_eccentricity` | Same units as each plain output field |
 | `vector::scale_u` | `scale` | Same units as each plain output field |
+| `vector::add_u` | `add` | Same units as each plain output field |
+| `vector::sub_u` | `sub` | Same units as each plain output field |
+| `vector::dot_u` | `dot` | Same units as each plain output field |
+| `vector::cross_u` | `cross` | Same units as each plain output field |
+| `vector::norm_u` | `norm` | Same units as each plain output field |
 | `invariants::momentum_u` | `momentum` | Marginal standard deviations; units follow `momentum` |
 | `invariants::angular_momentum_u` | `angular_momentum` | Marginal standard deviations; units follow `angular_momentum` |
 | `invariants::center_of_mass_u` | `center_of_mass` | Marginal standard deviations; units follow `center_of_mass` |
