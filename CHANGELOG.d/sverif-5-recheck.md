@@ -1,0 +1,1 @@
+- Record the fifth independent check in docs/sverif: F9 closed, F3 open, grade B.
