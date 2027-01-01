@@ -11,13 +11,14 @@ import struct
 from pathlib import Path
 
 import mpmath as mp
+from mpmath.ctx_mp_python import mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 ellipse = runpy.run_path(str(ROOT / "tools/sverif/split_routes.py"))["ellipse"]
 mp.mp.dps = 60
 
 
-def advance(mu: list, pos: list, vel: list, dt: mp.mpf, steps: int) -> list:
+def advance(mu: list, pos: list, vel: list, dt: mpf, steps: int) -> list:
     """Far-pair kick, central-momentum drift, Kepler drift, reverse outer stages."""
     mass = sum(mu)
     com = [sum(m * p[c] for m, p in zip(mu, pos, strict=True)) / mass for c in range(3)]
@@ -43,7 +44,7 @@ def advance(mu: list, pos: list, vel: list, dt: mp.mpf, steps: int) -> list:
     return [x for p, v in zip(pos, vel, strict=True) for x in (*p, *v)]
 
 
-def _pair_kick(mu: list, q: list, w: list, half: mp.mpf) -> None:
+def _pair_kick(mu: list, q: list, w: list, half: mpf) -> None:
     """Directed full sum for the noncentral pair potential."""
     for i, p in enumerate(q):
         for j, other in enumerate(q):
