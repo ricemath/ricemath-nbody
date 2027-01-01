@@ -564,3 +564,13 @@ The value of the uncertain result has the same bits as the plain result. A std_d
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### cross
+
+`call rm_cross(a, b, out, status)` returns the cross product of two three-component vectors.
+The output unit is the product of the input units. The call follows the C vector arithmetic without input range checks.
+
+### scale
+
+`call rm_scale(factor, a, out, status)` multiplies each of the three components by `factor`.
+The output unit is the vector unit times the factor unit. The call follows the C vector arithmetic without input range checks.

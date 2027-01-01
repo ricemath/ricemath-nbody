@@ -53,3 +53,6 @@ UDF(to_physical, TO_PHYSICAL, SHAPE31, "System units to caller units: pos (L), t
 UDF(from_physical, FROM_PHYSICAL, SHAPE31, "Caller units to system units: pos, then vel.", "length (L),mass (M),time (t),pos (L),vel (L/t)")
 UDF(hybrid_c99, HYBRID_C99, SHAPE32, "Hybrid integrator with a changeover weight: pos (L), then vel (L/t).", "mu (L^3/t^2),pos (L),vel (L/t),r_crit (L),dt (t),steps (integer),substeps (integer)")
 UDF(hybrid_dll98, HYBRID_DLL98, SHAPE33, "Hybrid integrator with nested levels: pos (L), then vel (L/t).", "mu (L^3/t^2),pos (L),vel (L/t),r_crit (L),dt (t),steps (integer),levels (0..255),substeps (0..255),ratio (dimensionless)")
+
+UDF(henon_units_hm86, HENON_UNITS_HM86, HENON, "Length, mass and time units from mass, radius and G", "total_mass,virial_radius,g")
+UDF(version, VERSION, VERSION, "Version of the linked nbody library", "")

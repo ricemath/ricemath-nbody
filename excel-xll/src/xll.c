@@ -286,6 +286,17 @@ XLOPER12 *WINAPI xll_##name(double a1, double a2, double mu1, double mu2, double
     int32_t status = rm_nbody_##name((rm_measured){a1, u_a1}, (rm_measured){a2, u_a2}, (rm_measured){mu1, u_mu1}, (rm_measured){mu2, u_mu2}, (rm_measured){mu_central, u_mu_central}, &out, NULL); return measured_row(status, &out, inputs); }
 #define STAGE(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double h) { return calculate(a, b, h, rm_nbody_##name, NULL); }
 #define VECTOR(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return calculate(a, b, 0, NULL, rm_nbody_##name); }
+#define HENON(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double total_mass, double virial_radius, double g); \
+XLOPER12 *WINAPI xll_##name(double total_mass, double virial_radius, double g) { \
+    double units[3] = {0}; int32_t status = rm_nbody_henon_units_hm86(total_mass, virial_radius, g, units, NULL); return output(units, 3, status); }
+#define VERSION(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(void); \
+XLOPER12 *WINAPI xll_##name(void) { \
+    static _Thread_local XCHAR buffer[256]; const char *value = rm_nbody_version(); size_t len = strlen(value); \
+    if (len > 255) { return error(xlerrValue); } buffer[0] = (XCHAR)len; \
+    for (size_t i = 0; i < len; ++i) { buffer[i + 1] = (unsigned char)value[i]; } \
+    result.xltype = xltypeStr; result.val.str = buffer; return &result; }
 #define UDF(name, id, shape, help, args) shape(name)
 #include "udf_list.h"
 #undef UDF
@@ -349,6 +360,8 @@ int WINAPI xlAutoOpen(void) {
 #define SHAPE31_TYPE "QBBBQQ$"
 #define SHAPE32_TYPE "QQQQQBBB$"
 #define SHAPE33_TYPE "QQQQQBBBBB$"
+#define HENON_TYPE "QBBB$"
+#define VERSION_TYPE "Q$"
 #define UNC_WEIGHT_TYPE "QBBBB$"
 #define UNC_HILL_TYPE "QBBBBBBBB$"
 #define UNC_MUTUAL_TYPE "QBBBBBBBBBB$"

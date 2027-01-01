@@ -1,3 +1,30 @@
+# Open-findings repair update
+
+F9 remains repaired by the retained production changes and enabled regression tests.
+The per-statement status is in [followups.md](followups.md). Historical rechecks below
+retain their original results. This continuation assigns no grade and leaves F3 open.
+
+Additional evidence:
+
+- D2.17: `python3 -I tools/sverif/fresh_points.py --compare-os` compares all 35 fresh
+  families. Wisdom-Holman has an independent matrix/eccentric-anomaly split-map
+  route S. Its normalized O/S difference is 8.033e-31; the all-family maximum is
+  1.939e-29, with limit 1 (normalization: 1e-30 times scale).
+- D1.20/D2.21: `split_and_units::d1_20_d2_21_hybrid_independent_split_map_both_types`
+  replays both hybrids against a generated 60-digit democratic-heliocentric reference
+  for signed/zero steps. Pair separations stay far above r_crit=1/128. This checks the
+  no-encounter split map including central momentum, rather than another integrator.
+- D3.31/D4.26: `split_and_units::d3_31_d4_26_henon_normalization_and_atomic_overflow_both_types`
+  verifies both-type mass/energy/length/G normalization and conversion overflow
+  atomicity. Per-component failure-state enumeration remains open.
+
+Focused checks: 76 SVERIF tests passed, one original f32 order-ratio test remains
+ignored; five hybrid tests and four unit tests passed. Clippy, bibliography and
+fixture-integrity checks passed. Original fixture bounds are unchanged.
+The full gate is reserved for the factory and has not been claimed here.
+
+---
+
 # SVERIF recheck 4: release 0.1 and the functions added since 2026-12-08, against docs/sverif/dod.md
 
 Grade: C, the lowest grade of the open findings F9 (C) and F3 (B).

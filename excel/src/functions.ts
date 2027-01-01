@@ -800,3 +800,16 @@ export function hill_radius_u(
     row(engine().f64.hillRadius(...(m as [Measured, Measured, Measured, Measured]))),
   );
 }
+
+/** Construct Henon units from mass, virial radius and G.
+ * @customfunction HENON_UNITS_HM86
+ * @param total_mass Finite positive mass in M.
+ * @param virial_radius Finite positive radius in L.
+ * @param g Finite positive gravitational constant in L^3/(M t^2).
+ * @returns One row: length (L), mass (M), time (t). */
+export function henon_units_hm86(total_mass: number, virial_radius: number, g: number): R {
+  return call(() => {
+    const u = engine().units.f64.henon(total_mass, virial_radius, g);
+    return [[u.length, u.mass, u.time]];
+  });
+}

@@ -1,0 +1,2 @@
+- Repair the first-order changeover uncertainty on clamped branches: `_u` and `_propagate` now keep zero gradients and standard deviations near the ramp ends, retaining near-limit warnings. Enable the F9 regression and all previously skipped changeover fresh points; add both-type field boundary, uncertainty-extreme and batch derivative probes.
+- Reject uncertainty and gradient overflow after conversion to the requested float type; Hénon fields become unavailable when their standard deviation does not fit. Propagation no longer treats a NaN variance as zero.

@@ -22,6 +22,7 @@ program more
   call test_units()
   call test_hybrid()
   call test_vectors()
+  call test_data_vectors()
   call test_invalid_inputs()
   print '(a,i0,a,i0,a)', 'more: ', checks, ' checks, ', bad, ' failures'
   if (bad /= 0 .or. checks < 1500) error stop 'more: FAILED'
@@ -605,6 +606,15 @@ contains
       call rm_add(a, b, c, status)
       checks = checks + 1
       if (status /= 0 .or. any(abs(c - (a + b)) > 0.0_dp)) call fail('add', 'sum')
+      call rm_scale(h, a, c, status)
+      checks = checks + 1
+      if (status /= 0 .or. any(abs(c - h * a) > 0.0_dp)) call fail('scale', 'product')
+      call rm_cross(a, b, c, status)
+      checks = checks + 1
+      if (status /= 0) call fail('cross', 'status')
+      call check('cross x', c(1), a(2)*b(3)-a(3)*b(2), abs(a(2)*b(3))+abs(a(3)*b(2)), 4.0_dp)
+      call check('cross y', c(2), a(3)*b(1)-a(1)*b(3), abs(a(3)*b(1))+abs(a(1)*b(3)), 4.0_dp)
+      call check('cross z', c(3), a(1)*b(2)-a(2)*b(1), abs(a(1)*b(2))+abs(a(2)*b(1)), 4.0_dp)
       call rm_dot(a, b, d, status)
       call check('dot', d, dot_product(a, b), sum(abs(a * b)), 16.0_dp)
       call rm_norm(a, d, status)
@@ -621,6 +631,40 @@ contains
         call fail('drift', 'value')
       deallocate (pos, vel, acc)
     end do
+  end subroutine
+
+  ! Given the reference positions and forces, replay cross and scale against scalar arithmetic.
+  subroutine test_data_vectors()
+    character(len=4000) :: line
+    real(dp) :: a(3), b(3), c(3), factor, want(3)
+    integer :: u, status, i, rows
+    rows = 0
+    u = open_data('tree.tsv')
+    do while (next_row(u, line))
+      factor = num1(field(line, 1))
+      do i = 1, 3
+        a(i) = num1(field(line, i + 1))
+        b(i) = num1(field(line, i + 4))
+      end do
+      call rm_scale(factor, a, c, status)
+      if (status /= 0) call fail('scale data', 'status')
+      do i = 1, 3
+        call check_rel('scale data', c(i), factor * a(i), 1.0e-12_dp)
+      end do
+      call rm_cross(a, b, c, status)
+      if (status /= 0) call fail('cross data', 'status')
+      want = [a(2)*b(3)-a(3)*b(2), a(3)*b(1)-a(1)*b(3), a(1)*b(2)-a(2)*b(1)]
+      do i = 1, 3
+        call check_rel('cross data', c(i), want(i), 1.0e-12_dp)
+      end do
+      rows = rows + 1
+    end do
+    close(u)
+    if (rows == 0) call fail('vector data', 'empty')
+    call rm_scale(0.0_dp, b, c, status)
+    if (status /= 0 .or. any(abs(c) > 0.0_dp)) call fail('scale zero', 'value')
+    call rm_cross(b, b, c, status)
+    if (status /= 0 .or. any(abs(c) > 0.0_dp)) call fail('cross self', 'value')
   end subroutine
 
   ! One invalid input for each procedure: the process goes on and the status has kind 1.
