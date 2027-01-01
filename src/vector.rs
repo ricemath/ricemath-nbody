@@ -324,6 +324,8 @@ pub fn norm<T: Float>(a: [T; 3]) -> T {
 mod forms;
 pub use forms::*;
 
+include!("vector_u.rs");
+
 #[cfg(test)]
 mod tests {
     use super::{add, cross, dot, norm, scale, sub};
@@ -340,5 +342,3 @@ mod tests {
         assert_eq!(norm([3.0_f32, 4.0, 0.0]).to_bits(), 5.0_f32.to_bits());
     }
 }
-
-include!("vector_u.rs");

@@ -3,7 +3,7 @@ use crate::float::Float;
 use crate::uncertain::{Measured, Unavailable, Uncertain, UncertainError, Warning, WarningKind};
 
 /// Largest step as a part of the input or its standard deviation.
-const STEP: f64 = (1.0 / 1000.0);
+const STEP: f64 = 1.0 / 1000.0;
 /// Number of step widths, each a quarter of the one before.
 const TRIES: usize = 8;
 const NO_SLOPE: UncertainError = UncertainError::Unavailable(Unavailable {
