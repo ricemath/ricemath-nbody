@@ -231,13 +231,13 @@ def test_given_hybrid_example_when_called_then_controls_and_outputs_preserved(
 
 def test_given_integer_work_tuple_when_integrated_then_copyback() -> None:
     """A compensated integrator writes through the tuple into both correction arrays."""
-    corr: "tuple[list[list[_Real]], list[list[_Real]]]" = (
+    corr: tuple[list[list[_Real]], list[list[_Real]]] = (
         [[0, 0, 0]],
         [[0, 0, 0]],
     )
-    pos: "list[list[_Real]]" = [[0, 0, 0]]
-    vel: "list[list[_Real]]" = [[1, 0, 0]]
-    acc: "list[list[_Real]]" = [[0, 0, 0]]
+    pos: list[list[_Real]] = [[0, 0, 0]]
+    vel: list[list[_Real]] = [[1, 0, 0]]
+    acc: list[list[_Real]] = [[0, 0, 0]]
     nb.leapfrog_kdk_compensated([1], pos, vel, acc, corr, 0, Fraction(1, 8), 2)
     assert pos == [[0.25, 0.0, 0.0]]
     assert corr == ([[0.0] * 3], [[0.0] * 3])
