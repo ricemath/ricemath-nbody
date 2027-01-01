@@ -154,6 +154,10 @@ fn changeover_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `changeover_weight`; see its sources.
 pub fn changeover_weight_u<T: Float>(
     r: Measured<T>,
     r_crit: Measured<T>,
@@ -199,6 +203,10 @@ pub fn changeover_weight_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `changeover_weight`; see its sources.
 pub fn changeover_weight_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -246,6 +254,10 @@ pub fn changeover_weight_propagate<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `changeover_weight_derivative`; see its sources.
 pub fn changeover_weight_derivative_u<T: Float>(
     r: Measured<T>,
     r_crit: Measured<T>,
@@ -288,6 +300,10 @@ pub fn changeover_weight_derivative_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `changeover_weight_derivative`; see its sources.
 pub fn changeover_weight_derivative_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -378,6 +394,10 @@ fn mutual_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `mutual_hill_radius`; see its sources.
 pub fn mutual_hill_radius_u<T: Float>(
     a1: Measured<T>,
     a2: Measured<T>,
@@ -427,6 +447,10 @@ pub fn mutual_hill_radius_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `mutual_hill_radius`; see its sources.
 pub fn mutual_hill_radius_propagate<T: Float>(
     values: [T; 5],
     std_devs: [T; 5],
@@ -461,6 +485,10 @@ pub fn mutual_hill_radius_propagate<T: Float>(
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `linear_closest_approach`; see its sources.
 pub fn linear_closest_approach_u<T: Float>(r1: [Measured<T>; 3], v1: [Measured<T>; 3], r2: [Measured<T>; 3], v2: [Measured<T>; 3], dt: Measured<T>) -> Result<[Uncertain<T>; 2], UncertainError> {
     let plain = linear_closest_approach(r1.map(|v| v.value()), v1.map(|v| v.value()), r2.map(|v| v.value()), v2.map(|v| v.value()), dt.value())?;
     let value = plain;
@@ -501,6 +529,10 @@ pub fn linear_closest_approach_u<T: Float>(r1: [Measured<T>; 3], v1: [Measured<T
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `linear_collision_time`; see its sources.
 pub fn linear_collision_time_u<T: Float>(r1: [Measured<T>; 3], v1: [Measured<T>; 3], r2: [Measured<T>; 3], v2: [Measured<T>; 3], radius_sum: Measured<T>, dt: Measured<T>) -> Result<Option<Uncertain<T>>, UncertainError> {
     let plain = linear_collision_time(r1.map(|v| v.value()), v1.map(|v| v.value()), r2.map(|v| v.value()), v2.map(|v| v.value()), radius_sum.value(), dt.value())?;
     let Some(plain) = plain else { return Ok(None); };
@@ -543,6 +575,10 @@ pub fn linear_collision_time_u<T: Float>(r1: [Measured<T>; 3], v1: [Measured<T>;
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `merge_pair`; see its sources.
 pub fn merge_pair_u<T: Float>(mu1: Measured<T>, r1: [Measured<T>; 3], v1: [Measured<T>; 3], mu2: Measured<T>, r2: [Measured<T>; 3], v2: [Measured<T>; 3]) -> Result<[Uncertain<T>; 7], UncertainError> {
     let plain = merge_pair(mu1.value(), r1.map(|v| v.value()), v1.map(|v| v.value()), mu2.value(), r2.map(|v| v.value()), v2.map(|v| v.value()))?;
     let (mu, r, v) = plain;

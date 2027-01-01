@@ -3,7 +3,7 @@ use crate::float::Float;
 use crate::uncertain::{Measured, Unavailable, Uncertain, UncertainError, Warning, WarningKind};
 
 /// Largest step as a part of the input or its standard deviation.
-const STEP: f64 = 1e-3;
+const STEP: f64 = (1.0 / 1000.0);
 /// Number of step widths, each a quarter of the one before.
 const TRIES: usize = 8;
 const NO_SLOPE: UncertainError = UncertainError::Unavailable(Unavailable {
@@ -24,7 +24,9 @@ fn both_sides(g: &impl Fn(f64) -> Option<f64>, x: f64, f0: f64, h: f64) -> Optio
     let narrow = (right2 - left2) / h;
     let slope = (4.0 * narrow - wide) / 3.0;
     let bend = (right1 - 2.0 * f0 + left1).abs() / h;
-    let limit = 1e-4 * (right.abs() + left.abs()) + 1e-3 * bend + noise(h, [f0, right1, left1]);
+    let limit = (1.0 / 10000.0) * (right.abs() + left.abs())
+        + (1.0 / 1000.0) * bend
+        + noise(h, [f0, right1, left1]);
     let agree = (right - left).abs() <= limit && (slope - narrow).abs() <= limit;
     (agree && slope.is_finite()).then_some(slope)
 }
@@ -38,7 +40,7 @@ fn one_side(g: &impl Fn(f64) -> Option<f64>, x: f64, f0: f64, h: f64, side: f64)
     let wide = (4.0 * b - 3.0 * f0 - a) / h;
     let narrow = (4.0 * c - 3.0 * f0 - b) / (0.5 * h);
     let slope = side * (4.0 * narrow - wide) / 3.0;
-    let limit = 1e-3 * narrow.abs() + noise(h, [f0, a, b]);
+    let limit = (1.0 / 1000.0) * narrow.abs() + noise(h, [f0, a, b]);
     ((wide - narrow).abs() <= limit && slope.is_finite()).then_some(slope)
 }
 
@@ -132,6 +134,7 @@ pub(crate) fn outputs<T: Float, const N: usize, const M: usize>(
 #[cfg(test)]
 mod tests {
     use super::slope;
+    #[cfg(not(feature = "std"))]
     use crate::float::Float;
 
     #[test]

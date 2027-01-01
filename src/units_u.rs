@@ -90,6 +90,10 @@ fn henon_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `henon_units_hm86`; see its sources.
 pub fn henon_units_hm86_u<T: Float>(
     total_mass: Measured<T>,
     virial_radius: Measured<T>,
@@ -136,6 +140,10 @@ pub fn henon_units_hm86_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `henon_units_hm86`; see its sources.
 pub fn henon_units_hm86_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],

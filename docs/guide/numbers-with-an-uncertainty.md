@@ -10,7 +10,7 @@ Use it when an input comes from a measurement, for example an orbit size known t
 
 `std_dev` is one standard deviation of a measured input. It has the unit of the input. For a temperature it is a difference. A `std_dev` of 0 means that the input is exact. If all inputs are exact, the `std_dev` of the result is 0.
 
-The functions are `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius`, `hill_radius` and `henon_units_hm86`. All other functions take plain numbers only.
+The functions are `changeover_weight`, `changeover_weight_derivative`, `mutual_hill_radius`, `hill_radius` and `henon_units_hm86`. Rust also provides the fixed-field forms listed below. Other functions take plain numbers or have a reason in the number-forms index.
 
 ## Without uncertainty nothing changes
 
@@ -191,3 +191,26 @@ If two inputs are linked (for example both come from one instrument), give the c
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nbody/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Fixed-field Rust forms
+
+These forms accept independent measured components and return marginal standard deviations.
+Use caller Monte Carlo for a state whose correlations must be retained across calls.
+`linear_collision_time_u` returns `None` when the nominal paths do not collide.
+The arrays from `merge_pair_u` hold mass, position xyz, velocity xyz; those from
+`kepler_drift_u` hold position xyz, velocity xyz. Closest approach holds time, distance.
+
+Precision: the nominal value keeps the plain bits. Except for the analytic product rule
+of `scale_u`, slopes use checked central differences in f64 and round once to the result type.
+An undefined slope gives an error, including circular-orbit eccentricity with uncertain
+components. See [the method](../methods/uncertain-rest.md) for step widths and limitations.
+
+| Rust form | Plain function | Units |
+|---|---|---|
+| `encounter::linear_closest_approach_u` | `linear_closest_approach` | Same units as each plain output field |
+| `encounter::linear_collision_time_u` | `linear_collision_time` | Same units as each plain output field |
+| `encounter::merge_pair_u` | `merge_pair` | Same units as each plain output field |
+| `jacobi::kepler_drift_u` | `kepler_drift` | Same units as each plain output field |
+| `timescales::pair_semi_major_axis_u` | `pair_semi_major_axis` | Same units as each plain output field |
+| `timescales::pair_eccentricity_u` | `pair_eccentricity` | Same units as each plain output field |
+| `vector::scale_u` | `scale` | Same units as each plain output field |

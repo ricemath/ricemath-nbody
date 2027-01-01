@@ -20,3 +20,7 @@ src/tree.rs
 src/units.rs
 src/units_u.rs
 src/vector.rs
+src/encounter_u.rs
+src/jacobi_u.rs
+src/numeric_slope.rs
+src/vector_u.rs

@@ -133,3 +133,11 @@ A one-sided domain endpoint cannot be assigned a two-sided corner/jump label. Fo
 ## Compatibility and timing
 
 [plain_api_unchanged.rs](../tests/plain_api_unchanged.rs) checks every table row, existing Rust and C signatures, and plain result bits at three ordinary points in each float type. New functions are allowed by the compatibility pins and must be classified in this table. The bit baseline records current behavior; it is separate from the independent numerical accuracy checks. [Plain call timings](benchmarks.md#plain-call-baseline) describe the timing method.
+
+| `encounter_u::linear_closest_approach_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `encounter_u::linear_collision_time_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `encounter_u::merge_pair_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `jacobi_u::kepler_drift_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `timescales_u::pair_semi_major_axis_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `timescales_u::pair_eccentricity_u` | Not in scope | Uncertain form; the plain function defines its domain |
+| `vector_u::scale_u` | Not in scope | Uncertain form; the plain function defines its domain |

@@ -22,6 +22,10 @@ use crate::uncertain::{Measured, Uncertain, UncertainError, Unavailable};
 /// `f32` and `f64`; standard deviations use `f64` and round once.
 ///
 /// Precision: the analytic partial derivatives are `a_i` and `k`; correlations are not represented.
+///
+/// # References
+///
+/// Same as `scale`; see its sources.
 pub fn scale_u<T: Float>(k: Measured<T>, a: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
     let value = scale(k.value(), a.map(|v| v.value()));
     let mut result = value.map(|v| Uncertain { value: v, std_dev: T::ZERO, warning: None });

@@ -25,6 +25,11 @@ use crate::uncertain::{Measured, Uncertain, UncertainError};
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Kind: derived. Method: `docs/methods/uncertain-rest.md#kepler_drift_u`
+/// - No outside source is named; the method file holds the derivation.
 pub fn kepler_drift_u<T: Float>(gm: Measured<T>, pos: [Measured<T>; 3], vel: [Measured<T>; 3], dt: Measured<T>) -> Result<[Uncertain<T>; 6], UncertainError> {
     let plain = kepler_drift(gm.value(), pos.map(|v| v.value()), vel.map(|v| v.value()), dt.value())?;
     let [r, v] = plain;

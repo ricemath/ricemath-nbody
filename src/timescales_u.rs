@@ -78,6 +78,10 @@ fn hill_core<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`; the derivatives use `f64` and round once at the end.
+///
+/// # References
+///
+/// Same as `hill_radius`; see its sources.
 pub fn hill_radius_u<T: Float>(
     a: Measured<T>,
     e: Measured<T>,
@@ -126,6 +130,10 @@ pub fn hill_radius_u<T: Float>(
 /// # Float types
 ///
 /// `f32` and `f64`.
+///
+/// # References
+///
+/// Same as `hill_radius`; see its sources.
 pub fn hill_radius_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -160,6 +168,10 @@ pub fn hill_radius_propagate<T: Float>(
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `pair_semi_major_axis`; see its sources.
 pub fn pair_semi_major_axis_u<T: Float>(mu_pair: Measured<T>, dr: [Measured<T>; 3], dv: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
     let plain = pair_semi_major_axis(mu_pair.value(), dr.map(|v| v.value()), dv.map(|v| v.value()))?;
     let value = [plain];
@@ -199,6 +211,10 @@ pub fn pair_semi_major_axis_u<T: Float>(mu_pair: Measured<T>, dr: [Measured<T>; 
 ///
 /// Precision: central differences must agree from both sides and at two step widths.
 /// A near-domain-limit warning uses two input standard deviations. Correlations are not represented.
+///
+/// # References
+///
+/// Same as `pair_eccentricity`; see its sources.
 pub fn pair_eccentricity_u<T: Float>(mu_pair: Measured<T>, dr: [Measured<T>; 3], dv: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
     let plain = pair_eccentricity(mu_pair.value(), dr.map(|v| v.value()), dv.map(|v| v.value()))?;
     let value = [plain];

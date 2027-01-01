@@ -1825,3 +1825,15 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 
 <!-- user-page -->
+
+## Forms with uncertainty that are not in this language yet
+
+| Rust name | Reason |
+|---|---|
+| `linear_closest_approach_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `linear_collision_time_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `merge_pair_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `kepler_drift_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_semi_major_axis_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `pair_eccentricity_u` | not exported, the C form comes with its own task; this binding uses the C API |
+| `scale_u` | not exported, the C form comes with its own task; this binding uses the C API |

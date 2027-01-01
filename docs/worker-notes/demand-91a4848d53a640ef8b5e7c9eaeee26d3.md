@@ -4,3 +4,4 @@ I will run focused Rust tests and documentation checks; the full gate belongs to
 - 2027-01-01T03:04:18Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-91a4848d53a640ef8b5e7c9eaeee26d3.md, tests/uncertain_rest.rs.
 Added failing integration tests first; implementing seven fixed-field forms and two permitted list reasons.
 - 2027-01-01T03:06:54Z launcher: no commit for 60 s; 337 s elapsed. Files changed so far: docs/number-forms.tsv, docs/number-forms/encounter.tsv, docs/number-forms/gravity.tsv, docs/number-forms/jacobi.tsv, docs/number-forms/timescales.tsv, docs/number-forms/vector.tsv, docs/worker-notes/demand-91a4848d53a640ef8b5e7c9eaeee26d3.md, src/encounter_u.rs, src/jacobi.rs, src/jacobi_u.rs, src/lib.rs, src/numeric_slope.rs.
+Analytic tests passed for seven forms; updating provenance, documentation and exact-number policies before broader edge-case tests.

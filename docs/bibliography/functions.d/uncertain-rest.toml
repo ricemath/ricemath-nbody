@@ -1,0 +1,86 @@
+["changeover_weight_u"]
+kind = "same-as"
+of = "changeover_weight"
+note = "First-order uncertainty form of the plain function."
+
+["changeover_weight_propagate"]
+kind = "same-as"
+of = "changeover_weight"
+note = "First-order uncertainty form of the plain function."
+
+["changeover_weight_derivative_u"]
+kind = "same-as"
+of = "changeover_weight_derivative"
+note = "First-order uncertainty form of the plain function."
+
+["changeover_weight_derivative_propagate"]
+kind = "same-as"
+of = "changeover_weight_derivative"
+note = "First-order uncertainty form of the plain function."
+
+["mutual_hill_radius_u"]
+kind = "same-as"
+of = "mutual_hill_radius"
+note = "First-order uncertainty form of the plain function."
+
+["mutual_hill_radius_propagate"]
+kind = "same-as"
+of = "mutual_hill_radius"
+note = "First-order uncertainty form of the plain function."
+
+["linear_closest_approach_u"]
+kind = "same-as"
+of = "linear_closest_approach"
+note = "First-order uncertainty form of the plain function."
+
+["linear_collision_time_u"]
+kind = "same-as"
+of = "linear_collision_time"
+note = "First-order uncertainty form of the plain function."
+
+["merge_pair_u"]
+kind = "same-as"
+of = "merge_pair"
+note = "First-order uncertainty form of the plain function."
+
+["kepler_drift_u"]
+kind = "derived"
+method = "docs/methods/uncertain-rest.md#kepler_drift_u"
+refs = []
+note = "Independent first-order propagation of the existing numerical drift; the underlying drift retains its citation gap."
+
+["hill_radius_u"]
+kind = "same-as"
+of = "hill_radius"
+note = "First-order uncertainty form of the plain function."
+
+["hill_radius_propagate"]
+kind = "same-as"
+of = "hill_radius"
+note = "First-order uncertainty form of the plain function."
+
+["pair_semi_major_axis_u"]
+kind = "same-as"
+of = "pair_semi_major_axis"
+note = "First-order uncertainty form of the plain function."
+
+["pair_eccentricity_u"]
+kind = "same-as"
+of = "pair_eccentricity"
+note = "First-order uncertainty form of the plain function."
+
+["henon_units_hm86_u"]
+kind = "same-as"
+of = "henon_units_hm86"
+note = "First-order uncertainty form of the plain function."
+
+["henon_units_hm86_propagate"]
+kind = "same-as"
+of = "henon_units_hm86"
+note = "First-order uncertainty form of the plain function."
+
+["scale_u"]
+kind = "same-as"
+of = "scale"
+note = "First-order uncertainty form of the plain function."
+
