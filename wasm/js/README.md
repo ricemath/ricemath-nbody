@@ -1844,14 +1844,14 @@ const m = await load();
 console.log(m.f64.changeoverWeight(1, 1));
 console.log(m.f64.changeoverWeightF32(1, 1));
 console.log(m.f64.changeoverWeightRatio(1n, 1n));
-console.log(m.f64.changeoverWeightRatio({ num: 1n, den: 2n }, 1n));
+console.log(m.f64.changeoverWeightRatio({ num: 2n, den: 2n }, 1n));
 ```
 
 ```text
 1
 1
 1
-0.5
+1
 ```
 
 The number-forms register has no ratio or integer form for `closestPair`, `minCrossingTime`,

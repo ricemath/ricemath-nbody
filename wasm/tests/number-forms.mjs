@@ -31,7 +31,7 @@ function split(text, separator = ",") {
   return parts.map(x => x.trim()).filter(Boolean);
 }
 function expression(text) {
-  text = text.replace(/^&(?:mut\s+)?/, "").replace(/_(?:f64|f32)\b/g, "").trim();
+  text = text.trim().replace(/^&(?:mut\s+)?/, "").replace(/_(?:f64|f32)\b/g, "").trim();
   if (text.startsWith("[")) {
     const inside = text.slice(1, -1), repeat = split(inside, ";");
     return repeat.length === 2 ? Array.from({length: Number(repeat[1])}, () => expression(repeat[0])) : split(inside).map(expression);
@@ -87,8 +87,6 @@ for (const row of catalog) {
   if (inputs.corr) [inputs.pos_c, inputs.vel_c] = inputs.corr;
   if (inputs.mu) inputs.n = inputs.mu.length;
   else if (inputs.pos) inputs.n = inputs.pos.length;
-  if (member === "toHenon") delete inputs.n; // Filled below from mu, retained for readability of the native shape.
-  if (inputs.mu) inputs.n = inputs.mu.length;
   const rename = {totalMass: "total_mass", virialRadius: "virial_radius", rCrit: "r_crit"};
   const args = params.map(p => {
     const value = inputs[rename[p] ?? p];
