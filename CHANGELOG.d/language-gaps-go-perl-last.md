@@ -1,0 +1,1 @@
+- Language coverage: `docs/language-coverage.md` has rows for the last 5 functions of Go and Perl (`c99` and `dll98` under their Go names, and the tree cell size and alignment with their reasons); the lists of gaps of Go and Perl are shorter. No change in `src/`.
