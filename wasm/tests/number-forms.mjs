@@ -127,3 +127,15 @@ test("coverage detects a missing form", () => {
   delete probe.hillRadiusRatio;
   assert.throws(() => assert.equal(typeof probe.hillRadiusRatio, "function"));
 });
+
+test("ratio conversion reduces before rounding and rounds nonintegral values once", () => {
+  const numerator = 2n ** 53n + 1n;
+  assert.deepEqual(module.f64.scaleRatio({num: numerator, den: 3n}, [1n, 0n, 0n]),
+    module.f64.scale(Number(numerator / 3n), [1, 0, 0]));
+  // Separately rounding these large parts would lose an ulp below 1.
+  const den = 2n ** 63n - 1n;
+  assert.deepEqual(module.f64.scaleRatio({num: den - 1024n, den}, [1n, 0n, 0n]),
+    module.f64.scale(1 - Number.EPSILON / 2, [1, 0, 0]));
+  assert.deepEqual(module.f64.scaleRatio({num: 1n, den: 3n}, [1n, 0n, 0n]),
+    module.f64.scale(1 / 3, [1, 0, 0]));
+});
