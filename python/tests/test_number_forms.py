@@ -100,7 +100,11 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
         if row["f64"] == "-":
             continue
         if name.startswith("hybrid_"):
-            assert name.removeprefix("hybrid_") in HYBRID_FORMS
+            short = name.removeprefix("hybrid_")
+            _, f32, ratio = HYBRID_FORMS[short]
+            assert f32 == (row["f32"] != "-")
+            assert ratio == (row["ratio"] != "-")
+            assert callable(getattr(hybrid, short))
             continue
         extension = {
             "accelerations_tiled_nhp07": "tiled_nhp07",
@@ -109,7 +113,13 @@ def test_given_catalogue_when_coverage_checked_then_form_or_reason() -> None:
             "to_henon_hm86": "to_henon_hm86",
         }
         if name in extension:
-            assert extension[name] in X13_FORMS
+            short = extension[name]
+            _, f32, ratio = X13_FORMS[short]
+            assert f32 == (row["f32"] != "-")
+            assert ratio == (row["ratio"] != "-")
+            assert callable(getattr(x13, short))
+            if not ratio:
+                assert f"`{name}`" in page.split("No ratio or integer form:")[1]
             continue
         if name not in FORMS:
             assert f"| `{name}` |" in page, name
