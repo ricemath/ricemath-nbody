@@ -62,17 +62,25 @@ fn vector_uncertain<T: Float, const N: usize, const M: usize>(
     if inputs.iter().any(|v| !v.value().is_finite()) {
         return Err(unavailable);
     }
-    let mut result = values.map(|value| Uncertain { value, std_dev: T::ZERO, warning: None });
+    let mut result = values.map(|value| Uncertain {
+        value,
+        std_dev: T::ZERO,
+        warning: None,
+    });
     for (out, gradient) in result.iter_mut().zip(gradients) {
         let mut sd = 0.0;
         for (input, derivative) in inputs.iter().zip(gradient) {
             if input.std_dev() > T::ZERO {
-                if !derivative.is_finite() { return Err(unavailable); }
+                if !derivative.is_finite() {
+                    return Err(unavailable);
+                }
                 sd = libm::hypot(sd, derivative * input.std_dev().to_f64());
             }
         }
         out.std_dev = T::from_f64(sd);
-        if !out.value.is_finite() || !out.std_dev.is_finite() { return Err(unavailable); }
+        if !out.value.is_finite() || !out.std_dev.is_finite() {
+            return Err(unavailable);
+        }
     }
     Ok(result)
 }
@@ -97,7 +105,6 @@ fn vector_uncertain<T: Float, const N: usize, const M: usize>(
 /// # Errors
 /// Returns unavailable for nonfinite inputs, nominal overflow, standard deviation overflow,
 /// or a nonfinite derivative for an input with a nonzero standard deviation.
-/// The norm at the origin is unavailable unless every input is exact.
 ///
 /// # Units
 /// Same units as [`add`], including the standard deviation.
@@ -114,12 +121,21 @@ fn vector_uncertain<T: Float, const N: usize, const M: usize>(
 /// # References
 ///
 /// Same as `add`; see its sources.
-pub fn add_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
+pub fn add_u<T: Float>(
+    a: [Measured<T>; 3],
+    b: [Measured<T>; 3],
+) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
     let [b0, b1, b2] = b;
-    vector_uncertain(add(a.map(|v| v.value()), b.map(|v| v.value())),
+    vector_uncertain(
+        add(a.map(|v| v.value()), b.map(|v| v.value())),
         [a0, a1, a2, b0, b1, b2],
-        [[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 1.0, 0.0, 0.0, 1.0]])
+        [
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0, 1.0],
+        ],
+    )
 }
 
 /// Independent first-order uncertainty form of [`sub`].
@@ -142,7 +158,6 @@ pub fn add_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// # Errors
 /// Returns unavailable for nonfinite inputs, nominal overflow, standard deviation overflow,
 /// or a nonfinite derivative for an input with a nonzero standard deviation.
-/// The norm at the origin is unavailable unless every input is exact.
 ///
 /// # Units
 /// Same units as [`sub`], including the standard deviation.
@@ -159,12 +174,21 @@ pub fn add_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// # References
 ///
 /// Same as `sub`; see its sources.
-pub fn sub_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
+pub fn sub_u<T: Float>(
+    a: [Measured<T>; 3],
+    b: [Measured<T>; 3],
+) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
     let [b0, b1, b2] = b;
-    vector_uncertain(sub(a.map(|v| v.value()), b.map(|v| v.value())),
+    vector_uncertain(
+        sub(a.map(|v| v.value()), b.map(|v| v.value())),
         [a0, a1, a2, b0, b1, b2],
-        [[1.0, 0.0, 0.0, -1.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, -1.0, 0.0], [0.0, 0.0, 1.0, 0.0, 0.0, -1.0]])
+        [
+            [1.0, 0.0, 0.0, -1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0, -1.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0, -1.0],
+        ],
+    )
 }
 
 /// Independent first-order uncertainty form of [`dot`].
@@ -187,7 +211,6 @@ pub fn sub_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// # Errors
 /// Returns unavailable for nonfinite inputs, nominal overflow, standard deviation overflow,
 /// or a nonfinite derivative for an input with a nonzero standard deviation.
-/// The norm at the origin is unavailable unless every input is exact.
 ///
 /// # Units
 /// Same units as [`dot`], including the standard deviation.
@@ -204,12 +227,18 @@ pub fn sub_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Unce
 /// # References
 ///
 /// Same as `dot`; see its sources.
-pub fn dot_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainError> {
+pub fn dot_u<T: Float>(
+    a: [Measured<T>; 3],
+    b: [Measured<T>; 3],
+) -> Result<Uncertain<T>, UncertainError> {
     let [a0, a1, a2] = a;
     let [b0, b1, b2] = b;
     let gradient = [b0, b1, b2, a0, a1, a2].map(|v| v.value().to_f64());
-    let [out] = vector_uncertain([dot(a.map(|v| v.value()), b.map(|v| v.value()))],
-        [a0, a1, a2, b0, b1, b2], [gradient])?;
+    let [out] = vector_uncertain(
+        [dot(a.map(|v| v.value()), b.map(|v| v.value()))],
+        [a0, a1, a2, b0, b1, b2],
+        [gradient],
+    )?;
     Ok(out)
 }
 
@@ -233,7 +262,6 @@ pub fn dot_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<Uncer
 /// # Errors
 /// Returns unavailable for nonfinite inputs, nominal overflow, standard deviation overflow,
 /// or a nonfinite derivative for an input with a nonzero standard deviation.
-/// The norm at the origin is unavailable unless every input is exact.
 ///
 /// # Units
 /// Same units as [`cross`], including the standard deviation.
@@ -250,14 +278,23 @@ pub fn dot_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<Uncer
 /// # References
 ///
 /// Same as `cross`; see its sources.
-pub fn cross_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Uncertain<T>; 3], UncertainError> {
+pub fn cross_u<T: Float>(
+    a: [Measured<T>; 3],
+    b: [Measured<T>; 3],
+) -> Result<[Uncertain<T>; 3], UncertainError> {
     let [a0, a1, a2] = a;
     let [b0, b1, b2] = b;
     let [x, y, z] = a.map(|v| v.value().to_f64());
     let [u, v, w] = b.map(|v| v.value().to_f64());
-    vector_uncertain(cross(a.map(|v| v.value()), b.map(|v| v.value())),
+    vector_uncertain(
+        cross(a.map(|v| v.value()), b.map(|v| v.value())),
         [a0, a1, a2, b0, b1, b2],
-        [[0.0, w, -v, 0.0, -z, y], [-w, 0.0, u, z, 0.0, -x], [v, -u, 0.0, -y, x, 0.0]])
+        [
+            [0.0, w, -v, 0.0, -z, y],
+            [-w, 0.0, u, z, 0.0, -x],
+            [v, -u, 0.0, -y, x, 0.0],
+        ],
+    )
 }
 
 /// Independent first-order uncertainty form of [`norm`].
@@ -280,7 +317,7 @@ pub fn cross_u<T: Float>(a: [Measured<T>; 3], b: [Measured<T>; 3]) -> Result<[Un
 /// # Errors
 /// Returns unavailable for nonfinite inputs, nominal overflow, standard deviation overflow,
 /// or a nonfinite derivative for an input with a nonzero standard deviation.
-/// The norm at the origin is unavailable unless every input is exact.
+/// At the origin, the norm is unavailable unless every input is exact.
 ///
 /// # Units
 /// Same units as [`norm`], including the standard deviation.
@@ -301,7 +338,10 @@ pub fn norm_u<T: Float>(a: [Measured<T>; 3]) -> Result<Uncertain<T>, UncertainEr
     let [x, y, z] = a.map(|v| v.value().to_f64());
     let length = libm::hypot(libm::hypot(x, y), z);
     // At the origin there is no derivative; exact inputs do not require one.
-    let [out] = vector_uncertain([norm(a.map(|v| v.value()))], a,
-        [[x / length, y / length, z / length]])?;
+    let [out] = vector_uncertain(
+        [norm(a.map(|v| v.value()))],
+        a,
+        [[x / length, y / length, z / length]],
+    )?;
     Ok(out)
 }
