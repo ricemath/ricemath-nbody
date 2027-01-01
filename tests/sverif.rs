@@ -3537,9 +3537,14 @@ mod r5 {
                     changeover_weight_propagate(values, sds, None).unwrap(),
                     ricemath_nbody::encounter::changeover_weight_derivative_propagate(
                         values, sds, None,
-                    ).unwrap(),
+                    )
+                    .unwrap(),
                 ] {
-                    assert!(p.gradient.iter().all(|g| g.to_f64().to_bits() == 0.0_f64.to_bits()));
+                    assert!(
+                        p.gradient
+                            .iter()
+                            .all(|g| g.to_f64().to_bits() == 0.0_f64.to_bits())
+                    );
                     assert_eq!(p.output.std_dev.to_f64().to_bits(), 0.0_f64.to_bits());
                 }
                 if w.std_dev.to_f64() != 0.0 || d.std_dev.to_f64() != 0.0 || d.value.to_f64() != 0.0
@@ -3864,7 +3869,7 @@ mod open_findings {
     use ricemath_nbody::uncertain::{Measured, Uncertain, UncertainError};
 
     fn field_limits<T: Float>() {
-        let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 {
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
             f64::from(f32::from_bits(1))
         } else {
             f64::from_bits(1)
@@ -3880,17 +3885,32 @@ mod open_findings {
                     let mut order = vec![0; n];
                     let a = accelerations_tiled_nhp07(&mu, &pos, soft, 4, &mut tiled);
                     let b = accelerations_tree_bh86(
-                        &mu, &pos, soft, T::HALF,
-                        TreeWork { nodes: &mut nodes, order: &mut order }, &mut tree,
+                        &mu,
+                        &pos,
+                        soft,
+                        T::HALF,
+                        TreeWork {
+                            nodes: &mut nodes,
+                            order: &mut order,
+                        },
+                        &mut tree,
                     );
                     for (result, output) in [(a, tiled), (b, tree)] {
                         if n == 0 {
-                            assert!(matches!(result, Err(Error::InvalidInput { name: "mu", .. })));
+                            assert!(matches!(
+                                result,
+                                Err(Error::InvalidInput { name: "mu", .. })
+                            ));
                         } else if n == 2 && soft.to_f64().to_bits() == 0.0_f64.to_bits() {
                             assert!(matches!(result, Err(Error::NoValue { .. })));
                         } else {
                             result.unwrap();
-                            assert!(output.iter().flatten().all(|x| x.to_f64().to_bits() == 0.0_f64.to_bits()));
+                            assert!(
+                                output
+                                    .iter()
+                                    .flatten()
+                                    .all(|x| x.to_f64().to_bits() == 0.0_f64.to_bits())
+                            );
                         }
                     }
                 }
@@ -3912,7 +3932,7 @@ mod open_findings {
     }
 
     fn uncertainty_limits<T: Float>() {
-        let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 {
+        let tiny = T::from_f64(if size_of::<T>() == 4 {
             f64::from(f32::from_bits(1))
         } else {
             f64::from_bits(1)
