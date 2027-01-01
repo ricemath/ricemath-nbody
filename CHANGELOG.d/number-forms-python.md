@@ -1,0 +1,2 @@
+- Python calls select single precision for NumPy float32 inputs and accept checked integer and Fraction inputs where the number-form catalogue permits them. Plain float calls preserve their existing results; booleans and lossy integer inputs are rejected.
+- Generate Python number-form registrations and page exclusions from the central list, and check catalogue coverage, array copyback, native fixture parity and type hints.
