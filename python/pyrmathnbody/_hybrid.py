@@ -8,7 +8,8 @@ place: `q` and `v` hold one three-value row per body, `close` one flag per body.
 import ctypes as ct
 import inspect
 from collections.abc import Callable, MutableSequence, Sequence
-from typing import cast
+from fractions import Fraction
+from typing import SupportsFloat, cast
 
 from ._functions import (
     ErrorDetail,
@@ -21,16 +22,17 @@ from ._functions import (
 )
 from ._native import LIB, declare
 
-Rows = MutableSequence[Sequence[float]]
+_Real = float | int | Fraction | SupportsFloat
+Rows = MutableSequence[Sequence[_Real]]
 Work = tuple[Rows, Rows, MutableSequence[bool]]
 Scalar = type[ct.c_double] | type[ct.c_float]
 
 
 # Signatures of the C wrappers: the substep count, or the shells
 # `(levels, substeps, ratio)`, comes last.
-_Substeps = Callable[[Sequence[float], Rows, Rows, Sequence[float], Work, float, int, int], None]
+_Substeps = Callable[[Sequence[_Real], Rows, Rows, Sequence[_Real], Work, _Real, int, int], None]
 _Shells = Callable[
-    [Sequence[float], Rows, Rows, Sequence[float], Work, float, int, tuple[int, int, float]],
+    [Sequence[_Real], Rows, Rows, Sequence[_Real], Work, _Real, int, tuple[int, int, _Real]],
     None,
 ]
 _ERRORS = {1: InvalidInputError, 2: NoValueError, 3: NullPointerError, 4: PanicError}
